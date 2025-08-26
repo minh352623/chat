@@ -1,116 +1,111 @@
 package middlewares
 
 import (
+	"context"
+	"ecom/global"
+	"ecom/internal/utils"
+	"ecom/internal/utils/auth"
+	"ecom/internal/vo"
+	"ecom/pkg/response"
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"net/http"
+	"time"
+
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
-type TokenValidationRequest struct {
-	ClientID string `json:"client_id"`
-	Token    string `json:"token"`
-}
+func JwtAuthMiddleware() gin.HandlerFunc {
 
-type TokenValidationResponse struct {
-	Code    int    `json:"code"`
-	Message string `json:"message"`
-	Data    struct {
-		Message string `json:"message"`
-		Result  struct {
-			Sub               string `json:"sub"`
-			Name              string `json:"name"`
-			PreferredUsername string `json:"preferred_username"`
-		} `json:"result"`
-	} `json:"data"`
-	Success bool `json:"success"`
-}
-
-func AuthMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// 	token := c.GetHeader("Authorization")
-		// 	if token == "" {
-		// 		response.ErrorResponse(c, response.Unauthorized, "Missing token")
-		// 		c.Abort()
-		// 		return
-		// 	}
+		start := time.Now()
 
-		// 	if len(token) > 7 && token[:7] == "Bearer " {
-		// 		token = token[7:]
-		// 	}
+		jwtToken := auth.ExtractBearerToken(c)
 
-		// 	validationReq := TokenValidationRequest{
-		// 		ClientID: global.Config.TokenValidation.ClientID,
-		// 		Token:    token,
-		// 	}
+		if jwtToken == "" {
+			response.ErrorResponse(c, http.StatusUnauthorized, "Token not found")
+			c.Abort()
+			return
+		}
 
-		// 	reqBody, err := json.Marshal(validationReq)
-		// 	if err != nil {
-		// 		response.ErrorResponse(c, response.InternalServerError, "Failed to encode request")
-		// 		c.Abort()
-		// 		return
-		// 	}
+		cacheKey := fmt.Sprintf("ctu_order_%s", jwtToken)
 
-		// 	apiURL := global.Config.TokenValidation.URL
-		// 	req, err := http.NewRequest("POST", apiURL, bytes.NewBuffer(reqBody))
-		// 	if err != nil {
-		// 		response.ErrorResponse(c, response.InternalServerError, "Failed to create request")
-		// 		c.Abort()
-		// 		return
-		// 	}
-		// 	req.Header.Set("Content-Type", "application/json")
-		// 	req.Header.Set("x-api-key", global.Config.TokenValidation.XApiKey) // change to basic auth
+		validationReq := &vo.TokenValidationRequest{
+			ClientID: global.Config.Sso.ClientID,
+			Token:    jwtToken,
+		}
 
-		// 	req.Header.Set("Content-Type", "application/json")
-		// 	client := &http.Client{}
-		// 	resp, err := client.Do(req)
-		// 	if err != nil {
-		// 		response.ErrorResponse(c, response.InternalServerError, "Failed to validate token")
-		// 		c.Abort()
-		// 		return
-		// 	}
-		// 	defer resp.Body.Close()
+		var validationResp vo.TokenValidationResponse
 
-		// 	body, err := io.ReadAll(resp.Body)
-		// 	if err != nil {
-		// 		response.ErrorResponse(c, response.InternalServerError, "Failed to read response")
-		// 		c.Abort()
-		// 		return
-		// 	}
+		if resultBytes, err := global.Rdb.Get(context.Background(), cacheKey).Bytes(); err == nil {
+			data := vo.TokenValidationResponse{}
+			if err := json.Unmarshal(resultBytes, &data); err == nil {
+				validationResp = data
+			}
+		} else {
+			codeResult, validationResponse, err := TokenVerification(validationReq)
+			if err != nil {
+				global.Logger.Error("Token verification failed", zap.Error(err))
+				msg := err.Error()
+				if msg == "token stale" {
+					msg = "token_terminated"
+				}
+				response.ErrorResponse(c, codeResult, msg)
+				c.Abort()
+				return
+			}
+			validationResp = *validationResponse
+		}
 
-		// 	var validationResp TokenValidationResponse
-		// 	err = json.Unmarshal(body, &validationResp)
-		// 	if err != nil {
-		// 		response.ErrorResponse(c, response.InternalServerError, "Invalid response format")
-		// 		c.Abort()
-		// 		return
-		// 	}
-
-		// 	if !validationResp.Success || validationResp.Code != 200 {
-		// 		response.ErrorResponse(c, response.Unauthorized, validationResp.Message)
-		// 		c.Abort()
-		// 		return
-		// 	}
-
-		// 	var userData = validationResp.Data.Result
-
-		// 	userRepo := repo.NewUserRepository()
-		// 	user, _ := userRepo.GetUserByID(userData.Sub)
-
-		// 	if user.ID == "" {
-		// 		user, err = userRepo.CreateUser(model.User{
-		// 			ID:          userData.Sub,
-		// 			ProviderKey: "google",
-		// 			NickName:    userData.Name,
-		// 		})
-		// 		if err != nil {
-		// 			response.ErrorResponse(c, response.InternalServerError, "Failed to create user")
-		// 			c.Abort()
-		// 		}
-		// 	}
-
-		// 	c.Set("userId", user.ID)
-		// 	fmt.Println("🚀 ~ returnfunc ~ userId:", user.ID)
-
-		// 	c.Set("userData", userData)
+		go func() {
+			if resultBytes, err := json.Marshal(validationResp); err == nil {
+				err = global.Rdb.Set(context.Background(), cacheKey, resultBytes, time.Minute*2).Err()
+				if err != nil {
+					global.Logger.Error("Set cache error", zap.Error(err))
+				}
+			}
+		}()
+		// Store user in context
+		c.Set("user_id", validationResp.Result.Sub.String())
+		c.Set("payload", validationResp.Result)
+		fmt.Println("Validate token success", time.Since(start))
 
 		c.Next()
 	}
+}
+
+func TokenVerification(req *vo.TokenValidationRequest) (int, *vo.TokenValidationResponse, error) {
+	url := fmt.Sprintf("%s/token/validate", global.Config.Service.GatewayUrl)
+
+	reqBody, err := json.Marshal(req)
+	if err != nil {
+		return http.StatusBadRequest, nil, err
+	}
+
+	headers := map[string]string{
+		"Content-Type": "application/json",
+		"X-Api-Key":    global.Config.Sso.ApiKey,
+	}
+
+	codeResult, body, requestErr := utils.Request("POST", url, reqBody, headers)
+
+	var response *vo.SsoResponse
+	err = json.Unmarshal(body, &response)
+	if err != nil {
+		return http.StatusBadRequest, nil, err
+	}
+
+	if requestErr != nil {
+		return codeResult, nil, errors.New(response.Message)
+	}
+
+	var data *vo.TokenValidationResponse
+	if err = json.Unmarshal(response.Data, &data); err != nil {
+		return http.StatusBadRequest, nil, fmt.Errorf("failed to parse response data: %w", err)
+	}
+
+	return codeResult, data, nil
 }

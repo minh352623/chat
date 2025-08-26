@@ -2,6 +2,7 @@ package chatroom
 
 import (
 	chatrooms "ecom/internal/controller/chat_rooms"
+	"ecom/internal/middlewares"
 
 	"github.com/gin-gonic/gin"
 )
@@ -13,6 +14,11 @@ func (ur *ChatRoomRouter) InitChatRoomRouter(Router *gin.RouterGroup) {
 	{
 		chatRoomsRouterBasic.POST("", chatrooms.ChatRooms.CreateChatRoom)
 		chatRoomsRouterBasic.GET("/:id", chatrooms.ChatRooms.GetChatRoomByID)
-		chatRoomsRouterBasic.GET("/participants", chatrooms.ChatRooms.GetChatRoomByParticipants)
 	}
+	chatRoomsRouterBearer := Router.Group("chat-rooms")
+	chatRoomsRouterBearer.Use(middlewares.JwtAuthMiddleware())
+	{
+		chatRoomsRouterBearer.GET("/participants", chatrooms.ChatRooms.GetChatRoomByParticipants)
+	}
+
 }

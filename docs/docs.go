@@ -51,6 +51,11 @@ const docTemplate = `{
         },
         "/chat-rooms/participants": {
             "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
                 "description": "Get a chat room by participants",
                 "consumes": [
                     "application/json"
@@ -62,24 +67,14 @@ const docTemplate = `{
                     "Chat Rooms"
                 ],
                 "summary": "Get a chat room by participants",
-                "parameters": [
-                    {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "collectionFormat": "csv",
-                        "description": "Participants",
-                        "name": "participants",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.ChatRoom"
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/model.ChatRoom"
+                            }
                         }
                     }
                 }
@@ -153,6 +148,11 @@ const docTemplate = `{
         },
         "/messages/room/{room_id}": {
             "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
                 "description": "Get messages by room ID",
                 "consumes": [
                     "application/json"
@@ -165,6 +165,18 @@ const docTemplate = `{
                 ],
                 "summary": "Get messages by room ID",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "name": "lastTimeMessage",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 10,
+                        "name": "limit",
+                        "in": "query",
+                        "required": true
+                    },
                     {
                         "type": "string",
                         "description": "Room ID",
