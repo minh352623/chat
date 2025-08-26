@@ -1,24 +1,39 @@
-FROM golang:1.23-alpine AS build
+# --- Stage 1: Build ---
+FROM golang:1.23.10-alpine AS build
 
-# Cài đặt các công cụ cần thiết
+# Set Go proxy to avoid rate limits or blocks
+RUN go env -w GOPROXY=https://goproxy.io,direct
+
+# Install necessary packages
 RUN apk add --no-cache git curl make gcc musl-dev
 
-
-# Cài đặt migrate
-# RUN curl -L https://github.com/golang-migrate/migrate/releases/download/v4.16.0/migrate.linux-amd64.tar.gz | tar xvz -C /usr/local/bin/ && \
-#     chmod + x /usr/local/bin/migrate
-
+# Set working directory
 WORKDIR /build
 
-# Copy và cài đặt các dependencies
+# Copy Go module files and download dependencies
 COPY go.mod go.sum ./
 RUN go mod download && go mod verify
 
-# Copy toàn bộ mã nguồn
+# Copy source code
 COPY . .
-EXPOSE 8001
-# Thực hiện migrate
-# RUN migrate -database "cockroachdb://dev:3986c9107742f01daa7cf3c291@cockroachdb.railway.internal:26257/defaultdb?sslmode=disable" -path ./db/migrations up
 
-# Chạy ứng dụng
-CMD ["go", "run", "cmd/server/main.go"]
+# Build the binary (optional: adjust output path)
+RUN go build -o /app/server ./cmd/server/main.go
+
+# --- Stage 2: Final Image ---
+FROM alpine:3.20
+
+# Install CA certificates (important for HTTPS requests)
+RUN apk add --no-cache ca-certificates
+
+# Copy built binary from build stage
+COPY --from=build /app/server /usr/local/bin/server
+
+# Copy config files into the image
+COPY config /config
+
+# Expose port
+EXPOSE 9098
+
+# Command to run
+CMD ["server"]
