@@ -1,6 +1,156 @@
+definitions:
+  model.ChatRoom:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      participants:
+        items:
+          type: string
+        type: array
+      updated_at:
+        type: string
+    required:
+    - name
+    - participants
+    type: object
+  model.Message:
+    properties:
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      room_id:
+        type: string
+      sender_id:
+        type: string
+      timestamp:
+        type: string
+      type:
+        type: string
+      updated_at:
+        type: string
+    type: object
 info:
   contact: {}
-paths: {}
+paths:
+  /chat-rooms:
+    post:
+      consumes:
+      - application/json
+      description: Create a new chat room with the given participants
+      parameters:
+      - description: Chat room data
+        in: body
+        name: chat_room
+        required: true
+        schema:
+          $ref: '#/definitions/model.ChatRoom'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.ChatRoom'
+      summary: Create a new chat room
+      tags:
+      - Chat Rooms
+  /chat-rooms/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Get a chat room by ID
+      parameters:
+      - description: Chat room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.ChatRoom'
+      summary: Get a chat room by ID
+      tags:
+      - Chat Rooms
+  /chat-rooms/participants:
+    get:
+      consumes:
+      - application/json
+      description: Get a chat room by participants
+      parameters:
+      - collectionFormat: csv
+        description: Participants
+        in: query
+        items:
+          type: string
+        name: participants
+        required: true
+        type: array
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.ChatRoom'
+      summary: Get a chat room by participants
+      tags:
+      - Chat Rooms
+  /messages:
+    post:
+      consumes:
+      - application/json
+      description: Create a new message with the given room ID and content
+      parameters:
+      - description: Message data
+        in: body
+        name: message
+        required: true
+        schema:
+          $ref: '#/definitions/model.Message'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Message'
+      summary: Create a new message
+      tags:
+      - Messages
+  /messages/room/{room_id}:
+    get:
+      consumes:
+      - application/json
+      description: Get messages by room ID
+      parameters:
+      - description: Room ID
+        in: path
+        name: room_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.Message'
+            type: array
+      summary: Get messages by room ID
+      tags:
+      - Messages
 securityDefinitions:
   bearerToken:
     description: Enter the token with the `Bearer ` prefix, e.g. "Bearer abcde12345"

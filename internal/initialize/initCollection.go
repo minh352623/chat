@@ -1,0 +1,80 @@
+package initialize
+
+import (
+	"context"
+	"ecom/global"
+	"log"
+
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+)
+
+// collectionExists kiểm tra xem collection có tồn tại không
+func collectionExists(db *mongo.Database, collectionName string) bool {
+	collections, err := db.ListCollectionNames(context.TODO(), map[string]interface{}{})
+	if err != nil {
+		log.Printf("Error listing collections: %v", err)
+		return false
+	}
+
+	for _, name := range collections {
+		if name == collectionName {
+			return true
+		}
+	}
+	return false
+}
+
+// createTimeSeriesCollection tạo time series collection nếu chưa tồn tại
+func createTimeSeriesCollection(db *mongo.Database, collectionName string, timeField, metaField, granularity string) error {
+	if collectionExists(db, collectionName) {
+		log.Printf("TimeSeries collection '%s' already exists, skipping creation", collectionName)
+		return nil
+	}
+
+	tsOpts := options.TimeSeries().
+		SetTimeField(timeField).
+		SetMetaField(metaField).
+		SetGranularity(granularity)
+	collOpts := options.CreateCollection().SetTimeSeriesOptions(tsOpts)
+
+	err := db.CreateCollection(context.TODO(), collectionName, collOpts)
+	if err != nil {
+		return err
+	}
+
+	log.Printf("TimeSeries collection '%s' created successfully!", collectionName)
+	return nil
+}
+
+// createCollection tạo collection thường nếu chưa tồn tại
+func createCollection(db *mongo.Database, collectionName string) error {
+	if collectionExists(db, collectionName) {
+		log.Printf("Collection '%s' already exists, skipping creation", collectionName)
+		return nil
+	}
+
+	err := db.CreateCollection(context.TODO(), collectionName)
+	if err != nil {
+		return err
+	}
+
+	log.Printf("Collection '%s' created successfully!", collectionName)
+	return nil
+}
+
+func InitCollection() {
+	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
+
+	// Tạo time series collection cho messages
+	err := createTimeSeriesCollection(db, "messages", "timestamp", "room_id", "seconds")
+	if err != nil {
+		log.Fatalf("Failed to create messages collection: %v", err)
+	}
+
+	// Tạo collection cho chat_rooms
+	err = createCollection(db, "chat_rooms")
+	if err != nil {
+		log.Fatalf("Failed to create chat_rooms collection: %v", err)
+	}
+}

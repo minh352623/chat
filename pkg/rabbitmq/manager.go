@@ -25,6 +25,15 @@ type QueueResponse struct {
 	Error      string
 }
 
+// IsConnected checks if the connection and channel are still open
+func (qm *QueueManager) IsConnected() bool {
+	qm.mu.Lock()
+	defer qm.mu.Unlock()
+
+	return qm.Conn != nil && !qm.Conn.IsClosed() &&
+		qm.Channel != nil && !qm.Channel.IsClosed()
+}
+
 // DeclareExchange safely declares an exchange
 func (qm *QueueManager) DeclareExchange(name, kind string) error {
 	qm.mu.Lock()

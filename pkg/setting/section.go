@@ -2,8 +2,6 @@ package setting
 
 type Config struct {
 	Server          ServerSetting         `mapstructure:"server"`
-	Postgres        PostgresSetting       `mapstructure:"postgres"`
-	PostgresSetting PostgresSetting       `mapstructure:"postgres_setting"`
 	Logger          LogSetting            `mapstructure:"logger"`
 	Security        SecuritySetting       `mapstructure:"security"`
 	RabbitMQ        RabbitMQConfig        `mapstructure:"rabbitmq" json:"rabbitmq" yaml:"rabbitmq"`
@@ -12,15 +10,27 @@ type Config struct {
 	Redis           RedisSetting          `mapstructure:"redis"`
 	Exchange        ExchangeSetting       `mapstructure:"exchange"`
 	Queue           QueueSetting          `mapstructure:"queue"`
+	MongoDB         MongoDBSetting        `mapstructure:"mongodb"`
+}
+
+type MongoDBSetting struct {
+	URI    string `mapstructure:"uri"`
+	DBName string `mapstructure:"db_name"`
 }
 
 type RedisSetting struct {
-	URL      string `mapstructure:"url"`
-	PoolSize int    `mapstructure:"pool_size"`
-	Password string `mapstructure:"password"`
-	DB       int    `mapstructure:"db"`
-	Host     string `mapstructure:"host"`
-	Port     int    `mapstructure:"port"`
+	URL                string `mapstructure:"url"`
+	PoolSize           int    `mapstructure:"pool_size"`
+	Password           string `mapstructure:"password"`
+	DB                 int    `mapstructure:"db"`
+	Host               string `mapstructure:"host"`
+	Port               int    `mapstructure:"port"`
+	Sentinel1          string `mapstructure:"sentinel_1"`
+	Sentinel2          string `mapstructure:"sentinel_2"`
+	Sentinel3          string `mapstructure:"sentinel_3"`
+	SentinelPassword   string `mapstructure:"sentinel_password"`
+	SentinelDB         int    `mapstructure:"sentinel_db"`
+	SentinelMasterName string `mapstructure:"sentinel_master_name"`
 }
 
 type ServerSetting struct {

@@ -1,13 +1,13 @@
 package routers
 
 import (
-	"ecom/internal/routers/deposit"
-	"ecom/internal/routers/test"
+	chatroom "ecom/internal/routers/chat_room"
+	"ecom/internal/routers/messages"
 )
 
 type RouterGroup struct {
-	Deposit deposit.DepositRouterGroup
-	Test    test.TestRouterGroup
+	ChatRoomRouterGroup chatroom.ChatRoomRouterGroup
+	MessagesRouterGroup messages.MessagesRouterGroup
 }
 
 var RouterGroupApp = new(RouterGroup)
