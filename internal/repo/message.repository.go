@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"ecom/internal/model"
+	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -19,7 +20,7 @@ type MessageRepository struct {
 
 type IMessageRepository interface {
 	CreateMessage(message *model.Message) error
-	GetMessagesByRoomID(roomID string) ([]*model.Message, error)
+	GetMessagesByRoomID(roomID string, limit int, lastTimeMessage time.Time) ([]*model.Message, error)
 }
 
 func NewMessageRepository(db *mongo.Database) IMessageRepository {
@@ -31,17 +32,31 @@ func (r *MessageRepository) CreateMessage(message *model.Message) error {
 	return err
 }
 
-func (r *MessageRepository) GetMessagesByRoomID(roomID string) ([]*model.Message, error) {
+func (r *MessageRepository) GetMessagesByRoomID(roomID string, limit int, lastTimeMessage time.Time) ([]*model.Message, error) {
 	messages := []*model.Message{}
 	// order by timestamp desc
+	// limit 10
+	// cursor lastTimeMessage, i want timestamp < lastTimeMessage
 	filter := bson.M{
 		"room_id": roomID,
 	}
-	cursor, err := r.db.Collection(MessageCollection).Find(context.TODO(), filter, options.Find().SetSort(bson.M{"timestamp": -1}))
+	if !lastTimeMessage.IsZero() {
+		filter["timestamp"] = bson.M{"$lt": lastTimeMessage}
+	}
+
+	findOptions := options.Find().
+		SetSort(bson.M{"timestamp": -1}). // newest first
+		SetLimit(int64(limit))
+
+	cursor, err := r.db.Collection(MessageCollection).Find(context.TODO(), filter, findOptions)
 	if err != nil {
 		return nil, err
 	}
 	defer cursor.Close(context.TODO())
-	cursor.All(context.TODO(), &messages)
-	return messages, err
+
+	if err = cursor.All(context.TODO(), &messages); err != nil {
+		return nil, err
+	}
+
+	return messages, nil
 }

@@ -4,6 +4,9 @@ import (
 	"ecom/global"
 	"ecom/internal/model"
 	"ecom/internal/repo"
+	"ecom/internal/service/chat"
+	"ecom/internal/utils/auth"
+	"ecom/internal/vo"
 	"ecom/pkg/response"
 	"net/http"
 	"time"
@@ -73,17 +76,26 @@ func (c *ChatRoomsController) GetChatRoomByID(ctx *gin.Context) {
 // @Tags Chat Rooms
 // @Accept json
 // @Produce json
-// @Param participants query []string true "Participants"
-// @Success 200 {object} model.ChatRoom
+// @Param query query vo.GetRoomsChatByUserReq true "query"
+// @Success 200 {array} model.ChatRoom
 // @Router /chat-rooms/participants [get]
+// @Security bearerToken
 func (c *ChatRoomsController) GetChatRoomByParticipants(ctx *gin.Context) {
-	participants := ctx.QueryArray("participants")
-	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
-	chatRoomRepo := repo.NewChatRoomRepository(db)
-	chatRoom, err := chatRoomRepo.GetChatRoomByParticipants(participants)
+	var data vo.GetRoomsChatByUserReq
+	if err := ctx.ShouldBindQuery(&data); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	data.UserID = userInfo.Sub.String()
+	chatRooms, err := chat.ChatInfo().GetRoomsChatByUser(ctx, data)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return
 	}
-	response.SuccessResponse(ctx, http.StatusOK, chatRoom)
+	response.SuccessResponse(ctx, http.StatusOK, chatRooms)
 }

@@ -2,6 +2,7 @@ package messages
 
 import (
 	"ecom/internal/controller/messages"
+	"ecom/internal/middlewares"
 
 	"github.com/gin-gonic/gin"
 )
@@ -12,6 +13,11 @@ func (ur *MessagesRouter) InitMessagesRouter(Router *gin.RouterGroup) {
 	messagesRouterBasic := Router.Group("messages")
 	{
 		messagesRouterBasic.POST("", messages.Messages.CreateMessage)
-		messagesRouterBasic.GET("/room/:room_id", messages.Messages.GetMessagesByRoomID)
+	}
+
+	messagesRouterBearer := Router.Group("messages")
+	messagesRouterBearer.Use(middlewares.JwtAuthMiddleware())
+	{
+		messagesRouterBearer.GET("/room/:room_id", messages.Messages.GetMessagesByRoomID)
 	}
 }

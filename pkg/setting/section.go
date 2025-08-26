@@ -2,6 +2,8 @@ package setting
 
 type Config struct {
 	Server          ServerSetting         `mapstructure:"server"`
+	Service         ServiceSetting        `mapstructure:"service"`
+	Sso             SsoSetting            `mapstructure:"sso"`
 	Logger          LogSetting            `mapstructure:"logger"`
 	Security        SecuritySetting       `mapstructure:"security"`
 	RabbitMQ        RabbitMQConfig        `mapstructure:"rabbitmq" json:"rabbitmq" yaml:"rabbitmq"`
@@ -12,7 +14,16 @@ type Config struct {
 	Queue           QueueSetting          `mapstructure:"queue"`
 	MongoDB         MongoDBSetting        `mapstructure:"mongodb"`
 }
-
+type SsoSetting struct {
+	ClientID string `mapstructure:"client_id"`
+	ApiKey   string `mapstructure:"api_key"`
+}
+type ServiceSetting struct {
+	GatewayUrl            string `mapstructure:"gateway_url"`
+	AppURL                string `mapstructure:"app_url"`
+	AvatarURL             string `mapstructure:"avatar_url"`
+	BasicAuthNotification string `mapstructure:"basic_auth_notification"`
+}
 type MongoDBSetting struct {
 	URI    string `mapstructure:"uri"`
 	DBName string `mapstructure:"db_name"`

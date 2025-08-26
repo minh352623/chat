@@ -1,4 +1,15 @@
 package initialize
 
+import (
+	"ecom/global"
+	"ecom/internal/repo"
+	"ecom/internal/service/chat"
+	"ecom/internal/service/chat/impl"
+)
+
 func InitServiceInterface() {
+	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
+	chatRoomRepo := repo.NewChatRoomRepository(db)
+	messageRepo := repo.NewMessageRepository(db)
+	chat.InitChatInfo(impl.NewChatInfoImplService(chatRoomRepo, messageRepo))
 }
