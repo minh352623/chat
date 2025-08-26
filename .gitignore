@@ -1,4 +1,4 @@
 storage/logs/app.log
 .env
-config/*
+# config/*
 .cursorrules
