@@ -18,7 +18,7 @@ func Run() {
 	initSecurity()
 	InitServiceInterface()
 	InitRedisSentinel()
-	InitRabbitMQ()
+	// InitRabbitMQ()
 	consumeMessage, err := wire.InitializeConsumeHandler()
 	if err != nil {
 		global.Logger.Error("Failed to initialize consume message", zap.Error(err))
