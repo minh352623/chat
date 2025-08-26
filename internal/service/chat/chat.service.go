@@ -12,6 +12,8 @@ type (
 		GetMessagesByRoomChat(ctx context.Context, data vo.GetMessagesByRoomChatReq) ([]*model.Message, error)
 	}
 	IChanHandle interface {
+		SendMessage(ctx context.Context, data vo.SendMessageReq) error
+		SendMessageByAdmin(ctx context.Context, data vo.SendMessageByAdminReq) error
 	}
 )
 
