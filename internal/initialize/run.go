@@ -27,7 +27,7 @@ func Run() {
 	consumeMessage.RegisterConsumers()
 
 	r := InitRouter()
-	go check()
+	// go check()
 
 	port := global.Config.Server.Port
 	fmt.Println("port", port)
