@@ -118,3 +118,32 @@ func (c *ChatRoomsController) GetDetailParticipantChatByRoomChat(ctx *gin.Contex
 	}
 	response.SuccessResponse(ctx, http.StatusOK, participants)
 }
+
+// @Summary Get chat rooms by admin
+// @Description Get chat rooms by admin
+// @Tags Chat Rooms
+// @Accept json
+// @Produce json
+// @Param query query vo.GetRoomsChatByUserReq true "query"
+// @Success 200 {array} model.ChatRoom
+// @Router /chat-rooms/admin [get]
+// @Security bearerToken
+func (c *ChatRoomsController) GetChatRoomsByAdmin(ctx *gin.Context) {
+	var data vo.GetRoomsChatByUserReq
+	if err := ctx.ShouldBindQuery(&data); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	data.UserID = userInfo.Sub.String()
+	chatRooms, err := chat.ChatInfo().GetRoomsChatByUserForAdmin(ctx, data)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, chatRooms)
+}

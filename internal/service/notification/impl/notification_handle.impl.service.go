@@ -25,7 +25,7 @@ func (n *notificationHandlerImpl) SendNotification(channel string, message types
 		Url:    url,
 		Data:   message,
 		Method: http.MethodPost,
-	})
+	}, global.Config.Service.BasicAuthNotification)
 	if err != nil {
 		global.Logger.Error("SendNotification", zap.Error(err))
 		return err
@@ -45,7 +45,7 @@ func (n *notificationHandlerImpl) SendDataToSocket(message map[string]interface{
 		Url:    url,
 		Data:   message,
 		Method: http.MethodPost,
-	})
+	}, global.Config.Service.BasicAuthNotification)
 	if err != nil {
 		global.Logger.Error("SendNotification", zap.Error(err))
 		return err
