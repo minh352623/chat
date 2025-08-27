@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -73,6 +74,8 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 			RoomID:    data.RoomChatID,
 			Content:   data.Message,
 			SenderID:  data.UserID,
+			Type:      data.TypeMessage,
+			ID:        uuid.New().String(),
 			CreatedAt: time.Now(),
 			UpdatedAt: time.Now(),
 			Timestamp: time.Now(),
