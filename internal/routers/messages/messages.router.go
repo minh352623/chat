@@ -19,5 +19,6 @@ func (ur *MessagesRouter) InitMessagesRouter(Router *gin.RouterGroup) {
 	messagesRouterBearer.Use(middlewares.JwtAuthMiddleware())
 	{
 		messagesRouterBearer.GET("/room/:room_id", messages.Messages.GetMessagesByRoomID)
+		messagesRouterBearer.POST("/send", messages.Messages.SendMessage)
 	}
 }

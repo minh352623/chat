@@ -78,3 +78,5 @@ security:
 paygate:
   channel_key: ${PAYGATE_CHANNEL_KEY}
   api_key: ${PAYGATE_API_KEY}
+nats:
+  url: ${NATS_URL}

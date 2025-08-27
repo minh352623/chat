@@ -25,7 +25,7 @@ func Run() {
 		return
 	}
 	consumeMessage.RegisterConsumers()
-
+	InitNats()
 	r := InitRouter()
 	// go check()
 

@@ -49,6 +49,43 @@ const docTemplate = `{
                 }
             }
         },
+        "/chat-rooms/detail-participant/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get detail participant chat by room chat",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Chat Rooms"
+                ],
+                "summary": "Get detail participant chat by room chat",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Chat room ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/vo.GetDetailParticipantChatByRoomChatReq"
+                        }
+                    }
+                }
+            }
+        },
         "/chat-rooms/participants": {
             "get": {
                 "security": [
@@ -167,7 +204,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "name": "lastTimeMessage",
+                        "name": "last_time_message",
                         "in": "query"
                     },
                     {
@@ -197,6 +234,45 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/messages/send": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Send message",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Messages"
+                ],
+                "summary": "Send message",
+                "parameters": [
+                    {
+                        "description": "body",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/vo.SendMessageReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/vo.SendMessageReq"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -211,6 +287,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "id": {
+                    "type": "string"
+                },
+                "logo": {
                     "type": "string"
                 },
                 "name": {
@@ -252,6 +331,56 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "vo.GetDetailParticipantChatByRoomChatReq": {
+            "type": "object",
+            "required": [
+                "participants"
+            ],
+            "properties": {
+                "participants": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/vo.Participant"
+                    }
+                }
+            }
+        },
+        "vo.Participant": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "role": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "vo.SendMessageReq": {
+            "type": "object",
+            "required": [
+                "message",
+                "room_chat_id",
+                "type_message"
+            ],
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "room_chat_id": {
+                    "type": "string"
+                },
+                "type_message": {
                     "type": "string"
                 }
             }

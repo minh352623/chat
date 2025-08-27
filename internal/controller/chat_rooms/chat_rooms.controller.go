@@ -99,3 +99,22 @@ func (c *ChatRoomsController) GetChatRoomByParticipants(ctx *gin.Context) {
 	}
 	response.SuccessResponse(ctx, http.StatusOK, chatRooms)
 }
+
+// @Summary Get detail participant chat by room chat
+// @Description Get detail participant chat by room chat
+// @Tags Chat Rooms
+// @Accept json
+// @Produce json
+// @Param id path string true "Chat room ID"
+// @Success 200 {object} vo.GetDetailParticipantChatByRoomChatReq
+// @Router /chat-rooms/detail-participant/{id} [get]
+// @Security bearerToken
+func (c *ChatRoomsController) GetDetailParticipantChatByRoomChat(ctx *gin.Context) {
+	id := ctx.Param("id")
+	participants, err := chat.ChatInfo().GetDetailParticipantChatByRoomChat(ctx, id)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, participants)
+}
