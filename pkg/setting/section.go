@@ -29,6 +29,7 @@ type ServiceSetting struct {
 	AppURL                string `mapstructure:"app_url"`
 	AvatarURL             string `mapstructure:"avatar_url"`
 	BasicAuthNotification string `mapstructure:"basic_auth_notification"`
+	BasicAuthUser         string `mapstructure:"basic_auth_user"`
 }
 type MongoDBSetting struct {
 	URI    string `mapstructure:"uri"`

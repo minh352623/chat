@@ -1,0 +1,79 @@
+package impl
+
+import (
+	"context"
+	"ecom/global"
+	"ecom/internal/service/user"
+	"ecom/internal/utils/request"
+	"ecom/internal/vo"
+	"encoding/json"
+	"fmt"
+	"net/http"
+
+	"go.uber.org/zap"
+)
+
+type userImplService struct {
+}
+
+func NewUserImplService() user.IUserService {
+	return &userImplService{}
+}
+
+func (s *userImplService) GetUserByID(ctx context.Context, id string) (*vo.UserDto, error) {
+	url := fmt.Sprintf("%s/users/%s", global.Config.Service.GatewayUrl, id)
+	res, err := request.CallHttpWithInternal(request.RequestInternal{
+		Url:    url,
+		Method: http.MethodGet,
+	}, global.Config.Service.BasicAuthUser)
+	if err != nil {
+		global.Logger.Error("GetUserByID", zap.Error(err))
+		return nil, err
+	}
+	data, err := request.FormatResponse(res, "data")
+	if err != nil {
+		global.Logger.Error("GetUserByID", zap.Error(err))
+		return nil, err
+	}
+	userDto := &vo.UserDto{}
+	dataBytes, err := json.Marshal(data)
+	if err != nil {
+		global.Logger.Error("GetUserByID", zap.Error(err))
+		return nil, err
+	}
+	err = json.Unmarshal(dataBytes, userDto)
+	if err != nil {
+		global.Logger.Error("GetUserByID", zap.Error(err))
+		return nil, err
+	}
+	return userDto, nil
+}
+
+func (s *userImplService) GetRoleBySlug(ctx context.Context, slug string) (*vo.RoleDto, error) {
+	url := fmt.Sprintf("%s/roles/%s", global.Config.Service.GatewayUrl, slug)
+	res, err := request.CallHttpWithInternal(request.RequestInternal{
+		Url:    url,
+		Method: http.MethodGet,
+	}, global.Config.Service.BasicAuthUser)
+	if err != nil {
+		global.Logger.Error("GetRoleBySlug", zap.Error(err))
+		return nil, err
+	}
+	data, err := request.FormatResponse(res, "data")
+	if err != nil {
+		global.Logger.Error("GetRoleBySlug", zap.Error(err))
+		return nil, err
+	}
+	roleDto := &vo.RoleDto{}
+	dataBytes, err := json.Marshal(data)
+	if err != nil {
+		global.Logger.Error("GetRoleBySlug", zap.Error(err))
+		return nil, err
+	}
+	err = json.Unmarshal(dataBytes, roleDto)
+	if err != nil {
+		global.Logger.Error("GetRoleBySlug", zap.Error(err))
+		return nil, err
+	}
+	return roleDto, nil
+}

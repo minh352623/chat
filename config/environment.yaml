@@ -8,6 +8,7 @@ service:
   app_url: ${APP_URL}
   avatar_url: ${AVATAR_URL}
   basic_auth_notification: ${BASIC_AUTH_NOTIFICATION}
+  basic_auth_user: ${BASIC_AUTH_USER}
 
 basic_auth:
   username: ${BASIC_AUTH_USERNAME}

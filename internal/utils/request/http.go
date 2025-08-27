@@ -60,7 +60,7 @@ func BuildQueryParams(data map[string]string) string {
 	return query.Encode()
 }
 
-func CallHttpWithInternal(requestData RequestInternal) (interface{}, error) {
+func CallHttpWithInternal(requestData RequestInternal, basicAuth string) (interface{}, error) {
 	global.Logger.Info("CallHttpWithInternal", zap.Any("requestData", requestData.Data))
 	var request *http.Request
 	var err error
@@ -84,7 +84,7 @@ func CallHttpWithInternal(requestData RequestInternal) (interface{}, error) {
 	}
 
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", "Basic "+global.Config.Service.BasicAuthNotification)
+	request.Header.Set("Authorization", "Basic "+basicAuth)
 	// Gửi request
 	client := &http.Client{}
 	resp, err := client.Do(request)
