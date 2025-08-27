@@ -95,7 +95,13 @@ func (c *MessagesController) SendMessage(ctx *gin.Context) {
 		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
 		return
 	}
-	err := chat.ChatHandle().SendMessage(ctx, data)
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	data.UserID = userInfo.Sub.String()
+	err = chat.ChatHandle().SendMessage(ctx, data)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return

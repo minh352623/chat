@@ -14,6 +14,7 @@ type (
 	}
 	IChanHandle interface {
 		SendMessage(ctx context.Context, data vo.SendMessageReq) error
+		HandleMessage(ctx context.Context, data vo.SendMessageReq) error
 		SendMessageByAdmin(ctx context.Context, data vo.SendMessageByAdminReq) error
 	}
 )
