@@ -19,7 +19,7 @@ type MessageRepository struct {
 }
 
 type IMessageRepository interface {
-	CreateMessage(message *model.Message) error
+	CreateMessage(message *model.Message) (*model.Message, error)
 	GetMessagesByRoomID(roomID string, limit int, lastTimeMessage time.Time) ([]*model.Message, error)
 }
 
@@ -27,9 +27,13 @@ func NewMessageRepository(db *mongo.Database) IMessageRepository {
 	return &MessageRepository{db: db}
 }
 
-func (r *MessageRepository) CreateMessage(message *model.Message) error {
-	_, err := r.db.Collection(MessageCollection).InsertOne(context.TODO(), message)
-	return err
+func (r *MessageRepository) CreateMessage(message *model.Message) (*model.Message, error) {
+	result, err := r.db.Collection(MessageCollection).InsertOne(context.TODO(), message)
+	if err != nil {
+		return nil, err
+	}
+	message.ID = result.InsertedID.(string)
+	return message, nil
 }
 
 func (r *MessageRepository) GetMessagesByRoomID(roomID string, limit int, lastTimeMessage time.Time) ([]*model.Message, error) {

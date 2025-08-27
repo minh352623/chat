@@ -62,14 +62,14 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 
 	// save message to database
 	var (
-		message  interface{}
+		message  *model.Message
 		roomChat model.ChatRoom
 	)
-	messageChan := make(chan interface{}, 1)
+	messageChan := make(chan *model.Message, 1)
 	roomChatChan := make(chan model.ChatRoom, 1)
 	errChan := make(chan error, 2)
 	go func() {
-		err := c.messageRepo.CreateMessage(&model.Message{
+		message, err := c.messageRepo.CreateMessage(&model.Message{
 			RoomID:    data.RoomChatID,
 			Content:   data.Message,
 			SenderID:  data.UserID,
@@ -80,7 +80,7 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 		if err != nil {
 			errChan <- err
 		}
-		messageChan <- struct{}{}
+		messageChan <- message
 	}()
 	go func() {
 		roomChat, err := c.roomChatRepo.GetChatRoomByID(data.RoomChatID)
@@ -131,15 +131,9 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 					"channel": "user:" + p,
 					"data": map[string]interface{}{
 						"transaction_type": consts.TransactionTypeChat,
-						"detail": map[string]interface{}{
-							"room_chat_id": roomChat.ID,
-							"action":       "send_message",
-							"type":         data.TypeMessage,
-							"sender_id":    data.UserID,
-							"message":      data.Message,
-						},
-						"message": "You have a new message",
-						"success": true,
+						"detail":           message,
+						"message":          "You have a new message",
+						"success":          true,
 					},
 				})
 				if err != nil {
