@@ -49,6 +49,37 @@ const docTemplate = `{
                 }
             }
         },
+        "/chat-rooms/admin": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get chat rooms by admin",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Chat Rooms"
+                ],
+                "summary": "Get chat rooms by admin",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/model.ChatRoom"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/chat-rooms/detail-participant/{id}": {
             "get": {
                 "security": [

@@ -41,12 +41,12 @@ func (c *MessagesController) CreateMessage(ctx *gin.Context) {
 	message.Timestamp = time.Now()
 	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
 	messageRepo := repo.NewMessageRepository(db)
-	err := messageRepo.CreateMessage(&message)
+	messageResult, err := messageRepo.CreateMessage(&message)
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	response.SuccessResponse(ctx, http.StatusOK, message)
+	response.SuccessResponse(ctx, http.StatusOK, messageResult)
 }
 
 // @Summary Get messages by room ID
