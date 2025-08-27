@@ -20,6 +20,7 @@ func (ur *ChatRoomRouter) InitChatRoomRouter(Router *gin.RouterGroup) {
 	{
 		chatRoomsRouterBearer.GET("/participants", chatrooms.ChatRooms.GetChatRoomByParticipants)
 		chatRoomsRouterBearer.GET("/detail-participant/:id", chatrooms.ChatRooms.GetDetailParticipantChatByRoomChat)
+		chatRoomsRouterBearer.GET("/admin", chatrooms.ChatRooms.GetChatRoomsByAdmin)
 	}
 
 }
