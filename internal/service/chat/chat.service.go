@@ -10,6 +10,7 @@ type (
 	IChatInfo interface {
 		GetRoomsChatByUser(ctx context.Context, data vo.GetRoomsChatByUserReq) (*[]model.ChatRoom, error)
 		GetMessagesByRoomChat(ctx context.Context, data vo.GetMessagesByRoomChatReq) ([]*model.Message, error)
+		GetDetailParticipantChatByRoomChat(ctx context.Context, roomChatID string) (vo.GetDetailParticipantChatByRoomChatReq, error)
 	}
 	IChanHandle interface {
 		SendMessage(ctx context.Context, data vo.SendMessageReq) error

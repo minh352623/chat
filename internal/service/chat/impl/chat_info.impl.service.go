@@ -40,3 +40,7 @@ func (s *chatInfoImplService) GetMessagesByRoomChat(ctx context.Context, data vo
 	}
 	return messages, nil
 }
+
+func (s *chatInfoImplService) GetDetailParticipantChatByRoomChat(ctx context.Context, roomChatID string) (vo.GetDetailParticipantChatByRoomChatReq, error) {
+	return vo.GetDetailParticipantChatByRoomChatReq{}, nil
+}

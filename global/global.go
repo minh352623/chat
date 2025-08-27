@@ -7,6 +7,7 @@ import (
 	"ecom/pkg/setting"
 	"net/http"
 
+	"github.com/nats-io/nats.go"
 	"github.com/redis/go-redis/v9"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
@@ -14,6 +15,7 @@ import (
 var (
 	Config          setting.Config
 	Logger          *logger.LoggerZap
+	Nats            *nats.Conn
 	Http            *http.Client = &http.Client{}
 	Rdb             *redis.Client
 	MongoDB         *mongo.Client

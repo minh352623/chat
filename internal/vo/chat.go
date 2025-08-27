@@ -26,3 +26,13 @@ type SendMessageByAdminReq struct {
 	UserID      string `json:"user_id" binding:"omitempty" swaggerignore:"true"`
 	TypeMessage string `json:"type_message" binding:"required"`
 }
+
+type GetDetailParticipantChatByRoomChatReq struct {
+	Participants []Participant `json:"participants" binding:"required"`
+}
+type Participant struct {
+	UserID string `json:"user_id" binding:"omitempty"`
+	Role   string `json:"role" binding:"omitempty"`
+	Avatar string `json:"avatar" binding:"omitempty"`
+	Name   string `json:"name" binding:"omitempty"`
+}

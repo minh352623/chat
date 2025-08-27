@@ -79,3 +79,26 @@ func (c *MessagesController) GetMessagesByRoomID(ctx *gin.Context) {
 	}
 	response.SuccessResponse(ctx, http.StatusOK, messages)
 }
+
+// @Summary Send message
+// @Description Send message
+// @Tags Messages
+// @Accept json
+// @Produce json
+// @Param body body vo.SendMessageReq true "body"
+// @Success 200 {object} vo.SendMessageReq
+// @Router /messages/send [post]
+// @Security bearerToken
+func (c *MessagesController) SendMessage(ctx *gin.Context) {
+	var data vo.SendMessageReq
+	if err := ctx.ShouldBindJSON(&data); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+	err := chat.ChatHandle().SendMessage(ctx, data)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, "Đang gửi tin nhắn")
+}

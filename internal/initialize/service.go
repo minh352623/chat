@@ -14,5 +14,6 @@ func InitServiceInterface() {
 	chatRoomRepo := repo.NewChatRoomRepository(db)
 	messageRepo := repo.NewMessageRepository(db)
 	chat.InitChatInfo(impl.NewChatInfoImplService(chatRoomRepo, messageRepo))
+	chat.InitChatHandle(impl.NewChatHandleImpl())
 	notification.InitNotificationHandler(notificationImpl.NewNotificationHandlerImpl())
 }
