@@ -1,8 +1,15 @@
 package request
 
 import (
+	"bytes"
+	"ecom/global"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
+
+	"go.uber.org/zap"
 )
 
 type Request struct {
@@ -53,47 +60,47 @@ func BuildQueryParams(data map[string]string) string {
 	return query.Encode()
 }
 
-// func CallHttpWithInternal(requestData RequestInternal) (interface{}, error) {
-// 	global.Logger.Info("CallHttpWithInternal", zap.Any("requestData", requestData.Data))
-// 	var request *http.Request
-// 	var err error
-// 	switch requestData.Method {
-// 	case "POST":
-// 		finalJson, err := json.Marshal(requestData.Data)
-// 		if err != nil {
-// 			return nil, err
-// 		}
-// 		request, err = http.NewRequest("POST", requestData.Url, bytes.NewBuffer(finalJson))
-// 		if err != nil {
-// 			return nil, err
-// 		}
-// 	case "GET":
-// 		request, err = http.NewRequest("GET", requestData.Url, nil)
-// 		if err != nil {
-// 			return nil, err
-// 		}
-// 	default:
-// 		return nil, errors.New("method not supported")
-// 	}
+func CallHttpWithInternal(requestData RequestInternal) (interface{}, error) {
+	global.Logger.Info("CallHttpWithInternal", zap.Any("requestData", requestData.Data))
+	var request *http.Request
+	var err error
+	switch requestData.Method {
+	case "POST":
+		finalJson, err := json.Marshal(requestData.Data)
+		if err != nil {
+			return nil, err
+		}
+		request, err = http.NewRequest("POST", requestData.Url, bytes.NewBuffer(finalJson))
+		if err != nil {
+			return nil, err
+		}
+	case "GET":
+		request, err = http.NewRequest("GET", requestData.Url, nil)
+		if err != nil {
+			return nil, err
+		}
+	default:
+		return nil, errors.New("method not supported")
+	}
 
-// 	request.Header.Set("Content-Type", "application/json")
-// 	request.Header.Set("Authorization", "Basic "+global.Config.Service.BasicAuthNotification)
-// 	// Gửi request
-// 	client := &http.Client{}
-// 	resp, err := client.Do(request)
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	defer resp.Body.Close()
-// 	var result interface{}
-// 	decoder := json.NewDecoder(resp.Body)
-// 	if err := decoder.Decode(&result); err != nil {
-// 		return nil, fmt.Errorf("error decoding response: %v", err)
-// 	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Authorization", "Basic "+global.Config.Service.BasicAuthNotification)
+	// Gửi request
+	client := &http.Client{}
+	resp, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	var result interface{}
+	decoder := json.NewDecoder(resp.Body)
+	if err := decoder.Decode(&result); err != nil {
+		return nil, fmt.Errorf("error decoding response: %v", err)
+	}
 
-// 	if resp.StatusCode >= 400 {
-// 		return nil, fmt.Errorf("call to %s failed with status %d: %v", requestData.Url, resp.StatusCode, result)
-// 	}
+	if resp.StatusCode >= 400 {
+		return nil, fmt.Errorf("call to %s failed with status %d: %v", requestData.Url, resp.StatusCode, result)
+	}
 
-// 	return result, nil
-// }
+	return result, nil
+}
