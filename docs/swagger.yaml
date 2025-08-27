@@ -5,6 +5,8 @@ definitions:
         type: string
       id:
         type: string
+      logo:
+        type: string
       name:
         type: string
       participants:
@@ -35,6 +37,39 @@ definitions:
         type: string
       updated_at:
         type: string
+    type: object
+  vo.GetDetailParticipantChatByRoomChatReq:
+    properties:
+      participants:
+        items:
+          $ref: '#/definitions/vo.Participant'
+        type: array
+    required:
+    - participants
+    type: object
+  vo.Participant:
+    properties:
+      avatar:
+        type: string
+      name:
+        type: string
+      role:
+        type: string
+      user_id:
+        type: string
+    type: object
+  vo.SendMessageReq:
+    properties:
+      message:
+        type: string
+      room_chat_id:
+        type: string
+      type_message:
+        type: string
+    required:
+    - message
+    - room_chat_id
+    - type_message
     type: object
 info:
   contact: {}
@@ -80,6 +115,29 @@ paths:
           schema:
             $ref: '#/definitions/model.ChatRoom'
       summary: Get a chat room by ID
+      tags:
+      - Chat Rooms
+  /chat-rooms/detail-participant/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Get detail participant chat by room chat
+      parameters:
+      - description: Chat room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/vo.GetDetailParticipantChatByRoomChatReq'
+      security:
+      - bearerToken: []
+      summary: Get detail participant chat by room chat
       tags:
       - Chat Rooms
   /chat-rooms/participants:
@@ -130,7 +188,7 @@ paths:
       description: Get messages by room ID
       parameters:
       - in: query
-        name: lastTimeMessage
+        name: last_time_message
         type: string
       - default: 10
         in: query
@@ -154,6 +212,30 @@ paths:
       security:
       - bearerToken: []
       summary: Get messages by room ID
+      tags:
+      - Messages
+  /messages/send:
+    post:
+      consumes:
+      - application/json
+      description: Send message
+      parameters:
+      - description: body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/vo.SendMessageReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/vo.SendMessageReq'
+      security:
+      - bearerToken: []
+      summary: Send message
       tags:
       - Messages
 securityDefinitions:

@@ -13,7 +13,13 @@ type Config struct {
 	Exchange        ExchangeSetting       `mapstructure:"exchange"`
 	Queue           QueueSetting          `mapstructure:"queue"`
 	MongoDB         MongoDBSetting        `mapstructure:"mongodb"`
+	Nats            NatsSetting           `mapstructure:"nats"`
 }
+
+type NatsSetting struct {
+	URL string `mapstructure:"url"`
+}
+
 type SsoSetting struct {
 	ClientID string `mapstructure:"client_id"`
 	ApiKey   string `mapstructure:"api_key"`

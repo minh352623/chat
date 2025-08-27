@@ -19,6 +19,7 @@ func (ur *ChatRoomRouter) InitChatRoomRouter(Router *gin.RouterGroup) {
 	chatRoomsRouterBearer.Use(middlewares.JwtAuthMiddleware())
 	{
 		chatRoomsRouterBearer.GET("/participants", chatrooms.ChatRooms.GetChatRoomByParticipants)
+		chatRoomsRouterBearer.GET("/detail-participant/:id", chatrooms.ChatRooms.GetDetailParticipantChatByRoomChat)
 	}
 
 }
