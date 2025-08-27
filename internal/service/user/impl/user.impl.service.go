@@ -50,7 +50,7 @@ func (s *userImplService) GetUserByID(ctx context.Context, id string) (*vo.UserD
 }
 
 func (s *userImplService) GetRoleBySlug(ctx context.Context, slug string) (*vo.RoleDto, error) {
-	url := fmt.Sprintf("%s/roles/%s", global.Config.Service.GatewayUrl, slug)
+	url := fmt.Sprintf("%s/roles/slug/%s", global.Config.Service.GatewayUrl, slug)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
 		Method: http.MethodGet,
