@@ -5,6 +5,8 @@ import (
 	"ecom/internal/repo"
 	"ecom/internal/service/chat"
 	"ecom/internal/service/chat/impl"
+	"ecom/internal/service/nats"
+	natsImpl "ecom/internal/service/nats/impl"
 	"ecom/internal/service/notification"
 	notificationImpl "ecom/internal/service/notification/impl"
 )
@@ -14,6 +16,7 @@ func InitServiceInterface() {
 	chatRoomRepo := repo.NewChatRoomRepository(db)
 	messageRepo := repo.NewMessageRepository(db)
 	chat.InitChatInfo(impl.NewChatInfoImplService(chatRoomRepo, messageRepo))
-	chat.InitChatHandle(impl.NewChatHandleImpl())
+	chat.InitChatHandle(impl.NewChatHandleImpl(messageRepo, chatRoomRepo))
 	notification.InitNotificationHandler(notificationImpl.NewNotificationHandlerImpl())
+	nats.InitNatsService(natsImpl.NewNatsImpl())
 }

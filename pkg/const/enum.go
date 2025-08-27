@@ -9,6 +9,7 @@ var (
 	TransactionTypeChargeFee     = "charge-fee"
 	TransactionTypeAll           = "all"
 	TransactionTypeClaimInterest = "claim-interest"
+	TransactionTypeChat          = "chat"
 )
 
 var (
