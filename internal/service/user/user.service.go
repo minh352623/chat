@@ -1,0 +1,28 @@
+package user
+
+import (
+	"context"
+	"ecom/internal/vo"
+)
+
+type (
+	IUserService interface {
+		GetUserByID(ctx context.Context, id string) (*vo.UserDto, error)
+		GetRoleBySlug(ctx context.Context, slug string) (*vo.RoleDto, error)
+	}
+)
+
+var (
+	localUserService IUserService
+)
+
+func InitUserService(userService IUserService) {
+	localUserService = userService
+}
+
+func UserService() IUserService {
+	if localUserService == nil {
+		panic("UserService not initialized")
+	}
+	return localUserService
+}
