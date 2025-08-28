@@ -8,6 +8,7 @@ import (
 	"ecom/internal/service/chat"
 	"ecom/internal/service/nats"
 	"ecom/internal/service/notification"
+	"ecom/internal/service/user"
 	"ecom/internal/vo"
 	consts "ecom/pkg/const"
 	"errors"
@@ -151,5 +152,20 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 }
 
 func (c *chatHandleImpl) SendMessageByAdmin(ctx context.Context, data vo.SendMessageByAdminReq) error {
+	// get user by id
+	user, err := user.UserService().GetUserByID(ctx, data.UserID)
+	if err != nil {
+		return err
+	}
+	data.UserID = user.Role.Slug
+	err = c.SendMessage(ctx, vo.SendMessageReq{
+		RoomChatID:  data.RoomChatID,
+		UserID:      data.UserID,
+		Message:     data.Message,
+		TypeMessage: data.TypeMessage,
+	})
+	if err != nil {
+		return err
+	}
 	return nil
 }

@@ -58,6 +58,19 @@ definitions:
       user_id:
         type: string
     type: object
+  vo.SendMessageByAdminReq:
+    properties:
+      message:
+        type: string
+      room_chat_id:
+        type: string
+      type_message:
+        type: string
+    required:
+    - message
+    - room_chat_id
+    - type_message
+    type: object
   vo.SendMessageReq:
     properties:
       message:
@@ -255,6 +268,30 @@ paths:
       security:
       - bearerToken: []
       summary: Send message
+      tags:
+      - Messages
+  /messages/send-by-admin:
+    post:
+      consumes:
+      - application/json
+      description: Send message by admin
+      parameters:
+      - description: body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/vo.SendMessageByAdminReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/vo.SendMessageByAdminReq'
+      security:
+      - bearerToken: []
+      summary: Send message by admin
       tags:
       - Messages
 securityDefinitions:
