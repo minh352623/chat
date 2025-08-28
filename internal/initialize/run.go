@@ -2,10 +2,8 @@ package initialize
 
 import (
 	"ecom/global"
-	"ecom/internal/wire"
+	"ecom/internal/messaging"
 	"fmt"
-
-	"go.uber.org/zap"
 )
 
 // swagger embed files
@@ -18,16 +16,9 @@ func Run() {
 	initSecurity()
 	InitServiceInterface()
 	InitRedisSentinel()
-	InitRabbitMQ()
-	consumeMessage, err := wire.InitializeConsumeHandler()
-	if err != nil {
-		global.Logger.Error("Failed to initialize consume message", zap.Error(err))
-		return
-	}
-	consumeMessage.RegisterConsumers()
-
+	InitNats()
+	messaging.SubscriberNats()
 	r := InitRouter()
-	go check()
 
 	port := global.Config.Server.Port
 	fmt.Println("port", port)

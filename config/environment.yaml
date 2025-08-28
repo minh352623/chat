@@ -1,0 +1,83 @@
+server:
+  port: ${PORT}
+  mode: ${APP_ENV}
+  name: ${APP_NAME}
+
+service:
+  gateway_url: ${GATEWAY_URL}
+  app_url: ${APP_URL}
+  avatar_url: ${AVATAR_URL}
+  basic_auth_notification: ${BASIC_AUTH_NOTIFICATION}
+  basic_auth_user: ${BASIC_AUTH_USER}
+
+basic_auth:
+  username: ${BASIC_AUTH_USERNAME}
+  password: ${BASIC_AUTH_PASSWORD}
+
+rabbitmq:
+  host: ${RABBITMQ_HOST}
+  port: ${RABBITMQ_PORT}
+  user: ${RABBITMQ_USER}
+  password: ${RABBITMQ_PASSWORD}
+  vhost: ${RABBITMQ_VHOST}
+
+logger:
+  log_level: ${LOG_LEVEL}
+  log_file_name: ${LOG_FILE_NAME}
+  max_size: ${LOG_MAX_SIZE}
+  max_backups: ${LOG_MAX_BACKUPS}
+  max_age: ${LOG_MAX_AGE}
+  compress: ${LOG_COMPRESS}
+
+sso:
+  client_id: ${SSO_CLIENT_ID}
+  api_key: ${SSO_API_KEY}
+
+exchange:
+  transactions: ${EXCHANGE_TRANSACTION}
+  tuition_fee: ${EXCHANGE_TUITION_FEE}
+  balances: ${EXCHANGE_BALANCES}
+  register_course: ${EXCHANGE_REGISTER_COURSE}
+
+queue:
+  transactions: ${QUEUE_TRANSACTION}
+  tuition_fee: ${QUEUE_TUITION_FEE}
+  balances: ${QUEUE_BALANCES}
+  register_course: ${QUEUE_REGISTER_COURSE}
+
+redis:
+  url: ${REDIS_URL}
+  sentinel_1: ${REDIS_SENTINEL_1}
+  sentinel_2: ${REDIS_SENTINEL_2}
+  sentinel_3: ${REDIS_SENTINEL_3}
+  sentinel_password: ${REDIS_SENTINEL_PASSWORD}
+  sentinel_db: ${REDIS_SENTINEL_DB}
+  sentinel_master_name: ${REDIS_SENTINEL_MASTER_NAME}
+  pool_size: ${REDIS_POOL_SIZE}
+directus:
+  url: ${DIRECTUS_URL}
+  access_token: ${DIRECTUS_ACCESS_TOKEN}
+mongodb:
+  uri: ${MONGO_DB_URL}
+  db_name: ${MONGO_DB_NAME}
+web3_storage:
+  token: ${WEB3_STORAGE_TOKEN}
+  group_id: ${WEB3_STORAGE_GROUP_ID}
+
+security:
+  jwt_secret: ${JWT_SECRET}
+  jwt_expiration: ${JWT_EXPIRATION}
+  jwt_refresh_token_expiration: ${JWT_REFRESH_TOKEN_EXPIRATION}
+  crypto_keys:
+    asymmetric:
+      sender_pub_key: ${ASYMMETRIC_SENDER_PUB_KEY}
+      pub_key: ${ASYMMETRIC_PUB_KEY}
+      priv_key: ${ASYMMETRIC_PRIV_KEY}
+    symmetric:
+      aes_key: ${AES_KEY}
+
+paygate:
+  channel_key: ${PAYGATE_CHANNEL_KEY}
+  api_key: ${PAYGATE_API_KEY}
+nats:
+  url: ${NATS_URL}

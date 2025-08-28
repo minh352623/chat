@@ -38,7 +38,6 @@ type BodyMessage struct {
 
 func (c *ConsumeMessage) RegisterConsumers() {
 	fmt.Println("RegisterConsumers")
-
 }
 
 // Helper function to send response

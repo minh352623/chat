@@ -1,0 +1,308 @@
+package utils
+
+import (
+	"bytes"
+	"ecom/global"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"reflect"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"golang.org/x/exp/rand"
+)
+
+func StringPtr(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+func StringToInt64(s string) (int64, error) {
+	if s == "" {
+		return 0, nil
+	}
+	value, err := strconv.ParseInt(s, 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("error converting string to int64: %v", err)
+	}
+	return value, nil
+}
+
+func BuildQueryParams(data map[string][]string) string {
+	query := url.Values{}
+	for key, values := range data {
+		for _, v := range values {
+			query.Add(key, v)
+		}
+	}
+	return query.Encode()
+}
+
+func InterfaceToString(v interface{}) string {
+	if v == nil {
+		return ""
+	}
+
+	switch val := v.(type) {
+	case string:
+		return val
+	case []byte:
+		return string(val)
+	case fmt.Stringer:
+		return val.String()
+	default:
+		return fmt.Sprintf("%v", val) // fallback
+	}
+}
+
+func Request(method, url string, body []byte, headers map[string]string) (int, []byte, error) {
+	var reqBody io.Reader
+	if body != nil {
+		reqBody = bytes.NewBuffer(body)
+	}
+
+	req, err := http.NewRequest(method, url, reqBody)
+	if err != nil {
+		return http.StatusBadRequest, nil, err
+	}
+
+	for key, value := range headers {
+		req.Header.Set(key, value)
+	}
+
+	resp, err := global.Http.Do(req)
+	if err != nil {
+		return http.StatusBadRequest, nil, err
+	}
+	defer resp.Body.Close()
+
+	responseBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return http.StatusBadRequest, nil, err
+	}
+
+	var requestErr error
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		requestErr = fmt.Errorf("request failed with status: %s", resp.Status)
+	}
+
+	return resp.StatusCode, responseBody, requestErr
+}
+
+func ConvertTo[T any](v any) (T, error) {
+	var result T
+	data, err := json.Marshal(v)
+	if err != nil {
+		return result, err
+	}
+	err = json.Unmarshal(data, &result)
+	return result, err
+}
+
+func StructToMap(data interface{}) map[string]any {
+	result := make(map[string]any)
+	bytes, err := json.Marshal(data)
+	if err != nil {
+		return result
+	}
+	_ = json.Unmarshal(bytes, &result)
+	return result
+}
+
+func GetLocalIP() string {
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return "unknown"
+	}
+
+	for _, addr := range addrs {
+		if ipnet, ok := addr.(*net.IPNet); ok && !ipnet.IP.IsLoopback() {
+			if ipnet.IP.To4() != nil {
+				return ipnet.IP.String()
+			}
+		}
+	}
+
+	return "unknown"
+}
+
+func ToSlice[T comparable](m map[T]struct{}) []T {
+	out := make([]T, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	return out
+}
+
+func Find[T any](items []T, predicate func(T) bool) (T, bool) {
+	var zero T
+	for _, item := range items {
+		if predicate(item) {
+			return item, true
+		}
+	}
+	return zero, false
+}
+
+func Filter[T any](items []T, predicate func(T) bool) []T {
+	result := make([]T, 0)
+	for _, item := range items {
+		if predicate(item) {
+			result = append(result, item)
+		}
+	}
+	return result
+}
+
+func ContainsAllBy[T any, K comparable](parentList, childList []T, extractKey func(T) K) bool { // object with object
+	parentMap := make(map[K]struct{}, len(parentList))
+
+	for _, item := range parentList {
+		key := extractKey(item)
+		parentMap[key] = struct{}{}
+	}
+
+	for _, item := range childList {
+		key := extractKey(item)
+		if _, ok := parentMap[key]; !ok {
+			return false
+		}
+	}
+
+	return true
+}
+
+func ContainsAllKeys[T any, K comparable](parentList []T, childList []K, extractKey func(T) K) bool { // object with key
+	parentMap := make(map[K]struct{}, len(parentList))
+
+	for _, item := range parentList {
+		key := extractKey(item)
+		parentMap[key] = struct{}{}
+	}
+
+	for _, key := range childList {
+		if _, ok := parentMap[key]; !ok {
+			return false
+		}
+	}
+
+	return true
+}
+
+func ExistingObjects[T any, K comparable](parentList []T, childList []K, extractKey func(T) K) []T {
+	parentMap := make(map[K]T, len(parentList))
+
+	for _, item := range parentList {
+		key := extractKey(item)
+		parentMap[key] = item
+	}
+
+	var existing []T
+	for _, key := range childList {
+		if obj, ok := parentMap[key]; ok {
+			existing = append(existing, obj)
+		}
+	}
+
+	return existing
+}
+
+func ToUUID(value interface{}) uuid.UUID {
+	var (
+		u   uuid.UUID
+		err error
+	)
+
+	switch v := value.(type) {
+	case uuid.UUID:
+		u = v
+	case string:
+		u, err = uuid.Parse(v)
+	case []byte:
+		u, err = uuid.ParseBytes(v)
+	default:
+		err = fmt.Errorf("unsupported type: %T", v)
+	}
+
+	if err != nil {
+		return uuid.Nil
+	}
+
+	return u
+}
+
+func BuildNestedParams(params map[string][]string, prefix, mode string, data map[string]interface{}) {
+	for key, value := range data {
+		fullKey := key
+		if prefix != "" {
+			fullKey = prefix + "][" + key
+		}
+
+		switch v := value.(type) {
+		case string:
+			// mode quyết định toán tử
+			operator := "_eq"
+			if mode == "search" {
+				operator = "_icontains"
+			}
+			params[fmt.Sprintf("filter[%s][%s]", fullKey, operator)] = []string{v}
+
+		case []string:
+			params[fmt.Sprintf("filter[%s][_in]", fullKey)] = v
+
+		case map[string]interface{}:
+			BuildNestedParams(params, fullKey, mode, v)
+
+		default:
+			fmt.Printf("Unsupported type for key %s: %v\n", fullKey, reflect.TypeOf(v))
+		}
+	}
+}
+
+func ToRawMessage[T any](v T) (json.RawMessage, error) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	return json.RawMessage(b), nil
+}
+
+func HexRandom(size int) string {
+	rand.Seed(uint64(time.Now().UnixNano())) // Seed the random number generator
+	result := make([]string, size)
+	for i := 0; i < size; i++ {
+		// Generate a random number between 0 and 15 (inclusive)
+		num := rand.Intn(16)
+		// Convert the number to hexadecimal (base 16)
+		result[i] = strconv.FormatInt(int64(num), 16)
+	}
+	//join array to string
+	hexString := strings.Join(result, "")
+	// Join the array of strings into a single string and return it in uppercase
+	return strings.ToUpper(hexString) // Join automatically as hex values
+}
+
+func RecoverPanic(errChan chan error) {
+	if r := recover(); r != nil {
+		errChan <- fmt.Errorf("panic: %v", r)
+	}
+}
+
+func GetSemesterYear(semesterYearSlug string) (string, string) {
+	semesterYear := strings.Split(semesterYearSlug, "_")
+
+	semester := semesterYear[0]
+	year1 := semesterYear[1]
+	year2 := semesterYear[2]
+	year := fmt.Sprintf("%s_%s", year1, year2)
+
+	return semester, year
+}

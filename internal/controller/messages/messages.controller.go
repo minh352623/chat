@@ -4,6 +4,9 @@ import (
 	"ecom/global"
 	"ecom/internal/model"
 	"ecom/internal/repo"
+	"ecom/internal/service/chat"
+	"ecom/internal/utils/auth"
+	"ecom/internal/vo"
 	"ecom/pkg/response"
 	"net/http"
 	"time"
@@ -35,14 +38,15 @@ func (c *MessagesController) CreateMessage(ctx *gin.Context) {
 	message.ID = uuid.New().String()
 	message.CreatedAt = time.Now()
 	message.UpdatedAt = time.Now()
+	message.Timestamp = time.Now()
 	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
 	messageRepo := repo.NewMessageRepository(db)
-	err := messageRepo.CreateMessage(&message)
+	messageResult, err := messageRepo.CreateMessage(&message)
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	response.SuccessResponse(ctx, http.StatusOK, message)
+	response.SuccessResponse(ctx, http.StatusOK, messageResult)
 }
 
 // @Summary Get messages by room ID
@@ -50,17 +54,86 @@ func (c *MessagesController) CreateMessage(ctx *gin.Context) {
 // @Tags Messages
 // @Accept json
 // @Produce json
+// @Param query query vo.GetMessagesByRoomChatReq true "query"
 // @Param room_id path string true "Room ID"
 // @Success 200 {array} model.Message
 // @Router /messages/room/{room_id} [get]
+// @Security bearerToken
 func (c *MessagesController) GetMessagesByRoomID(ctx *gin.Context) {
-	roomID := ctx.Param("room_id")
-	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
-	messageRepo := repo.NewMessageRepository(db)
-	messages, err := messageRepo.GetMessagesByRoomID(roomID)
+	var data vo.GetMessagesByRoomChatReq
+	if err := ctx.ShouldBindQuery(&data); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	data.RoomChatID = ctx.Param("room_id")
+	data.UserID = userInfo.Sub.String()
+	messages, err := chat.ChatInfo().GetMessagesByRoomChat(ctx, data)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return
 	}
 	response.SuccessResponse(ctx, http.StatusOK, messages)
+}
+
+// @Summary Send message
+// @Description Send message
+// @Tags Messages
+// @Accept json
+// @Produce json
+// @Param body body vo.SendMessageReq true "body"
+// @Success 200 {object} vo.SendMessageReq
+// @Router /messages/send [post]
+// @Security bearerToken
+func (c *MessagesController) SendMessage(ctx *gin.Context) {
+	var data vo.SendMessageReq
+	if err := ctx.ShouldBindJSON(&data); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	data.UserID = userInfo.Sub.String()
+	err = chat.ChatHandle().SendMessage(ctx, data)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, "Đang gửi tin nhắn")
+}
+
+// @Summary Send message by admin
+// @Description Send message by admin
+// @Tags Messages
+// @Accept json
+// @Produce json
+// @Param body body vo.SendMessageByAdminReq true "body"
+// @Success 200 {object} vo.SendMessageByAdminReq
+// @Router /messages/send-by-admin [post]
+// @Security bearerToken
+func (c *MessagesController) SendMessageByAdmin(ctx *gin.Context) {
+	var data vo.SendMessageByAdminReq
+	if err := ctx.ShouldBindJSON(&data); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	data.UserID = userInfo.Sub.String()
+	err = chat.ChatHandle().SendMessageByAdmin(ctx, data)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, "Đang gửi tin nhắn")
 }
