@@ -304,6 +304,45 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/messages/send-by-admin": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Send message by admin",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Messages"
+                ],
+                "summary": "Send message by admin",
+                "parameters": [
+                    {
+                        "description": "body",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/vo.SendMessageByAdminReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/vo.SendMessageByAdminReq"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -393,6 +432,25 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "vo.SendMessageByAdminReq": {
+            "type": "object",
+            "required": [
+                "message",
+                "room_chat_id",
+                "type_message"
+            ],
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "room_chat_id": {
+                    "type": "string"
+                },
+                "type_message": {
                     "type": "string"
                 }
             }

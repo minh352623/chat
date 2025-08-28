@@ -108,3 +108,32 @@ func (c *MessagesController) SendMessage(ctx *gin.Context) {
 	}
 	response.SuccessResponse(ctx, http.StatusOK, "Đang gửi tin nhắn")
 }
+
+// @Summary Send message by admin
+// @Description Send message by admin
+// @Tags Messages
+// @Accept json
+// @Produce json
+// @Param body body vo.SendMessageByAdminReq true "body"
+// @Success 200 {object} vo.SendMessageByAdminReq
+// @Router /messages/send-by-admin [post]
+// @Security bearerToken
+func (c *MessagesController) SendMessageByAdmin(ctx *gin.Context) {
+	var data vo.SendMessageByAdminReq
+	if err := ctx.ShouldBindJSON(&data); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	data.UserID = userInfo.Sub.String()
+	err = chat.ChatHandle().SendMessageByAdmin(ctx, data)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, "Đang gửi tin nhắn")
+}
