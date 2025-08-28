@@ -78,6 +78,38 @@ erDiagram
     CHATROOMS ||--o{ MESSAGES : contains
 ```
 
+erDiagram
+    POST {
+        ObjectId _id PK
+        String user_id
+        String content
+        Timestamp created_at
+        Timestamp updated_at
+        String status
+    }
+    
+    COMMENT {
+        ObjectId _id PK
+        ObjectId post_id FK
+        String commenter_id
+        String content
+        []Reply replies
+        Timestamp created_at
+        Timestamp updated_at
+    }
+    
+    REPLY {
+        ObjectId _id PK
+        ObjectId commenter_id FK
+        String content
+        []Reply replies
+        Timestamp created_at
+        Timestamp updated_at
+    }
+
+    POST ||--o{ COMMENT : has
+    COMMENT ||--o{ REPLY : has
+
 ## 4. System Architecture
 
 ```mermaid

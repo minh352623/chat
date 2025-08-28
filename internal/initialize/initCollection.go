@@ -77,4 +77,14 @@ func InitCollection() {
 	if err != nil {
 		log.Fatalf("Failed to create chat_rooms collection: %v", err)
 	}
+	// Tạo collection cho posts
+	err = createCollection(db, "posts")
+	if err != nil {
+		log.Fatalf("Failed to create posts collection: %v", err)
+	}
+	// Tạo collection cho comments
+	err = createCollection(db, "comments")
+	if err != nil {
+		log.Fatalf("Failed to create comments collection: %v", err)
+	}
 }
