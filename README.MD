@@ -89,7 +89,7 @@ erDiagram
         ObjectId post_id FK
         String commenter_id
         String content
-        []Reply replies
+        Array replies
         Timestamp created_at
         Timestamp updated_at
     }
@@ -98,7 +98,7 @@ erDiagram
         ObjectId _id PK
         ObjectId commenter_id FK
         String content
-        []Reply replies
+        Array replies
         Timestamp created_at
         Timestamp updated_at
     }
