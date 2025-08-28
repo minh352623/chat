@@ -75,10 +75,6 @@ erDiagram
         String type
     }
 
-    CHATROOMS ||--o{ MESSAGES : contains
-```
-
-erDiagram
     POST {
         ObjectId _id PK
         String user_id
@@ -107,8 +103,10 @@ erDiagram
         Timestamp updated_at
     }
 
+    CHATROOMS ||--o{ MESSAGES : contains
     POST ||--o{ COMMENT : has
     COMMENT ||--o{ REPLY : has
+```
 
 ## 4. System Architecture
 
