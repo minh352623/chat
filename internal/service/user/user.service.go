@@ -9,6 +9,7 @@ type (
 	IUserService interface {
 		GetUserByID(ctx context.Context, id string) (*vo.UserDto, error)
 		GetRoleBySlug(ctx context.Context, slug string) (*vo.RoleDto, error)
+		GetAllRolesIsContact(ctx context.Context) (*[]vo.RoleDto, error)
 	}
 )
 
