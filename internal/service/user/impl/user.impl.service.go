@@ -77,3 +77,32 @@ func (s *userImplService) GetRoleBySlug(ctx context.Context, slug string) (*vo.R
 	}
 	return roleDto, nil
 }
+
+func (s *userImplService) GetAllRolesIsContact(ctx context.Context) (*[]vo.RoleDto, error) {
+	url := fmt.Sprintf("%s/roles?is_contact=true", global.Config.Service.GatewayUrl)
+	res, err := request.CallHttpWithInternal(request.RequestInternal{
+		Url:    url,
+		Method: http.MethodGet,
+	}, global.Config.Service.BasicAuthUser)
+	if err != nil {
+		global.Logger.Error("GetAllRolesIsContact", zap.Error(err))
+		return nil, err
+	}
+	data, err := request.FormatResponse(res, "data")
+	if err != nil {
+		global.Logger.Error("GetAllRolesIsContact", zap.Error(err))
+		return nil, err
+	}
+	roles := []vo.RoleDto{}
+	dataBytes, err := json.Marshal(data)
+	if err != nil {
+		global.Logger.Error("GetAllRolesIsContact", zap.Error(err))
+		return nil, err
+	}
+	err = json.Unmarshal(dataBytes, &roles)
+	if err != nil {
+		global.Logger.Error("GetAllRolesIsContact", zap.Error(err))
+		return nil, err
+	}
+	return &roles, nil
+}
