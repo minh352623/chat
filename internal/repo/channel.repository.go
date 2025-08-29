@@ -19,7 +19,7 @@ type ChannelRepository struct {
 type IChannelRepository interface {
 	CreateChannel(ctx context.Context, channel *model.Channel) (*mongo.InsertOneResult, error)
 	SaveChannels(ctx context.Context, channels *[]model.Channel) (*mongo.InsertManyResult, error)
-	ActiveChannel(ctx context.Context, channelSlug string) (*mongo.UpdateResult, error)
+	ActiveChannel(ctx context.Context, channelSlug string, active bool) (*mongo.UpdateResult, error)
 	UpdateChannel(ctx context.Context, channel *model.Channel) (*mongo.UpdateResult, error)
 	UpdateChannels(ctx context.Context, channels *[]model.Channel) (*mongo.UpdateResult, error)
 	GetChannelBySlug(ctx context.Context, slug string) (*model.Channel, error)
@@ -33,8 +33,8 @@ func NewChannelRepository(db *mongo.Database) IChannelRepository {
 	return &ChannelRepository{db: db}
 }
 
-func (r *ChannelRepository) ActiveChannel(ctx context.Context, channelSlug string) (*mongo.UpdateResult, error) {
-	return r.db.Collection(ChannelCollection).UpdateOne(ctx, bson.M{"channel_slug": channelSlug}, bson.M{"$set": bson.M{"active": true}})
+func (r *ChannelRepository) ActiveChannel(ctx context.Context, channelSlug string, active bool) (*mongo.UpdateResult, error) {
+	return r.db.Collection(ChannelCollection).UpdateOne(ctx, bson.M{"channel_slug": channelSlug}, bson.M{"$set": bson.M{"active": active}})
 }
 
 func (r *ChannelRepository) UpdateChannels(ctx context.Context, channels *[]model.Channel) (*mongo.UpdateResult, error) {
