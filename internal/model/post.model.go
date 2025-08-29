@@ -7,6 +7,7 @@ type Post struct {
 	Title       string    `json:"title" bson:"title" binding:"required"`
 	Description string    `json:"description" bson:"description" binding:"required"`
 	Images      []string  `json:"images" bson:"images" binding:"required"`
+	Likes       int       `json:"likes" bson:"likes" binding:"omitempty"`
 	OwnerID     string    `json:"owner_id" bson:"owner_id" binding:"required"`
 	Tags        []string  `json:"tags" bson:"tags" binding:"required"`
 	CreatedAt   time.Time `json:"created_at" bson:"created_at" binding:"omitempty"`

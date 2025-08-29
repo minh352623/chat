@@ -180,6 +180,118 @@ const docTemplate = `{
                 }
             }
         },
+        "/contacts": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get all channel active",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Contacts"
+                ],
+                "summary": "Get all channel active",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/vo.ChannelsRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/contacts/paginated": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get channel paginated",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Contacts"
+                ],
+                "summary": "Get channel paginated",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "search",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/vo.ChannelsRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/contacts/save": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Save channels",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Contacts"
+                ],
+                "summary": "Save channels",
+                "parameters": [
+                    {
+                        "description": "Channels",
+                        "name": "channels",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/vo.SaveChannelsReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/vo.ChannelsRes"
+                        }
+                    }
+                }
+            }
+        },
         "/messages": {
             "post": {
                 "description": "Create a new message with the given room ID and content",
@@ -346,6 +458,36 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "model.Channel": {
+            "type": "object",
+            "required": [
+                "channel_slug",
+                "name"
+            ],
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "channel_slug": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "logo": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
         "model.ChatRoom": {
             "type": "object",
             "required": [
@@ -405,6 +547,20 @@ const docTemplate = `{
                 }
             }
         },
+        "vo.ChannelsRes": {
+            "type": "object",
+            "properties": {
+                "channels": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.Channel"
+                    }
+                },
+                "pagination": {
+                    "$ref": "#/definitions/vo.Pagination"
+                }
+            }
+        },
         "vo.GetDetailParticipantChatByRoomChatReq": {
             "type": "object",
             "required": [
@@ -416,6 +572,20 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/vo.Participant"
                     }
+                }
+            }
+        },
+        "vo.Pagination": {
+            "type": "object",
+            "properties": {
+                "page": {
+                    "type": "integer"
+                },
+                "total_items": {
+                    "type": "integer"
+                },
+                "total_pages": {
+                    "type": "integer"
                 }
             }
         },
@@ -433,6 +603,28 @@ const docTemplate = `{
                 },
                 "user_id": {
                     "type": "string"
+                }
+            }
+        },
+        "vo.SaveChannel": {
+            "type": "object",
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "channel_slug": {
+                    "type": "string"
+                }
+            }
+        },
+        "vo.SaveChannelsReq": {
+            "type": "object",
+            "properties": {
+                "channels": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/vo.SaveChannel"
+                    }
                 }
             }
         },

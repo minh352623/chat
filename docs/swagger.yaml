@@ -1,4 +1,24 @@
 definitions:
+  model.Channel:
+    properties:
+      active:
+        type: boolean
+      channel_slug:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      logo:
+        type: string
+      name:
+        type: string
+      updated_at:
+        type: string
+    required:
+    - channel_slug
+    - name
+    type: object
   model.ChatRoom:
     properties:
       created_at:
@@ -38,6 +58,15 @@ definitions:
       updated_at:
         type: string
     type: object
+  vo.ChannelsRes:
+    properties:
+      channels:
+        items:
+          $ref: '#/definitions/model.Channel'
+        type: array
+      pagination:
+        $ref: '#/definitions/vo.Pagination'
+    type: object
   vo.GetDetailParticipantChatByRoomChatReq:
     properties:
       participants:
@@ -46,6 +75,15 @@ definitions:
         type: array
     required:
     - participants
+    type: object
+  vo.Pagination:
+    properties:
+      page:
+        type: integer
+      total_items:
+        type: integer
+      total_pages:
+        type: integer
     type: object
   vo.Participant:
     properties:
@@ -57,6 +95,20 @@ definitions:
         type: string
       user_id:
         type: string
+    type: object
+  vo.SaveChannel:
+    properties:
+      active:
+        type: boolean
+      channel_slug:
+        type: string
+    type: object
+  vo.SaveChannelsReq:
+    properties:
+      channels:
+        items:
+          $ref: '#/definitions/vo.SaveChannel'
+        type: array
     type: object
   vo.SendMessageByAdminReq:
     properties:
@@ -191,6 +243,74 @@ paths:
       summary: Get a chat room by participants
       tags:
       - Chat Rooms
+  /contacts:
+    get:
+      consumes:
+      - application/json
+      description: Get all channel active
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/vo.ChannelsRes'
+      security:
+      - bearerToken: []
+      summary: Get all channel active
+      tags:
+      - Contacts
+  /contacts/paginated:
+    get:
+      consumes:
+      - application/json
+      description: Get channel paginated
+      parameters:
+      - in: query
+        name: limit
+        type: integer
+      - in: query
+        name: page
+        type: integer
+      - in: query
+        name: search
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/vo.ChannelsRes'
+      security:
+      - bearerToken: []
+      summary: Get channel paginated
+      tags:
+      - Contacts
+  /contacts/save:
+    post:
+      consumes:
+      - application/json
+      description: Save channels
+      parameters:
+      - description: Channels
+        in: body
+        name: channels
+        required: true
+        schema:
+          $ref: '#/definitions/vo.SaveChannelsReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/vo.ChannelsRes'
+      security:
+      - bearerToken: []
+      summary: Save channels
+      tags:
+      - Contacts
   /messages:
     post:
       consumes:

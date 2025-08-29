@@ -3,6 +3,8 @@ package initialize
 import (
 	"ecom/global"
 	"ecom/internal/repo"
+	"ecom/internal/service/channel"
+	channelImpl "ecom/internal/service/channel/impl"
 	"ecom/internal/service/chat"
 	"ecom/internal/service/chat/impl"
 	"ecom/internal/service/nats"
@@ -16,10 +18,12 @@ import (
 func InitServiceInterface() {
 	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
 	chatRoomRepo := repo.NewChatRoomRepository(db)
+	channelRepo := repo.NewChannelRepository(db)
 	messageRepo := repo.NewMessageRepository(db)
 	chat.InitChatInfo(impl.NewChatInfoImplService(chatRoomRepo, messageRepo))
 	chat.InitChatHandle(impl.NewChatHandleImpl(messageRepo, chatRoomRepo))
 	notification.InitNotificationHandler(notificationImpl.NewNotificationHandlerImpl())
 	nats.InitNatsService(natsImpl.NewNatsImpl())
 	user.InitUserService(userImpl.NewUserImplService())
+	channel.InitChannelService(channelImpl.NewChannelImplService(channelRepo))
 }
