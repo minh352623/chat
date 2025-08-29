@@ -38,7 +38,7 @@ func (s *ChannelImplService) SaveChannels(ctx context.Context, channels vo.SaveC
 				return
 			}
 			if exists != nil {
-				s.channelRepo.ActiveChannel(ctx, channel.ChannelSlug)
+				s.channelRepo.ActiveChannel(ctx, channel.ChannelSlug, channel.Active)
 			}
 		}(&channel)
 	}
