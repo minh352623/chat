@@ -6,6 +6,7 @@ type Post struct {
 	ID          string    `json:"id" bson:"_id" binding:"omitempty"`
 	Title       string    `json:"title" bson:"title" binding:"required"`
 	Description string    `json:"description" bson:"description" binding:"required"`
+	Type        string    `json:"type" bson:"type" binding:"required"`
 	Images      []string  `json:"images" bson:"images" binding:"required"`
 	Likes       int       `json:"likes" bson:"likes" binding:"omitempty"`
 	OwnerID     string    `json:"owner_id" bson:"owner_id" binding:"required"`
