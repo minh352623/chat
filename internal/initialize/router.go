@@ -12,8 +12,8 @@ import (
 
 func InitRouter() *gin.Engine {
 	var r *gin.Engine
-	docs.SwaggerInfo.Title = "Swagger Fortune Vault"
-	docs.SwaggerInfo.Description = "This is a sample server Fortune Vault."
+	docs.SwaggerInfo.Title = "Swagger Chat"
+	docs.SwaggerInfo.Description = "This is a sample server Chat."
 	docs.SwaggerInfo.Version = "1.0"
 	docs.SwaggerInfo.BasePath = "/api/v1"
 	if global.Config.Server.Mode == "dev" {
@@ -29,6 +29,7 @@ func InitRouter() *gin.Engine {
 	// middleware
 	chatRoomRouter := routers.RouterGroupApp.ChatRoomRouterGroup
 	messagesRouter := routers.RouterGroupApp.MessagesRouterGroup
+	contactsRouter := routers.RouterGroupApp.ContactsRouterGroup
 	MainGroup := r.Group("api/v1")
 	{
 		MainGroup.GET("checkStatus", func(ctx *gin.Context) {
@@ -38,6 +39,7 @@ func InitRouter() *gin.Engine {
 	{
 		chatRoomRouter.InitChatRoomRouter(MainGroup)
 		messagesRouter.InitMessagesRouter(MainGroup)
+		contactsRouter.InitContactsRouter(MainGroup)
 	}
 
 	return r
