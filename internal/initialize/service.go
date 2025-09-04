@@ -19,11 +19,12 @@ import (
 
 func InitServiceInterface() {
 	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
+	redis.InitRedisService(redisImpl.NewRedisServiceImpl(global.Rdb))
+
 	chatRoomRepo := repo.NewChatRoomRepository(db)
 	channelRepo := repo.NewChannelRepository(db)
 	messageRepo := repo.NewMessageRepository(db)
 	chatRoomUserRepo := repo.NewChatRoomUserRepository(db)
-	redis.InitRedisService(redisImpl.NewRedisServiceImpl(global.Rdb))
 	chat.InitChatInfo(impl.NewChatInfoImplService(chatRoomRepo, messageRepo, chatRoomUserRepo))
 	chat.InitChatHandle(impl.NewChatHandleImpl(messageRepo, chatRoomRepo))
 	chat.InitChatRoomUserService(impl.NewChatRoomUserImplService(chatRoomUserRepo))

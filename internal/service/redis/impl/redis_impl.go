@@ -27,15 +27,15 @@ func NewRedisServiceImpl(
 }
 
 func (r *redisImpl) Get(ctx context.Context, key string) (string, error) {
-	return global.Rdb.Get(ctx, key).Result()
+	return r.client.Get(ctx, key).Result()
 }
 
 func (r *redisImpl) Set(ctx context.Context, key string, value interface{}, expiration time.Duration) error {
-	return global.Rdb.Set(ctx, key, value, expiration).Err()
+	return r.client.Set(ctx, key, value, expiration).Err()
 }
 
 func (r *redisImpl) Del(ctx context.Context, key string) error {
-	return global.Rdb.Del(ctx, key).Err()
+	return r.client.Del(ctx, key).Err()
 }
 
 func (r *redisImpl) WithDistributedLock(ctx context.Context, key string, ttlSeconds int64, fn func(ctx context.Context) error) error {
