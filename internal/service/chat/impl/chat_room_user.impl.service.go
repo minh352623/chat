@@ -1,0 +1,101 @@
+package impl
+
+import (
+	"context"
+	"ecom/global"
+	"ecom/internal/model"
+	"ecom/internal/repo"
+	"ecom/internal/service/chat"
+	"ecom/internal/service/redis"
+	"encoding/json"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.uber.org/zap"
+)
+
+type chatRoomUserImplService struct {
+	chatRoomUserRepo repo.IChatRoomUserRepository
+}
+
+var cacheKeyMessageNew = "chat_room_user_number_message_new_%s"
+
+func NewChatRoomUserImplService(chatRoomUserRepo repo.IChatRoomUserRepository) chat.IChatRoomUserService {
+	return &chatRoomUserImplService{chatRoomUserRepo: chatRoomUserRepo}
+}
+
+func (s *chatRoomUserImplService) GetNumberOfMessageNew(ctx context.Context, roomID string, userID string) (messageNew int, err error) {
+	cacheKey := fmt.Sprintf("chat_room_user_number_message_new_%s_%s", roomID, userID)
+	second := 60 * 10
+	cacheValue, err := redis.RedisService().Get(ctx, cacheKey)
+	if err == nil && cacheValue != "" {
+		if err := json.Unmarshal([]byte(cacheValue), &messageNew); err == nil {
+			return messageNew, nil
+		}
+	}
+	err = redis.RedisService().WithDistributedLock(ctx, cacheKey, int64(second), func(ctx context.Context) error {
+		messageNew, err = s.chatRoomUserRepo.GetNumberOfMessageNew(roomID, userID)
+		if err != nil {
+			return err
+		}
+		cacheValue, err := json.Marshal(messageNew)
+		if err != nil {
+			return err
+		}
+		err = redis.RedisService().Set(ctx, cacheKey, cacheValue, time.Duration(second)*time.Second)
+		if err != nil {
+			return err
+		}
+		return err
+	})
+	if err != nil {
+		return 0, err
+	}
+	return messageNew, nil
+}
+
+func (s *chatRoomUserImplService) UpdateMessageNewCount(ctx context.Context, roomID string, userID string, messageNewCount int) error {
+	cacheKey := fmt.Sprintf(cacheKeyMessageNew, userID)
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.Logger.Error("UpdateMessageNewCount", zap.Any("error", r))
+			}
+		}()
+		data := map[string]interface{}{
+			roomID: messageNewCount,
+		}
+		cacheValue, err := json.Marshal(data)
+		second := 60 * 10
+		if err != nil {
+			return
+		}
+
+		err = redis.RedisService().Set(ctx, cacheKey, string(cacheValue), time.Duration(second)*time.Second)
+		if err != nil {
+			return
+		}
+	}()
+	return s.chatRoomUserRepo.UpdateMessageNewCount(roomID, userID, messageNewCount)
+}
+
+func (s *chatRoomUserImplService) CreateChatRoomUser(ctx context.Context, roomID string, userID string) error {
+	// check exits then update if not then create
+	exists, err := s.chatRoomUserRepo.GetChatRoomUserByRoomIDAndUserID(roomID, userID)
+	if err != nil && err != mongo.ErrNoDocuments {
+		return err
+	}
+	if exists != nil {
+		return nil
+	}
+	return s.chatRoomUserRepo.CreateChatRoomUser(&model.ChatRoomUser{
+		ID:              uuid.New().String(),
+		ChatRoomID:      roomID,
+		UserID:          userID,
+		MessageNewCount: 0,
+		CreatedAt:       time.Now(),
+		UpdatedAt:       time.Now(),
+	})
+}

@@ -36,3 +36,9 @@ type Participant struct {
 	Avatar string `json:"avatar" binding:"omitempty"`
 	Name   string `json:"name" binding:"omitempty"`
 }
+
+type CheckLastSeenRoomReq struct {
+	RoomChatID string `form:"room_chat_id" binding:"required"`
+	UserID     string `form:"user_id" binding:"omitempty" swaggerignore:"true"`
+	IsInRoom   bool   `form:"is_in_room" binding:"required"`
+}

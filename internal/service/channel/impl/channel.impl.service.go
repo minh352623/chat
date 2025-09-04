@@ -133,5 +133,23 @@ func (s *ChannelImplService) GetPaginatedChannels(ctx context.Context, req *vo.C
 }
 
 func (s *ChannelImplService) GetAllChannelsActive(ctx context.Context) (*[]model.Channel, error) {
-	return s.channelRepo.GetAllChannelsActive(ctx)
+	contacts, errRoles := user.UserService().GetAllRolesIsContact(ctx)
+	if errRoles != nil {
+		return nil, errRoles
+	}
+	channels := []model.Channel{}
+	for _, contact := range *contacts {
+		channel := model.Channel{
+			ID:          uuid.New().String(),
+			ChannelSlug: contact.Slug,
+			Name:        contact.Name,
+			Active:      false,
+			Logo:        contact.Logo,
+			Description: *contact.Description,
+			CreatedAt:   time.Now(),
+			UpdatedAt:   time.Now(),
+		}
+		channels = append(channels, channel)
+	}
+	return &channels, nil
 }

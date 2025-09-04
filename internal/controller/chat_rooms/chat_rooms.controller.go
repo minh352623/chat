@@ -39,9 +39,7 @@ func (c *ChatRoomsController) CreateChatRoom(ctx *gin.Context) {
 	chatRoom.CreatedAt = time.Now()
 	chatRoom.UpdatedAt = time.Now()
 
-	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
-	chatRoomRepo := repo.NewChatRoomRepository(db)
-	err := chatRoomRepo.CreateChatRoom(&chatRoom)
+	err := chat.ChatHandle().CreateChatRoom(ctx, chatRoom)
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -146,4 +144,33 @@ func (c *ChatRoomsController) GetChatRoomsByAdmin(ctx *gin.Context) {
 		return
 	}
 	response.SuccessResponse(ctx, http.StatusOK, chatRooms)
+}
+
+// @Summary Check last seen room
+// @Description Check last seen room
+// @Tags Chat Rooms
+// @Accept json
+// @Produce json
+// @Param query query vo.CheckLastSeenRoomReq true "query"
+// @Success 200 {object} vo.CheckLastSeenRoomReq
+// @Router /chat-rooms/check-last-seen-room [get]
+// @Security bearerToken
+func (c *ChatRoomsController) CheckLastSeenRoom(ctx *gin.Context) {
+	var data vo.CheckLastSeenRoomReq
+	if err := ctx.ShouldBindQuery(&data); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	data.UserID = userInfo.Sub.String()
+	err = chat.ChatHandle().CheckLastSeenRoom(ctx, data)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, "OK")
 }

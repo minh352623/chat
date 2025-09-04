@@ -8,9 +8,11 @@ import (
 	"ecom/internal/service/chat"
 	"ecom/internal/service/nats"
 	"ecom/internal/service/notification"
+	"ecom/internal/service/redis"
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
 	consts "ecom/pkg/const"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -20,6 +22,8 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
+
+var cacheKeyLastSeenRoom = "user_last_seen_room_%s_%s"
 
 type chatHandleImpl struct {
 	messageRepo  repo.IMessageRepository
@@ -164,6 +168,57 @@ func (c *chatHandleImpl) SendMessageByAdmin(ctx context.Context, data vo.SendMes
 		Message:     data.Message,
 		TypeMessage: data.TypeMessage,
 	})
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *chatHandleImpl) CreateChatRoom(ctx context.Context, data model.ChatRoom) error {
+	err := c.roomChatRepo.CreateChatRoom(&data)
+	if err != nil {
+		return err
+	}
+	// create chat room user
+	for _, participant := range data.Participants {
+		err = chat.ChatRoomUserService().CreateChatRoomUser(ctx, data.ID, participant)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (c *chatHandleImpl) CheckLastSeenRoom(ctx context.Context, data vo.CheckLastSeenRoomReq) error {
+	cacheKey := fmt.Sprintf(cacheKeyLastSeenRoom, data.RoomChatID, data.UserID)
+	fmt.Println("cacheKey", cacheKey)
+	second := 60 * 10
+	if data.IsInRoom {
+		err := chat.ChatRoomUserService().UpdateMessageNewCount(ctx, data.RoomChatID, data.UserID, 0)
+		if err != nil {
+			return err
+		}
+		// set cache
+		data := map[string]interface{}{
+			"is_in_room":   true,
+			"user_id":      data.UserID,
+			"room_chat_id": data.RoomChatID,
+			"last_seen_at": time.Now(),
+		}
+		dataJson, err := json.Marshal(data)
+		if err != nil {
+			return err
+		}
+		err = redis.RedisService().Set(ctx, cacheKey, string(dataJson), time.Duration(second)*time.Second)
+		if err != nil {
+			return err
+		}
+		fmt.Println("set cache success")
+		return nil
+	}
+	// remove cache
+	fmt.Println("remove cache", cacheKey)
+	err := redis.RedisService().Del(ctx, cacheKey)
 	if err != nil {
 		return err
 	}

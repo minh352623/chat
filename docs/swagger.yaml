@@ -7,6 +7,8 @@ definitions:
         type: string
       created_at:
         type: string
+      description:
+        type: string
       id:
         type: string
       logo:
@@ -47,6 +49,10 @@ definitions:
         type: string
       id:
         type: string
+      participants_readed:
+        items:
+          type: string
+        type: array
       room_id:
         type: string
       sender_id:
@@ -66,6 +72,16 @@ definitions:
         type: array
       pagination:
         $ref: '#/definitions/vo.Pagination'
+    type: object
+  vo.CheckLastSeenRoomReq:
+    properties:
+      is_in_room:
+        type: boolean
+      room_chat_id:
+        type: string
+    required:
+    - is_in_room
+    - room_chat_id
     type: object
   vo.GetDetailParticipantChatByRoomChatReq:
     properties:
@@ -199,6 +215,32 @@ paths:
       security:
       - bearerToken: []
       summary: Get chat rooms by admin
+      tags:
+      - Chat Rooms
+  /chat-rooms/check-last-seen-room:
+    get:
+      consumes:
+      - application/json
+      description: Check last seen room
+      parameters:
+      - in: query
+        name: is_in_room
+        required: true
+        type: boolean
+      - in: query
+        name: room_chat_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/vo.CheckLastSeenRoomReq'
+      security:
+      - bearerToken: []
+      summary: Check last seen room
       tags:
       - Chat Rooms
   /chat-rooms/detail-participant/{id}:
