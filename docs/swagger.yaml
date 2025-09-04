@@ -80,7 +80,6 @@ definitions:
       room_chat_id:
         type: string
     required:
-    - is_in_room
     - room_chat_id
     type: object
   vo.GetDetailParticipantChatByRoomChatReq:
@@ -233,7 +232,6 @@ paths:
       parameters:
       - in: query
         name: is_in_room
-        required: true
         type: boolean
       - in: query
         name: room_chat_id
@@ -259,7 +257,6 @@ paths:
       parameters:
       - in: query
         name: is_in_room
-        required: true
         type: boolean
       - in: query
         name: room_chat_id
