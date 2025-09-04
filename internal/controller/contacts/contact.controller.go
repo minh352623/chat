@@ -23,7 +23,12 @@ var Contacts = new(ContactsController)
 // @Router /contacts [get]
 // @Security bearerToken
 func (c *ContactsController) GetAllChannelActive(ctx *gin.Context) {
-	contacts, err := channel.ChannelService().GetAllChannelsActive(ctx)
+	var req vo.ChannelsActiveReq
+	if err := ctx.ShouldBindQuery(&req); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+	contacts, err := channel.ChannelService().GetAllChannelsActive(ctx, &req)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return

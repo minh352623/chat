@@ -7,6 +7,9 @@ type ChannelsReq struct {
 	Limit  int    `form:"limit"`
 	Search string `form:"search"`
 }
+type ChannelsActiveReq struct {
+	UserID string `form:"user_id" binding:"omitempty" swaggerignore:"true"`
+}
 type Pagination struct {
 	Page       int `json:"page"`
 	TotalPages int `json:"total_pages"`
