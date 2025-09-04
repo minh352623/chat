@@ -14,15 +14,23 @@ type (
 		GetDetailParticipantChatByRoomChat(ctx context.Context, roomChatID string) (vo.GetDetailParticipantChatByRoomChatReq, error)
 	}
 	IChanHandle interface {
+		CheckLastSeenRoom(ctx context.Context, data vo.CheckLastSeenRoomReq) error
+		CreateChatRoom(ctx context.Context, data model.ChatRoom) error
 		SendMessage(ctx context.Context, data vo.SendMessageReq) error
 		HandleMessage(ctx context.Context, data vo.SendMessageReq) error
 		SendMessageByAdmin(ctx context.Context, data vo.SendMessageByAdminReq) error
 	}
+	IChatRoomUserService interface {
+		CreateChatRoomUser(ctx context.Context, roomID string, userID string) error
+		GetNumberOfMessageNew(ctx context.Context, roomID string, userID string) (int, error)
+		UpdateMessageNewCount(ctx context.Context, roomID string, userID string, messageNewCount int) error
+	}
 )
 
 var (
-	localChatInfo   IChatInfo
-	localChatHandle IChanHandle
+	localChatInfo            IChatInfo
+	localChatHandle          IChanHandle
+	localChatRoomUserService IChatRoomUserService
 )
 
 func InitChatInfo(chatInfo IChatInfo) {
@@ -45,4 +53,15 @@ func ChatHandle() IChanHandle {
 		panic("ChatHandle not initialized")
 	}
 	return localChatHandle
+}
+
+func InitChatRoomUserService(chatRoomUserService IChatRoomUserService) {
+	localChatRoomUserService = chatRoomUserService
+}
+
+func ChatRoomUserService() IChatRoomUserService {
+	if localChatRoomUserService == nil {
+		panic("ChatRoomUserService not initialized")
+	}
+	return localChatRoomUserService
 }
