@@ -32,7 +32,20 @@ func (r *ChatRoomUserRepository) CreateChatRoomUser(chatRoomUser *model.ChatRoom
 }
 
 func (r *ChatRoomUserRepository) UpdateMessageNewCount(roomID string, userID string, messageNewCount int) error {
-	_, err := r.db.Collection(ChatRoomUserCollection).UpdateOne(context.TODO(), bson.M{"chat_room_id": roomID, "user_id": userID}, bson.M{"$set": bson.M{"message_new_count": messageNewCount}})
+	// check exits then update if not then create
+	exists, err := r.GetChatRoomUserByRoomIDAndUserID(roomID, userID)
+	if err != nil && err != mongo.ErrNoDocuments {
+		return err
+	}
+	if exists != nil {
+		_, err = r.db.Collection(ChatRoomUserCollection).UpdateOne(context.TODO(), bson.M{"chat_room_id": roomID, "user_id": userID}, bson.M{"$set": bson.M{"message_new_count": messageNewCount}})
+		return err
+	}
+	_, err = r.db.Collection(ChatRoomUserCollection).InsertOne(context.TODO(), &model.ChatRoomUser{
+		ChatRoomID:      roomID,
+		UserID:          userID,
+		MessageNewCount: messageNewCount,
+	})
 	return err
 }
 

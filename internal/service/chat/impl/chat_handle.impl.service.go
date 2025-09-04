@@ -134,19 +134,44 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 				if p == data.UserID {
 					return
 				}
-
-				err := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
+				// check last seen room
+				cacheKeyLastSeenRoom := fmt.Sprintf(cacheKeyLastSeenRoom, data.RoomChatID, p)
+				lastSeenRoom, err := redis.RedisService().Get(ctx, cacheKeyLastSeenRoom)
+				newMessageCount := 0
+				if err != nil || lastSeenRoom == "" {
+					// get new message count
+					newMessageCount, err = chat.ChatRoomUserService().GetNumberOfMessageNew(ctx, data.RoomChatID, p)
+					if err != nil {
+						global.Logger.Error("error getting new message count", zap.Error(err))
+					}
+					newMessageCount++
+					// update new message count
+					go func() {
+						defer func() {
+							if r := recover(); r != nil {
+								global.Logger.Error("UpdateMessageNewCount", zap.Any("error", r))
+							}
+						}()
+						err = chat.ChatRoomUserService().UpdateMessageNewCount(ctx, data.RoomChatID, p, newMessageCount)
+						if err != nil {
+							global.Logger.Error("error updating new message count", zap.Error(err))
+						}
+					}()
+				}
+				errSend := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
 					"channel": "user:" + p,
 					"data": map[string]interface{}{
-						"transaction_type": consts.TransactionTypeChat,
-						"detail":           message,
-						"message":          "You have a new message",
-						"success":          true,
+						"transaction_type":  consts.TransactionTypeChat,
+						"detail":            message,
+						"message":           "You have a new message",
+						"success":           true,
+						"new_message_count": newMessageCount,
 					},
 				})
-				if err != nil {
+				if errSend != nil {
 					global.Logger.Error("error sending notification", zap.Error(err))
 				}
+
 			}(participant)
 		}
 		wg.Wait()
