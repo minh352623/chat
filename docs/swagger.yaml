@@ -128,6 +128,8 @@ definitions:
     type: object
   vo.SendMessageByAdminReq:
     properties:
+      key:
+        type: string
       message:
         type: string
       room_chat_id:
@@ -141,6 +143,8 @@ definitions:
     type: object
   vo.SendMessageReq:
     properties:
+      key:
+        type: string
       message:
         type: string
       room_chat_id:
@@ -203,6 +207,10 @@ paths:
       consumes:
       - application/json
       description: Get chat rooms by admin
+      parameters:
+      - in: query
+        name: only_unread
+        type: boolean
       produces:
       - application/json
       responses:
@@ -271,6 +279,10 @@ paths:
       consumes:
       - application/json
       description: Get a chat room by participants
+      parameters:
+      - in: query
+        name: only_unread
+        type: boolean
       produces:
       - application/json
       responses:
