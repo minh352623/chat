@@ -456,6 +456,23 @@ paths:
       summary: Send message by admin
       tags:
       - Messages
+  /messages/total-message-new:
+    get:
+      consumes:
+      - application/json
+      description: Get total message new
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: integer
+      security:
+      - bearerToken: []
+      summary: Get total message new
+      tags:
+      - Messages
 securityDefinitions:
   bearerToken:
     description: Enter the token with the `Bearer ` prefix, e.g. "Bearer abcde12345"
