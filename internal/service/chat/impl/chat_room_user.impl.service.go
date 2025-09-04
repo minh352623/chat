@@ -27,11 +27,16 @@ func NewChatRoomUserImplService(chatRoomUserRepo repo.IChatRoomUserRepository) c
 }
 
 func (s *chatRoomUserImplService) GetNumberOfMessageNew(ctx context.Context, roomID string, userID string) (messageNew int, err error) {
-	cacheKey := fmt.Sprintf("chat_room_user_number_message_new_%s_%s", roomID, userID)
+	cacheKey := fmt.Sprintf(cacheKeyMessageNew, userID)
 	second := 60 * 10
 	cacheValue, err := redis.RedisService().Get(ctx, cacheKey)
 	if err == nil && cacheValue != "" {
-		if err := json.Unmarshal([]byte(cacheValue), &messageNew); err == nil {
+		data := map[string]int{}
+		if err := json.Unmarshal([]byte(cacheValue), &data); err == nil {
+			messageNew = 0
+			if _, ok := data[roomID]; ok {
+				messageNew = data[roomID]
+			}
 			return messageNew, nil
 		}
 	}
@@ -64,7 +69,7 @@ func (s *chatRoomUserImplService) UpdateMessageNewCount(ctx context.Context, roo
 				global.Logger.Error("UpdateMessageNewCount", zap.Any("error", r))
 			}
 		}()
-		data := map[string]interface{}{
+		data := map[string]int{
 			roomID: messageNewCount,
 		}
 		cacheValue, err := json.Marshal(data)
