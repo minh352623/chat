@@ -141,7 +141,20 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 			go func(p string) {
 				defer wg.Done()
 				if p == data.UserID {
-					return
+					errSend := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
+						"channel": "user:" + p,
+						"data": map[string]interface{}{
+							"transaction_type":  consts.TransactionTypeChat,
+							"detail":            message,
+							"key":               data.Key,
+							"message":           "You sent a message successfully",
+							"success":           true,
+							"new_message_count": 0,
+						},
+					})
+					if errSend != nil {
+						global.Logger.Error("error sending notification", zap.Error(errSend))
+					}
 				}
 				// check last seen room
 				cacheKeyLastSeenRoom := fmt.Sprintf(cacheKeyLastSeenRoom, data.RoomChatID, p)
@@ -178,7 +191,7 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 					},
 				})
 				if errSend != nil {
-					global.Logger.Error("error sending notification", zap.Error(err))
+					global.Logger.Error("error sending notification", zap.Error(errSend))
 				}
 
 			}(participant)
