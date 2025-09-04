@@ -40,6 +40,7 @@ func (s *chatRoomUserImplService) GetNumberOfMessageNew(ctx context.Context, roo
 			return messageNew, nil
 		}
 	}
+	fmt.Println("cacheKeyGetNumberOfMessageNew", cacheKey)
 	err = redis.RedisService().WithDistributedLock(ctx, cacheKey, int64(second), func(ctx context.Context) error {
 		messageNew, err = s.chatRoomUserRepo.GetNumberOfMessageNew(roomID, userID)
 		if err != nil {
