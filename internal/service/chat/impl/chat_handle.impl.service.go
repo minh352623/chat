@@ -155,6 +155,7 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 					if errSend != nil {
 						global.Logger.Error("error sending notification", zap.Error(errSend))
 					}
+					return
 				}
 				// check last seen room
 				cacheKeyLastSeenRoom := fmt.Sprintf(cacheKeyLastSeenRoom, data.RoomChatID, p)
