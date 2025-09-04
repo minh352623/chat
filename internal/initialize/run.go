@@ -2,6 +2,7 @@ package initialize
 
 import (
 	"ecom/global"
+	"ecom/internal/messaging"
 	"fmt"
 )
 
@@ -16,7 +17,7 @@ func Run() {
 	InitServiceInterface()
 	InitRedisSentinel()
 	InitNats()
-	// messaging.SubscriberNats()
+	messaging.SubscriberNats()
 	r := InitRouter()
 
 	port := global.Config.Server.Port
