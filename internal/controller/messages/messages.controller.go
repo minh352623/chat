@@ -166,7 +166,7 @@ func (c *MessagesController) GetTotalMessageNew(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Success 200 {object} int
-// @Router /messages/total-message-new-for-admin [get]
+// @Router /messages/total-message-new-admin [get]
 // @Security bearerToken
 func (c *MessagesController) GetTotalMessageNewForAdmin(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
