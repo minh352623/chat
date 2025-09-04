@@ -23,6 +23,7 @@ func InitServiceInterface() {
 	channelRepo := repo.NewChannelRepository(db)
 	messageRepo := repo.NewMessageRepository(db)
 	chatRoomUserRepo := repo.NewChatRoomUserRepository(db)
+	redis.InitRedisService(redisImpl.NewRedisServiceImpl(global.Rdb))
 	chat.InitChatInfo(impl.NewChatInfoImplService(chatRoomRepo, messageRepo, chatRoomUserRepo))
 	chat.InitChatHandle(impl.NewChatHandleImpl(messageRepo, chatRoomRepo))
 	chat.InitChatRoomUserService(impl.NewChatRoomUserImplService(chatRoomUserRepo))
@@ -30,5 +31,4 @@ func InitServiceInterface() {
 	nats.InitNatsService(natsImpl.NewNatsImpl())
 	user.InitUserService(userImpl.NewUserImplService())
 	channel.InitChannelService(channelImpl.NewChannelImplService(channelRepo))
-	redis.InitRedisService(redisImpl.NewRedisServiceImpl(global.Rdb))
 }
