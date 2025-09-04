@@ -34,6 +34,7 @@ type GetMessagesByRoomChatReq struct {
 type SendMessageReq struct {
 	RoomChatID  string `json:"room_chat_id" binding:"required"`
 	Message     string `json:"message" binding:"required"`
+	Key         string `json:"key" binding:"omitempty"`
 	TypeMessage string `json:"type_message" binding:"required"`
 	UserID      string `json:"user_id" binding:"omitempty" swaggerignore:"true"`
 }
