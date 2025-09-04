@@ -5,7 +5,8 @@ import (
 )
 
 type GetRoomsChatByUserReq struct {
-	UserID string `json:"userID" binding:"omitempty" swaggerignore:"true"`
+	UserID     string `form:"user_id" binding:"omitempty" swaggerignore:"true"`
+	OnlyUnread bool   `form:"only_unread" binding:"omitempty"`
 }
 type GetTotalMessageNewReq struct {
 	UserID string `json:"user_id" binding:"omitempty" swaggerignore:"true"`
