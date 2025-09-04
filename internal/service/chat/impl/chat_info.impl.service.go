@@ -230,3 +230,12 @@ func (s *chatInfoImplService) GetTotalMessageNew(ctx context.Context, data vo.Ge
 		TotalMessageNew: totalMessageNew,
 	}, nil
 }
+
+func (s *chatInfoImplService) GetTotalMessageNewForAdmin(ctx context.Context, data vo.GetTotalMessageNewReq) (vo.GetTotalMessageNewRes, error) {
+	user, err := user.UserService().GetUserByID(ctx, data.UserID)
+	if err != nil {
+		return vo.GetTotalMessageNewRes{}, err
+	}
+	data.UserID = user.Role.Slug
+	return s.GetTotalMessageNew(ctx, data)
+}
