@@ -61,5 +61,5 @@ type Participant struct {
 type CheckLastSeenRoomReq struct {
 	RoomChatID string `form:"room_chat_id" binding:"required"`
 	UserID     string `form:"user_id" binding:"omitempty" swaggerignore:"true"`
-	IsInRoom   bool   `form:"is_in_room" binding:"required"`
+	IsInRoom   bool   `form:"is_in_room" binding:"omitempty"`
 }

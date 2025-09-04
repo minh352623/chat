@@ -109,8 +109,7 @@ const docTemplate = `{
                     {
                         "type": "boolean",
                         "name": "is_in_room",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     },
                     {
                         "type": "string",
@@ -151,8 +150,7 @@ const docTemplate = `{
                     {
                         "type": "boolean",
                         "name": "is_in_room",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     },
                     {
                         "type": "string",
@@ -699,7 +697,6 @@ const docTemplate = `{
         "vo.CheckLastSeenRoomReq": {
             "type": "object",
             "required": [
-                "is_in_room",
                 "room_chat_id"
             ],
             "properties": {
