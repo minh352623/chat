@@ -140,10 +140,10 @@ func (s *ChannelImplService) GetAllChannelsActive(ctx context.Context) (*[]model
 	channels := []model.Channel{}
 	for _, contact := range *contacts {
 		channel := model.Channel{
-			ID:          uuid.New().String(),
+			ID:          contact.ID.String(),
 			ChannelSlug: contact.Slug,
 			Name:        contact.Name,
-			Active:      false,
+			Active:      true,
 			Logo:        contact.Logo,
 			Description: *contact.Description,
 			CreatedAt:   time.Now(),

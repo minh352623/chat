@@ -19,6 +19,7 @@ type IChatRoomUserRepository interface {
 	UpdateMessageNewCount(roomID string, userID string, messageNewCount int) error
 	GetNumberOfMessageNew(roomID string, userID string) (int, error)
 	GetChatRoomUserByRoomIDAndUserID(roomID string, userID string) (*model.ChatRoomUser, error)
+	GetChatRoomUserByUserID(userID string) (*[]model.ChatRoomUser, error)
 }
 
 func NewChatRoomUserRepository(db *mongo.Database) IChatRoomUserRepository {
@@ -51,4 +52,17 @@ func (r *ChatRoomUserRepository) GetChatRoomUserByRoomIDAndUserID(roomID string,
 		return nil, err
 	}
 	return chatRoomUser, nil
+}
+
+func (r *ChatRoomUserRepository) GetChatRoomUserByUserID(userID string) (*[]model.ChatRoomUser, error) {
+	chatRoomUsers := &[]model.ChatRoomUser{}
+	cursor, err := r.db.Collection(ChatRoomUserCollection).Find(context.TODO(), bson.M{"user_id": userID})
+	if err != nil {
+		return nil, err
+	}
+	err = cursor.All(context.TODO(), chatRoomUsers)
+	if err != nil {
+		return nil, err
+	}
+	return chatRoomUsers, nil
 }

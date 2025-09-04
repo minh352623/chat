@@ -8,8 +8,8 @@ import (
 
 type (
 	IChatInfo interface {
-		GetRoomsChatByUser(ctx context.Context, data vo.GetRoomsChatByUserReq) (*[]model.ChatRoom, error)
-		GetRoomsChatByUserForAdmin(ctx context.Context, data vo.GetRoomsChatByUserReq) (*[]model.ChatRoom, error)
+		GetRoomsChatByUser(ctx context.Context, data vo.GetRoomsChatByUserReq) ([]vo.GetRoomsChatByUserRes, error)
+		GetRoomsChatByUserForAdmin(ctx context.Context, data vo.GetRoomsChatByUserReq) ([]vo.GetRoomsChatByUserRes, error)
 		GetMessagesByRoomChat(ctx context.Context, data vo.GetMessagesByRoomChatReq) ([]*model.Message, error)
 		GetDetailParticipantChatByRoomChat(ctx context.Context, roomChatID string) (vo.GetDetailParticipantChatByRoomChatReq, error)
 	}
