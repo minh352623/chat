@@ -118,6 +118,48 @@
                 }
             }
         },
+        "/chat-rooms/check-last-seen-room-admin": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Check last seen room admin",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Chat Rooms"
+                ],
+                "summary": "Check last seen room admin",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "name": "is_in_room",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "name": "room_chat_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/vo.CheckLastSeenRoomReq"
+                        }
+                    }
+                }
+            }
+        },
         "/chat-rooms/detail-participant/{id}": {
             "get": {
                 "security": [

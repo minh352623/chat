@@ -251,6 +251,32 @@ paths:
       summary: Check last seen room
       tags:
       - Chat Rooms
+  /chat-rooms/check-last-seen-room-admin:
+    get:
+      consumes:
+      - application/json
+      description: Check last seen room admin
+      parameters:
+      - in: query
+        name: is_in_room
+        required: true
+        type: boolean
+      - in: query
+        name: room_chat_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/vo.CheckLastSeenRoomReq'
+      security:
+      - bearerToken: []
+      summary: Check last seen room admin
+      tags:
+      - Chat Rooms
   /chat-rooms/detail-participant/{id}:
     get:
       consumes:

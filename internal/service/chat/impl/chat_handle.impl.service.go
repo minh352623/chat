@@ -272,3 +272,12 @@ func (c *chatHandleImpl) CheckLastSeenRoom(ctx context.Context, data vo.CheckLas
 	}
 	return nil
 }
+
+func (c *chatHandleImpl) CheckLastSeenRoomAdmin(ctx context.Context, data vo.CheckLastSeenRoomReq) error {
+	user, err := user.UserService().GetUserByID(ctx, data.UserID)
+	if err != nil {
+		return err
+	}
+	data.UserID = user.Role.Slug
+	return c.CheckLastSeenRoom(ctx, data)
+}
