@@ -43,6 +43,7 @@ func (c *chatHandleImpl) SendMessage(ctx context.Context, data vo.SendMessageReq
 	if err != nil {
 		return err
 	}
+	global.Logger.Info("roomChat", zap.Any("roomChat", roomChat))
 	if roomChat.ID == "" {
 		return errors.New("room chat not found")
 	}
