@@ -203,7 +203,7 @@ func (s *chatInfoImplService) GetDetailParticipantChatByRoomChat(ctx context.Con
 }
 
 func (s *chatInfoImplService) GetTotalMessageNew(ctx context.Context, data vo.GetTotalMessageNewReq) (vo.GetTotalMessageNewRes, error) {
-	cacheKey := fmt.Sprintf(cacheKeyLastSeenRoom, data.UserID)
+	cacheKey := fmt.Sprintf(cacheKeyMessageNew, data.UserID)
 	cacheValue, err := redis.RedisService().Get(ctx, cacheKey)
 	if err == nil && cacheValue != "" {
 		data := map[string]int{}
