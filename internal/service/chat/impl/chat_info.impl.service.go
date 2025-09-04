@@ -5,9 +5,12 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/chat"
+	"ecom/internal/service/redis"
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"sync"
 	"time"
 
@@ -155,5 +158,34 @@ func (s *chatInfoImplService) GetDetailParticipantChatByRoomChat(ctx context.Con
 
 	return vo.GetDetailParticipantChatByRoomChatReq{
 		Participants: participants,
+	}, nil
+}
+
+func (s *chatInfoImplService) GetTotalMessageNew(ctx context.Context, data vo.GetTotalMessageNewReq) (vo.GetTotalMessageNewRes, error) {
+	cacheKey := fmt.Sprintf(cacheKeyLastSeenRoom, data.UserID)
+	cacheValue, err := redis.RedisService().Get(ctx, cacheKey)
+	if err == nil && cacheValue != "" {
+		data := map[string]int{}
+		if err := json.Unmarshal([]byte(cacheValue), &data); err == nil {
+			totalMessageNew := 0
+			for _, messageNew := range data {
+				totalMessageNew += messageNew
+			}
+			return vo.GetTotalMessageNewRes{
+				TotalMessageNew: totalMessageNew,
+			}, nil
+		}
+	}
+	// get from database
+	chatRoomsUser, err := s.chatRoomUserRepo.GetChatRoomUserByUserID(data.UserID)
+	if err != nil {
+		return vo.GetTotalMessageNewRes{}, err
+	}
+	totalMessageNew := 0
+	for _, chatRoomUser := range *chatRoomsUser {
+		totalMessageNew += chatRoomUser.MessageNewCount
+	}
+	return vo.GetTotalMessageNewRes{
+		TotalMessageNew: totalMessageNew,
 	}, nil
 }
