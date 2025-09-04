@@ -4,6 +4,7 @@ import (
 	"context"
 	"ecom/internal/model"
 
+	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 )
@@ -19,7 +20,7 @@ type IChatRoomUserRepository interface {
 	UpdateMessageNewCount(roomID string, userID string, messageNewCount int) error
 	GetNumberOfMessageNew(roomID string, userID string) (int, error)
 	GetChatRoomUserByRoomIDAndUserID(roomID string, userID string) (*model.ChatRoomUser, error)
-	GetChatRoomUserByUserID(userID string) (*[]model.ChatRoomUser, error)
+	GetChatRoomUserByUserID(userID string, onlyUnread bool) (*[]model.ChatRoomUser, error)
 }
 
 func NewChatRoomUserRepository(db *mongo.Database) IChatRoomUserRepository {
@@ -42,6 +43,7 @@ func (r *ChatRoomUserRepository) UpdateMessageNewCount(roomID string, userID str
 		return err
 	}
 	_, err = r.db.Collection(ChatRoomUserCollection).InsertOne(context.TODO(), &model.ChatRoomUser{
+		ID:              uuid.New().String(),
 		ChatRoomID:      roomID,
 		UserID:          userID,
 		MessageNewCount: messageNewCount,
@@ -67,9 +69,14 @@ func (r *ChatRoomUserRepository) GetChatRoomUserByRoomIDAndUserID(roomID string,
 	return chatRoomUser, nil
 }
 
-func (r *ChatRoomUserRepository) GetChatRoomUserByUserID(userID string) (*[]model.ChatRoomUser, error) {
+func (r *ChatRoomUserRepository) GetChatRoomUserByUserID(userID string, onlyUnread bool) (*[]model.ChatRoomUser, error) {
 	chatRoomUsers := &[]model.ChatRoomUser{}
-	cursor, err := r.db.Collection(ChatRoomUserCollection).Find(context.TODO(), bson.M{"user_id": userID})
+	// if onlyUnread is true, then filter message_new_count > 0
+	filter := bson.M{"user_id": userID}
+	if onlyUnread {
+		filter["message_new_count"] = bson.M{"$gt": 0}
+	}
+	cursor, err := r.db.Collection(ChatRoomUserCollection).Find(context.TODO(), filter)
 	if err != nil {
 		return nil, err
 	}

@@ -67,6 +67,13 @@ const docTemplate = `{
                     "Chat Rooms"
                 ],
                 "summary": "Get chat rooms by admin",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "name": "only_unread",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -177,6 +184,13 @@ const docTemplate = `{
                     "Chat Rooms"
                 ],
                 "summary": "Get a chat room by participants",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "name": "only_unread",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -730,6 +744,9 @@ const docTemplate = `{
                 "type_message"
             ],
             "properties": {
+                "key": {
+                    "type": "string"
+                },
                 "message": {
                     "type": "string"
                 },
@@ -749,6 +766,9 @@ const docTemplate = `{
                 "type_message"
             ],
             "properties": {
+                "key": {
+                    "type": "string"
+                },
                 "message": {
                     "type": "string"
                 },

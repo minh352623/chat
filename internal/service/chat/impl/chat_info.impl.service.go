@@ -43,7 +43,7 @@ func (s *chatInfoImplService) GetRoomsChatByUser(ctx context.Context, data vo.Ge
 		chatRoomsChan <- chatRooms
 	}()
 	go func() {
-		chatRoomsUser, err := s.chatRoomUserRepo.GetChatRoomUserByUserID(data.UserID)
+		chatRoomsUser, err := s.chatRoomUserRepo.GetChatRoomUserByUserID(data.UserID, false)
 		if err != nil {
 			errChan <- err
 		}
@@ -97,18 +97,59 @@ func (s *chatInfoImplService) GetMessagesByRoomChat(ctx context.Context, data vo
 	return messages, nil
 }
 
-func (s *chatInfoImplService) GetRoomsChatByUserForAdmin(ctx context.Context, data vo.GetRoomsChatByUserReq) ([]vo.GetRoomsChatByUserRes, error) {
+func (s *chatInfoImplService) GetRoomsChatByUserForAdminOnlyUnread(ctx context.Context, data vo.GetRoomsChatByUserReq) (dataRes []vo.GetRoomsChatByUserRes, err error) {
+	// get chat room user by user id
+	chatRoomsUser, err := s.chatRoomUserRepo.GetChatRoomUserByUserID(data.UserID, true)
+	if err != nil {
+		return nil, err
+	}
+	// get chat room by id
+	ids := []string{}
+	chatRoomsUserMap := make(map[string]int)
+	for _, chatRoomUser := range *chatRoomsUser {
+		ids = append(ids, chatRoomUser.ChatRoomID)
+		chatRoomsUserMap[chatRoomUser.ChatRoomID] = chatRoomUser.MessageNewCount
+	}
+	chatRooms, err := s.chatRoomRepo.GetChatRoomsByIds(ids)
+	if err != nil {
+		return nil, err
+	}
+	// get message by room id
+
+	chatRoomsRes := []vo.GetRoomsChatByUserRes{}
+	for _, chatRoom := range *chatRooms {
+		chatRoomsRes = append(chatRoomsRes, vo.GetRoomsChatByUserRes{
+			ID:              chatRoom.ID,
+			Name:            chatRoom.Name,
+			Logo:            chatRoom.Logo,
+			Participants:    chatRoom.Participants,
+			CreatedAt:       chatRoom.CreatedAt,
+			UpdatedAt:       chatRoom.UpdatedAt,
+			MessageNewCount: chatRoomsUserMap[chatRoom.ID],
+		})
+	}
+	return chatRoomsRes, nil
+}
+
+func (s *chatInfoImplService) GetRoomsChatByUserForAdmin(ctx context.Context, data vo.GetRoomsChatByUserReq) (dataRes []vo.GetRoomsChatByUserRes, err error) {
 	// find role of user
 	// get user by id
 	user, err := user.UserService().GetUserByID(ctx, data.UserID)
 	if err != nil {
 		return nil, err
 	}
-	chatRooms, err := s.GetRoomsChatByUser(ctx, vo.GetRoomsChatByUserReq{UserID: user.Role.Slug})
-	if err != nil {
-		return nil, err
+	if data.OnlyUnread {
+		dataRes, err = s.GetRoomsChatByUserForAdminOnlyUnread(ctx, vo.GetRoomsChatByUserReq{UserID: user.Role.Slug})
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		dataRes, err = s.GetRoomsChatByUser(ctx, vo.GetRoomsChatByUserReq{UserID: user.Role.Slug})
+		if err != nil {
+			return nil, err
+		}
 	}
-	return chatRooms, nil
+	return dataRes, nil
 }
 
 func (s *chatInfoImplService) GetDetailParticipantChatByRoomChat(ctx context.Context, roomChatID string) (vo.GetDetailParticipantChatByRoomChatReq, error) {
@@ -177,7 +218,7 @@ func (s *chatInfoImplService) GetTotalMessageNew(ctx context.Context, data vo.Ge
 		}
 	}
 	// get from database
-	chatRoomsUser, err := s.chatRoomUserRepo.GetChatRoomUserByUserID(data.UserID)
+	chatRoomsUser, err := s.chatRoomUserRepo.GetChatRoomUserByUserID(data.UserID, false)
 	if err != nil {
 		return vo.GetTotalMessageNewRes{}, err
 	}
