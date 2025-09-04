@@ -15,20 +15,68 @@ import (
 )
 
 type chatInfoImplService struct {
-	chatRoomRepo repo.IChatRoomRepository
-	messageRepo  repo.IMessageRepository
+	chatRoomRepo     repo.IChatRoomRepository
+	messageRepo      repo.IMessageRepository
+	chatRoomUserRepo repo.IChatRoomUserRepository
 }
 
-func NewChatInfoImplService(chatRoomRepo repo.IChatRoomRepository, messageRepo repo.IMessageRepository) chat.IChatInfo {
-	return &chatInfoImplService{chatRoomRepo: chatRoomRepo, messageRepo: messageRepo}
+func NewChatInfoImplService(chatRoomRepo repo.IChatRoomRepository, messageRepo repo.IMessageRepository, chatRoomUserRepo repo.IChatRoomUserRepository) chat.IChatInfo {
+	return &chatInfoImplService{chatRoomRepo: chatRoomRepo, messageRepo: messageRepo, chatRoomUserRepo: chatRoomUserRepo}
 }
 
-func (s *chatInfoImplService) GetRoomsChatByUser(ctx context.Context, data vo.GetRoomsChatByUserReq) (*[]model.ChatRoom, error) {
-	chatRooms, err := s.chatRoomRepo.GetChatRoomByParticipants([]string{data.UserID})
-	if err != nil {
-		return nil, err
+func (s *chatInfoImplService) GetRoomsChatByUser(ctx context.Context, data vo.GetRoomsChatByUserReq) ([]vo.GetRoomsChatByUserRes, error) {
+	var (
+		chatRooms     *[]model.ChatRoom
+		chatRoomsUser *[]model.ChatRoomUser
+	)
+	chatRoomsChan := make(chan *[]model.ChatRoom, 1)
+	chatRoomsUserChan := make(chan *[]model.ChatRoomUser, 1)
+	errChan := make(chan error, 2)
+	go func() {
+		chatRooms, err := s.chatRoomRepo.GetChatRoomByParticipants([]string{data.UserID})
+		if err != nil {
+			errChan <- err
+		}
+		chatRoomsChan <- chatRooms
+	}()
+	go func() {
+		chatRoomsUser, err := s.chatRoomUserRepo.GetChatRoomUserByUserID(data.UserID)
+		if err != nil {
+			errChan <- err
+		}
+		chatRoomsUserChan <- chatRoomsUser
+	}()
+
+	for i := 0; i < 2; i++ {
+		select {
+		case err := <-errChan:
+			return nil, err
+		case chatRooms = <-chatRoomsChan:
+		case chatRoomsUser = <-chatRoomsUserChan:
+		}
 	}
-	return chatRooms, nil
+	// convert chat rooms user to map string to chat room user
+	chatRoomsUserMap := make(map[string]int)
+	for _, chatRoomUser := range *chatRoomsUser {
+		chatRoomsUserMap[chatRoomUser.ChatRoomID] = chatRoomUser.MessageNewCount
+	}
+	chatRoomsRes := []vo.GetRoomsChatByUserRes{}
+	for _, chatRoom := range *chatRooms {
+		newMessageNewCount := 0
+		if _, ok := chatRoomsUserMap[chatRoom.ID]; ok {
+			newMessageNewCount = chatRoomsUserMap[chatRoom.ID]
+		}
+		chatRoomsRes = append(chatRoomsRes, vo.GetRoomsChatByUserRes{
+			ID:              chatRoom.ID,
+			Name:            chatRoom.Name,
+			Logo:            chatRoom.Logo,
+			Participants:    chatRoom.Participants,
+			CreatedAt:       chatRoom.CreatedAt,
+			UpdatedAt:       chatRoom.UpdatedAt,
+			MessageNewCount: newMessageNewCount,
+		})
+	}
+	return chatRoomsRes, nil
 }
 
 func (s *chatInfoImplService) GetMessagesByRoomChat(ctx context.Context, data vo.GetMessagesByRoomChatReq) ([]*model.Message, error) {
@@ -46,14 +94,14 @@ func (s *chatInfoImplService) GetMessagesByRoomChat(ctx context.Context, data vo
 	return messages, nil
 }
 
-func (s *chatInfoImplService) GetRoomsChatByUserForAdmin(ctx context.Context, data vo.GetRoomsChatByUserReq) (*[]model.ChatRoom, error) {
+func (s *chatInfoImplService) GetRoomsChatByUserForAdmin(ctx context.Context, data vo.GetRoomsChatByUserReq) ([]vo.GetRoomsChatByUserRes, error) {
 	// find role of user
 	// get user by id
 	user, err := user.UserService().GetUserByID(ctx, data.UserID)
 	if err != nil {
 		return nil, err
 	}
-	chatRooms, err := s.chatRoomRepo.GetChatRoomByParticipants([]string{user.Role.Slug})
+	chatRooms, err := s.GetRoomsChatByUser(ctx, vo.GetRoomsChatByUserReq{UserID: user.Role.Slug})
 	if err != nil {
 		return nil, err
 	}
