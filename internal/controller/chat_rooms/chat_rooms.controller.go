@@ -174,3 +174,32 @@ func (c *ChatRoomsController) CheckLastSeenRoom(ctx *gin.Context) {
 	}
 	response.SuccessResponse(ctx, http.StatusOK, "OK")
 }
+
+// @Summary Check last seen room admin
+// @Description Check last seen room admin
+// @Tags Chat Rooms
+// @Accept json
+// @Produce json
+// @Param query query vo.CheckLastSeenRoomReq true "query"
+// @Success 200 {object} vo.CheckLastSeenRoomReq
+// @Router /chat-rooms/check-last-seen-room-admin [get]
+// @Security bearerToken
+func (c *ChatRoomsController) CheckLastSeenRoomAdmin(ctx *gin.Context) {
+	var data vo.CheckLastSeenRoomReq
+	if err := ctx.ShouldBindQuery(&data); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	data.UserID = userInfo.Sub.String()
+	err = chat.ChatHandle().CheckLastSeenRoomAdmin(ctx, data)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, "OK")
+}
