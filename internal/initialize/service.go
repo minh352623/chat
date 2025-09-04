@@ -11,6 +11,8 @@ import (
 	natsImpl "ecom/internal/service/nats/impl"
 	"ecom/internal/service/notification"
 	notificationImpl "ecom/internal/service/notification/impl"
+	"ecom/internal/service/redis"
+	redisImpl "ecom/internal/service/redis/impl"
 	"ecom/internal/service/user"
 	userImpl "ecom/internal/service/user/impl"
 )
@@ -20,10 +22,13 @@ func InitServiceInterface() {
 	chatRoomRepo := repo.NewChatRoomRepository(db)
 	channelRepo := repo.NewChannelRepository(db)
 	messageRepo := repo.NewMessageRepository(db)
+	chatRoomUserRepo := repo.NewChatRoomUserRepository(db)
 	chat.InitChatInfo(impl.NewChatInfoImplService(chatRoomRepo, messageRepo))
 	chat.InitChatHandle(impl.NewChatHandleImpl(messageRepo, chatRoomRepo))
+	chat.InitChatRoomUserService(impl.NewChatRoomUserImplService(chatRoomUserRepo))
 	notification.InitNotificationHandler(notificationImpl.NewNotificationHandlerImpl())
 	nats.InitNatsService(natsImpl.NewNatsImpl())
 	user.InitUserService(userImpl.NewUserImplService())
 	channel.InitChannelService(channelImpl.NewChannelImplService(channelRepo))
+	redis.InitRedisService(redisImpl.NewRedisServiceImpl(global.Rdb))
 }
