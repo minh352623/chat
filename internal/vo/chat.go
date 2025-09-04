@@ -7,6 +7,13 @@ import (
 type GetRoomsChatByUserReq struct {
 	UserID string `json:"userID" binding:"omitempty" swaggerignore:"true"`
 }
+type GetTotalMessageNewReq struct {
+	UserID string `json:"user_id" binding:"omitempty" swaggerignore:"true"`
+}
+
+type GetTotalMessageNewRes struct {
+	TotalMessageNew int `json:"total_message_new" binding:"omitempty"`
+}
 type GetRoomsChatByUserRes struct {
 	ID              string    `json:"id" bson:"_id" binding:"omitempty"`
 	Name            string    `json:"name" bson:"name" binding:"required"`

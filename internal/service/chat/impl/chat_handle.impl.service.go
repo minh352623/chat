@@ -64,9 +64,6 @@ func (c *chatHandleImpl) SendMessage(ctx context.Context, data vo.SendMessageReq
 
 func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageReq) error {
 	global.Logger.Info("dataHandleMessage", zap.Any("data", data))
-	// check user in room chat
-
-	// save message to database
 	var (
 		message  *model.Message
 		roomChat model.ChatRoom
@@ -116,6 +113,17 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 	if !slices.Contains(roomChat.Participants, data.UserID) {
 		return errors.New("user not in room chat")
 	}
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.Logger.Error("UpdateTimeUpdatedAtChatRoom", zap.Any("error", r))
+			}
+		}()
+		err := c.roomChatRepo.UpdateTimeUpdatedAtChatRoom(data.RoomChatID)
+		if err != nil {
+			global.Logger.Error("error updating time updated at chat room", zap.Error(err))
+		}
+	}()
 	fmt.Println("message", message)
 	global.Logger.Info("send notification to participant", zap.Any("roomChat", roomChat.Participants))
 	// if cos 1000 participant, i want batch each 100 participant

@@ -137,3 +137,25 @@ func (c *MessagesController) SendMessageByAdmin(ctx *gin.Context) {
 	}
 	response.SuccessResponse(ctx, http.StatusOK, "Đang gửi tin nhắn")
 }
+
+// @Summary Get total message new
+// @Description Get total message new
+// @Tags Messages
+// @Accept json
+// @Produce json
+// @Success 200 {object} int
+// @Router /messages/total-message-new [get]
+// @Security bearerToken
+func (c *MessagesController) GetTotalMessageNew(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	totalMessageNew, err := chat.ChatInfo().GetTotalMessageNew(ctx, vo.GetTotalMessageNewReq{UserID: userInfo.Sub.String()})
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, totalMessageNew)
+}
