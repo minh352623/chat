@@ -5,9 +5,11 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/logs"
+	"ecom/internal/vo"
 	"time"
 
 	"github.com/google/uuid"
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 type logImplService struct {
@@ -25,6 +27,6 @@ func (s *logImplService) CreateLog(log model.Log) error {
 	return s.logsRepository.CreateLog(log)
 }
 
-func (s *logImplService) GetLogsByAction(ctx context.Context, action string) ([]model.Log, error) {
-	return s.logsRepository.GetLogsByAction(ctx, action)
+func (s *logImplService) GetLogsByAction(ctx context.Context, req vo.GetLogsByActionReq) ([]model.Log, error) {
+	return s.logsRepository.GetLogsByAction(ctx, bson.M{"action": req.Action, "created_at": bson.M{"$gte": req.FromDate, "$lte": req.ToDate}})
 }
