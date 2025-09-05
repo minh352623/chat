@@ -9,25 +9,21 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
-// CursorInfo contains information for cursor-based pagination
 type CursorInfo struct {
 	ID        bson.ObjectID `json:"id"`
 	CreatedAt time.Time     `json:"created_at"`
 }
 
-// CursorRequest represents cursor pagination request parameters
 type CursorRequest struct {
 	Cursor string `json:"cursor" form:"cursor"`
 	Limit  int    `json:"limit" form:"limit"`
 }
 
-// CursorResponse represents cursor pagination response
 type CursorResponse struct {
 	HasNext    bool   `json:"has_next"`
 	NextCursor string `json:"next_cursor,omitempty"`
 }
 
-// EncodeCursor encodes cursor information to base64 string
 func EncodeCursor(info CursorInfo) (string, error) {
 	data, err := json.Marshal(info)
 	if err != nil {
@@ -36,7 +32,6 @@ func EncodeCursor(info CursorInfo) (string, error) {
 	return base64.URLEncoding.EncodeToString(data), nil
 }
 
-// DecodeCursor decodes base64 cursor string to cursor information
 func DecodeCursor(cursor string) (*CursorInfo, error) {
 	if cursor == "" {
 		return nil, nil
@@ -55,16 +50,13 @@ func DecodeCursor(cursor string) (*CursorInfo, error) {
 	return &info, nil
 }
 
-// BuildCursorFilter builds MongoDB filter for cursor-based pagination
 func BuildCursorFilter(cursorInfo *CursorInfo, additionalFilters bson.M) bson.M {
 	filter := bson.M{}
 
-	// Copy additional filters
 	for k, v := range additionalFilters {
 		filter[k] = v
 	}
 
-	// Add cursor filter if provided
 	if cursorInfo != nil {
 		filter["$or"] = []bson.M{
 			{"created_at": bson.M{"$lt": cursorInfo.CreatedAt}},
@@ -78,7 +70,6 @@ func BuildCursorFilter(cursorInfo *CursorInfo, additionalFilters bson.M) bson.M 
 	return filter
 }
 
-// GetDefaultLimit returns default limit if not provided or invalid
 func GetDefaultLimit(limit int, defaultLimit, maxLimit int) int {
 	if limit <= 0 {
 		return defaultLimit

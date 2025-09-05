@@ -195,7 +195,7 @@ func (s *postService) DeletePost(ctx context.Context, postID string, userID stri
 }
 
 func (s *postService) ListPosts(ctx context.Context, page, pageSize int, userID string) (*model.PostListResponse, error) {
-	posts, totalCount, err := s.postRepo.ListPosts(ctx, page, pageSize, []string{userID})
+	posts, totalCount, err := s.postRepo.ListPosts(ctx, page, pageSize, []string{userID}, userID)
 	if err != nil {
 		return nil, err
 	}

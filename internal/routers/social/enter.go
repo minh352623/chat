@@ -29,13 +29,13 @@ type PostRouterGroup struct{}
 // InitPostRoutes initializes post-related routes
 func (p *PostRouterGroup) InitPostRoutes(Router *gin.RouterGroup, controller *post.PostController) {
 	postRouter := Router.Group("posts")
-	postRouter.GET("", controller.ListPosts)
 	postRouter.GET("/:id/post-with-comments", controller.GetPostWithComments)
 	postRouter.GET("/:id", controller.GetPost)
 
 	authRouter := postRouter.Group("")
 	authRouter.Use(middlewares.JwtAuthMiddleware())
 	{
+		authRouter.GET("", controller.ListPosts)
 		authRouter.POST("", controller.CreatePost)
 		authRouter.PUT("/:id", controller.UpdatePost)
 		authRouter.DELETE("/:id", controller.DeletePost)

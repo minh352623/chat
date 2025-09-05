@@ -184,7 +184,6 @@ func (r *commentRepo) ListCommentsByPostIDWithCursor(ctx context.Context, postID
 			UpdatedAt:       comment.UpdatedAt,
 		}
 
-		// Check if user liked this comment
 		if userID != "" {
 			liked, err := r.IsCommentLiked(ctx, comment.ID, userID)
 			if err == nil {

@@ -23,7 +23,7 @@ type PostRepo interface {
 	GetPostByID(ctx context.Context, postID bson.ObjectID, userID string) (*model.PostResponse, error)
 	UpdatePost(ctx context.Context, id bson.ObjectID, update *model.UpdatePostRequest) error
 	DeletePost(ctx context.Context, id bson.ObjectID) error
-	ListPosts(ctx context.Context, page, pageSize int, participants []string) ([]*model.Post, int64, error)
+	ListPosts(ctx context.Context, page, pageSize int, participants []string, userID string) ([]*model.Post, int64, error)
 	LikePost(ctx context.Context, postLike *model.PostLike) error
 	UnlikePost(ctx context.Context, postID bson.ObjectID, userID string) error
 	IsPostLiked(ctx context.Context, postID bson.ObjectID, userID string) (bool, error)
@@ -143,7 +143,7 @@ func (r *postRepo) DeletePost(ctx context.Context, id bson.ObjectID) error {
 	return err
 }
 
-func (r *postRepo) ListPosts(ctx context.Context, page, pageSize int, participants []string) ([]*model.Post, int64, error) {
+func (r *postRepo) ListPosts(ctx context.Context, page, pageSize int, participants []string, userID string) ([]*model.Post, int64, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -158,11 +158,11 @@ func (r *postRepo) ListPosts(ctx context.Context, page, pageSize int, participan
 		SetSkip(int64(skip)).
 		SetLimit(int64(pageSize))
 
-	if len(participants) > 0 {
-		opts.SetProjection(bson.M{"participants": bson.M{"$all": participants}})
-	}
-
-	cursor, err := r.db.Collection(postCollection).Find(ctx, bson.M{}, opts)
+	filter := bson.M{"$or": []bson.M{
+		bson.M{"owner_id": bson.M{"$eq": userID}},
+		bson.M{"participants": bson.M{"$in": participants}},
+	}}
+	cursor, err := r.db.Collection(postCollection).Find(ctx, filter, opts)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -183,7 +183,7 @@ func (r *postRepo) ListPosts(ctx context.Context, page, pageSize int, participan
 		return nil, 0, err
 	}
 
-	count, err := r.db.Collection(postCollection).CountDocuments(ctx, bson.M{})
+	count, err := r.db.Collection(postCollection).CountDocuments(ctx, filter)
 	if err != nil {
 		return nil, 0, err
 	}
