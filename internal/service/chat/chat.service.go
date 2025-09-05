@@ -8,21 +8,32 @@ import (
 
 type (
 	IChatInfo interface {
-		GetRoomsChatByUser(ctx context.Context, data vo.GetRoomsChatByUserReq) (*[]model.ChatRoom, error)
-		GetRoomsChatByUserForAdmin(ctx context.Context, data vo.GetRoomsChatByUserReq) (*[]model.ChatRoom, error)
+		GetRoomsChatByUser(ctx context.Context, data vo.GetRoomsChatByUserReq) ([]vo.GetRoomsChatByUserRes, error)
+		GetRoomsChatByUserForAdmin(ctx context.Context, data vo.GetRoomsChatByUserReq) ([]vo.GetRoomsChatByUserRes, error)
+		GetTotalMessageNew(ctx context.Context, data vo.GetTotalMessageNewReq) (vo.GetTotalMessageNewRes, error)
+		GetTotalMessageNewForAdmin(ctx context.Context, data vo.GetTotalMessageNewReq) (vo.GetTotalMessageNewRes, error)
 		GetMessagesByRoomChat(ctx context.Context, data vo.GetMessagesByRoomChatReq) ([]*model.Message, error)
 		GetDetailParticipantChatByRoomChat(ctx context.Context, roomChatID string) (vo.GetDetailParticipantChatByRoomChatReq, error)
 	}
 	IChanHandle interface {
+		CheckLastSeenRoom(ctx context.Context, data vo.CheckLastSeenRoomReq) error
+		CheckLastSeenRoomAdmin(ctx context.Context, data vo.CheckLastSeenRoomReq) error
+		CreateChatRoom(ctx context.Context, data model.ChatRoom) error
 		SendMessage(ctx context.Context, data vo.SendMessageReq) error
 		HandleMessage(ctx context.Context, data vo.SendMessageReq) error
 		SendMessageByAdmin(ctx context.Context, data vo.SendMessageByAdminReq) error
 	}
+	IChatRoomUserService interface {
+		CreateChatRoomUser(ctx context.Context, roomID string, userID string) error
+		GetNumberOfMessageNew(ctx context.Context, roomID string, userID string) (int, error)
+		UpdateMessageNewCount(ctx context.Context, roomID string, userID string, messageNewCount int) error
+	}
 )
 
 var (
-	localChatInfo   IChatInfo
-	localChatHandle IChanHandle
+	localChatInfo            IChatInfo
+	localChatHandle          IChanHandle
+	localChatRoomUserService IChatRoomUserService
 )
 
 func InitChatInfo(chatInfo IChatInfo) {
@@ -45,4 +56,15 @@ func ChatHandle() IChanHandle {
 		panic("ChatHandle not initialized")
 	}
 	return localChatHandle
+}
+
+func InitChatRoomUserService(chatRoomUserService IChatRoomUserService) {
+	localChatRoomUserService = chatRoomUserService
+}
+
+func ChatRoomUserService() IChatRoomUserService {
+	if localChatRoomUserService == nil {
+		panic("ChatRoomUserService not initialized")
+	}
+	return localChatRoomUserService
 }

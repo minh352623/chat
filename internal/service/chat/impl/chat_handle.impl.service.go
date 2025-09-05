@@ -8,9 +8,11 @@ import (
 	"ecom/internal/service/chat"
 	"ecom/internal/service/nats"
 	"ecom/internal/service/notification"
+	"ecom/internal/service/redis"
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
 	consts "ecom/pkg/const"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -20,6 +22,8 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
+
+var cacheKeyLastSeenRoom = "user_last_seen_room_%s_%s"
 
 type chatHandleImpl struct {
 	messageRepo  repo.IMessageRepository
@@ -39,6 +43,7 @@ func (c *chatHandleImpl) SendMessage(ctx context.Context, data vo.SendMessageReq
 	if err != nil {
 		return err
 	}
+	global.Logger.Info("roomChat", zap.Any("roomChat", roomChat))
 	if roomChat.ID == "" {
 		return errors.New("room chat not found")
 	}
@@ -50,6 +55,17 @@ func (c *chatHandleImpl) SendMessage(ctx context.Context, data vo.SendMessageReq
 	}
 
 	subject := fmt.Sprintf("chat.room.%s", data.RoomChatID)
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.Logger.Error("CheckLastSeenRoomAdmin", zap.Any("error", r))
+			}
+		}()
+		err = c.CheckLastSeenRoom(ctx, vo.CheckLastSeenRoomReq{RoomChatID: data.RoomChatID, UserID: data.UserID, IsInRoom: true})
+		if err != nil {
+			global.Logger.Error("error checking last seen room", zap.Error(err))
+		}
+	}()
 	err = nats.NatsService().Publish(ctx, subject, data)
 	if err != nil {
 		return err
@@ -60,9 +76,6 @@ func (c *chatHandleImpl) SendMessage(ctx context.Context, data vo.SendMessageReq
 
 func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageReq) error {
 	global.Logger.Info("dataHandleMessage", zap.Any("data", data))
-	// check user in room chat
-
-	// save message to database
 	var (
 		message  *model.Message
 		roomChat model.ChatRoom
@@ -112,6 +125,17 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 	if !slices.Contains(roomChat.Participants, data.UserID) {
 		return errors.New("user not in room chat")
 	}
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.Logger.Error("UpdateTimeUpdatedAtChatRoom", zap.Any("error", r))
+			}
+		}()
+		err := c.roomChatRepo.UpdateTimeUpdatedAtChatRoom(data.RoomChatID)
+		if err != nil {
+			global.Logger.Error("error updating time updated at chat room", zap.Error(err))
+		}
+	}()
 	fmt.Println("message", message)
 	global.Logger.Info("send notification to participant", zap.Any("roomChat", roomChat.Participants))
 	// if cos 1000 participant, i want batch each 100 participant
@@ -128,21 +152,60 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 			go func(p string) {
 				defer wg.Done()
 				if p == data.UserID {
+					errSend := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
+						"channel": "user:" + p,
+						"data": map[string]interface{}{
+							"transaction_type":  consts.TransactionTypeChat,
+							"detail":            message,
+							"key":               data.Key,
+							"message":           "You sent a message successfully",
+							"success":           true,
+							"new_message_count": 0,
+						},
+					})
+					if errSend != nil {
+						global.Logger.Error("error sending notification", zap.Error(errSend))
+					}
 					return
 				}
-
-				err := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
+				// check last seen room
+				cacheKeyLastSeenRoom := fmt.Sprintf(cacheKeyLastSeenRoom, data.RoomChatID, p)
+				lastSeenRoom, err := redis.RedisService().Get(ctx, cacheKeyLastSeenRoom)
+				newMessageCount := 0
+				if err != nil || lastSeenRoom == "" {
+					// get new message count
+					newMessageCount, err = chat.ChatRoomUserService().GetNumberOfMessageNew(ctx, data.RoomChatID, p)
+					if err != nil {
+						global.Logger.Error("error getting new message count", zap.Error(err))
+					}
+					newMessageCount++
+					// update new message count
+					go func() {
+						defer func() {
+							if r := recover(); r != nil {
+								global.Logger.Error("UpdateMessageNewCount", zap.Any("error", r))
+							}
+						}()
+						err = chat.ChatRoomUserService().UpdateMessageNewCount(ctx, data.RoomChatID, p, newMessageCount)
+						if err != nil {
+							global.Logger.Error("error updating new message count", zap.Error(err))
+						}
+					}()
+				}
+				errSend := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
 					"channel": "user:" + p,
 					"data": map[string]interface{}{
-						"transaction_type": consts.TransactionTypeChat,
-						"detail":           message,
-						"message":          "You have a new message",
-						"success":          true,
+						"transaction_type":  consts.TransactionTypeChat,
+						"detail":            message,
+						"message":           "You have a new message",
+						"success":           true,
+						"new_message_count": newMessageCount,
 					},
 				})
-				if err != nil {
-					global.Logger.Error("error sending notification", zap.Error(err))
+				if errSend != nil {
+					global.Logger.Error("error sending notification", zap.Error(errSend))
 				}
+
 			}(participant)
 		}
 		wg.Wait()
@@ -158,6 +221,19 @@ func (c *chatHandleImpl) SendMessageByAdmin(ctx context.Context, data vo.SendMes
 		return err
 	}
 	data.UserID = user.Role.Slug
+	// check last seen room
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.Logger.Error("CheckLastSeenRoomAdmin", zap.Any("error", r))
+			}
+		}()
+		err = c.CheckLastSeenRoom(ctx, vo.CheckLastSeenRoomReq{RoomChatID: data.RoomChatID, UserID: data.UserID, IsInRoom: true})
+		if err != nil {
+			global.Logger.Error("error checking last seen room", zap.Error(err))
+		}
+	}()
+
 	err = c.SendMessage(ctx, vo.SendMessageReq{
 		RoomChatID:  data.RoomChatID,
 		UserID:      data.UserID,
@@ -168,4 +244,64 @@ func (c *chatHandleImpl) SendMessageByAdmin(ctx context.Context, data vo.SendMes
 		return err
 	}
 	return nil
+}
+
+func (c *chatHandleImpl) CreateChatRoom(ctx context.Context, data model.ChatRoom) error {
+	err := c.roomChatRepo.CreateChatRoom(&data)
+	if err != nil {
+		return err
+	}
+	// create chat room user
+	for _, participant := range data.Participants {
+		err = chat.ChatRoomUserService().CreateChatRoomUser(ctx, data.ID, participant)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (c *chatHandleImpl) CheckLastSeenRoom(ctx context.Context, data vo.CheckLastSeenRoomReq) error {
+	cacheKey := fmt.Sprintf(cacheKeyLastSeenRoom, data.RoomChatID, data.UserID)
+	fmt.Println("cacheKey", cacheKey)
+	second := 60 * 1.5
+	if data.IsInRoom {
+		err := chat.ChatRoomUserService().UpdateMessageNewCount(ctx, data.RoomChatID, data.UserID, 0)
+		if err != nil {
+			return err
+		}
+		// set cache
+		data := map[string]interface{}{
+			"is_in_room":   true,
+			"user_id":      data.UserID,
+			"room_chat_id": data.RoomChatID,
+			"last_seen_at": time.Now(),
+		}
+		dataJson, err := json.Marshal(data)
+		if err != nil {
+			return err
+		}
+		err = redis.RedisService().Set(ctx, cacheKey, string(dataJson), time.Duration(second)*time.Second)
+		if err != nil {
+			return err
+		}
+		fmt.Println("set cache success")
+		return nil
+	}
+	// remove cache
+	fmt.Println("remove cache", cacheKey)
+	err := redis.RedisService().Del(ctx, cacheKey)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (c *chatHandleImpl) CheckLastSeenRoomAdmin(ctx context.Context, data vo.CheckLastSeenRoomReq) error {
+	user, err := user.UserService().GetUserByID(ctx, data.UserID)
+	if err != nil {
+		return err
+	}
+	data.UserID = user.Role.Slug
+	return c.CheckLastSeenRoom(ctx, data)
 }

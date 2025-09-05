@@ -67,6 +67,13 @@ const docTemplate = `{
                     "Chat Rooms"
                 ],
                 "summary": "Get chat rooms by admin",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "name": "only_unread",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -75,6 +82,88 @@ const docTemplate = `{
                             "items": {
                                 "$ref": "#/definitions/model.ChatRoom"
                             }
+                        }
+                    }
+                }
+            }
+        },
+        "/chat-rooms/check-last-seen-room": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Check last seen room",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Chat Rooms"
+                ],
+                "summary": "Check last seen room",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "name": "is_in_room",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "room_chat_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/vo.CheckLastSeenRoomReq"
+                        }
+                    }
+                }
+            }
+        },
+        "/chat-rooms/check-last-seen-room-admin": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Check last seen room admin",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Chat Rooms"
+                ],
+                "summary": "Check last seen room admin",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "name": "is_in_room",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "room_chat_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/vo.CheckLastSeenRoomReq"
                         }
                     }
                 }
@@ -135,6 +224,13 @@ const docTemplate = `{
                     "Chat Rooms"
                 ],
                 "summary": "Get a chat room by participants",
+                "parameters": [
+                    {
+                        "type": "boolean",
+                        "name": "only_unread",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -287,6 +383,75 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/vo.ChannelsRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/logs": {
+            "post": {
+                "description": "Create log",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Logs"
+                ],
+                "summary": "Create log",
+                "parameters": [
+                    {
+                        "description": "Log",
+                        "name": "log",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.Log"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.Log"
+                        }
+                    }
+                }
+            }
+        },
+        "/logs/action": {
+            "get": {
+                "description": "Get logs by action",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Logs"
+                ],
+                "summary": "Get logs by action",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Action",
+                        "name": "action",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/model.Log"
+                            }
                         }
                     }
                 }
@@ -455,6 +620,62 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/messages/total-message-new": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get total message new",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Messages"
+                ],
+                "summary": "Get total message new",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            }
+        },
+        "/messages/total-message-new-admin": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get total message new for admin",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Messages"
+                ],
+                "summary": "Get total message new for admin",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -472,6 +693,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "created_at": {
+                    "type": "string"
+                },
+                "description": {
                     "type": "string"
                 },
                 "id": {
@@ -518,6 +742,24 @@ const docTemplate = `{
                 }
             }
         },
+        "model.Log": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "data": {},
+                "id": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
         "model.Message": {
             "type": "object",
             "properties": {
@@ -529,6 +771,12 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "string"
+                },
+                "participants_readed": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "room_id": {
                     "type": "string"
@@ -558,6 +806,20 @@ const docTemplate = `{
                 },
                 "pagination": {
                     "$ref": "#/definitions/vo.Pagination"
+                }
+            }
+        },
+        "vo.CheckLastSeenRoomReq": {
+            "type": "object",
+            "required": [
+                "room_chat_id"
+            ],
+            "properties": {
+                "is_in_room": {
+                    "type": "boolean"
+                },
+                "room_chat_id": {
+                    "type": "string"
                 }
             }
         },
@@ -636,6 +898,9 @@ const docTemplate = `{
                 "type_message"
             ],
             "properties": {
+                "key": {
+                    "type": "string"
+                },
                 "message": {
                     "type": "string"
                 },
@@ -655,6 +920,9 @@ const docTemplate = `{
                 "type_message"
             ],
             "properties": {
+                "key": {
+                    "type": "string"
+                },
                 "message": {
                     "type": "string"
                 },

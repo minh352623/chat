@@ -92,4 +92,14 @@ func InitCollection() {
 	if err != nil {
 		log.Fatalf("Failed to create channels collection: %v", err)
 	}
+	// Tạo collection cho chat_room_users
+	err = createCollection(db, "chat_room_users")
+	if err != nil {
+		log.Fatalf("Failed to create chat_room_users collection: %v", err)
+	}
+	// logs
+	err = createCollection(db, "logs")
+	if err != nil {
+		log.Fatalf("Failed to create logs collection: %v", err)
+	}
 }

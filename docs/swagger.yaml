@@ -7,6 +7,8 @@ definitions:
         type: string
       created_at:
         type: string
+      description:
+        type: string
       id:
         type: string
       logo:
@@ -39,6 +41,18 @@ definitions:
     - name
     - participants
     type: object
+  model.Log:
+    properties:
+      action:
+        type: string
+      created_at:
+        type: string
+      data: {}
+      id:
+        type: string
+      updated_at:
+        type: string
+    type: object
   model.Message:
     properties:
       content:
@@ -47,6 +61,10 @@ definitions:
         type: string
       id:
         type: string
+      participants_readed:
+        items:
+          type: string
+        type: array
       room_id:
         type: string
       sender_id:
@@ -66,6 +84,15 @@ definitions:
         type: array
       pagination:
         $ref: '#/definitions/vo.Pagination'
+    type: object
+  vo.CheckLastSeenRoomReq:
+    properties:
+      is_in_room:
+        type: boolean
+      room_chat_id:
+        type: string
+    required:
+    - room_chat_id
     type: object
   vo.GetDetailParticipantChatByRoomChatReq:
     properties:
@@ -112,6 +139,8 @@ definitions:
     type: object
   vo.SendMessageByAdminReq:
     properties:
+      key:
+        type: string
       message:
         type: string
       room_chat_id:
@@ -125,6 +154,8 @@ definitions:
     type: object
   vo.SendMessageReq:
     properties:
+      key:
+        type: string
       message:
         type: string
       room_chat_id:
@@ -187,6 +218,10 @@ paths:
       consumes:
       - application/json
       description: Get chat rooms by admin
+      parameters:
+      - in: query
+        name: only_unread
+        type: boolean
       produces:
       - application/json
       responses:
@@ -199,6 +234,56 @@ paths:
       security:
       - bearerToken: []
       summary: Get chat rooms by admin
+      tags:
+      - Chat Rooms
+  /chat-rooms/check-last-seen-room:
+    get:
+      consumes:
+      - application/json
+      description: Check last seen room
+      parameters:
+      - in: query
+        name: is_in_room
+        type: boolean
+      - in: query
+        name: room_chat_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/vo.CheckLastSeenRoomReq'
+      security:
+      - bearerToken: []
+      summary: Check last seen room
+      tags:
+      - Chat Rooms
+  /chat-rooms/check-last-seen-room-admin:
+    get:
+      consumes:
+      - application/json
+      description: Check last seen room admin
+      parameters:
+      - in: query
+        name: is_in_room
+        type: boolean
+      - in: query
+        name: room_chat_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/vo.CheckLastSeenRoomReq'
+      security:
+      - bearerToken: []
+      summary: Check last seen room admin
       tags:
       - Chat Rooms
   /chat-rooms/detail-participant/{id}:
@@ -229,6 +314,10 @@ paths:
       consumes:
       - application/json
       description: Get a chat room by participants
+      parameters:
+      - in: query
+        name: only_unread
+        type: boolean
       produces:
       - application/json
       responses:
@@ -311,6 +400,51 @@ paths:
       summary: Save channels
       tags:
       - Contacts
+  /logs:
+    post:
+      consumes:
+      - application/json
+      description: Create log
+      parameters:
+      - description: Log
+        in: body
+        name: log
+        required: true
+        schema:
+          $ref: '#/definitions/model.Log'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Log'
+      summary: Create log
+      tags:
+      - Logs
+  /logs/action:
+    get:
+      consumes:
+      - application/json
+      description: Get logs by action
+      parameters:
+      - description: Action
+        in: query
+        name: action
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.Log'
+            type: array
+      summary: Get logs by action
+      tags:
+      - Logs
   /messages:
     post:
       consumes:
@@ -412,6 +546,40 @@ paths:
       security:
       - bearerToken: []
       summary: Send message by admin
+      tags:
+      - Messages
+  /messages/total-message-new:
+    get:
+      consumes:
+      - application/json
+      description: Get total message new
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: integer
+      security:
+      - bearerToken: []
+      summary: Get total message new
+      tags:
+      - Messages
+  /messages/total-message-new-admin:
+    get:
+      consumes:
+      - application/json
+      description: Get total message new for admin
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: integer
+      security:
+      - bearerToken: []
+      summary: Get total message new for admin
       tags:
       - Messages
 securityDefinitions:

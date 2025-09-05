@@ -4,9 +4,11 @@ import (
 	"context"
 	"ecom/internal/model"
 	"fmt"
+	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 var (
@@ -21,6 +23,8 @@ type IChatRoomRepository interface {
 	CreateChatRoom(chatRoom *model.ChatRoom) error
 	GetChatRoomByID(id string) (*model.ChatRoom, error)
 	GetChatRoomByParticipants(participants []string) (*[]model.ChatRoom, error)
+	GetChatRoomsByIds(ids []string) (*[]model.ChatRoom, error)
+	UpdateTimeUpdatedAtChatRoom(id string) error
 }
 
 func NewChatRoomRepository(db *mongo.Database) IChatRoomRepository {
@@ -40,15 +44,33 @@ func (r *ChatRoomRepository) GetChatRoomByID(id string) (*model.ChatRoom, error)
 
 func (r *ChatRoomRepository) GetChatRoomByParticipants(participants []string) (*[]model.ChatRoom, error) {
 	chatRooms := &[]model.ChatRoom{}
+	// order by updated_at desc
 	filter := bson.M{
 		"participants": bson.M{"$all": participants},
 	}
 	fmt.Println(filter)
-	cursor, err := r.db.Collection(ChatRoomCollection).Find(context.TODO(), filter)
+	opts := options.Find().SetSort(bson.M{"updated_at": -1})
+	cursor, err := r.db.Collection(ChatRoomCollection).Find(context.TODO(), filter, opts)
 	if err != nil {
 		return nil, err
 	}
 	defer cursor.Close(context.TODO())
 	cursor.All(context.TODO(), chatRooms)
 	return chatRooms, err
+}
+
+func (r *ChatRoomRepository) GetChatRoomsByIds(ids []string) (*[]model.ChatRoom, error) {
+	chatRooms := &[]model.ChatRoom{}
+	cursor, err := r.db.Collection(ChatRoomCollection).Find(context.TODO(), bson.M{"_id": bson.M{"$in": ids}}, options.Find().SetSort(bson.M{"updated_at": -1}))
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(context.TODO())
+	cursor.All(context.TODO(), chatRooms)
+	return chatRooms, err
+}
+
+func (r *ChatRoomRepository) UpdateTimeUpdatedAtChatRoom(id string) error {
+	_, err := r.db.Collection(ChatRoomCollection).UpdateOne(context.TODO(), bson.M{"_id": id}, bson.M{"$set": bson.M{"updated_at": time.Now()}})
+	return err
 }

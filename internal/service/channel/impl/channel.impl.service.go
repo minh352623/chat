@@ -6,8 +6,10 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/channel"
+	"ecom/internal/service/redis"
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
+	"encoding/json"
 	"fmt"
 	"math"
 	"sync"
@@ -132,6 +134,44 @@ func (s *ChannelImplService) GetPaginatedChannels(ctx context.Context, req *vo.C
 	}, nil
 }
 
-func (s *ChannelImplService) GetAllChannelsActive(ctx context.Context) (*[]model.Channel, error) {
-	return s.channelRepo.GetAllChannelsActive(ctx)
+func (s *ChannelImplService) GetAllChannelsActive(ctx context.Context, req *vo.ChannelsActiveReq) (data []model.Channel, err error) {
+	cacheKey := "channels_active"
+	if cacheValue, err := redis.RedisService().Get(ctx, cacheKey); err == nil && cacheValue != "" {
+		if err := json.Unmarshal([]byte(cacheValue), &data); err == nil {
+			return data, nil
+		}
+	}
+	contacts, errRoles := user.UserService().GetAllRolesIsContact(ctx)
+	if errRoles != nil {
+		return data, errRoles
+	}
+	for _, contact := range *contacts {
+		channel := model.Channel{
+			ID:          contact.ID.String(),
+			ChannelSlug: contact.Slug,
+			Name:        contact.Name,
+			Active:      true,
+			Logo:        contact.Logo,
+			Description: *contact.Description,
+			CreatedAt:   time.Now(),
+			UpdatedAt:   time.Now(),
+		}
+		data = append(data, channel)
+	}
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.Logger.Error("GetAllChannelsActive", zap.Any("error", r))
+			}
+		}()
+		cacheValue, err := json.Marshal(data)
+		if err != nil {
+			return
+		}
+		err = redis.RedisService().Set(ctx, cacheKey, cacheValue, time.Duration(60*5)*time.Second)
+		if err != nil {
+			return
+		}
+	}()
+	return data, nil
 }

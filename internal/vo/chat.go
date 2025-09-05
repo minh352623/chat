@@ -1,9 +1,28 @@
 package vo
 
-import "time"
+import (
+	"time"
+)
 
 type GetRoomsChatByUserReq struct {
-	UserID string `json:"userID" binding:"omitempty" swaggerignore:"true"`
+	UserID     string `form:"user_id" binding:"omitempty" swaggerignore:"true"`
+	OnlyUnread bool   `form:"only_unread" binding:"omitempty"`
+}
+type GetTotalMessageNewReq struct {
+	UserID string `json:"user_id" binding:"omitempty" swaggerignore:"true"`
+}
+
+type GetTotalMessageNewRes struct {
+	TotalMessageNew int `json:"total_message_new" binding:"omitempty"`
+}
+type GetRoomsChatByUserRes struct {
+	ID              string    `json:"id" bson:"_id" binding:"omitempty"`
+	Name            string    `json:"name" bson:"name" binding:"required"`
+	Logo            string    `json:"logo" bson:"logo" binding:"omitempty"`
+	Participants    []string  `json:"participants" bson:"participants" binding:"required"`
+	CreatedAt       time.Time `json:"created_at" bson:"created_at" binding:"omitempty"`
+	UpdatedAt       time.Time `json:"updated_at" bson:"updated_at" binding:"omitempty"`
+	MessageNewCount int       `json:"message_new_count" bson:"message_new_count" binding:"omitempty"`
 }
 
 type GetMessagesByRoomChatReq struct {
@@ -16,6 +35,7 @@ type GetMessagesByRoomChatReq struct {
 type SendMessageReq struct {
 	RoomChatID  string `json:"room_chat_id" binding:"required"`
 	Message     string `json:"message" binding:"required"`
+	Key         string `json:"key" binding:"omitempty"`
 	TypeMessage string `json:"type_message" binding:"required"`
 	UserID      string `json:"user_id" binding:"omitempty" swaggerignore:"true"`
 }
@@ -23,6 +43,7 @@ type SendMessageReq struct {
 type SendMessageByAdminReq struct {
 	RoomChatID  string `json:"room_chat_id" binding:"required"`
 	Message     string `json:"message" binding:"required"`
+	Key         string `json:"key" binding:"omitempty"`
 	UserID      string `json:"user_id" binding:"omitempty" swaggerignore:"true"`
 	TypeMessage string `json:"type_message" binding:"required"`
 }
@@ -35,4 +56,10 @@ type Participant struct {
 	Role   string `json:"role" binding:"omitempty"`
 	Avatar string `json:"avatar" binding:"omitempty"`
 	Name   string `json:"name" binding:"omitempty"`
+}
+
+type CheckLastSeenRoomReq struct {
+	RoomChatID string `form:"room_chat_id" binding:"required"`
+	UserID     string `form:"user_id" binding:"omitempty" swaggerignore:"true"`
+	IsInRoom   bool   `form:"is_in_room" binding:"omitempty"`
 }
