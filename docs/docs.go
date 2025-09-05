@@ -438,19 +438,8 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
+                        "description": "Action",
                         "name": "action",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "name": "from_date",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "name": "to_date",
                         "in": "query",
                         "required": true
                     }

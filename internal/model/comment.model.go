@@ -1,23 +1,69 @@
 package model
 
-import "time"
+import (
+	"time"
 
+	"go.mongodb.org/mongo-driver/v2/bson"
+)
+
+// Comment represents a comment on a post
 type Comment struct {
-	ID          string    `json:"id" bson:"_id" binding:"omitempty"`
-	Content     string    `json:"content" bson:"content" binding:"required"`
-	PostID      string    `json:"post_id" bson:"post_id" binding:"required"`
-	CommenterID string    `json:"commenter_id" bson:"commenter_id" binding:"required"`
-	TimePin     time.Time `json:"time_pin" bson:"time_pin" binding:"omitempty"`
-	Likes       int       `json:"likes" bson:"likes" binding:"omitempty"`
-	CreatedAt   time.Time `json:"created_at" bson:"created_at" binding:"omitempty"`
-	UpdatedAt   time.Time `json:"updated_at" bson:"updated_at" binding:"omitempty"`
+	ID              bson.ObjectID `bson:"_id,omitempty" json:"id"`
+	PostID          bson.ObjectID `bson:"post_id" json:"post_id"`
+	CommenterID     string        `bson:"commenter_id" json:"commenter_id"`
+	Content         string        `bson:"content" json:"content"`
+	Likes           int           `bson:"likes" json:"likes"`
+	ParentCommentID bson.ObjectID `bson:"parent_comment_id,omitempty" json:"parent_comment_id,omitempty"`
+	TimePin         time.Time     `json:"time_pin" bson:"time_pin"`
+	CreatedAt       time.Time     `bson:"created_at" json:"created_at"`
+	UpdatedAt       time.Time     `bson:"updated_at" json:"updated_at"`
 }
 
+// CommentLike represents a like on a comment (also used for replies)
+type CommentLike struct {
+	ID        bson.ObjectID `bson:"_id,omitempty" json:"id"`
+	CommentID bson.ObjectID `bson:"comment_id" json:"comment_id"`
+	UserID    string        `bson:"user_id" json:"user_id"`
+	CreatedAt time.Time     `bson:"created_at" json:"created_at"`
+}
+
+// CreateCommentRequest represents the request to create a new comment or reply
+type CreateCommentRequest struct {
+	PostID          string `json:"post_id" binding:"omitempty"`
+	ParentCommentID string `json:"parent_comment_id" binding:"omitempty"`
+	Content         string `json:"content" binding:"required"`
+}
+
+// UpdateCommentRequest represents the request to update an existing comment
+type UpdateCommentRequest struct {
+	Content string `json:"content" binding:"required"`
+}
+
+// CommentReply represents the response for a comment or reply
 type CommentReply struct {
-	ID              string    `json:"id" bson:"_id" binding:"omitempty"`
-	Content         string    `json:"content" bson:"content" binding:"required"`
-	ParentCommentID string    `json:"parent_comment_id" bson:"parent_comment_id" binding:"omitempty"`
-	CommenterID     string    `json:"commenter_id" bson:"commenter_id" binding:"required"`
-	CreatedAt       time.Time `json:"created_at" bson:"created_at" binding:"omitempty"`
-	UpdatedAt       time.Time `json:"updated_at" bson:"updated_at" binding:"omitempty"`
+	ID              bson.ObjectID `json:"id" bson:"_id"`
+	PostID          bson.ObjectID `json:"post_id" bson:"post_id"`
+	CommenterID     string        `json:"commenter_id" bson:"commenter_id"`
+	Content         string        `json:"content"`
+	Likes           int           `json:"likes"`
+	ParentCommentID bson.ObjectID `json:"parent_comment_id" bson:"parent_comment_id" binding:"omitempty"`
+	TimePin         time.Time     `json:"time_pin,omitempty" bson:"time_pin,omitempty"`
+	CreatedAt       time.Time     `json:"created_at"`
+	UpdatedAt       time.Time     `json:"updated_at"`
+	Liked           bool          `json:"liked"` // Whether the requesting user has liked this comment
+}
+
+// CommentListResponse represents a paginated list of comments
+type CommentListResponse struct {
+	Comments   []CommentReply `json:"comments"`
+	TotalCount int64          `json:"total_count"`
+	Page       int            `json:"page"`
+	PageSize   int            `json:"page_size"`
+}
+
+// CommentCursorResponse represents cursor-based paginated list of comments
+type CommentCursorResponse struct {
+	Comments   []CommentReply `json:"comments"`
+	HasNext    bool           `json:"has_next"`
+	NextCursor string         `json:"next_cursor,omitempty"`
 }
