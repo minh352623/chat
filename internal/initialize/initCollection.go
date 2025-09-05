@@ -97,4 +97,9 @@ func InitCollection() {
 	if err != nil {
 		log.Fatalf("Failed to create chat_room_users collection: %v", err)
 	}
+	// logs
+	err = createCollection(db, "logs")
+	if err != nil {
+		log.Fatalf("Failed to create logs collection: %v", err)
+	}
 }
