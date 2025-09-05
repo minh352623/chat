@@ -55,6 +55,17 @@ func (c *chatHandleImpl) SendMessage(ctx context.Context, data vo.SendMessageReq
 	}
 
 	subject := fmt.Sprintf("chat.room.%s", data.RoomChatID)
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.Logger.Error("CheckLastSeenRoomAdmin", zap.Any("error", r))
+			}
+		}()
+		err = c.CheckLastSeenRoom(ctx, vo.CheckLastSeenRoomReq{RoomChatID: data.RoomChatID, UserID: data.UserID, IsInRoom: true})
+		if err != nil {
+			global.Logger.Error("error checking last seen room", zap.Error(err))
+		}
+	}()
 	err = nats.NatsService().Publish(ctx, subject, data)
 	if err != nil {
 		return err
@@ -210,6 +221,19 @@ func (c *chatHandleImpl) SendMessageByAdmin(ctx context.Context, data vo.SendMes
 		return err
 	}
 	data.UserID = user.Role.Slug
+	// check last seen room
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.Logger.Error("CheckLastSeenRoomAdmin", zap.Any("error", r))
+			}
+		}()
+		err = c.CheckLastSeenRoom(ctx, vo.CheckLastSeenRoomReq{RoomChatID: data.RoomChatID, UserID: data.UserID, IsInRoom: true})
+		if err != nil {
+			global.Logger.Error("error checking last seen room", zap.Error(err))
+		}
+	}()
+
 	err = c.SendMessage(ctx, vo.SendMessageReq{
 		RoomChatID:  data.RoomChatID,
 		UserID:      data.UserID,
@@ -240,7 +264,7 @@ func (c *chatHandleImpl) CreateChatRoom(ctx context.Context, data model.ChatRoom
 func (c *chatHandleImpl) CheckLastSeenRoom(ctx context.Context, data vo.CheckLastSeenRoomReq) error {
 	cacheKey := fmt.Sprintf(cacheKeyLastSeenRoom, data.RoomChatID, data.UserID)
 	fmt.Println("cacheKey", cacheKey)
-	second := 60 * 10
+	second := 60 * 1.5
 	if data.IsInRoom {
 		err := chat.ChatRoomUserService().UpdateMessageNewCount(ctx, data.RoomChatID, data.UserID, 0)
 		if err != nil {
