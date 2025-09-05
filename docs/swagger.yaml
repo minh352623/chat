@@ -41,6 +41,18 @@ definitions:
     - name
     - participants
     type: object
+  model.Log:
+    properties:
+      action:
+        type: string
+      created_at:
+        type: string
+      data: {}
+      id:
+        type: string
+      updated_at:
+        type: string
+    type: object
   model.Message:
     properties:
       content:
@@ -388,6 +400,51 @@ paths:
       summary: Save channels
       tags:
       - Contacts
+  /logs:
+    post:
+      consumes:
+      - application/json
+      description: Create log
+      parameters:
+      - description: Log
+        in: body
+        name: log
+        required: true
+        schema:
+          $ref: '#/definitions/model.Log'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Log'
+      summary: Create log
+      tags:
+      - Logs
+  /logs/action:
+    get:
+      consumes:
+      - application/json
+      description: Get logs by action
+      parameters:
+      - description: Action
+        in: query
+        name: action
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.Log'
+            type: array
+      summary: Get logs by action
+      tags:
+      - Logs
   /messages:
     post:
       consumes:
@@ -506,6 +563,23 @@ paths:
       security:
       - bearerToken: []
       summary: Get total message new
+      tags:
+      - Messages
+  /messages/total-message-new-admin:
+    get:
+      consumes:
+      - application/json
+      description: Get total message new for admin
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: integer
+      security:
+      - bearerToken: []
+      summary: Get total message new for admin
       tags:
       - Messages
 securityDefinitions:

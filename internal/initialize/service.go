@@ -7,6 +7,8 @@ import (
 	channelImpl "ecom/internal/service/channel/impl"
 	"ecom/internal/service/chat"
 	"ecom/internal/service/chat/impl"
+	"ecom/internal/service/logs"
+	logsImpl "ecom/internal/service/logs/impl"
 	"ecom/internal/service/nats"
 	natsImpl "ecom/internal/service/nats/impl"
 	"ecom/internal/service/notification"
@@ -24,6 +26,7 @@ func InitServiceInterface() {
 	chatRoomRepo := repo.NewChatRoomRepository(db)
 	channelRepo := repo.NewChannelRepository(db)
 	messageRepo := repo.NewMessageRepository(db)
+	logsRepo := repo.NewLogsRepository(db)
 	chatRoomUserRepo := repo.NewChatRoomUserRepository(db)
 	chat.InitChatInfo(impl.NewChatInfoImplService(chatRoomRepo, messageRepo, chatRoomUserRepo))
 	chat.InitChatHandle(impl.NewChatHandleImpl(messageRepo, chatRoomRepo))
@@ -32,4 +35,5 @@ func InitServiceInterface() {
 	nats.InitNatsService(natsImpl.NewNatsImpl())
 	user.InitUserService(userImpl.NewUserImplService())
 	channel.InitChannelService(channelImpl.NewChannelImplService(channelRepo))
+	logs.InitLogService(logsImpl.NewLogImplService(logsRepo))
 }

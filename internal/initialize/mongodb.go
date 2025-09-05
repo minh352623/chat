@@ -10,7 +10,8 @@ import (
 )
 
 func InitMongoDB() {
-	client, err := mongo.Connect(options.Client().ApplyURI(global.Config.MongoDB.URI))
+	// setup pool size, max idle time, max connecting
+	client, err := mongo.Connect(options.Client().ApplyURI(global.Config.MongoDB.URI).SetMaxPoolSize(500).SetMaxConnecting(2000))
 	if err != nil {
 		log.Fatal(err)
 	}
