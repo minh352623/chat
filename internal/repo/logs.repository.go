@@ -12,7 +12,7 @@ var LogsCollection = "logs"
 
 type LogsRepository interface {
 	CreateLog(log model.Log) error
-	GetLogsByAction(ctx context.Context, action string) ([]model.Log, error)
+	GetLogsByAction(ctx context.Context, filter bson.M) ([]model.Log, error)
 }
 
 type logsRepository struct {
@@ -28,8 +28,8 @@ func (r *logsRepository) CreateLog(log model.Log) error {
 	return err
 }
 
-func (r *logsRepository) GetLogsByAction(ctx context.Context, action string) ([]model.Log, error) {
-	cursor, err := r.db.Collection(LogsCollection).Find(ctx, bson.M{"action": action})
+func (r *logsRepository) GetLogsByAction(ctx context.Context, filter bson.M) ([]model.Log, error) {
+	cursor, err := r.db.Collection(LogsCollection).Find(ctx, filter)
 	if err != nil {
 		return nil, err
 	}
