@@ -3,7 +3,10 @@ package initialize
 import (
 	"ecom/docs"
 	"ecom/global"
+	"ecom/internal/controller/comment"
+	social2 "ecom/internal/controller/post"
 	"ecom/internal/routers"
+	"ecom/internal/service/social"
 
 	"github.com/gin-gonic/gin"
 	swaggerFiles "github.com/swaggo/files"
@@ -30,7 +33,7 @@ func InitRouter() *gin.Engine {
 	chatRoomRouter := routers.RouterGroupApp.ChatRoomRouterGroup
 	messagesRouter := routers.RouterGroupApp.MessagesRouterGroup
 	contactsRouter := routers.RouterGroupApp.ContactsRouterGroup
-	logsRouter := routers.RouterGroupApp.LogsRouterGroup
+	socialRouter := routers.RouterGroupApp.SocialRouterGroup
 	MainGroup := r.Group("api/v1")
 	{
 		MainGroup.GET("checkStatus", func(ctx *gin.Context) {
@@ -41,7 +44,10 @@ func InitRouter() *gin.Engine {
 		chatRoomRouter.InitChatRoomRouter(MainGroup)
 		messagesRouter.InitMessagesRouter(MainGroup)
 		contactsRouter.InitContactsRouter(MainGroup)
-		logsRouter.InitLogsRouter(MainGroup)
+
+		postController := social2.NewPostController(social.GetPostService())
+		commentController := comment.NewCommentController(social.GetCommentService())
+		socialRouter.InitSocialRoutes(MainGroup, postController, commentController)
 	}
 
 	return r

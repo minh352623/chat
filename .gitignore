@@ -2,3 +2,7 @@ storage/logs/app.log
 .env
 # config/*
 .cursorrules
+.zencoder
+.idea
+.air.toml
+tmp

@@ -3,35 +3,374 @@ package repo
 import (
 	"context"
 	"ecom/internal/model"
+	"ecom/pkg/pagination"
+	"fmt"
+	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-var CommentCollection = "comments"
+const (
+	commentCollection     = "comments"
+	commentLikeCollection = "comment_likes"
+)
 
-type ICommentRepository interface {
-	CreateComment(ctx context.Context, comment *model.Comment) (*mongo.InsertOneResult, error)
-	CreateCommentReply(ctx context.Context, commentReply *model.CommentReply) (*mongo.InsertOneResult, error)
-	CountCommentByPostID(ctx context.Context, postID string) (int64, error)
+type CommentRepo interface {
+	CreateComment(ctx context.Context, comment *model.Comment) error
+	GetCommentByID(ctx context.Context, id bson.ObjectID) (*model.Comment, error)
+	UpdateComment(ctx context.Context, id bson.ObjectID, content string) error
+	DeleteComment(ctx context.Context, id bson.ObjectID) error
+	ListCommentsByPostID(ctx context.Context, postID bson.ObjectID, page, pageSize int) ([]*model.Comment, int64, error)
+	ListCommentsByPostIDWithCursor(ctx context.Context, postID bson.ObjectID, cursor string, limit int, userID string) (*model.CommentCursorResponse, error)
+	LikeComment(ctx context.Context, commentLike *model.CommentLike) error
+	UnlikeComment(ctx context.Context, commentID bson.ObjectID, userID string) error
+	IsCommentLiked(ctx context.Context, commentID bson.ObjectID, userID string) (bool, error)
+	GetCommentLikes(ctx context.Context, commentID bson.ObjectID) (int64, error)
+	ListRepliesByCommentID(ctx context.Context, parentID bson.ObjectID, page, pageSize int) ([]*model.Comment, int64, error)
+	PinComment(ctx context.Context, commentID bson.ObjectID) error
+	UnpinComment(ctx context.Context, commentID bson.ObjectID) error
 }
 
-type CommentRepository struct {
+type commentRepo struct {
 	db *mongo.Database
 }
 
-func NewCommentRepository(db *mongo.Database) ICommentRepository {
-	return &CommentRepository{db: db}
+func NewCommentRepo(db *mongo.Database) CommentRepo {
+	return &commentRepo{
+		db: db,
+	}
 }
 
-func (r *CommentRepository) CreateComment(ctx context.Context, comment *model.Comment) (*mongo.InsertOneResult, error) {
-	return r.db.Collection(CommentCollection).InsertOne(ctx, comment)
+func (r *commentRepo) CreateComment(ctx context.Context, comment *model.Comment) error {
+	comment.CreatedAt = time.Now()
+	comment.UpdatedAt = time.Now()
+	comment.Likes = 0
+
+	_, err := r.db.Collection(commentCollection).InsertOne(ctx, comment)
+	return err
 }
 
-func (r *CommentRepository) CreateCommentReply(ctx context.Context, commentReply *model.CommentReply) (*mongo.InsertOneResult, error) {
-	return r.db.Collection(CommentCollection).InsertOne(ctx, commentReply)
+func (r *commentRepo) GetCommentByID(ctx context.Context, id bson.ObjectID) (*model.Comment, error) {
+	var comment model.Comment
+	err := r.db.Collection(commentCollection).FindOne(ctx, bson.M{"_id": id}).Decode(&comment)
+	if err != nil {
+		return nil, err
+	}
+	return &comment, nil
 }
 
-func (r *CommentRepository) CountCommentByPostID(ctx context.Context, postID string) (int64, error) {
-	return r.db.Collection(CommentCollection).CountDocuments(ctx, bson.M{"post_id": postID})
+func (r *commentRepo) UpdateComment(ctx context.Context, id bson.ObjectID, content string) error {
+	_, err := r.db.Collection(commentCollection).UpdateOne(
+		ctx,
+		bson.M{"_id": id},
+		bson.M{
+			"$set": bson.M{
+				"content":    content,
+				"updated_at": time.Now(),
+			},
+		},
+	)
+	return err
+}
+
+func (r *commentRepo) DeleteComment(ctx context.Context, id bson.ObjectID) error {
+	_, err := r.db.Collection(commentCollection).DeleteOne(ctx, bson.M{"_id": id})
+	if err != nil {
+		return err
+	}
+	_, err = r.db.Collection(commentLikeCollection).DeleteMany(ctx, bson.M{"comment_id": id})
+	if err != nil {
+		return err
+	}
+	_, err = r.db.Collection(commentCollection).DeleteMany(ctx, bson.M{"parent_comment_id": id})
+	if err != nil {
+		return err
+	}
+	return err
+}
+
+func (r *commentRepo) ListCommentsByPostID(ctx context.Context, postID bson.ObjectID, page, pageSize int) ([]*model.Comment, int64, error) {
+	if page < 1 {
+		page = 1
+	}
+	if pageSize < 1 {
+		pageSize = 10
+	}
+
+	skip := (page - 1) * pageSize
+
+	opts := options.Find().
+		SetSort(bson.M{"created_at": -1}).
+		SetSkip(int64(skip)).
+		SetLimit(int64(pageSize))
+
+	cursor, err := r.db.Collection(commentCollection).Find(
+		ctx,
+		bson.M{"post_id": postID},
+		opts,
+	)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer cursor.Close(ctx)
+
+	var comments []*model.Comment
+	if err = cursor.All(ctx, &comments); err != nil {
+		return nil, 0, err
+	}
+
+	fmt.Println(comments[0].TimePin)
+
+	count, err := r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"post_id": postID})
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return comments, count, nil
+}
+
+func (r *commentRepo) ListCommentsByPostIDWithCursor(ctx context.Context, postID bson.ObjectID, cursor string, limit int, userID string) (*model.CommentCursorResponse, error) {
+	limit = pagination.GetDefaultLimit(limit, 3, 50)
+
+	cursorInfo, err := pagination.DecodeCursor(cursor)
+	if err != nil {
+		return nil, fmt.Errorf("invalid cursor: %w", err)
+	}
+
+	baseFilter := bson.M{
+		"post_id":           postID,
+		"parent_comment_id": bson.M{"$exists": false},
+	}
+	filter := pagination.BuildCursorFilter(cursorInfo, baseFilter)
+
+	opts := options.Find().
+		SetSort(bson.D{{"created_at", -1}, {"_id", -1}}).
+		SetLimit(int64(limit + 1))
+
+	cursorDb, err := r.db.Collection(commentCollection).Find(ctx, filter, opts)
+	if err != nil {
+		return nil, err
+	}
+	defer func(cursorDb *mongo.Cursor, ctx context.Context) {
+		err := cursorDb.Close(ctx)
+		if err != nil {
+			fmt.Println("Error closing cursor:", err)
+		}
+	}(cursorDb, ctx)
+
+	var comments []*model.Comment
+	if err = cursorDb.All(ctx, &comments); err != nil {
+		return nil, err
+	}
+
+	hasNext := len(comments) > limit
+	if hasNext {
+		comments = comments[:limit]
+	}
+
+	var commentReplies []model.CommentReply
+	for _, comment := range comments {
+		commentReply := model.CommentReply{
+			ID:              comment.ID,
+			PostID:          comment.PostID,
+			CommenterID:     comment.CommenterID,
+			Content:         comment.Content,
+			Likes:           comment.Likes,
+			ParentCommentID: comment.ParentCommentID,
+			TimePin:         comment.TimePin,
+			CreatedAt:       comment.CreatedAt,
+			UpdatedAt:       comment.UpdatedAt,
+		}
+
+		if userID != "" {
+			liked, err := r.IsCommentLiked(ctx, comment.ID, userID)
+			if err == nil {
+				commentReply.Liked = liked
+			}
+		}
+
+		commentReplies = append(commentReplies, commentReply)
+	}
+
+	var nextCursor string
+	if hasNext && len(commentReplies) > 0 {
+		lastComment := commentReplies[len(commentReplies)-1]
+		cursorInfo := pagination.CursorInfo{
+			ID:        lastComment.ID,
+			CreatedAt: lastComment.CreatedAt,
+		}
+		nextCursor, _ = pagination.EncodeCursor(cursorInfo)
+	}
+
+	return &model.CommentCursorResponse{
+		Comments:   commentReplies,
+		HasNext:    hasNext,
+		NextCursor: nextCursor,
+	}, nil
+}
+
+func (r *commentRepo) LikeComment(ctx context.Context, commentLike *model.CommentLike) error {
+	session, err := r.db.Client().StartSession()
+	if err != nil {
+		return err
+	}
+	defer session.EndSession(ctx)
+
+	count, err := r.db.Collection(commentLikeCollection).CountDocuments(
+		ctx,
+		bson.M{
+			"comment_id": commentLike.CommentID,
+			"user_id":    commentLike.UserID,
+		},
+	)
+	if err != nil {
+		return err
+	}
+
+	if count > 0 {
+		return nil
+	}
+
+	commentLike.CreatedAt = time.Now()
+	_, err = r.db.Collection(commentLikeCollection).InsertOne(ctx, commentLike)
+	if err != nil {
+		return nil
+	}
+
+	_, err = r.db.Collection(commentCollection).UpdateOne(
+		ctx,
+		bson.M{"_id": commentLike.CommentID},
+		bson.M{"$inc": bson.M{"likes": 1}},
+	)
+
+	return err
+}
+
+func (r *commentRepo) UnlikeComment(ctx context.Context, commentID bson.ObjectID, userID string) error {
+	session, err := r.db.Client().StartSession()
+	if err != nil {
+		return err
+	}
+	defer session.EndSession(ctx)
+
+	result, err := r.db.Collection(commentLikeCollection).DeleteOne(
+		ctx,
+		bson.M{
+			"comment_id": commentID,
+			"user_id":    userID,
+		},
+	)
+	if err != nil {
+		return err
+	}
+
+	if result.DeletedCount > 0 {
+		_, err = r.db.Collection(commentCollection).UpdateOne(
+			ctx,
+			bson.M{"_id": commentID},
+			bson.M{"$inc": bson.M{"likes": -1}},
+		)
+		if err != nil {
+			return err
+		}
+	}
+
+	return err
+}
+
+func (r *commentRepo) IsCommentLiked(ctx context.Context, commentID bson.ObjectID, userID string) (bool, error) {
+	count, err := r.db.Collection(commentLikeCollection).CountDocuments(
+		ctx,
+		bson.M{
+			"comment_id": commentID,
+			"user_id":    userID,
+		},
+	)
+	if err != nil {
+		return false, err
+	}
+
+	return count > 0, nil
+}
+
+func (r *commentRepo) GetCommentLikes(ctx context.Context, commentID bson.ObjectID) (int64, error) {
+	count, err := r.db.Collection(commentLikeCollection).CountDocuments(
+		ctx,
+		bson.M{"comment_id": commentID},
+	)
+	if err != nil {
+		return 0, err
+	}
+
+	return count, nil
+}
+
+func (r *commentRepo) ListRepliesByCommentID(ctx context.Context, parentID bson.ObjectID, page, pageSize int) ([]*model.Comment, int64, error) {
+	if page < 1 {
+		page = 1
+	}
+	if pageSize < 1 {
+		pageSize = 10
+	}
+
+	skip := (page - 1) * pageSize
+
+	opts := options.Find().
+		SetSort(bson.M{"created_at": -1}).
+		SetSkip(int64(skip)).
+		SetLimit(int64(pageSize))
+
+	filter := bson.M{"parent_comment_id": parentID}
+	cursor, err := r.db.Collection(commentCollection).Find(ctx, filter, opts)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer cursor.Close(ctx)
+
+	var replies []*model.Comment
+	if err = cursor.All(ctx, &replies); err != nil {
+		return nil, 0, err
+	}
+
+	count, err := r.db.Collection(commentCollection).CountDocuments(ctx, filter)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return replies, count, nil
+}
+
+func (r *commentRepo) PinComment(ctx context.Context, commentID bson.ObjectID) error {
+	_, err := r.db.Collection(commentCollection).UpdateOne(
+		ctx,
+		bson.M{"_id": commentID},
+		bson.M{
+			"$set": bson.M{
+				"time_pin":   time.Now(),
+				"updated_at": time.Now(),
+			},
+		},
+	)
+	if err != nil {
+		return err
+	}
+	return err
+}
+
+func (r *commentRepo) UnpinComment(ctx context.Context, commentID bson.ObjectID) error {
+	_, err := r.db.Collection(commentCollection).UpdateOne(
+		ctx,
+		bson.M{"_id": commentID},
+		bson.M{
+			"$unset": bson.M{
+				"time_pin": "",
+			},
+			"$set": bson.M{
+				"updated_at": time.Now(),
+			},
+		},
+	)
+	return err
 }
