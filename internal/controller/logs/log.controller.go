@@ -3,6 +3,7 @@ package logs
 import (
 	"ecom/internal/model"
 	"ecom/internal/service/logs"
+	"ecom/internal/vo"
 	"ecom/pkg/response"
 	"net/http"
 
@@ -19,12 +20,16 @@ var Log = new(LogController)
 // @Tags Logs
 // @Accept json
 // @Produce json
-// @Param action query string true "Action"
+// @Param query query vo.GetLogsByActionReq true "query"
 // @Success 200 {array} model.Log
 // @Router /logs/action [get]
 func (c *LogController) GetLogsByAction(ctx *gin.Context) {
-	action := ctx.Query("action")
-	logs, err := logs.LogService().GetLogsByAction(ctx, action)
+	var req vo.GetLogsByActionReq
+	if err := ctx.ShouldBindQuery(&req); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+	logs, err := logs.LogService().GetLogsByAction(ctx, req)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return

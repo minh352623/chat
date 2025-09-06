@@ -3,12 +3,13 @@ package logs
 import (
 	"context"
 	"ecom/internal/model"
+	"ecom/internal/vo"
 )
 
 type (
 	ILogService interface {
 		CreateLog(log model.Log) error
-		GetLogsByAction(ctx context.Context, action string) ([]model.Log, error)
+		GetLogsByAction(ctx context.Context, req vo.GetLogsByActionReq) ([]model.Log, error)
 	}
 )
 
