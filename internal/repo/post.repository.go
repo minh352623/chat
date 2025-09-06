@@ -43,6 +43,10 @@ func NewPostRepo(db *mongo.Database, commentRepo ICommentRepository) IPostReposi
 }
 
 func (r *postRepository) CreatePost(ctx context.Context, post *model.Post) error {
+	if post.ID.IsZero() {
+		post.ID = bson.NewObjectID()
+	}
+
 	post.CreatedAt = time.Now()
 	post.UpdatedAt = time.Now()
 	post.Likes = 0
@@ -63,12 +67,27 @@ func (r *postRepository) CreatePost(ctx context.Context, post *model.Post) error
 }
 
 func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, userId string) (*model.PostResponse, error) {
-	var post model.PostResponse
-	err := r.db.Collection(postCollection).FindOne(ctx, bson.M{"_id": id}).Decode(&post)
+	var rawPost model.Post
+	err := r.db.Collection(postCollection).FindOne(ctx, bson.M{"_id": id}).Decode(&rawPost)
 	if err != nil {
 		return nil, err
 	}
-	return &post, nil
+	return &model.PostResponse{
+		ID:             rawPost.ID.Hex(),
+		Title:          rawPost.Title,
+		Type:           rawPost.Type,
+		Description:    rawPost.Description,
+		OwnerID:        rawPost.OwnerID,
+		Content:        rawPost.Content,
+		Media:          rawPost.Media,
+		Likes:          rawPost.Likes,
+		Tags:           rawPost.Tags,
+		Status:         rawPost.Status,
+		CreatedAt:      rawPost.CreatedAt,
+		UpdatedAt:      rawPost.UpdatedAt,
+		Participants:   rawPost.Participants,
+		IsAllowComment: rawPost.IsAllowComment,
+	}, nil
 }
 
 func (r *postRepository) GetPostByIDWithComments(ctx context.Context, id bson.ObjectID, userID string) (*model.PostWithComments, error) {
@@ -78,7 +97,7 @@ func (r *postRepository) GetPostByIDWithComments(ctx context.Context, id bson.Ob
 		return nil, err
 	}
 
-	postId, err := bson.ObjectIDFromHex(rawPost.OwnerID)
+	postId, err := bson.ObjectIDFromHex(rawPost.ID)
 	if err != nil {
 		return nil, err
 	}

@@ -114,7 +114,6 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 	}
 
 	post := &model.Post{
-		ID:      bson.NewObjectID(),
 		OwnerID: userID,
 		Content: req.Content,
 		Media:   media,
@@ -126,15 +125,21 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 	}
 
 	return &model.PostResponse{
-		ID:        post.ID.Hex(),
-		OwnerID:   post.OwnerID,
-		Content:   post.Content,
-		Media:     post.Media,
-		Likes:     post.Likes,
-		Status:    post.Status,
-		CreatedAt: post.CreatedAt,
-		UpdatedAt: post.UpdatedAt,
-		Liked:     false,
+		ID:             post.ID.Hex(),
+		Title:          post.Title,
+		Type:           post.Type,
+		Description:    post.Description,
+		OwnerID:        post.OwnerID,
+		Content:        post.Content,
+		Media:          post.Media,
+		Likes:          post.Likes,
+		Tags:           post.Tags,
+		Status:         post.Status,
+		Participants:   post.Participants,
+		IsAllowComment: post.IsAllowComment,
+		CreatedAt:      post.CreatedAt,
+		UpdatedAt:      post.UpdatedAt,
+		Liked:          false,
 	}, nil
 }
 

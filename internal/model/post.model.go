@@ -15,7 +15,7 @@ const (
 )
 
 type Post struct {
-	ID             bson.ObjectID `bson:"_id" json:"id" binding:"omitempty"`
+	ID             bson.ObjectID `bson:"_id,omitempty" json:"id" binding:"omitempty"`
 	Title          string        `json:"title" bson:"title"`
 	Type           string        `json:"type" bson:"type"`
 	Description    string        `json:"description" bson:"description" binding:"required"`
