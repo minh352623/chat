@@ -21,6 +21,7 @@ type MessageRepository struct {
 type IMessageRepository interface {
 	CreateMessage(message *model.Message) (*model.Message, error)
 	GetMessagesByRoomID(roomID string, limit int, lastTimeMessage time.Time) ([]*model.Message, error)
+	CountMessagesByRoomID(roomID string) (int64, error)
 }
 
 func NewMessageRepository(db *mongo.Database) IMessageRepository {
@@ -63,4 +64,15 @@ func (r *MessageRepository) GetMessagesByRoomID(roomID string, limit int, lastTi
 	}
 
 	return messages, nil
+}
+
+func (r *MessageRepository) CountMessagesByRoomID(roomID string) (int64, error) {
+	filter := bson.M{
+		"room_id": roomID,
+	}
+	count, err := r.db.Collection(MessageCollection).CountDocuments(context.TODO(), filter)
+	if err != nil {
+		return 0, err
+	}
+	return count, nil
 }

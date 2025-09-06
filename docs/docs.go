@@ -1080,10 +1080,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/model.Message"
-                            }
+                            "$ref": "#/definitions/vo.GetMessagesByRoomChatRes"
                         }
                     }
                 }
@@ -2232,6 +2229,24 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/vo.Participant"
                     }
+                }
+            }
+        },
+        "vo.GetMessagesByRoomChatRes": {
+            "type": "object",
+            "required": [
+                "messages",
+                "total"
+            ],
+            "properties": {
+                "messages": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.Message"
+                    }
+                },
+                "total": {
+                    "type": "integer"
                 }
             }
         },

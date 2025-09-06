@@ -82,7 +82,7 @@ func (s *chatInfoImplService) GetRoomsChatByUser(ctx context.Context, data vo.Ge
 	return chatRoomsRes, nil
 }
 
-func (s *chatInfoImplService) GetMessagesByRoomChat(ctx context.Context, data vo.GetMessagesByRoomChatReq) ([]*model.Message, error) {
+func (s *chatInfoImplService) GetMessagesByRoomChat(ctx context.Context, data vo.GetMessagesByRoomChatReq) (vo.GetMessagesByRoomChatRes, error) {
 	// max limit 100
 	if data.Limit > 100 {
 		data.Limit = 100
@@ -90,11 +90,42 @@ func (s *chatInfoImplService) GetMessagesByRoomChat(ctx context.Context, data vo
 	if data.LastTimeMessage.IsZero() {
 		data.LastTimeMessage = time.Now()
 	}
-	messages, err := s.messageRepo.GetMessagesByRoomID(data.RoomChatID, data.Limit, data.LastTimeMessage)
-	if err != nil {
-		return nil, err
+	var (
+		messages []*model.Message
+		total    int64
+	)
+	messageChan := make(chan []*model.Message, 1)
+	totalChan := make(chan int64, 1)
+	errChan := make(chan error, 2)
+	go func() {
+		messages, err := s.messageRepo.GetMessagesByRoomID(data.RoomChatID, data.Limit, data.LastTimeMessage)
+		if err != nil {
+			errChan <- err
+		}
+		messageChan <- messages
+	}()
+	go func() {
+		total, err := s.messageRepo.CountMessagesByRoomID(data.RoomChatID)
+		if err != nil {
+			errChan <- err
+
+		}
+		totalChan <- total
+	}()
+
+	for i := 0; i < 2; i++ {
+		select {
+		case err := <-errChan:
+			return vo.GetMessagesByRoomChatRes{}, err
+		case messages = <-messageChan:
+		case total = <-totalChan:
+		}
 	}
-	return messages, nil
+
+	return vo.GetMessagesByRoomChatRes{
+		Messages: messages,
+		Total:    int(total),
+	}, nil
 }
 
 func (s *chatInfoImplService) GetRoomsChatByUserForAdminOnlyUnread(ctx context.Context, data vo.GetRoomsChatByUserReq) (dataRes []vo.GetRoomsChatByUserRes, err error) {
