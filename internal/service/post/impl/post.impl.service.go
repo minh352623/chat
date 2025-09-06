@@ -2,10 +2,11 @@ package impl
 
 import (
 	"context"
+	"ecom/internal/httpclient"
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/post"
-	"ecom/internal/service/web3_storage"
+	"ecom/internal/vo"
 	"errors"
 	"time"
 
@@ -67,14 +68,6 @@ func (s *postServiceImpl) GetPostByIDWithComments(ctx context.Context, postId st
 	if err != nil {
 		return nil, err
 	}
-
-	commentsResponse, err := s.commentRepo.ListCommentsByPostIDWithCursor(ctx, id, "", 3, userID)
-	if err != nil {
-		post.Comments = []model.CommentReply{}
-	} else {
-		post.Comments = commentsResponse.Comments
-	}
-
 	return post, nil
 }
 
@@ -84,13 +77,17 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		var fileUrls []string
 		var images []model.ImageDto
 
+		web3StorageClient := httpclient.NewWeb3StorageClient()
 		for _, file := range req.Media {
 			images = append(images, model.ImageDto{
 				Key:    "media" + time.Now().String(),
 				Base64: file,
 			})
 		}
-		_, uploadResponse, err := web3_storage.Web3StorageService().UploadFileBase64(ctx, "media", images)
+		_, uploadResponse, err := web3StorageClient.UploadFile(&model.UploadFileDto{
+			Images: images,
+			Tag:    "media",
+		})
 		if err != nil {
 			return &model.PostResponse{}, err
 		}
@@ -110,10 +107,18 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 	}
 
 	post := &model.Post{
-		OwnerID: userID,
-		Content: req.Content,
-		Media:   media,
-		Status:  model.PostStatusPublished,
+		OwnerID:        userID,
+		Content:        req.Content,
+		Media:          media,
+		Status:         req.Status,
+		Title:          req.Title,
+		Type:           req.Type,
+		Info:           req.Info,
+		Value:          req.Value,
+		Description:    req.Description,
+		Tags:           req.Tags,
+		Participants:   req.Participants,
+		IsAllowComment: req.IsAllowComment,
 	}
 
 	if err := s.postRepo.CreatePost(ctx, post); err != nil {
@@ -124,6 +129,8 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		ID:             post.ID.Hex(),
 		Title:          post.Title,
 		Type:           post.Type,
+		Info:           post.Info,
+		Value:          post.Value,
 		Description:    post.Description,
 		OwnerID:        post.OwnerID,
 		Content:        post.Content,
@@ -225,8 +232,8 @@ func (s *postServiceImpl) DeletePost(ctx context.Context, postID string, userID 
 	return s.postRepo.DeletePost(ctx, id)
 }
 
-func (s *postServiceImpl) ListPosts(ctx context.Context, page, pageSize int, userID string) (*model.PostListResponse, error) {
-	posts, totalCount, err := s.postRepo.ListPosts(ctx, page, pageSize, []string{userID}, userID)
+func (s *postServiceImpl) ListPosts(ctx context.Context, req vo.ListPostReq, userID string) (*model.PostListResponse, error) {
+	posts, totalCount, err := s.postRepo.ListPosts(ctx, req, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -254,8 +261,8 @@ func (s *postServiceImpl) ListPosts(ctx context.Context, page, pageSize int, use
 	return &model.PostListResponse{
 		Posts:      postResponses,
 		TotalCount: totalCount,
-		Page:       page,
-		PageSize:   pageSize,
+		Page:       req.Page,
+		PageSize:   req.Limit,
 	}, nil
 }
 

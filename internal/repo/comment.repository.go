@@ -4,6 +4,7 @@ import (
 	"context"
 	"ecom/internal/model"
 	"ecom/pkg/pagination"
+	"errors"
 	"fmt"
 	"time"
 
@@ -31,6 +32,7 @@ type ICommentRepository interface {
 	ListRepliesByCommentID(ctx context.Context, parentID bson.ObjectID, page, pageSize int) ([]*model.Comment, int64, error)
 	PinComment(ctx context.Context, commentID bson.ObjectID) error
 	UnpinComment(ctx context.Context, commentID bson.ObjectID) error
+	GetPinnedCommentByPostID(ctx context.Context, postID bson.ObjectID) (*model.CommentReply, error)
 }
 
 type commentRepository struct {
@@ -151,6 +153,7 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 
 	cursorDb, err := r.db.Collection(commentCollection).Find(ctx, filter, opts)
 	if err != nil {
+		fmt.Println(err)
 		return nil, err
 	}
 	defer func(cursorDb *mongo.Cursor, ctx context.Context) {
@@ -373,4 +376,32 @@ func (r *commentRepository) UnpinComment(ctx context.Context, commentID bson.Obj
 		},
 	)
 	return err
+}
+
+func (r *commentRepository) GetPinnedCommentByPostID(ctx context.Context, postID bson.ObjectID) (*model.CommentReply, error) {
+	var comment model.Comment
+	filter := bson.M{
+		"post_id":  postID,
+		"time_pin": bson.M{"$gt": time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC)},
+	}
+
+	err := r.db.Collection(commentCollection).FindOne(ctx, filter).Decode(&comment)
+	if err != nil {
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			return nil, nil
+		}
+		return nil, err
+	}
+
+	return &model.CommentReply{
+		ID:          comment.ID,
+		PostID:      comment.PostID,
+		CommenterID: comment.CommenterID,
+		Content:     comment.Content,
+		Likes:       comment.Likes,
+		TimePin:     comment.TimePin,
+		CreatedAt:   comment.CreatedAt,
+		UpdatedAt:   comment.UpdatedAt,
+		Liked:       false,
+	}, nil
 }

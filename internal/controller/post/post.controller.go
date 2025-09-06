@@ -4,6 +4,7 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/service/post"
 	"ecom/internal/utils/auth"
+	"ecom/internal/vo"
 	"ecom/pkg/response"
 	"net/http"
 	"strconv"
@@ -194,21 +195,16 @@ func (c *PostController) DeletePost(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Security bearerToken
-// @Param page query int false "Page number (default: 1)"
-// @Param page_size query int false "Page size (default: 10)"
+// @Param query query vo.ListPostReq true "query"
 // @Success 200 {object} model.PostListResponse
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /posts [get]
 func (c *PostController) ListPosts(ctx *gin.Context) {
-	page, err := strconv.Atoi(ctx.DefaultQuery("page", "1"))
-	if err != nil || page < 1 {
-		page = 1
-	}
-
-	pageSize, err := strconv.Atoi(ctx.DefaultQuery("page_size", "10"))
-	if err != nil || pageSize < 1 || pageSize > 100 {
-		pageSize = 10
+	var data vo.ListPostReq
+	if err := ctx.ShouldBindQuery(&data); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
 	}
 
 	userInfo, err := auth.BindUserInfo(ctx)
@@ -217,7 +213,7 @@ func (c *PostController) ListPosts(ctx *gin.Context) {
 		return
 	}
 
-	posts, err := post.PostService().ListPosts(ctx, page, pageSize, userInfo.Sub.String())
+	posts, err := post.PostService().ListPosts(ctx, data, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
