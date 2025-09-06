@@ -4,6 +4,7 @@ import (
 	"context"
 	"ecom/internal/model"
 	"ecom/internal/repo"
+	"ecom/internal/service/comment"
 	"errors"
 	"fmt"
 	"time"
@@ -11,24 +12,15 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
-type CommentService interface {
-	CreateComment(ctx context.Context, userID string, req *model.CreateCommentRequest) (*model.CommentReply, error)
-	GetComment(ctx context.Context, commentID string, userID string) (*model.CommentReply, error)
-	UpdateComment(ctx context.Context, commentID string, userID string, req *model.UpdateCommentRequest) (*model.CommentReply, error)
-	DeleteComment(ctx context.Context, commentID string, userID string) error
-	ListCommentsByPostID(ctx context.Context, postID string, page, pageSize int, userID string) (*model.CommentListResponse, error)
-	LikeComment(ctx context.Context, commentID string, userID string) error
-	UnlikeComment(ctx context.Context, commentID string, userID string) error
-	PinComment(ctx context.Context, commentID string, userID string) error
-	UnpinComment(ctx context.Context, commentID string, userID string) error
-}
-
 type commentService struct {
 	commentRepo repo.CommentRepo
 	postRepo    repo.PostRepo
 }
 
-func NewCommentService(commentRepo repo.CommentRepo, postRepo repo.PostRepo) CommentService {
+func NewCommentService(
+	commentRepo repo.CommentRepo,
+	postRepo repo.PostRepo,
+) comment.ICommentService {
 	return &commentService{
 		commentRepo: commentRepo,
 		postRepo:    postRepo,

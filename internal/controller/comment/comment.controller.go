@@ -2,7 +2,7 @@ package comment
 
 import (
 	"ecom/internal/model"
-	"ecom/internal/service/social/impl"
+	"ecom/internal/service/comment"
 	"ecom/pkg/response"
 	"fmt"
 	"net/http"
@@ -11,16 +11,14 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+var Comment = new(CommentController)
+
 // CommentController handles HTTP requests for comments
-type CommentController struct {
-	commentService impl.CommentService
-}
+type CommentController struct{}
 
 // NewCommentController creates a new comment controller
-func NewCommentController(commentService impl.CommentService) *CommentController {
-	return &CommentController{
-		commentService: commentService,
-	}
+func NewCommentController() *CommentController {
+	return &CommentController{}
 }
 
 // Helper function to get user ID from context
@@ -60,7 +58,7 @@ func (c *CommentController) CreateComment(ctx *gin.Context) {
 		return
 	}
 
-	comment, err := c.commentService.CreateComment(ctx, userID, &req)
+	comment, err := comment.CommentService().CreateComment(ctx, userID, &req)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -86,7 +84,7 @@ func (c *CommentController) GetComment(ctx *gin.Context) {
 	userID := getUserIDFromContext(ctx)
 	commentID := ctx.Param("id")
 
-	comment, err := c.commentService.GetComment(ctx, commentID, userID)
+	comment, err := comment.CommentService().GetComment(ctx, commentID, userID)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -112,7 +110,7 @@ func (c *CommentController) UnpinComment(ctx *gin.Context) {
 	userID := getUserIDFromContext(ctx)
 	commentID := ctx.Param("id")
 
-	err := c.commentService.UnpinComment(ctx, commentID, userID)
+	err := comment.CommentService().UnpinComment(ctx, commentID, userID)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -138,7 +136,7 @@ func (c *CommentController) PinComment(ctx *gin.Context) {
 	userID := getUserIDFromContext(ctx)
 	commentID := ctx.Param("id")
 
-	err := c.commentService.PinComment(ctx, commentID, userID)
+	err := comment.CommentService().PinComment(ctx, commentID, userID)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -177,7 +175,7 @@ func (c *CommentController) UpdateComment(ctx *gin.Context) {
 		return
 	}
 
-	comment, err := c.commentService.UpdateComment(ctx, commentID, userID, &req)
+	comment, err := comment.CommentService().UpdateComment(ctx, commentID, userID, &req)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -209,7 +207,7 @@ func (c *CommentController) DeleteComment(ctx *gin.Context) {
 
 	commentID := ctx.Param("id")
 
-	err := c.commentService.DeleteComment(ctx, commentID, userID)
+	err := comment.CommentService().DeleteComment(ctx, commentID, userID)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -250,7 +248,7 @@ func (c *CommentController) ListCommentsByPostID(ctx *gin.Context) {
 
 	fmt.Println("Listing comments for post:", postID, "page:", page, "pageSize:", pageSize, "userID:", userID)
 
-	comments, err := c.commentService.ListCommentsByPostID(ctx, postID, page, pageSize, userID)
+	comments, err := comment.CommentService().ListCommentsByPostID(ctx, postID, page, pageSize, userID)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -282,7 +280,7 @@ func (c *CommentController) LikeComment(ctx *gin.Context) {
 
 	commentID := ctx.Param("id")
 
-	err := c.commentService.LikeComment(ctx, commentID, userID)
+	err := comment.CommentService().LikeComment(ctx, commentID, userID)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -314,7 +312,7 @@ func (c *CommentController) UnlikeComment(ctx *gin.Context) {
 
 	commentID := ctx.Param("id")
 
-	err := c.commentService.UnlikeComment(ctx, commentID, userID)
+	err := comment.CommentService().UnlikeComment(ctx, commentID, userID)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return

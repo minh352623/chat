@@ -54,12 +54,15 @@ redis:
   sentinel_db: ${REDIS_SENTINEL_DB}
   sentinel_master_name: ${REDIS_SENTINEL_MASTER_NAME}
   pool_size: ${REDIS_POOL_SIZE}
+
 directus:
   url: ${DIRECTUS_URL}
   access_token: ${DIRECTUS_ACCESS_TOKEN}
+
 mongodb:
   uri: ${MONGO_DB_URL}
   db_name: ${MONGO_DB_NAME}
+
 web3_storage:
   token: ${WEB3_STORAGE_TOKEN}
   group_id: ${WEB3_STORAGE_GROUP_ID}
@@ -75,5 +78,10 @@ security:
       priv_key: ${ASYMMETRIC_PRIV_KEY}
     symmetric:
       aes_key: ${AES_KEY}
+
+paygate:
+  channel_key: ${PAYGATE_CHANNEL_KEY}
+  api_key: ${PAYGATE_API_KEY}
+
 nats:
   url: ${NATS_URL}
