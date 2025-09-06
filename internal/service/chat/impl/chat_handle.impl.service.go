@@ -238,6 +238,7 @@ func (c *chatHandleImpl) SendMessageByAdmin(ctx context.Context, data vo.SendMes
 		RoomChatID:  data.RoomChatID,
 		UserID:      data.UserID,
 		Message:     data.Message,
+		Key:         data.Key,
 		TypeMessage: data.TypeMessage,
 	})
 	if err != nil {
