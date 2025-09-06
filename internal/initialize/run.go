@@ -19,7 +19,7 @@ func Run() {
 	InitNats()
 	messaging.SubscriberNats()
 	r := InitRouter()
-
+	go checkNatsConnection()
 	port := global.Config.Server.Port
 	fmt.Println("port", port)
 	r.Run(":" + port)
