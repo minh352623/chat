@@ -11,20 +11,16 @@ type PostRouter struct{}
 
 func (pr *PostRouter) InitPostRouter(Router *gin.RouterGroup) {
 	postRouter := Router.Group("posts")
+	postRouter.Use(middlewares.JwtAuthMiddleware())
 	{
 		postRouter.GET("/:id/post-with-comments", post.Post.GetPostWithComments)
+		postRouter.GET("", post.Post.ListPosts)
+		postRouter.POST("", post.Post.CreatePost)
 		postRouter.GET("/:id", post.Post.GetPost)
-	}
-
-	authRouter := postRouter.Group("posts")
-	authRouter.Use(middlewares.JwtAuthMiddleware())
-	{
-		authRouter.GET("", post.Post.ListPosts)
-		authRouter.POST("", post.Post.CreatePost)
-		authRouter.PUT("/:id", post.Post.UpdatePost)
-		authRouter.DELETE("/:id", post.Post.DeletePost)
-		authRouter.POST("/:id/like", post.Post.LikePost)
-		authRouter.POST("/:id/unlike", post.Post.UnlikePost)
-		authRouter.GET("/:id/comments", post.Post.GetPostComments)
+		postRouter.PUT("/:id", post.Post.UpdatePost)
+		postRouter.DELETE("/:id", post.Post.DeletePost)
+		postRouter.POST("/:id/like", post.Post.LikePost)
+		postRouter.POST("/:id/unlike", post.Post.UnlikePost)
+		postRouter.GET("/:id/comments", post.Post.GetPostComments)
 	}
 }

@@ -17,7 +17,7 @@ const (
 	postLikeCollection = "post_likes"
 )
 
-type PostRepo interface {
+type IPostRepository interface {
 	CreatePost(ctx context.Context, post *model.Post) error
 	GetPostByIDWithComments(ctx context.Context, id bson.ObjectID, userID string) (*model.PostWithComments, error)
 	GetPostByID(ctx context.Context, postID bson.ObjectID, userID string) (*model.PostResponse, error)
@@ -30,19 +30,19 @@ type PostRepo interface {
 	GetPostLikes(ctx context.Context, postID primitive.ObjectID) (int64, error)
 }
 
-type postRepo struct {
+type postRepository struct {
 	db          *mongo.Database
-	commentRepo CommentRepo
+	commentRepo ICommentRepository
 }
 
-func NewPostRepo(db *mongo.Database, commentRepo CommentRepo) PostRepo {
-	return &postRepo{
+func NewPostRepo(db *mongo.Database, commentRepo ICommentRepository) IPostRepository {
+	return &postRepository{
 		db:          db,
 		commentRepo: commentRepo,
 	}
 }
 
-func (r *postRepo) CreatePost(ctx context.Context, post *model.Post) error {
+func (r *postRepository) CreatePost(ctx context.Context, post *model.Post) error {
 	post.CreatedAt = time.Now()
 	post.UpdatedAt = time.Now()
 	post.Likes = 0
@@ -62,7 +62,7 @@ func (r *postRepo) CreatePost(ctx context.Context, post *model.Post) error {
 	return err
 }
 
-func (r *postRepo) GetPostByID(ctx context.Context, id bson.ObjectID, userId string) (*model.PostResponse, error) {
+func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, userId string) (*model.PostResponse, error) {
 	var post model.PostResponse
 	err := r.db.Collection(postCollection).FindOne(ctx, bson.M{"_id": id}).Decode(&post)
 	if err != nil {
@@ -71,7 +71,7 @@ func (r *postRepo) GetPostByID(ctx context.Context, id bson.ObjectID, userId str
 	return &post, nil
 }
 
-func (r *postRepo) GetPostByIDWithComments(ctx context.Context, id bson.ObjectID, userID string) (*model.PostWithComments, error) {
+func (r *postRepository) GetPostByIDWithComments(ctx context.Context, id bson.ObjectID, userID string) (*model.PostWithComments, error) {
 	var post model.PostWithComments
 	rawPost, err := r.GetPostByID(ctx, id, userID)
 	if err != nil {
@@ -110,7 +110,7 @@ func (r *postRepo) GetPostByIDWithComments(ctx context.Context, id bson.ObjectID
 	return &post, nil
 }
 
-func (r *postRepo) UpdatePost(ctx context.Context, id bson.ObjectID, update *model.UpdatePostRequest) error {
+func (r *postRepository) UpdatePost(ctx context.Context, id bson.ObjectID, update *model.UpdatePostRequest) error {
 	updateDoc := bson.M{"updated_at": time.Now()}
 
 	if update.Content != "" {
@@ -133,7 +133,7 @@ func (r *postRepo) UpdatePost(ctx context.Context, id bson.ObjectID, update *mod
 	return err
 }
 
-func (r *postRepo) DeletePost(ctx context.Context, id bson.ObjectID) error {
+func (r *postRepository) DeletePost(ctx context.Context, id bson.ObjectID) error {
 	_, err := r.db.Collection(postCollection).DeleteOne(ctx, bson.M{"_id": id})
 	if err != nil {
 		return err
@@ -145,7 +145,7 @@ func (r *postRepo) DeletePost(ctx context.Context, id bson.ObjectID) error {
 	return err
 }
 
-func (r *postRepo) ListPosts(ctx context.Context, page, pageSize int, participants []string, userID string) ([]*model.Post, int64, error) {
+func (r *postRepository) ListPosts(ctx context.Context, page, pageSize int, participants []string, userID string) ([]*model.Post, int64, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -193,7 +193,7 @@ func (r *postRepo) ListPosts(ctx context.Context, page, pageSize int, participan
 	return posts, count, nil
 }
 
-func (r *postRepo) LikePost(ctx context.Context, postLike *model.PostLike) error {
+func (r *postRepository) LikePost(ctx context.Context, postLike *model.PostLike) error {
 	session, err := r.db.Client().StartSession()
 	if err != nil {
 		return err
@@ -230,7 +230,7 @@ func (r *postRepo) LikePost(ctx context.Context, postLike *model.PostLike) error
 	return err
 }
 
-func (r *postRepo) UnlikePost(ctx context.Context, postID bson.ObjectID, userID string) error {
+func (r *postRepository) UnlikePost(ctx context.Context, postID bson.ObjectID, userID string) error {
 	session, err := r.db.Client().StartSession()
 	if err != nil {
 		return err
@@ -262,7 +262,7 @@ func (r *postRepo) UnlikePost(ctx context.Context, postID bson.ObjectID, userID 
 	return nil
 }
 
-func (r *postRepo) IsPostLiked(ctx context.Context, postID bson.ObjectID, userID string) (bool, error) {
+func (r *postRepository) IsPostLiked(ctx context.Context, postID bson.ObjectID, userID string) (bool, error) {
 	count, err := r.db.Collection(postLikeCollection).CountDocuments(
 		ctx,
 		bson.M{
@@ -277,7 +277,7 @@ func (r *postRepo) IsPostLiked(ctx context.Context, postID bson.ObjectID, userID
 	return count > 0, nil
 }
 
-func (r *postRepo) GetPostLikes(ctx context.Context, postID primitive.ObjectID) (int64, error) {
+func (r *postRepository) GetPostLikes(ctx context.Context, postID primitive.ObjectID) (int64, error) {
 	count, err := r.db.Collection(postLikeCollection).CountDocuments(
 		ctx,
 		bson.M{"post_id": postID},

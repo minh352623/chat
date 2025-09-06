@@ -10,7 +10,7 @@ import (
 
 var LogsCollection = "logs"
 
-type LogsRepository interface {
+type ILogsRepository interface {
 	CreateLog(log model.Log) error
 	GetLogsByAction(ctx context.Context, filter bson.M) ([]model.Log, error)
 }
@@ -19,7 +19,7 @@ type logsRepository struct {
 	db *mongo.Database
 }
 
-func NewLogsRepository(db *mongo.Database) LogsRepository {
+func NewLogsRepository(db *mongo.Database) ILogsRepository {
 	return &logsRepository{db: db}
 }
 

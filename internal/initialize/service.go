@@ -2,6 +2,7 @@ package initialize
 
 import (
 	"ecom/global"
+	"ecom/internal/httpclient"
 	"ecom/internal/repo"
 	"ecom/internal/service/channel"
 	channelImpl "ecom/internal/service/channel/impl"
@@ -21,11 +22,16 @@ import (
 	redisImpl "ecom/internal/service/redis/impl"
 	"ecom/internal/service/user"
 	userImpl "ecom/internal/service/user/impl"
+	"ecom/internal/service/web3_storage"
+	implWeb3Storage "ecom/internal/service/web3_storage/impl"
 )
 
 func InitServiceInterface() {
 	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
 	redis.InitRedisService(redisImpl.NewRedisServiceImpl(global.Rdb))
+
+	web3StorageClient := httpclient.NewWeb3StorageClient()
+
 	chatRoomRepo := repo.NewChatRoomRepository(db)
 	channelRepo := repo.NewChannelRepository(db)
 	messageRepo := repo.NewMessageRepository(db)
@@ -50,4 +56,6 @@ func InitServiceInterface() {
 
 	post.InitPostService(postImpl.NewPostServiceImpl(postRepo, commentRepo))
 	comment.InitCommentService(commentImpl.NewCommentService(commentRepo, postRepo))
+
+	web3_storage.InitWeb3StorageService(implWeb3Storage.NewWeb3StorageServiceImpl(web3StorageClient))
 }

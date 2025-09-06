@@ -14,6 +14,7 @@ type Config struct {
 	Queue           QueueSetting          `mapstructure:"queue"`
 	MongoDB         MongoDBSetting        `mapstructure:"mongodb"`
 	Nats            NatsSetting           `mapstructure:"nats"`
+	Web3Storage     Web3StorageSetting    `mapstructure:"web3_storage"`
 }
 
 type NatsSetting struct {
@@ -123,4 +124,9 @@ type ExchangeSetting struct {
 
 type QueueSetting struct {
 	Test string `mapstructure:"test"`
+}
+
+type Web3StorageSetting struct {
+	Token   string `mapstructure:"token"`
+	GroupID string `mapstructure:"group_id"`
 }

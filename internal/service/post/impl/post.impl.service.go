@@ -5,19 +5,21 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/post"
+	"ecom/internal/service/web3_storage"
 	"errors"
+	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 type postServiceImpl struct {
-	postRepo    repo.PostRepo
-	commentRepo repo.CommentRepo
+	postRepo    repo.IPostRepository
+	commentRepo repo.ICommentRepository
 }
 
 func NewPostServiceImpl(
-	postRepo repo.PostRepo,
-	commentRepo repo.CommentRepo,
+	postRepo repo.IPostRepository,
+	commentRepo repo.ICommentRepository,
 ) post.IPostService {
 	return &postServiceImpl{
 		postRepo:    postRepo,
@@ -77,10 +79,41 @@ func (s *postServiceImpl) GetPostByIDWithComments(ctx context.Context, postId st
 }
 
 func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *model.CreatePostRequest) (*model.PostResponse, error) {
+	var media []model.Media
+	if len(req.Media) > 0 {
+		var fileUrls []string
+		var images []model.ImageDto
+
+		for _, file := range req.Media {
+			images = append(images, model.ImageDto{
+				Key:    "media" + time.Now().String(),
+				Base64: file,
+			})
+		}
+		_, uploadResponse, err := web3_storage.Web3StorageService().UploadFileBase64(ctx, "media", images)
+		if err != nil {
+			return &model.PostResponse{}, err
+		}
+
+		for _, file := range uploadResponse {
+			fileUrls = append(fileUrls, file.Url)
+		}
+
+		if len(fileUrls) > 0 {
+			for _, fileUrl := range fileUrls {
+				media = append(media, model.Media{
+					URL:  fileUrl,
+					Type: "image",
+				})
+			}
+		}
+	}
+
 	post := &model.Post{
+		ID:      bson.NewObjectID(),
 		OwnerID: userID,
 		Content: req.Content,
-		Media:   req.Media,
+		Media:   media,
 		Status:  model.PostStatusPublished,
 	}
 
