@@ -85,3 +85,8 @@ paygate:
 
 nats:
   url: ${NATS_URL}
+
+web3_storage:
+  token: ${WEB3_STORAGE_TOKEN}
+  group_id: ${WEB3_STORAGE_GROUP_ID}
+  
