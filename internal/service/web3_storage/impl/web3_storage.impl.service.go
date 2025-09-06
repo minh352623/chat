@@ -5,10 +5,10 @@ import (
 	"ecom/internal/httpclient"
 	"ecom/internal/model"
 	"ecom/internal/service/web3_storage"
+	"ecom/internal/service/web3_storage/types"
 	"encoding/base64"
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
 )
 
@@ -25,22 +25,31 @@ func NewWeb3StorageServiceImpl(
 }
 
 // UploadFile implements web3storage.IWeb3StorageHandler.
-func (w *web3StorageServiceImpl) UploadFile(ctx context.Context, tag string, fileHeader *multipart.FileHeader) (int, *model.UploadResponse, error) {
-	// Open file
-	fileContent, err := fileHeader.Open()
-	if err != nil {
-		return http.StatusBadRequest, nil, err
-	}
-	defer fileContent.Close()
+func (w *web3StorageServiceImpl) UploadFile(ctx context.Context, tag string, dto []types.Web3StorageUploadFileDto) (int, []model.UploadResponse, error) {
+	uploadFileBytesDto := make([]types.Web3StorageUploadFileBytesDto, 0, len(dto))
+	for _, item := range dto {
+		// Open file
+		fileContent, err := item.FileHeader.Open()
+		if err != nil {
+			return http.StatusBadRequest, nil, err
+		}
+		defer fileContent.Close()
 
-	// Read bytes
-	fileBytes, err := io.ReadAll(fileContent)
-	if err != nil {
-		return http.StatusInternalServerError, nil, err
+		// Read bytes
+		fileBytes, err := io.ReadAll(fileContent)
+		if err != nil {
+			return http.StatusInternalServerError, nil, err
+		}
+
+		uploadFileBytesDto = append(uploadFileBytesDto, types.Web3StorageUploadFileBytesDto{
+			Key:         item.Key,
+			FileBytes:   fileBytes,
+			ContentType: item.FileHeader.Header.Get("Content-Type"),
+		})
 	}
 
 	// Upload to Pinata
-	codeResult, uploadResponse, err := w.UploadFileBytes(ctx, tag, fileBytes, fileHeader.Header.Get("Content-Type"))
+	codeResult, uploadResponse, err := w.UploadFileBytes(ctx, tag, uploadFileBytesDto)
 	if err != nil {
 		return codeResult, nil, err
 	}
@@ -49,13 +58,20 @@ func (w *web3StorageServiceImpl) UploadFile(ctx context.Context, tag string, fil
 }
 
 // UploadFileBytes implements web3_storage.IWeb3StorageHandler.
-func (w *web3StorageServiceImpl) UploadFileBytes(ctx context.Context, tag string, fileBytes []byte, contentType string) (int, *model.UploadResponse, error) {
-	// Encode to base64
-	base64Data := base64.StdEncoding.EncodeToString(fileBytes)
-	base64String := fmt.Sprintf("data:%s;base64,%s", contentType, base64Data)
+func (w *web3StorageServiceImpl) UploadFileBytes(ctx context.Context, tag string, dto []types.Web3StorageUploadFileBytesDto) (int, []model.UploadResponse, error) {
+	imageDto := make([]model.ImageDto, 0, len(dto))
+	for _, item := range dto {
+		// Encode to base64
+		base64Data := base64.StdEncoding.EncodeToString(item.FileBytes)
+		base64String := fmt.Sprintf("data:%s;base64,%s", item.ContentType, base64Data)
+		imageDto = append(imageDto, model.ImageDto{
+			Key:    item.Key,
+			Base64: base64String,
+		})
+	}
 
 	// Upload to Pinata
-	codeResult, uploadResponse, err := w.UploadFileBase64(ctx, tag, base64String)
+	codeResult, uploadResponse, err := w.UploadFileBase64(ctx, tag, imageDto)
 	if err != nil {
 		return codeResult, nil, err
 	}
@@ -64,16 +80,11 @@ func (w *web3StorageServiceImpl) UploadFileBytes(ctx context.Context, tag string
 }
 
 // UploadFileBase64 implements web3_storage.IWeb3StorageService.
-func (w *web3StorageServiceImpl) UploadFileBase64(ctx context.Context, tag string, base64 string) (int, *model.UploadResponse, error) {
+func (w *web3StorageServiceImpl) UploadFileBase64(ctx context.Context, tag string, dto []model.ImageDto) (int, []model.UploadResponse, error) {
 	// Prepare upload
 	uploadFileData := model.UploadFileDto{
-		Images: []model.ImageDto{
-			{
-				Key:    tag,
-				Base64: base64,
-			},
-		},
-		Tag: tag,
+		Images: dto,
+		Tag:    tag,
 	}
 
 	// Upload to Pinata
@@ -82,5 +93,5 @@ func (w *web3StorageServiceImpl) UploadFileBase64(ctx context.Context, tag strin
 		return codeResult, nil, err
 	}
 
-	return codeResult, &uploadResponse[0], nil
+	return codeResult, uploadResponse, nil
 }

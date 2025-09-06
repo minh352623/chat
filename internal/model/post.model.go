@@ -49,8 +49,8 @@ type PostLike struct {
 }
 
 type CreatePostRequest struct {
-	Content string  `json:"content" binding:"required"`
-	Media   []Media `json:"media,omitempty"`
+	Content string   `json:"content" binding:"required"`
+	Media   []string `json:"media,omitempty"`
 }
 
 type UpdatePostRequest struct {

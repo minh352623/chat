@@ -3,14 +3,14 @@ package web3_storage
 import (
 	"context"
 	"ecom/internal/model"
-	"mime/multipart"
+	"ecom/internal/service/web3_storage/types"
 )
 
 type (
 	IWeb3StorageService interface {
-		UploadFile(ctx context.Context, tag string, fileHeader *multipart.FileHeader) (int, *model.UploadResponse, error)
-		UploadFileBytes(ctx context.Context, tag string, fileBytes []byte, contentType string) (int, *model.UploadResponse, error)
-		UploadFileBase64(ctx context.Context, tag string, base64 string) (int, *model.UploadResponse, error)
+		UploadFile(ctx context.Context, tag string, dto []types.Web3StorageUploadFileDto) (int, []model.UploadResponse, error)
+		UploadFileBytes(ctx context.Context, tag string, dto []types.Web3StorageUploadFileBytesDto) (int, []model.UploadResponse, error)
+		UploadFileBase64(ctx context.Context, tag string, dto []model.ImageDto) (int, []model.UploadResponse, error)
 	}
 )
 
