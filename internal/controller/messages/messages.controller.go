@@ -56,7 +56,7 @@ func (c *MessagesController) CreateMessage(ctx *gin.Context) {
 // @Produce json
 // @Param query query vo.GetMessagesByRoomChatReq true "query"
 // @Param room_id path string true "Room ID"
-// @Success 200 {array} model.Message
+// @Success 200 {object} vo.GetMessagesByRoomChatRes
 // @Router /messages/room/{room_id} [get]
 // @Security bearerToken
 func (c *MessagesController) GetMessagesByRoomID(ctx *gin.Context) {
