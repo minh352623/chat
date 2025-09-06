@@ -1069,10 +1069,7 @@
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/model.Message"
-                            }
+                            "$ref": "#/definitions/vo.GetMessagesByRoomChatRes"
                         }
                     }
                 }
@@ -1905,7 +1902,7 @@
                 "media": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.Media"
+                        "type": "string"
                     }
                 }
             }
@@ -2221,6 +2218,24 @@
                     "items": {
                         "$ref": "#/definitions/vo.Participant"
                     }
+                }
+            }
+        },
+        "vo.GetMessagesByRoomChatRes": {
+            "type": "object",
+            "required": [
+                "messages",
+                "total"
+            ],
+            "properties": {
+                "messages": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.Message"
+                    }
+                },
+                "total": {
+                    "type": "integer"
                 }
             }
         },

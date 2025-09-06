@@ -65,6 +65,7 @@ mongodb:
 
 web3_storage:
   token: ${WEB3_STORAGE_TOKEN}
+  url: ${WEB3_STORAGE_GROUP_URL}
   group_id: ${WEB3_STORAGE_GROUP_ID}
 
 security:

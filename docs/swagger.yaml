@@ -106,7 +106,7 @@ definitions:
         type: string
       media:
         items:
-          $ref: '#/definitions/model.Media'
+          type: string
         type: array
     required:
     - content

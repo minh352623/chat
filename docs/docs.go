@@ -1913,7 +1913,7 @@ const docTemplate = `{
                 "media": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.Media"
+                        "type": "string"
                     }
                 }
             }

@@ -2,10 +2,12 @@ package impl
 
 import (
 	"context"
+	"ecom/internal/httpclient"
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/post"
 	"errors"
+	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
@@ -77,10 +79,45 @@ func (s *postServiceImpl) GetPostByIDWithComments(ctx context.Context, postId st
 }
 
 func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *model.CreatePostRequest) (*model.PostResponse, error) {
+	var media []model.Media
+	if len(req.Media) > 0 {
+		var fileUrls []string
+		var images []model.ImageDto
+
+		web3StorageClient := httpclient.NewWeb3StorageClient()
+		for _, file := range req.Media {
+			images = append(images, model.ImageDto{
+				Key:    "media" + time.Now().String(),
+				Base64: file,
+			})
+		}
+		_, uploadResponse, err := web3StorageClient.UploadFile(&model.UploadFileDto{
+			Images: images,
+			Tag:    "media",
+		})
+		if err != nil {
+			return &model.PostResponse{}, err
+		}
+
+		for _, file := range uploadResponse {
+			fileUrls = append(fileUrls, file.Url)
+		}
+
+		if len(fileUrls) > 0 {
+			for _, fileUrl := range fileUrls {
+				media = append(media, model.Media{
+					URL:  fileUrl,
+					Type: "image",
+				})
+			}
+		}
+	}
+
 	post := &model.Post{
+		ID:      bson.NewObjectID(),
 		OwnerID: userID,
 		Content: req.Content,
-		Media:   req.Media,
+		Media:   media,
 		Status:  model.PostStatusPublished,
 	}
 

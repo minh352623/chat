@@ -106,7 +106,7 @@ definitions:
         type: string
       media:
         items:
-          $ref: '#/definitions/model.Media'
+          type: string
         type: array
     required:
     - content
@@ -319,6 +319,18 @@ definitions:
         type: array
     required:
     - participants
+    type: object
+  vo.GetMessagesByRoomChatRes:
+    properties:
+      messages:
+        items:
+          $ref: '#/definitions/model.Message'
+        type: array
+      total:
+        type: integer
+    required:
+    - messages
+    - total
     type: object
   vo.Pagination:
     properties:
@@ -1059,9 +1071,7 @@ paths:
         "200":
           description: OK
           schema:
-            items:
-              $ref: '#/definitions/model.Message'
-            type: array
+            $ref: '#/definitions/vo.GetMessagesByRoomChatRes'
       security:
       - bearerToken: []
       summary: Get messages by room ID
