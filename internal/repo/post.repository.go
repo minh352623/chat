@@ -214,6 +214,8 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 		req.Limit = 10
 	}
 
+	var err error
+
 	skip := (req.Page - 1) * req.Limit
 
 	opts := options.Find().
@@ -235,6 +237,35 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 		rulers = append(rulers, bson.M{"$text": bson.M{"$search": req.Search}})
 	}
 
+	var (
+		fromDate time.Time
+		toDate   time.Time
+	)
+	if req.FromDate != "" {
+		fromDate, err = time.Parse("2006-01-02", req.FromDate)
+		if err != nil {
+			return nil, 0, fmt.Errorf("invalid from_date format, expected YYYY-MM-DD")
+		}
+	} else {
+		fromDate = time.Now()
+	}
+
+	if req.ToDate != "" {
+		toDate, err = time.Parse("2006-01-02", req.ToDate)
+		if err != nil {
+			return nil, 0, fmt.Errorf("invalid to_date format, expected YYYY-MM-DD")
+		}
+	} else {
+		toDate = time.Now()
+	}
+
+	if !req.IsAll {
+		if toDate.Before(fromDate) {
+			return nil, 0, fmt.Errorf("to_date must be greater than or equal to from_date")
+		}
+		rulers = append(rulers, bson.M{"created_at": bson.M{"$gte": fromDate, "$lte": toDate}})
+	}
+
 	filter := bson.M{"$or": []bson.M{
 		bson.M{"owner_id": bson.M{"$eq": userID}},
 	}}
@@ -252,15 +283,14 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 	var posts []*model.Post
 	for cursor.Next(ctx) {
 		var post model.Post
-		if err := cursor.Decode(&post); err != nil {
+		if err = cursor.Decode(&post); err != nil {
 			fmt.Println(err)
 			continue
 		}
-		fmt.Println(post)
 		posts = append(posts, &post)
 	}
 
-	if err := cursor.Err(); err != nil {
+	if err = cursor.Err(); err != nil {
 		return nil, 0, err
 	}
 

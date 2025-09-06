@@ -8,4 +8,7 @@ type ListPostReq struct {
 	Search       string            `json:"search" form:"search" binding:"omitempty"`
 	Participants []string          `json:"participants" form:"participants" binding:"omitempty"`
 	Types        []model.PostTypes `json:"types" form:"types" binding:"omitempty"`
+	FromDate     string            `json:"from_date" form:"from_date" binding:"omitempty"`
+	ToDate       string            `json:"to_date" form:"to_date" binding:"omitempty"`
+	IsAll        bool              `json:"is_all" form:"is_all" binding:"omitempty"`
 }

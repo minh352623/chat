@@ -1298,6 +1298,16 @@ const docTemplate = `{
                 "summary": "List posts",
                 "parameters": [
                     {
+                        "type": "string",
+                        "name": "from_date",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "name": "is_all",
+                        "in": "query"
+                    },
+                    {
                         "maximum": 100,
                         "minimum": 1,
                         "type": "integer",
@@ -1324,6 +1334,11 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "to_date",
                         "in": "query"
                     },
                     {
