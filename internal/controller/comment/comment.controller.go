@@ -3,6 +3,7 @@ package comment
 import (
 	"ecom/internal/model"
 	"ecom/internal/service/comment"
+	"ecom/internal/utils/auth"
 	"ecom/pkg/response"
 	"fmt"
 	"net/http"
@@ -13,22 +14,10 @@ import (
 
 var Comment = new(CommentController)
 
-// CommentController handles HTTP requests for comments
 type CommentController struct{}
 
-// NewCommentController creates a new comment controller
 func NewCommentController() *CommentController {
 	return &CommentController{}
-}
-
-// Helper function to get user ID from context
-func getUserIDFromContext(ctx *gin.Context) string {
-	userID, exists := ctx.Get("user_id")
-	if !exists {
-		return ""
-	}
-
-	return userID.(string)
 }
 
 // CreateComment godoc
@@ -46,9 +35,9 @@ func getUserIDFromContext(ctx *gin.Context) string {
 // @Failure 500 {object} response.ResponseData
 // @Router /comments [post]
 func (c *CommentController) CreateComment(ctx *gin.Context) {
-	userID := getUserIDFromContext(ctx)
-	if userID == "" {
-		response.ErrorResponse(ctx, response.Unauthorized, "Unauthorized")
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
@@ -58,13 +47,13 @@ func (c *CommentController) CreateComment(ctx *gin.Context) {
 		return
 	}
 
-	comment, err := comment.CommentService().CreateComment(ctx, userID, &req)
+	comment, err := comment.CommentService().CreateComment(ctx, userInfo.Sub.String(), &req)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	ctx.JSON(http.StatusCreated, comment)
+	response.SuccessResponse(ctx, http.StatusCreated, comment)
 }
 
 // GetComment godoc
@@ -81,16 +70,21 @@ func (c *CommentController) CreateComment(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /comments/{id} [get]
 func (c *CommentController) GetComment(ctx *gin.Context) {
-	userID := getUserIDFromContext(ctx)
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
 	commentID := ctx.Param("id")
 
-	comment, err := comment.CommentService().GetComment(ctx, commentID, userID)
+	comment, err := comment.CommentService().GetComment(ctx, commentID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	ctx.JSON(http.StatusOK, comment)
+	response.SuccessResponse(ctx, http.StatusOK, comment)
 }
 
 // UnpinComment godoc
@@ -107,16 +101,21 @@ func (c *CommentController) GetComment(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /comments/unpin-comment/{id}/unpin-comment [PUT]
 func (c *CommentController) UnpinComment(ctx *gin.Context) {
-	userID := getUserIDFromContext(ctx)
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
 	commentID := ctx.Param("id")
 
-	err := comment.CommentService().UnpinComment(ctx, commentID, userID)
+	err = comment.CommentService().UnpinComment(ctx, commentID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	ctx.JSON(http.StatusOK, nil)
+	response.SuccessResponse(ctx, http.StatusNoContent, nil)
 }
 
 // PinComment godoc
@@ -133,16 +132,21 @@ func (c *CommentController) UnpinComment(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /comments/pin-comment/{id} [PUT]
 func (c *CommentController) PinComment(ctx *gin.Context) {
-	userID := getUserIDFromContext(ctx)
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
 	commentID := ctx.Param("id")
 
-	err := comment.CommentService().PinComment(ctx, commentID, userID)
+	err = comment.CommentService().PinComment(ctx, commentID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	ctx.JSON(http.StatusOK, nil)
+	response.SuccessResponse(ctx, http.StatusNoContent, nil)
 }
 
 // UpdateComment godoc
@@ -161,9 +165,9 @@ func (c *CommentController) PinComment(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /comments/{id} [put]
 func (c *CommentController) UpdateComment(ctx *gin.Context) {
-	userID := getUserIDFromContext(ctx)
-	if userID == "" {
-		response.ErrorResponse(ctx, response.Unauthorized, "Unauthorized")
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
@@ -175,13 +179,13 @@ func (c *CommentController) UpdateComment(ctx *gin.Context) {
 		return
 	}
 
-	comment, err := comment.CommentService().UpdateComment(ctx, commentID, userID, &req)
+	comment, err := comment.CommentService().UpdateComment(ctx, commentID, userInfo.Sub.String(), &req)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	ctx.JSON(http.StatusOK, comment)
+	response.SuccessResponse(ctx, http.StatusOK, comment)
 }
 
 // DeleteComment godoc
@@ -199,21 +203,21 @@ func (c *CommentController) UpdateComment(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /comments/{id} [delete]
 func (c *CommentController) DeleteComment(ctx *gin.Context) {
-	userID := getUserIDFromContext(ctx)
-	if userID == "" {
-		response.ErrorResponse(ctx, response.Unauthorized, "Unauthorized")
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
 	commentID := ctx.Param("id")
 
-	err := comment.CommentService().DeleteComment(ctx, commentID, userID)
+	err = comment.CommentService().DeleteComment(ctx, commentID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	ctx.Status(http.StatusNoContent)
+	response.SuccessResponse(ctx, http.StatusNoContent, nil)
 }
 
 // ListCommentsByPostID godoc
@@ -232,9 +236,14 @@ func (c *CommentController) DeleteComment(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /comments/post/{id} [get]
 func (c *CommentController) ListCommentsByPostID(ctx *gin.Context) {
-	userID := getUserIDFromContext(ctx)
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
 	postID := ctx.Param("id")
-	fmt.Println("Listing comments for post:", postID, "userID:", userID)
+	fmt.Println("Listing comments for post:", postID, "userID:", userInfo.Sub.String())
 
 	page, err := strconv.Atoi(ctx.DefaultQuery("page", "1"))
 	if err != nil || page < 1 {
@@ -246,15 +255,15 @@ func (c *CommentController) ListCommentsByPostID(ctx *gin.Context) {
 		pageSize = 10
 	}
 
-	fmt.Println("Listing comments for post:", postID, "page:", page, "pageSize:", pageSize, "userID:", userID)
+	fmt.Println("Listing comments for post:", postID, "page:", page, "pageSize:", pageSize, "userID:", userInfo.Sub.String())
 
-	comments, err := comment.CommentService().ListCommentsByPostID(ctx, postID, page, pageSize, userID)
+	comments, err := comment.CommentService().ListCommentsByPostID(ctx, postID, page, pageSize, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	ctx.JSON(http.StatusOK, comments)
+	response.SuccessResponse(ctx, http.StatusOK, comments)
 }
 
 // LikeComment godoc
@@ -272,21 +281,21 @@ func (c *CommentController) ListCommentsByPostID(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /comments/{id}/like [post]
 func (c *CommentController) LikeComment(ctx *gin.Context) {
-	userID := getUserIDFromContext(ctx)
-	if userID == "" {
-		response.ErrorResponse(ctx, response.Unauthorized, "Unauthorized")
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
 	commentID := ctx.Param("id")
 
-	err := comment.CommentService().LikeComment(ctx, commentID, userID)
+	err = comment.CommentService().LikeComment(ctx, commentID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	ctx.Status(http.StatusNoContent)
+	response.SuccessResponse(ctx, http.StatusNoContent, nil)
 }
 
 // UnlikeComment godoc
@@ -304,19 +313,19 @@ func (c *CommentController) LikeComment(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /comments/{id}/unlike [post]
 func (c *CommentController) UnlikeComment(ctx *gin.Context) {
-	userID := getUserIDFromContext(ctx)
-	if userID == "" {
-		response.ErrorResponse(ctx, response.Unauthorized, "Unauthorized")
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
 	commentID := ctx.Param("id")
 
-	err := comment.CommentService().UnlikeComment(ctx, commentID, userID)
+	err = comment.CommentService().UnlikeComment(ctx, commentID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	ctx.Status(http.StatusNoContent)
+	response.SuccessResponse(ctx, http.StatusNoContent, nil)
 }

@@ -13,13 +13,13 @@ import (
 )
 
 type commentService struct {
-	commentRepo repo.CommentRepo
-	postRepo    repo.PostRepo
+	commentRepo repo.ICommentRepository
+	postRepo    repo.IPostRepository
 }
 
 func NewCommentService(
-	commentRepo repo.CommentRepo,
-	postRepo repo.PostRepo,
+	commentRepo repo.ICommentRepository,
+	postRepo repo.IPostRepository,
 ) comment.ICommentService {
 	return &commentService{
 		commentRepo: commentRepo,

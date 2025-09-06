@@ -11,10 +11,6 @@ import (
 
 var ChatRoomUserCollection = "chat_room_users"
 
-type ChatRoomUserRepository struct {
-	db *mongo.Database
-}
-
 type IChatRoomUserRepository interface {
 	CreateChatRoomUser(chatRoomUser *model.ChatRoomUser) error
 	UpdateMessageNewCount(roomID string, userID string, messageNewCount int) error
@@ -23,16 +19,20 @@ type IChatRoomUserRepository interface {
 	GetChatRoomUserByUserID(userID string, onlyUnread bool) (*[]model.ChatRoomUser, error)
 }
 
-func NewChatRoomUserRepository(db *mongo.Database) IChatRoomUserRepository {
-	return &ChatRoomUserRepository{db: db}
+type chatRoomUserRepository struct {
+	db *mongo.Database
 }
 
-func (r *ChatRoomUserRepository) CreateChatRoomUser(chatRoomUser *model.ChatRoomUser) error {
+func NewChatRoomUserRepository(db *mongo.Database) IChatRoomUserRepository {
+	return &chatRoomUserRepository{db: db}
+}
+
+func (r *chatRoomUserRepository) CreateChatRoomUser(chatRoomUser *model.ChatRoomUser) error {
 	_, err := r.db.Collection(ChatRoomUserCollection).InsertOne(context.TODO(), chatRoomUser)
 	return err
 }
 
-func (r *ChatRoomUserRepository) UpdateMessageNewCount(roomID string, userID string, messageNewCount int) error {
+func (r *chatRoomUserRepository) UpdateMessageNewCount(roomID string, userID string, messageNewCount int) error {
 	// check exits then update if not then create
 	exists, err := r.GetChatRoomUserByRoomIDAndUserID(roomID, userID)
 	if err != nil && err != mongo.ErrNoDocuments {
@@ -51,7 +51,7 @@ func (r *ChatRoomUserRepository) UpdateMessageNewCount(roomID string, userID str
 	return err
 }
 
-func (r *ChatRoomUserRepository) GetNumberOfMessageNew(roomID string, userID string) (int, error) {
+func (r *chatRoomUserRepository) GetNumberOfMessageNew(roomID string, userID string) (int, error) {
 	chatRoomUser := &model.ChatRoomUser{}
 	err := r.db.Collection(ChatRoomUserCollection).FindOne(context.TODO(), bson.M{"chat_room_id": roomID, "user_id": userID}).Decode(chatRoomUser)
 	if err != nil {
@@ -60,7 +60,7 @@ func (r *ChatRoomUserRepository) GetNumberOfMessageNew(roomID string, userID str
 	return chatRoomUser.MessageNewCount, nil
 }
 
-func (r *ChatRoomUserRepository) GetChatRoomUserByRoomIDAndUserID(roomID string, userID string) (*model.ChatRoomUser, error) {
+func (r *chatRoomUserRepository) GetChatRoomUserByRoomIDAndUserID(roomID string, userID string) (*model.ChatRoomUser, error) {
 	chatRoomUser := &model.ChatRoomUser{}
 	err := r.db.Collection(ChatRoomUserCollection).FindOne(context.TODO(), bson.M{"chat_room_id": roomID, "user_id": userID}).Decode(chatRoomUser)
 	if err != nil {
@@ -69,7 +69,7 @@ func (r *ChatRoomUserRepository) GetChatRoomUserByRoomIDAndUserID(roomID string,
 	return chatRoomUser, nil
 }
 
-func (r *ChatRoomUserRepository) GetChatRoomUserByUserID(userID string, onlyUnread bool) (*[]model.ChatRoomUser, error) {
+func (r *chatRoomUserRepository) GetChatRoomUserByUserID(userID string, onlyUnread bool) (*[]model.ChatRoomUser, error) {
 	chatRoomUsers := &[]model.ChatRoomUser{}
 	// if onlyUnread is true, then filter message_new_count > 0
 	filter := bson.M{"user_id": userID}

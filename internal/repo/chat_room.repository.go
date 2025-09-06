@@ -15,10 +15,6 @@ var (
 	ChatRoomCollection = "chat_rooms"
 )
 
-type ChatRoomRepository struct {
-	db *mongo.Database
-}
-
 type IChatRoomRepository interface {
 	CreateChatRoom(chatRoom *model.ChatRoom) error
 	GetChatRoomByID(id string) (*model.ChatRoom, error)
@@ -27,22 +23,26 @@ type IChatRoomRepository interface {
 	UpdateTimeUpdatedAtChatRoom(id string) error
 }
 
-func NewChatRoomRepository(db *mongo.Database) IChatRoomRepository {
-	return &ChatRoomRepository{db: db}
+type chatRoomRepository struct {
+	db *mongo.Database
 }
 
-func (r *ChatRoomRepository) CreateChatRoom(chatRoom *model.ChatRoom) error {
+func NewChatRoomRepository(db *mongo.Database) IChatRoomRepository {
+	return &chatRoomRepository{db: db}
+}
+
+func (r *chatRoomRepository) CreateChatRoom(chatRoom *model.ChatRoom) error {
 	_, err := r.db.Collection(ChatRoomCollection).InsertOne(context.TODO(), chatRoom)
 	return err
 }
 
-func (r *ChatRoomRepository) GetChatRoomByID(id string) (*model.ChatRoom, error) {
+func (r *chatRoomRepository) GetChatRoomByID(id string) (*model.ChatRoom, error) {
 	chatRoom := &model.ChatRoom{}
 	err := r.db.Collection(ChatRoomCollection).FindOne(context.TODO(), bson.M{"_id": id}).Decode(chatRoom)
 	return chatRoom, err
 }
 
-func (r *ChatRoomRepository) GetChatRoomByParticipants(participants []string) (*[]model.ChatRoom, error) {
+func (r *chatRoomRepository) GetChatRoomByParticipants(participants []string) (*[]model.ChatRoom, error) {
 	chatRooms := &[]model.ChatRoom{}
 	// order by updated_at desc
 	filter := bson.M{
@@ -59,7 +59,7 @@ func (r *ChatRoomRepository) GetChatRoomByParticipants(participants []string) (*
 	return chatRooms, err
 }
 
-func (r *ChatRoomRepository) GetChatRoomsByIds(ids []string) (*[]model.ChatRoom, error) {
+func (r *chatRoomRepository) GetChatRoomsByIds(ids []string) (*[]model.ChatRoom, error) {
 	chatRooms := &[]model.ChatRoom{}
 	cursor, err := r.db.Collection(ChatRoomCollection).Find(context.TODO(), bson.M{"_id": bson.M{"$in": ids}}, options.Find().SetSort(bson.M{"updated_at": -1}))
 	if err != nil {
@@ -70,7 +70,7 @@ func (r *ChatRoomRepository) GetChatRoomsByIds(ids []string) (*[]model.ChatRoom,
 	return chatRooms, err
 }
 
-func (r *ChatRoomRepository) UpdateTimeUpdatedAtChatRoom(id string) error {
+func (r *chatRoomRepository) UpdateTimeUpdatedAtChatRoom(id string) error {
 	_, err := r.db.Collection(ChatRoomCollection).UpdateOne(context.TODO(), bson.M{"_id": id}, bson.M{"$set": bson.M{"updated_at": time.Now()}})
 	return err
 }

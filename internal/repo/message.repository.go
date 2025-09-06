@@ -14,21 +14,21 @@ var (
 	MessageCollection = "messages"
 )
 
-type MessageRepository struct {
-	db *mongo.Database
-}
-
 type IMessageRepository interface {
 	CreateMessage(message *model.Message) (*model.Message, error)
 	GetMessagesByRoomID(roomID string, limit int, lastTimeMessage time.Time) ([]*model.Message, error)
 	CountMessagesByRoomID(roomID string) (int64, error)
 }
 
-func NewMessageRepository(db *mongo.Database) IMessageRepository {
-	return &MessageRepository{db: db}
+type messageRepository struct {
+	db *mongo.Database
 }
 
-func (r *MessageRepository) CreateMessage(message *model.Message) (*model.Message, error) {
+func NewMessageRepository(db *mongo.Database) IMessageRepository {
+	return &messageRepository{db: db}
+}
+
+func (r *messageRepository) CreateMessage(message *model.Message) (*model.Message, error) {
 	result, err := r.db.Collection(MessageCollection).InsertOne(context.TODO(), message)
 	if err != nil {
 		return nil, err
@@ -37,7 +37,7 @@ func (r *MessageRepository) CreateMessage(message *model.Message) (*model.Messag
 	return message, nil
 }
 
-func (r *MessageRepository) GetMessagesByRoomID(roomID string, limit int, lastTimeMessage time.Time) ([]*model.Message, error) {
+func (r *messageRepository) GetMessagesByRoomID(roomID string, limit int, lastTimeMessage time.Time) ([]*model.Message, error) {
 	messages := []*model.Message{}
 	// order by timestamp desc
 	// limit 10
@@ -66,7 +66,7 @@ func (r *MessageRepository) GetMessagesByRoomID(roomID string, limit int, lastTi
 	return messages, nil
 }
 
-func (r *MessageRepository) CountMessagesByRoomID(roomID string) (int64, error) {
+func (r *messageRepository) CountMessagesByRoomID(roomID string) (int64, error) {
 	filter := bson.M{
 		"room_id": roomID,
 	}
