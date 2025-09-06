@@ -9,6 +9,7 @@ type (
 	INatsService interface {
 		Publish(ctx context.Context, topic string, data vo.SendMessageReq) error
 		Subscribe(ctx context.Context, topic string, callback func(ctx context.Context, data vo.SendMessageReq) error) error
+		HealthCheck(ctx context.Context) error
 	}
 )
 

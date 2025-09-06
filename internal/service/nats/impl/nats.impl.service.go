@@ -4,6 +4,8 @@ import (
 	"context"
 	"ecom/global"
 	"encoding/json"
+	"errors"
+	"fmt"
 
 	nats "ecom/internal/service/nats"
 	"ecom/internal/vo"
@@ -36,5 +38,33 @@ func (n *natsImpl) Subscribe(ctx context.Context, topic string, callback func(ct
 		}
 		callback(ctx, data)
 	})
+	return nil
+}
+
+func (n *natsImpl) HealthCheck(ctx context.Context) error {
+	if global.Nats == nil {
+		return errors.New("NATS connection is nil")
+	}
+
+	if !global.Nats.IsConnected() {
+		return errors.New("NATS is not connected")
+	}
+
+	// Test publish/subscribe functionality
+	testSubject := "health.check.test"
+	testData := []byte("health check test")
+
+	// Try to publish a test message
+	err := global.Nats.Publish(testSubject, testData)
+	if err != nil {
+		return fmt.Errorf("failed to publish test message: %w", err)
+	}
+
+	// Flush to ensure message is sent
+	err = global.Nats.Flush()
+	if err != nil {
+		return fmt.Errorf("failed to flush NATS connection: %w", err)
+	}
+
 	return nil
 }
