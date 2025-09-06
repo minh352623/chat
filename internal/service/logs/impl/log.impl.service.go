@@ -13,10 +13,10 @@ import (
 )
 
 type logImplService struct {
-	logsRepository repo.LogsRepository
+	logsRepository repo.ILogsRepository
 }
 
-func NewLogImplService(logsRepository repo.LogsRepository) logs.ILogService {
+func NewLogImplService(logsRepository repo.ILogsRepository) logs.ILogService {
 	return &logImplService{logsRepository: logsRepository}
 }
 

@@ -11,13 +11,13 @@ import (
 )
 
 type postServiceImpl struct {
-	postRepo    repo.PostRepo
-	commentRepo repo.CommentRepo
+	postRepo    repo.IPostRepository
+	commentRepo repo.ICommentRepository
 }
 
 func NewPostServiceImpl(
-	postRepo repo.PostRepo,
-	commentRepo repo.CommentRepo,
+	postRepo repo.IPostRepository,
+	commentRepo repo.ICommentRepository,
 ) post.IPostService {
 	return &postServiceImpl{
 		postRepo:    postRepo,
