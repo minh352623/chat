@@ -28,6 +28,7 @@ func InitServiceInterface() {
 	chatRoomUserRepo := repo.NewChatRoomUserRepository(db)
 	chat.InitChatInfo(impl.NewChatInfoImplService(chatRoomRepo, messageRepo, chatRoomUserRepo))
 	chat.InitChatHandle(impl.NewChatHandleImpl(messageRepo, chatRoomRepo))
+	chat.InitChatRoomUserService(impl.NewChatRoomUserImplService(chatRoomUserRepo))
 	notification.InitNotificationHandler(notificationImpl.NewNotificationHandlerImpl())
 	nats.InitNatsService(natsImpl.NewNatsImpl())
 	user.InitUserService(userImpl.NewUserImplService())
