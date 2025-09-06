@@ -79,6 +79,9 @@ func (r *postRepo) GetPostByIDWithComments(ctx context.Context, id bson.ObjectID
 	}
 
 	postId, err := bson.ObjectIDFromHex(rawPost.OwnerID)
+	if err != nil {
+		return nil, err
+	}
 
 	post.Post = model.Post{
 		ID:             postId,
@@ -98,7 +101,6 @@ func (r *postRepo) GetPostByIDWithComments(ctx context.Context, id bson.ObjectID
 	}
 
 	commentsResponse, err := r.commentRepo.ListCommentsByPostIDWithCursor(ctx, id, "", 3, "6ffc602f-1f23-44cb-b604-5e2ca4de18be")
-
 	if err != nil {
 		post.Comments = []model.CommentReply{}
 	} else {

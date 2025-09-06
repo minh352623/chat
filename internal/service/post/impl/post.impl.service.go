@@ -4,35 +4,28 @@ import (
 	"context"
 	"ecom/internal/model"
 	"ecom/internal/repo"
+	"ecom/internal/service/post"
 	"errors"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
-type IPostService interface {
-	GetPostByID(ctx context.Context, postID string, userID string) (*model.PostResponse, error)
-	CreatePost(ctx context.Context, userID string, req *model.CreatePostRequest) (*model.PostResponse, error)
-	GetPostByIDWithComments(ctx context.Context, postID string, userID string) (*model.PostWithComments, error)
-	UpdatePost(ctx context.Context, postID string, userID string, req *model.UpdatePostRequest) (*model.PostResponse, error)
-	DeletePost(ctx context.Context, postID string, userID string) error
-	ListPosts(ctx context.Context, page, pageSize int, userID string) (*model.PostListResponse, error)
-	LikePost(ctx context.Context, postID string, userID string) error
-	UnlikePost(ctx context.Context, postID string, userID string) error
-	GetPostComments(ctx context.Context, postID string, cursor string, limit int, userID string) (*model.CommentCursorResponse, error)
-}
-
-type postService struct {
+type postServiceImpl struct {
 	postRepo    repo.PostRepo
 	commentRepo repo.CommentRepo
 }
 
-func NewPostService(postRepo repo.PostRepo, commentRepo repo.CommentRepo) IPostService {
-	return &postService{
+func NewPostServiceImpl(
+	postRepo repo.PostRepo,
+	commentRepo repo.CommentRepo,
+) post.IPostService {
+	return &postServiceImpl{
 		postRepo:    postRepo,
 		commentRepo: commentRepo,
 	}
 }
-func (s *postService) GetPostComments(ctx context.Context, postID string, cursor string, limit int, userID string) (*model.CommentCursorResponse, error) {
+
+func (s *postServiceImpl) GetPostComments(ctx context.Context, postID string, cursor string, limit int, userID string) (*model.CommentCursorResponse, error) {
 	id, err := bson.ObjectIDFromHex(postID)
 	if err != nil {
 		return nil, errors.New("invalid post ID")
@@ -46,7 +39,7 @@ func (s *postService) GetPostComments(ctx context.Context, postID string, cursor
 	return s.commentRepo.ListCommentsByPostIDWithCursor(ctx, id, cursor, limit, userID)
 }
 
-func (s *postService) GetPostByID(ctx context.Context, postID string, userID string) (*model.PostResponse, error) {
+func (s *postServiceImpl) GetPostByID(ctx context.Context, postID string, userID string) (*model.PostResponse, error) {
 	id, err := bson.ObjectIDFromHex(postID)
 	if err != nil {
 		return nil, errors.New("invalid post ID")
@@ -60,7 +53,7 @@ func (s *postService) GetPostByID(ctx context.Context, postID string, userID str
 	return post, nil
 }
 
-func (s *postService) GetPostByIDWithComments(ctx context.Context, postId string, userID string) (*model.PostWithComments, error) {
+func (s *postServiceImpl) GetPostByIDWithComments(ctx context.Context, postId string, userID string) (*model.PostWithComments, error) {
 	var post *model.PostWithComments
 	id, err := bson.ObjectIDFromHex(postId)
 
@@ -83,7 +76,7 @@ func (s *postService) GetPostByIDWithComments(ctx context.Context, postId string
 	return post, nil
 }
 
-func (s *postService) CreatePost(ctx context.Context, userID string, req *model.CreatePostRequest) (*model.PostResponse, error) {
+func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *model.CreatePostRequest) (*model.PostResponse, error) {
 	post := &model.Post{
 		OwnerID: userID,
 		Content: req.Content,
@@ -108,7 +101,7 @@ func (s *postService) CreatePost(ctx context.Context, userID string, req *model.
 	}, nil
 }
 
-func (s *postService) GetPost(ctx context.Context, postID string, userID string) (*model.PostResponse, error) {
+func (s *postServiceImpl) GetPost(ctx context.Context, postID string, userID string) (*model.PostResponse, error) {
 	id, err := bson.ObjectIDFromHex(postID)
 	if err != nil {
 		return nil, errors.New("invalid post ID")
@@ -137,7 +130,7 @@ func (s *postService) GetPost(ctx context.Context, postID string, userID string)
 	}, nil
 }
 
-func (s *postService) UpdatePost(ctx context.Context, postID string, userID string, req *model.UpdatePostRequest) (*model.PostResponse, error) {
+func (s *postServiceImpl) UpdatePost(ctx context.Context, postID string, userID string, req *model.UpdatePostRequest) (*model.PostResponse, error) {
 	id, err := bson.ObjectIDFromHex(postID)
 	if err != nil {
 		return nil, errors.New("invalid post ID")
@@ -176,7 +169,7 @@ func (s *postService) UpdatePost(ctx context.Context, postID string, userID stri
 	}, nil
 }
 
-func (s *postService) DeletePost(ctx context.Context, postID string, userID string) error {
+func (s *postServiceImpl) DeletePost(ctx context.Context, postID string, userID string) error {
 	id, err := bson.ObjectIDFromHex(postID)
 	if err != nil {
 		return errors.New("invalid post ID")
@@ -194,7 +187,7 @@ func (s *postService) DeletePost(ctx context.Context, postID string, userID stri
 	return s.postRepo.DeletePost(ctx, id)
 }
 
-func (s *postService) ListPosts(ctx context.Context, page, pageSize int, userID string) (*model.PostListResponse, error) {
+func (s *postServiceImpl) ListPosts(ctx context.Context, page, pageSize int, userID string) (*model.PostListResponse, error) {
 	posts, totalCount, err := s.postRepo.ListPosts(ctx, page, pageSize, []string{userID}, userID)
 	if err != nil {
 		return nil, err
@@ -228,7 +221,7 @@ func (s *postService) ListPosts(ctx context.Context, page, pageSize int, userID 
 	}, nil
 }
 
-func (s *postService) LikePost(ctx context.Context, postID string, userID string) error {
+func (s *postServiceImpl) LikePost(ctx context.Context, postID string, userID string) error {
 	id, err := bson.ObjectIDFromHex(postID)
 	if err != nil {
 		return errors.New("invalid post ID")
@@ -247,7 +240,7 @@ func (s *postService) LikePost(ctx context.Context, postID string, userID string
 	return s.postRepo.LikePost(ctx, postLike)
 }
 
-func (s *postService) UnlikePost(ctx context.Context, postID string, userID string) error {
+func (s *postServiceImpl) UnlikePost(ctx context.Context, postID string, userID string) error {
 	id, err := bson.ObjectIDFromHex(postID)
 	if err != nil {
 		return errors.New("invalid post ID")

@@ -2,7 +2,7 @@ package post
 
 import (
 	"ecom/internal/model"
-	"ecom/internal/service/social/impl"
+	"ecom/internal/service/post"
 	"ecom/internal/utils/auth"
 	"ecom/pkg/response"
 	"net/http"
@@ -11,14 +11,12 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type PostController struct {
-	postService impl.IPostService
-}
+var Post = new(PostController)
 
-func NewPostController(postService impl.IPostService) *PostController {
-	return &PostController{
-		postService: postService,
-	}
+type PostController struct{}
+
+func NewPostController() *PostController {
+	return &PostController{}
 }
 
 // CreatePost godoc
@@ -47,7 +45,7 @@ func (c *PostController) CreatePost(ctx *gin.Context) {
 		return
 	}
 
-	post, err := c.postService.CreatePost(ctx, userID, &req)
+	post, err := post.PostService().CreatePost(ctx, userID, &req)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -73,7 +71,7 @@ func (c *PostController) GetPost(ctx *gin.Context) {
 	userID := getUserIDFromContext(ctx)
 	postID := ctx.Param("id")
 
-	post, err := c.postService.GetPostByID(ctx, postID, userID)
+	post, err := post.PostService().GetPostByID(ctx, postID, userID)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -99,7 +97,7 @@ func (c *PostController) GetPostWithComments(ctx *gin.Context) {
 	userID := getUserIDFromContext(ctx)
 	postID := ctx.Param("id")
 
-	post, err := c.postService.GetPostByIDWithComments(ctx, postID, userID)
+	post, err := post.PostService().GetPostByIDWithComments(ctx, postID, userID)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -138,7 +136,7 @@ func (c *PostController) UpdatePost(ctx *gin.Context) {
 		return
 	}
 
-	post, err := c.postService.UpdatePost(ctx, postID, userID, &req)
+	post, err := post.PostService().UpdatePost(ctx, postID, userID, &req)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -170,7 +168,7 @@ func (c *PostController) DeletePost(ctx *gin.Context) {
 
 	postID := ctx.Param("id")
 
-	err := c.postService.DeletePost(ctx, postID, userID)
+	err := post.PostService().DeletePost(ctx, postID, userID)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -209,7 +207,7 @@ func (c *PostController) ListPosts(ctx *gin.Context) {
 		return
 	}
 
-	posts, err := c.postService.ListPosts(ctx, page, pageSize, userInfo.Sub.String())
+	posts, err := post.PostService().ListPosts(ctx, page, pageSize, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -241,7 +239,7 @@ func (c *PostController) LikePost(ctx *gin.Context) {
 
 	postID := ctx.Param("id")
 
-	err := c.postService.LikePost(ctx, postID, userID)
+	err := post.PostService().LikePost(ctx, postID, userID)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -273,7 +271,7 @@ func (c *PostController) UnlikePost(ctx *gin.Context) {
 
 	postID := ctx.Param("id")
 
-	err := c.postService.UnlikePost(ctx, postID, userID)
+	err := post.PostService().UnlikePost(ctx, postID, userID)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -307,7 +305,7 @@ func (c *PostController) GetPostComments(ctx *gin.Context) {
 		limit = 10
 	}
 
-	comments, err := c.postService.GetPostComments(ctx, postID, cursor, limit, userID)
+	comments, err := post.PostService().GetPostComments(ctx, postID, cursor, limit, userID)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return

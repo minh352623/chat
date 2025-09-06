@@ -107,7 +107,7 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 		roomChatChan <- *roomChat
 	}()
 
-	for i := 0; i < 2; i++ {
+	for range 2 {
 		select {
 		case message = <-messageChan:
 		case roomChat = <-roomChatChan:
@@ -144,7 +144,7 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 	totalBatches := (totalParticipants + batchSize - 1) / batchSize
 	var wg sync.WaitGroup
 
-	for batch := 0; batch < totalBatches; batch++ {
+	for batch := range totalBatches {
 		batchParticipants := roomChat.Participants[batch*batchSize : min((batch+1)*batchSize, totalParticipants)]
 
 		wg.Add(len(batchParticipants))
