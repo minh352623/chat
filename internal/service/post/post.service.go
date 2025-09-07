@@ -14,6 +14,7 @@ type (
 		UpdatePost(ctx context.Context, postID string, userID string, req *model.UpdatePostRequest) (*model.PostResponse, error)
 		DeletePost(ctx context.Context, postID string, userID string) error
 		ListPosts(ctx context.Context, req vo.ListPostReq, userID string) (*model.PostListResponse, error)
+		ListPostsByAdmin(ctx context.Context, req vo.ListPostReq, userID string) (*model.PostListResponse, error)
 		LikePost(ctx context.Context, postID string, userID string) error
 		UnlikePost(ctx context.Context, postID string, userID string) error
 		GetPostComments(ctx context.Context, postID string, cursor string, limit int, userID string) (*model.CommentCursorResponse, error)

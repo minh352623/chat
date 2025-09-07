@@ -188,6 +188,40 @@ func (c *PostController) DeletePost(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusNoContent, nil)
 }
 
+// ListPostsByAdmin godoc
+// @Summary List posts by admin
+// @Description Get a paginated list of posts by admin
+// @Tags posts
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param query query vo.ListPostReq true "query"
+// @Success 200 {object} model.PostListResponse
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /posts/admin [get]
+func (c *PostController) ListPostsByAdmin(ctx *gin.Context) {
+	var data vo.ListPostReq
+	if err := ctx.ShouldBindQuery(&data); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	posts, err := post.PostService().ListPostsByAdmin(ctx, data, userInfo.Sub.String())
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, posts)
+}
+
 // ListPosts godoc
 // @Summary List posts
 // @Description Get a paginated list of posts

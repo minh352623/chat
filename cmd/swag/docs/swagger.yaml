@@ -1604,6 +1604,71 @@ paths:
       summary: Unlike a post
       tags:
       - posts
+  /posts/admin:
+    get:
+      consumes:
+      - application/json
+      description: Get a paginated list of posts by admin
+      parameters:
+      - in: query
+        name: from_date
+        type: string
+      - in: query
+        name: is_all
+        type: boolean
+      - default: 10
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - default: 1
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: participants
+        type: array
+      - in: query
+        name: search
+        type: string
+      - in: query
+        name: to_date
+        type: string
+      - collectionFormat: csv
+        in: query
+        items:
+          enum:
+          - alert
+          - warning
+          - danger
+          type: string
+        name: types
+        type: array
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PostListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: List posts by admin
+      tags:
+      - posts
 securityDefinitions:
   bearerToken:
     description: Enter the token with the `Bearer ` prefix, e.g. "Bearer abcde12345"

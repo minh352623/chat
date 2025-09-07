@@ -74,6 +74,11 @@ func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, user
 	if err != nil {
 		return nil, err
 	}
+	if rawPost.OwnerID != userId {
+		if rawPost.Status != model.PostStatusPublished {
+			return nil, fmt.Errorf("post not found")
+		}
+	}
 	return &model.PostResponse{
 		ID:             rawPost.ID.Hex(),
 		Title:          rawPost.Title,

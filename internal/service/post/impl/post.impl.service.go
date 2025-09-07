@@ -6,6 +6,7 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/post"
+	"ecom/internal/service/user"
 	"ecom/internal/vo"
 	"errors"
 	"time"
@@ -234,6 +235,54 @@ func (s *postServiceImpl) DeletePost(ctx context.Context, postID string, userID 
 
 func (s *postServiceImpl) ListPosts(ctx context.Context, req vo.ListPostReq, userID string) (*model.PostListResponse, error) {
 	posts, totalCount, err := s.postRepo.ListPosts(ctx, req, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	postResponses := make([]model.PostResponse, 0, len(posts))
+	for _, post := range posts {
+		liked := false
+		if userID != "" {
+			liked, _ = s.postRepo.IsPostLiked(ctx, post.ID, userID)
+		}
+
+		postResponses = append(postResponses, model.PostResponse{
+			ID:        post.ID.Hex(),
+			OwnerID:   post.OwnerID,
+			Content:   post.Content,
+			Media:     post.Media,
+			Likes:     post.Likes,
+			Status:    post.Status,
+			CreatedAt: post.CreatedAt,
+			UpdatedAt: post.UpdatedAt,
+			Liked:     liked,
+		})
+	}
+
+	return &model.PostListResponse{
+		Posts:      postResponses,
+		TotalCount: totalCount,
+		Page:       req.Page,
+		PageSize:   req.Limit,
+	}, nil
+}
+
+func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostReq, userID string) (*model.PostListResponse, error) {
+	user, err := user.UserService().GetUserByID(ctx, userID)
+	if err != nil {
+		return nil, errors.New("user not found")
+	}
+	listPostReq := vo.ListPostReq{
+		Page:         req.Page,
+		Limit:        req.Limit,
+		Search:       req.Search,
+		Participants: []string{user.Role.Slug},
+		Types:        req.Types,
+		FromDate:     req.FromDate,
+		ToDate:       req.ToDate,
+		IsAll:        req.IsAll,
+	}
+	posts, totalCount, err := s.postRepo.ListPosts(ctx, listPostReq, userID)
 	if err != nil {
 		return nil, err
 	}
