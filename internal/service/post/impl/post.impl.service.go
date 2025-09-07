@@ -9,6 +9,7 @@ import (
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
 	"errors"
+	"fmt"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -121,6 +122,10 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		Participants:   req.Participants,
 		IsAllowComment: req.IsAllowComment,
 	}
+
+	// Conditions
+	conditions := req.Conditions
+	fmt.Print(conditions)
 
 	if err := s.postRepo.CreatePost(ctx, post); err != nil {
 		return nil, err
