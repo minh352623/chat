@@ -1460,11 +1460,6 @@
                         "in": "query"
                     },
                     {
-                        "type": "boolean",
-                        "name": "only_unread",
-                        "in": "query"
-                    },
-                    {
                         "minimum": 1,
                         "type": "integer",
                         "default": 1,
@@ -2105,6 +2100,9 @@
                 "content"
             ],
             "properties": {
+                "conditions": {
+                    "$ref": "#/definitions/model.NotificationRecipientDto"
+                },
                 "content": {
                     "type": "string"
                 },
@@ -2129,6 +2127,9 @@
                     "items": {
                         "type": "string"
                     }
+                },
+                "sound": {
+                    "type": "string"
                 },
                 "status": {
                     "$ref": "#/definitions/model.PostStatus"
@@ -2215,6 +2216,41 @@
                 }
             }
         },
+        "model.NotificationRecipientDto": {
+            "type": "object",
+            "properties": {
+                "classSlugs": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "cohortSlugs": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "departmentSlugs": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "majorSlugs": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "studentIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "model.PostListResponse": {
             "type": "object",
             "properties": {
@@ -2281,6 +2317,9 @@
                     "items": {
                         "type": "string"
                     }
+                },
+                "sound": {
+                    "type": "string"
                 },
                 "status": {
                     "$ref": "#/definitions/model.PostStatus"
@@ -2380,6 +2419,9 @@
                     "items": {
                         "type": "string"
                     }
+                },
+                "sound": {
+                    "type": "string"
                 },
                 "status": {
                     "$ref": "#/definitions/model.PostStatus"

@@ -1471,11 +1471,6 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
-                        "type": "boolean",
-                        "name": "only_unread",
-                        "in": "query"
-                    },
-                    {
                         "minimum": 1,
                         "type": "integer",
                         "default": 1,
@@ -2116,6 +2111,9 @@ const docTemplate = `{
                 "content"
             ],
             "properties": {
+                "conditions": {
+                    "$ref": "#/definitions/model.NotificationRecipientDto"
+                },
                 "content": {
                     "type": "string"
                 },
@@ -2140,6 +2138,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "sound": {
+                    "type": "string"
                 },
                 "status": {
                     "$ref": "#/definitions/model.PostStatus"
@@ -2226,6 +2227,41 @@ const docTemplate = `{
                 }
             }
         },
+        "model.NotificationRecipientDto": {
+            "type": "object",
+            "properties": {
+                "classSlugs": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "cohortSlugs": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "departmentSlugs": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "majorSlugs": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "studentIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "model.PostListResponse": {
             "type": "object",
             "properties": {
@@ -2292,6 +2328,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "sound": {
+                    "type": "string"
                 },
                 "status": {
                     "$ref": "#/definitions/model.PostStatus"
@@ -2391,6 +2430,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "sound": {
+                    "type": "string"
                 },
                 "status": {
                     "$ref": "#/definitions/model.PostStatus"

@@ -102,6 +102,8 @@ definitions:
     type: object
   model.CreatePostRequest:
     properties:
+      conditions:
+        $ref: '#/definitions/model.NotificationRecipientDto'
       content:
         type: string
       description:
@@ -119,6 +121,8 @@ definitions:
         items:
           type: string
         type: array
+      sound:
+        type: string
       status:
         $ref: '#/definitions/model.PostStatus'
       tags:
@@ -177,6 +181,29 @@ definitions:
       updated_at:
         type: string
     type: object
+  model.NotificationRecipientDto:
+    properties:
+      classSlugs:
+        items:
+          type: string
+        type: array
+      cohortSlugs:
+        items:
+          type: string
+        type: array
+      departmentSlugs:
+        items:
+          type: string
+        type: array
+      majorSlugs:
+        items:
+          type: string
+        type: array
+      studentIds:
+        items:
+          type: string
+        type: array
+    type: object
   model.PostListResponse:
     properties:
       page:
@@ -219,6 +246,8 @@ definitions:
         items:
           type: string
         type: array
+      sound:
+        type: string
       status:
         $ref: '#/definitions/model.PostStatus'
       tags:
@@ -288,6 +317,8 @@ definitions:
         items:
           type: string
         type: array
+      sound:
+        type: string
       status:
         $ref: '#/definitions/model.PostStatus'
       tags:
