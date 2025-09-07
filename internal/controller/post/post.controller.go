@@ -4,6 +4,7 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/service/post"
 	"ecom/internal/utils/auth"
+	"ecom/internal/vo"
 	"ecom/pkg/response"
 	"net/http"
 	"strconv"
@@ -187,28 +188,23 @@ func (c *PostController) DeletePost(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusNoContent, nil)
 }
 
-// ListPosts godoc
-// @Summary List posts
-// @Description Get a paginated list of posts
+// ListPostsByAdmin godoc
+// @Summary List posts by admin
+// @Description Get a paginated list of posts by admin
 // @Tags posts
 // @Accept json
 // @Produce json
 // @Security bearerToken
-// @Param page query int false "Page number (default: 1)"
-// @Param page_size query int false "Page size (default: 10)"
+// @Param query query vo.ListPostReq true "query"
 // @Success 200 {object} model.PostListResponse
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /posts [get]
-func (c *PostController) ListPosts(ctx *gin.Context) {
-	page, err := strconv.Atoi(ctx.DefaultQuery("page", "1"))
-	if err != nil || page < 1 {
-		page = 1
-	}
-
-	pageSize, err := strconv.Atoi(ctx.DefaultQuery("page_size", "10"))
-	if err != nil || pageSize < 1 || pageSize > 100 {
-		pageSize = 10
+// @Router /posts/admin [get]
+func (c *PostController) ListPostsByAdmin(ctx *gin.Context) {
+	var data vo.ListPostReq
+	if err := ctx.ShouldBindQuery(&data); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
 	}
 
 	userInfo, err := auth.BindUserInfo(ctx)
@@ -217,7 +213,41 @@ func (c *PostController) ListPosts(ctx *gin.Context) {
 		return
 	}
 
-	posts, err := post.PostService().ListPosts(ctx, page, pageSize, userInfo.Sub.String())
+	posts, err := post.PostService().ListPostsByAdmin(ctx, data, userInfo.Sub.String())
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, posts)
+}
+
+// ListPosts godoc
+// @Summary List posts
+// @Description Get a paginated list of posts
+// @Tags posts
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param query query vo.ListPostReq true "query"
+// @Success 200 {object} model.PostListResponse
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /posts [get]
+func (c *PostController) ListPosts(ctx *gin.Context) {
+	var data vo.ListPostReq
+	if err := ctx.ShouldBindQuery(&data); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	posts, err := post.PostService().ListPosts(ctx, data, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return

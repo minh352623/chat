@@ -48,6 +48,16 @@ func (s *commentService) PinComment(ctx context.Context, commentID string, userI
 		return errors.New("unauthorized to perform this action")
 	}
 
+	if len(post.Comments) > 0 {
+		pinnedComment := post.Comments[0]
+		if pinnedComment.TimePin != (time.Time{}) {
+			err = s.commentRepo.UnpinComment(ctx, pinnedComment.ID)
+			if err != nil {
+				return err
+			}
+		}
+	}
+
 	err = s.commentRepo.PinComment(ctx, id)
 	if err != nil {
 		return err
@@ -307,4 +317,47 @@ func (s *commentService) UnlikeComment(ctx context.Context, commentID string, us
 	}
 
 	return s.commentRepo.UnlikeComment(ctx, id, userID)
+}
+
+func (s *commentService) GetPinnedCommentByPostID(ctx context.Context, postID string, userID string) (*model.CommentReply, error) {
+	id, err := bson.ObjectIDFromHex(postID)
+	if err != nil {
+		return nil, errors.New("invalid post ID")
+	}
+
+	_, err = s.postRepo.GetPostByIDWithComments(ctx, id, userID)
+	if err != nil {
+		return nil, errors.New("post not found")
+	}
+
+	comment, err := s.commentRepo.GetPinnedCommentByPostID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	if comment == nil {
+		return nil, nil
+	}
+
+	liked := false
+	if userID != "" {
+		liked, _ = s.commentRepo.IsCommentLiked(ctx, comment.ID, userID)
+	}
+
+	var timePin time.Time
+	if !comment.TimePin.IsZero() {
+		timePin = comment.TimePin
+	}
+
+	return &model.CommentReply{
+		ID:          comment.ID,
+		PostID:      comment.PostID,
+		CommenterID: comment.CommenterID,
+		Content:     comment.Content,
+		Likes:       comment.Likes,
+		TimePin:     timePin,
+		CreatedAt:   comment.CreatedAt,
+		UpdatedAt:   comment.UpdatedAt,
+		Liked:       liked,
+	}, nil
 }

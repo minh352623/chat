@@ -329,3 +329,40 @@ func (c *CommentController) UnlikeComment(ctx *gin.Context) {
 
 	response.SuccessResponse(ctx, http.StatusNoContent, nil)
 }
+
+// GetPinnedCommentByPostID godoc
+// @Summary Get pinned comment for a post
+// @Description Get the pinned comment for a specific post by post ID
+// @Tags comments
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Post ID"
+// @Success 200 {object} model.CommentReply
+// @Success 204 "No pinned comment found"
+// @Failure 400 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /comments/post/{id}/pinned [get]
+func (c *CommentController) GetPinnedCommentByPostID(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	postID := ctx.Param("id")
+
+	pinnedComment, err := comment.CommentService().GetPinnedCommentByPostID(ctx, postID, userInfo.Sub.String())
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	if pinnedComment == nil {
+		response.SuccessResponse(ctx, http.StatusNoContent, nil)
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, pinnedComment)
+}

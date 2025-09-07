@@ -3,7 +3,9 @@ package repo
 import (
 	"context"
 	"ecom/internal/model"
+	"ecom/internal/vo"
 	"fmt"
+	"sync"
 	"time"
 
 	"go.mongodb.org/mongo-driver/bson/primitive"
@@ -23,7 +25,7 @@ type IPostRepository interface {
 	GetPostByID(ctx context.Context, postID bson.ObjectID, userID string) (*model.PostResponse, error)
 	UpdatePost(ctx context.Context, id bson.ObjectID, update *model.UpdatePostRequest) error
 	DeletePost(ctx context.Context, id bson.ObjectID) error
-	ListPosts(ctx context.Context, page, pageSize int, participants []string, userID string) ([]*model.Post, int64, error)
+	ListPosts(ctx context.Context, req vo.ListPostReq, userID string) ([]*model.Post, int64, error)
 	LikePost(ctx context.Context, postLike *model.PostLike) error
 	UnlikePost(ctx context.Context, postID bson.ObjectID, userID string) error
 	IsPostLiked(ctx context.Context, postID bson.ObjectID, userID string) (bool, error)
@@ -72,6 +74,11 @@ func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, user
 	if err != nil {
 		return nil, err
 	}
+	if rawPost.OwnerID != userId {
+		if rawPost.Status != model.PostStatusPublished {
+			return nil, fmt.Errorf("post not found")
+		}
+	}
 	return &model.PostResponse{
 		ID:             rawPost.ID.Hex(),
 		Title:          rawPost.Title,
@@ -91,39 +98,79 @@ func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, user
 }
 
 func (r *postRepository) GetPostByIDWithComments(ctx context.Context, id bson.ObjectID, userID string) (*model.PostWithComments, error) {
-	var post model.PostWithComments
-	rawPost, err := r.GetPostByID(ctx, id, userID)
-	if err != nil {
-		return nil, err
-	}
+	var (
+		wg            sync.WaitGroup
+		post          model.PostWithComments
+		pinnedComment *model.CommentReply
+		err           error
+	)
 
-	postId, err := bson.ObjectIDFromHex(rawPost.ID)
-	if err != nil {
-		return nil, err
-	}
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		rawPost, err := r.GetPostByID(ctx, id, userID)
+		if err != nil {
+			return
+		}
 
-	post.Post = model.Post{
-		ID:             postId,
-		Title:          rawPost.Title,
-		Type:           rawPost.Type,
-		Description:    rawPost.Description,
-		OwnerID:        rawPost.OwnerID,
-		Content:        rawPost.Content,
-		Media:          rawPost.Media,
-		Likes:          rawPost.Likes,
-		Tags:           rawPost.Tags,
-		Status:         rawPost.Status,
-		Participants:   rawPost.Participants,
-		IsAllowComment: rawPost.IsAllowComment,
-		CreatedAt:      rawPost.CreatedAt,
-		UpdatedAt:      rawPost.UpdatedAt,
-	}
+		postId, err := bson.ObjectIDFromHex(rawPost.ID)
+		if err != nil {
+			return
+		}
 
-	commentsResponse, err := r.commentRepo.ListCommentsByPostIDWithCursor(ctx, id, "", 3, "6ffc602f-1f23-44cb-b604-5e2ca4de18be")
-	if err != nil {
-		post.Comments = []model.CommentReply{}
-	} else {
-		post.Comments = commentsResponse.Comments
+		post.Post = model.Post{
+			ID:             postId,
+			Title:          rawPost.Title,
+			Type:           rawPost.Type,
+			Description:    rawPost.Description,
+			OwnerID:        rawPost.OwnerID,
+			Content:        rawPost.Content,
+			Media:          rawPost.Media,
+			Likes:          rawPost.Likes,
+			Tags:           rawPost.Tags,
+			Status:         rawPost.Status,
+			Participants:   rawPost.Participants,
+			IsAllowComment: rawPost.IsAllowComment,
+			CreatedAt:      rawPost.CreatedAt,
+			UpdatedAt:      rawPost.UpdatedAt,
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		commentsResponse, err := r.commentRepo.ListCommentsByPostIDWithCursor(ctx, id, "", 3, userID)
+		if err != nil {
+			post.Comments = []model.CommentReply{}
+		} else {
+			post.Comments = commentsResponse.Comments
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		pinnedComment, err = r.commentRepo.GetPinnedCommentByPostID(ctx, id)
+		if err != nil {
+			return
+		}
+		if pinnedComment != nil {
+			pinnedComment.Liked = pinnedComment.CommenterID == userID
+		}
+	}()
+	wg.Wait()
+
+	if len(post.Comments) > 0 {
+		if pinnedComment != nil {
+			index := -1
+			for i, comment := range post.Comments {
+				if comment.ID == pinnedComment.ID {
+					post.Comments[i] = *pinnedComment
+					index = i
+					break
+				}
+			}
+			if index > -1 {
+				post.Comments = append(post.Comments[:index], post.Comments[index+1:]...)
+			}
+			post.Comments = append([]model.CommentReply{*pinnedComment}, post.Comments...)
+		}
 	}
 
 	return &post, nil
@@ -164,25 +211,74 @@ func (r *postRepository) DeletePost(ctx context.Context, id bson.ObjectID) error
 	return err
 }
 
-func (r *postRepository) ListPosts(ctx context.Context, page, pageSize int, participants []string, userID string) ([]*model.Post, int64, error) {
-	if page < 1 {
-		page = 1
+func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, userID string) ([]*model.Post, int64, error) {
+	if req.Page < 1 {
+		req.Page = 1
 	}
-	if pageSize < 1 {
-		pageSize = 10
+	if req.Limit < 1 {
+		req.Limit = 10
 	}
 
-	skip := (page - 1) * pageSize
+	var err error
+
+	skip := (req.Page - 1) * req.Limit
 
 	opts := options.Find().
 		SetSort(bson.M{"created_at": -1}).
 		SetSkip(int64(skip)).
-		SetLimit(int64(pageSize))
+		SetLimit(int64(req.Limit))
+
+	rulers := []bson.M{}
+
+	if len(req.Types) > 0 {
+		rulers = append(rulers, bson.M{"type": bson.M{"$in": req.Types}})
+	}
+
+	if len(req.Participants) > 0 {
+		rulers = append(rulers, bson.M{"participants": bson.M{"$in": req.Participants}})
+	}
+
+	if req.Search != "" {
+		rulers = append(rulers, bson.M{"$text": bson.M{"$search": req.Search}})
+	}
+
+	var (
+		fromDate time.Time
+		toDate   time.Time
+	)
+	if req.FromDate != "" {
+		fromDate, err = time.Parse("2006-01-02", req.FromDate)
+		if err != nil {
+			return nil, 0, fmt.Errorf("invalid from_date format, expected YYYY-MM-DD")
+		}
+	} else {
+		fromDate = time.Now()
+	}
+
+	if req.ToDate != "" {
+		toDate, err = time.Parse("2006-01-02", req.ToDate)
+		if err != nil {
+			return nil, 0, fmt.Errorf("invalid to_date format, expected YYYY-MM-DD")
+		}
+	} else {
+		toDate = time.Now()
+	}
+
+	if !req.IsAll {
+		if toDate.Before(fromDate) {
+			return nil, 0, fmt.Errorf("to_date must be greater than or equal to from_date")
+		}
+		rulers = append(rulers, bson.M{"created_at": bson.M{"$gte": fromDate, "$lte": toDate}})
+	}
 
 	filter := bson.M{"$or": []bson.M{
 		bson.M{"owner_id": bson.M{"$eq": userID}},
-		bson.M{"participants": bson.M{"$in": participants}},
 	}}
+
+	if len(rulers) > 0 {
+		filter["$and"] = rulers
+	}
+
 	cursor, err := r.db.Collection(postCollection).Find(ctx, filter, opts)
 	if err != nil {
 		return nil, 0, err
@@ -192,15 +288,14 @@ func (r *postRepository) ListPosts(ctx context.Context, page, pageSize int, part
 	var posts []*model.Post
 	for cursor.Next(ctx) {
 		var post model.Post
-		if err := cursor.Decode(&post); err != nil {
+		if err = cursor.Decode(&post); err != nil {
 			fmt.Println(err)
 			continue
 		}
-		fmt.Println(post)
 		posts = append(posts, &post)
 	}
 
-	if err := cursor.Err(); err != nil {
+	if err = cursor.Err(); err != nil {
 		return nil, 0, err
 	}
 

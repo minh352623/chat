@@ -16,6 +16,7 @@ type (
 		UnlikeComment(ctx context.Context, commentID string, userID string) error
 		PinComment(ctx context.Context, commentID string, userID string) error
 		UnpinComment(ctx context.Context, commentID string, userID string) error
+		GetPinnedCommentByPostID(ctx context.Context, postID string, userID string) (*model.CommentReply, error)
 	}
 )
 

@@ -20,6 +20,7 @@ func (cr *CommentRouter) InitCommentRouter(Router *gin.RouterGroup) {
 		commentRouter.POST("/:id/like", comment.Comment.LikeComment)
 		commentRouter.POST("/:id/unlike", comment.Comment.UnlikeComment)
 		commentRouter.GET("/post/:id", comment.Comment.ListCommentsByPostID)
+		commentRouter.GET("/post/:id/pinned", comment.Comment.GetPinnedCommentByPostID)
 		commentRouter.PUT("/pin-comment/:id", comment.Comment.PinComment)
 		commentRouter.PUT("/unpin-comment/:id", comment.Comment.UnpinComment)
 	}
