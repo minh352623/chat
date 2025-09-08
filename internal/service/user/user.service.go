@@ -7,6 +7,7 @@ import (
 
 type (
 	IUserService interface {
+		ListUserByIds(ctx context.Context, ids []string) (*[]vo.UserDto, error)
 		GetUserByID(ctx context.Context, id string) (*vo.UserDto, error)
 		GetRoleBySlug(ctx context.Context, slug string) (*vo.RoleDto, error)
 		GetAllRolesIsContact(ctx context.Context) (*[]vo.RoleDto, error)

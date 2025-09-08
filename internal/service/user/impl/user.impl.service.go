@@ -49,6 +49,39 @@ func (s *userImplService) GetUserByID(ctx context.Context, id string) (*vo.UserD
 	return userDto, nil
 }
 
+func (s *userImplService) ListUserByIds(ctx context.Context, ids []string) (*[]vo.UserDto, error) {
+	url := fmt.Sprintf("%s/internal/users/ids", global.Config.Service.GatewayUrl)
+	res, err := request.CallHttpWithInternal(request.RequestInternal{
+		Url:    url,
+		Method: http.MethodPost,
+		Data: map[string]interface{}{
+			"ids": ids,
+		},
+	}, global.Config.Service.BasicAuthUser)
+	if err != nil {
+		global.Logger.Error("GetUserByIDs", zap.Error(err))
+		return nil, err
+	}
+	fmt.Println(res)
+	data, err := request.FormatResponse(res, "data")
+	if err != nil {
+		global.Logger.Error("GetUserByIDs", zap.Error(err))
+		return nil, err
+	}
+	userDto := []vo.UserDto{}
+	dataBytes, err := json.Marshal(data)
+	if err != nil {
+		global.Logger.Error("GetUserByIDs", zap.Error(err))
+		return nil, err
+	}
+	err = json.Unmarshal(dataBytes, &userDto)
+	if err != nil {
+		global.Logger.Error("GetUserByIDs", zap.Error(err))
+		return nil, err
+	}
+	return &userDto, nil
+}
+
 func (s *userImplService) GetRoleBySlug(ctx context.Context, slug string) (*vo.RoleDto, error) {
 	url := fmt.Sprintf("%s/internal/roles/slug/%s", global.Config.Service.GatewayUrl, slug)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
