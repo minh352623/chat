@@ -303,15 +303,24 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 		}
 
 		postResponses = append(postResponses, model.PostResponse{
-			ID:        post.ID.Hex(),
-			OwnerID:   post.OwnerID,
-			Content:   post.Content,
-			Media:     post.Media,
-			Likes:     post.Likes,
-			Status:    post.Status,
-			CreatedAt: post.CreatedAt,
-			UpdatedAt: post.UpdatedAt,
-			Liked:     liked,
+			ID:             post.ID.Hex(),
+			Title:          post.Title,
+			Type:           post.Type,
+			Info:           post.Info,
+			Value:          post.Value,
+			Description:    post.Description,
+			OwnerID:        post.OwnerID,
+			Content:        post.Content,
+			Media:          post.Media,
+			Sound:          post.Sound,
+			Likes:          post.Likes,
+			Tags:           post.Tags,
+			Status:         post.Status,
+			Participants:   post.Participants,
+			IsAllowComment: post.IsAllowComment,
+			CreatedAt:      post.CreatedAt,
+			UpdatedAt:      post.UpdatedAt,
+			Liked:          liked,
 		})
 	}
 

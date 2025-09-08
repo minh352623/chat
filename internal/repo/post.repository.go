@@ -266,7 +266,7 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 		toDate = time.Now()
 	}
 
-	if !req.IsAll {
+	if req.FromDate != "" || req.ToDate != "" {
 		if toDate.Before(fromDate) {
 			return nil, 0, fmt.Errorf("to_date must be greater than or equal to from_date")
 		}
