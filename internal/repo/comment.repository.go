@@ -2,8 +2,11 @@ package repo
 
 import (
 	"context"
+	"ecom/global"
 	"ecom/internal/model"
+	"ecom/internal/service/user"
 	"ecom/pkg/pagination"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -11,6 +14,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.uber.org/zap"
 )
 
 const (
@@ -46,6 +50,9 @@ func NewCommentRepo(db *mongo.Database) ICommentRepository {
 }
 
 func (r *commentRepository) CreateComment(ctx context.Context, comment *model.Comment) error {
+	if comment.ID.IsZero() {
+		comment.ID = bson.NewObjectID()
+	}
 	comment.CreatedAt = time.Now()
 	comment.UpdatedAt = time.Now()
 	comment.Likes = 0
@@ -56,7 +63,9 @@ func (r *commentRepository) CreateComment(ctx context.Context, comment *model.Co
 
 func (r *commentRepository) GetCommentByID(ctx context.Context, id bson.ObjectID) (*model.Comment, error) {
 	var comment model.Comment
+
 	err := r.db.Collection(commentCollection).FindOne(ctx, bson.M{"_id": id}).Decode(&comment)
+
 	if err != nil {
 		return nil, err
 	}
@@ -174,13 +183,34 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 	}
 
 	var commentReplies []model.CommentReply
+	mappedCommenterIds := make(map[string]bool)
+	var commenterIds []string
+	var commenters []*model.CommenterBaseInfoDto
+	var totalCommentCount int64
+
+	totalCommentCount, err = r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"post_id": postID, "parent_comment_id": bson.M{"$exists": false}})
+	if err != nil {
+		return nil, err
+	}
+
 	for _, comment := range comments {
+		if !mappedCommenterIds[comment.CommenterID] {
+			mappedCommenterIds[comment.CommenterID] = true
+			commenterIds = append(commenterIds, comment.CommenterID)
+		}
+		childCount, err := r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"parent_comment_id": comment.ID})
+
+		if err != nil {
+			return nil, err
+		}
+
 		commentReply := model.CommentReply{
 			ID:              comment.ID,
 			PostID:          comment.PostID,
 			CommenterID:     comment.CommenterID,
 			Content:         comment.Content,
 			Likes:           comment.Likes,
+			Replies:         childCount,
 			ParentCommentID: comment.ParentCommentID,
 			TimePin:         comment.TimePin,
 			CreatedAt:       comment.CreatedAt,
@@ -197,6 +227,19 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 		commentReplies = append(commentReplies, commentReply)
 	}
 
+	if len(commenterIds) > 0 {
+		users, err := user.UserService().ListUserByIds(ctx, commenterIds)
+		if err != nil {
+			return nil, err
+		}
+		dataBytes, err := json.Marshal(users)
+		if err != nil {
+			global.Logger.Error("GetUserByIDs", zap.Error(err))
+			return nil, err
+		}
+		err = json.Unmarshal(dataBytes, &commenters)
+	}
+
 	var nextCursor string
 	if hasNext && len(commentReplies) > 0 {
 		lastComment := commentReplies[len(commentReplies)-1]
@@ -209,6 +252,8 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 
 	return &model.CommentCursorResponse{
 		Comments:   commentReplies,
+		Commenters: commenters,
+		TotalCount: totalCommentCount,
 		HasNext:    hasNext,
 		NextCursor: nextCursor,
 	}, nil
