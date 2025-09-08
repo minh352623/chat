@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"ecom/global"
 	"ecom/internal/model"
 	"ecom/internal/vo"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.uber.org/zap"
 )
 
 const (
@@ -220,7 +222,7 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 	}
 
 	var err error
-
+	global.Logger.Info("req", zap.Any("req", req))
 	skip := (req.Page - 1) * req.Limit
 
 	opts := options.Find().
@@ -274,10 +276,11 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 	filter := bson.M{"$or": []bson.M{
 		bson.M{"owner_id": bson.M{"$eq": userID}},
 	}}
-
+	global.Logger.Info("rulers", zap.Any("rulers", rulers))
 	if len(rulers) > 0 {
-		filter["$and"] = rulers
+		filter["$or"] = append(filter["$or"].([]bson.M), bson.M{"$and": rulers})
 	}
+	global.Logger.Info("filter", zap.Any("filter", filter))
 
 	cursor, err := r.db.Collection(postCollection).Find(ctx, filter, opts)
 	if err != nil {

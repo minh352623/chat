@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"ecom/global"
 	"ecom/internal/httpclient"
 	"ecom/internal/model"
 	"ecom/internal/repo"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.uber.org/zap"
 )
 
 type postServiceImpl struct {
@@ -287,6 +289,7 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 		ToDate:       req.ToDate,
 		IsAll:        req.IsAll,
 	}
+	global.Logger.Info("listPostReq", zap.Any("listPostReq", listPostReq))
 	posts, totalCount, err := s.postRepo.ListPosts(ctx, listPostReq, userID)
 	if err != nil {
 		return nil, err
