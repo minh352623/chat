@@ -2,8 +2,9 @@ package post
 
 import (
 	"ecom/internal/model"
-	"ecom/internal/service/social/impl"
+	"ecom/internal/service/post"
 	"ecom/internal/utils/auth"
+	"ecom/internal/vo"
 	"ecom/pkg/response"
 	"net/http"
 	"strconv"
@@ -11,14 +12,12 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type PostController struct {
-	postService impl.IPostService
-}
+var Post = new(PostController)
 
-func NewPostController(postService impl.IPostService) *PostController {
-	return &PostController{
-		postService: postService,
-	}
+type PostController struct{}
+
+func NewPostController() *PostController {
+	return &PostController{}
 }
 
 // CreatePost godoc
@@ -35,9 +34,9 @@ func NewPostController(postService impl.IPostService) *PostController {
 // @Failure 500 {object} response.ResponseData
 // @Router /posts [post]
 func (c *PostController) CreatePost(ctx *gin.Context) {
-	userID := getUserIDFromContext(ctx)
-	if userID == "" {
-		response.ErrorResponse(ctx, response.Unauthorized, "Unauthorized")
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
@@ -47,13 +46,13 @@ func (c *PostController) CreatePost(ctx *gin.Context) {
 		return
 	}
 
-	post, err := c.postService.CreatePost(ctx, userID, &req)
+	post, err := post.PostService().CreatePost(ctx, userInfo.Sub.String(), &req)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	ctx.JSON(http.StatusCreated, post)
+	response.SuccessResponse(ctx, http.StatusCreated, post)
 }
 
 // GetPost godoc
@@ -70,16 +69,21 @@ func (c *PostController) CreatePost(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /posts/{id} [get]
 func (c *PostController) GetPost(ctx *gin.Context) {
-	userID := getUserIDFromContext(ctx)
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
 	postID := ctx.Param("id")
 
-	post, err := c.postService.GetPostByID(ctx, postID, userID)
+	post, err := post.PostService().GetPostByID(ctx, postID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	ctx.JSON(http.StatusOK, post)
+	response.SuccessResponse(ctx, http.StatusOK, post)
 }
 
 // GetPostWithComments godoc
@@ -96,16 +100,21 @@ func (c *PostController) GetPost(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /posts/{id}/post-with-comments [get]
 func (c *PostController) GetPostWithComments(ctx *gin.Context) {
-	userID := getUserIDFromContext(ctx)
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
 	postID := ctx.Param("id")
 
-	post, err := c.postService.GetPostByIDWithComments(ctx, postID, userID)
+	post, err := post.PostService().GetPostByIDWithComments(ctx, postID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	ctx.JSON(http.StatusOK, post)
+	response.SuccessResponse(ctx, http.StatusOK, post)
 }
 
 // UpdatePost godoc
@@ -124,9 +133,9 @@ func (c *PostController) GetPostWithComments(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /posts/{id} [put]
 func (c *PostController) UpdatePost(ctx *gin.Context) {
-	userID := getUserIDFromContext(ctx)
-	if userID == "" {
-		response.ErrorResponse(ctx, response.Unauthorized, "Unauthorized")
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
@@ -138,13 +147,13 @@ func (c *PostController) UpdatePost(ctx *gin.Context) {
 		return
 	}
 
-	post, err := c.postService.UpdatePost(ctx, postID, userID, &req)
+	post, err := post.PostService().UpdatePost(ctx, postID, userInfo.Sub.String(), &req)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	ctx.JSON(http.StatusOK, post)
+	response.SuccessResponse(ctx, http.StatusOK, post)
 }
 
 // DeletePost godoc
@@ -162,21 +171,55 @@ func (c *PostController) UpdatePost(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /posts/{id} [delete]
 func (c *PostController) DeletePost(ctx *gin.Context) {
-	userID := getUserIDFromContext(ctx)
-	if userID == "" {
-		response.ErrorResponse(ctx, response.Unauthorized, "Unauthorized")
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
 	postID := ctx.Param("id")
 
-	err := c.postService.DeletePost(ctx, postID, userID)
+	err = post.PostService().DeletePost(ctx, postID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	ctx.Status(http.StatusNoContent)
+	response.SuccessResponse(ctx, http.StatusNoContent, nil)
+}
+
+// ListPostsByAdmin godoc
+// @Summary List posts by admin
+// @Description Get a paginated list of posts by admin
+// @Tags posts
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param query query vo.ListPostReq true "query"
+// @Success 200 {object} model.PostListResponse
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /posts/admin [get]
+func (c *PostController) ListPostsByAdmin(ctx *gin.Context) {
+	var data vo.ListPostReq
+	if err := ctx.ShouldBindQuery(&data); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	posts, err := post.PostService().ListPostsByAdmin(ctx, data, userInfo.Sub.String())
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, posts)
 }
 
 // ListPosts godoc
@@ -186,21 +229,16 @@ func (c *PostController) DeletePost(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Security bearerToken
-// @Param page query int false "Page number (default: 1)"
-// @Param page_size query int false "Page size (default: 10)"
+// @Param query query vo.ListPostReq true "query"
 // @Success 200 {object} model.PostListResponse
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /posts [get]
 func (c *PostController) ListPosts(ctx *gin.Context) {
-	page, err := strconv.Atoi(ctx.DefaultQuery("page", "1"))
-	if err != nil || page < 1 {
-		page = 1
-	}
-
-	pageSize, err := strconv.Atoi(ctx.DefaultQuery("page_size", "10"))
-	if err != nil || pageSize < 1 || pageSize > 100 {
-		pageSize = 10
+	var data vo.ListPostReq
+	if err := ctx.ShouldBindQuery(&data); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
 	}
 
 	userInfo, err := auth.BindUserInfo(ctx)
@@ -209,13 +247,13 @@ func (c *PostController) ListPosts(ctx *gin.Context) {
 		return
 	}
 
-	posts, err := c.postService.ListPosts(ctx, page, pageSize, userInfo.Sub.String())
+	posts, err := post.PostService().ListPosts(ctx, data, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	ctx.JSON(http.StatusOK, posts)
+	response.SuccessResponse(ctx, http.StatusOK, posts)
 }
 
 // LikePost godoc
@@ -233,21 +271,21 @@ func (c *PostController) ListPosts(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /posts/{id}/like [post]
 func (c *PostController) LikePost(ctx *gin.Context) {
-	userID := getUserIDFromContext(ctx)
-	if userID == "" {
-		response.ErrorResponse(ctx, response.Unauthorized, "Unauthorized")
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
 	postID := ctx.Param("id")
 
-	err := c.postService.LikePost(ctx, postID, userID)
+	err = post.PostService().LikePost(ctx, postID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	ctx.Status(http.StatusNoContent)
+	response.SuccessResponse(ctx, http.StatusNoContent, nil)
 }
 
 // UnlikePost godoc
@@ -265,21 +303,21 @@ func (c *PostController) LikePost(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /posts/{id}/unlike [post]
 func (c *PostController) UnlikePost(ctx *gin.Context) {
-	userID := getUserIDFromContext(ctx)
-	if userID == "" {
-		response.ErrorResponse(ctx, response.Unauthorized, "Unauthorized")
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
 	postID := ctx.Param("id")
 
-	err := c.postService.UnlikePost(ctx, postID, userID)
+	err = post.PostService().UnlikePost(ctx, postID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	ctx.Status(http.StatusNoContent)
+	response.SuccessResponse(ctx, http.StatusNoContent, nil)
 }
 
 // GetPostComments godoc
@@ -298,7 +336,12 @@ func (c *PostController) UnlikePost(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /posts/{id}/comments [get]
 func (c *PostController) GetPostComments(ctx *gin.Context) {
-	userID := getUserIDFromContext(ctx)
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
 	postID := ctx.Param("id")
 	cursor := ctx.Query("cursor")
 
@@ -307,20 +350,11 @@ func (c *PostController) GetPostComments(ctx *gin.Context) {
 		limit = 10
 	}
 
-	comments, err := c.postService.GetPostComments(ctx, postID, cursor, limit, userID)
+	comments, err := post.PostService().GetPostComments(ctx, postID, cursor, limit, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	ctx.JSON(http.StatusOK, comments)
-}
-
-func getUserIDFromContext(ctx *gin.Context) string {
-	userID, exists := ctx.Get("user_id")
-	if !exists {
-		return ""
-	}
-
-	return userID.(string)
+	response.SuccessResponse(ctx, http.StatusOK, comments)
 }

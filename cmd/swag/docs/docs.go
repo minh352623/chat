@@ -461,6 +461,64 @@ const docTemplate = `{
                 }
             }
         },
+        "/comments/post/{id}/pinned": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get the pinned comment for a specific post by post ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "comments"
+                ],
+                "summary": "Get pinned comment for a post",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Post ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.CommentReply"
+                        }
+                    },
+                    "204": {
+                        "description": "No pinned comment found"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/comments/unpin-comment/{id}/unpin-comment": {
             "put": {
                 "security": [
@@ -1080,10 +1138,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/model.Message"
-                            }
+                            "$ref": "#/definitions/vo.GetMessagesByRoomChatRes"
                         }
                     }
                 }
@@ -1243,15 +1298,61 @@ const docTemplate = `{
                 "summary": "List posts",
                 "parameters": [
                     {
+                        "type": "string",
+                        "name": "from_date",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "name": "is_all",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
                         "type": "integer",
-                        "description": "Page number (default: 1)",
+                        "default": 10,
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 1,
                         "name": "page",
                         "in": "query"
                     },
                     {
-                        "type": "integer",
-                        "description": "Page size (default: 10)",
-                        "name": "page_size",
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "participants",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "to_date",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "enum": [
+                                "alert",
+                                "warning",
+                                "danger"
+                            ],
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "types",
                         "in": "query"
                     }
                 ],
@@ -1319,6 +1420,106 @@ const docTemplate = `{
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/posts/admin": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get a paginated list of posts by admin",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "List posts by admin",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "name": "from_date",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "name": "is_all",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 10,
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 1,
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "participants",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "to_date",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "enum": [
+                                "alert",
+                                "warning",
+                                "danger"
+                            ],
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "types",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.PostListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
                         "schema": {
                             "$ref": "#/definitions/response.ResponseData"
                         }
@@ -1910,14 +2111,54 @@ const docTemplate = `{
                 "content"
             ],
             "properties": {
+                "conditions": {
+                    "$ref": "#/definitions/model.NotificationRecipientDto"
+                },
                 "content": {
                     "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "info": {
+                    "type": "string"
+                },
+                "is_allow_comment": {
+                    "type": "boolean",
+                    "default": true
                 },
                 "media": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.Media"
+                        "type": "string"
                     }
+                },
+                "participants": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "sound": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/model.PostStatus"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "title": {
+                    "type": "string"
+                },
+                "type": {
+                    "$ref": "#/definitions/model.PostTypes"
+                },
+                "value": {
+                    "type": "string"
                 }
             }
         },
@@ -1986,6 +2227,41 @@ const docTemplate = `{
                 }
             }
         },
+        "model.NotificationRecipientDto": {
+            "type": "object",
+            "properties": {
+                "classSlugs": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "cohortSlugs": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "departmentSlugs": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "majorSlugs": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "studentIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "model.PostListResponse": {
             "type": "object",
             "properties": {
@@ -2025,6 +2301,9 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "info": {
+                    "type": "string"
+                },
                 "is_allow_comment": {
                     "type": "boolean",
                     "default": true
@@ -2050,6 +2329,9 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "sound": {
+                    "type": "string"
+                },
                 "status": {
                     "$ref": "#/definitions/model.PostStatus"
                 },
@@ -2063,9 +2345,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "type": {
-                    "type": "string"
+                    "$ref": "#/definitions/model.PostTypes"
                 },
                 "updated_at": {
+                    "type": "string"
+                },
+                "value": {
                     "type": "string"
                 }
             }
@@ -2081,6 +2366,19 @@ const docTemplate = `{
                 "PostStatusDraft",
                 "PostStatusPublished",
                 "PostStatusArchived"
+            ]
+        },
+        "model.PostTypes": {
+            "type": "string",
+            "enum": [
+                "alert",
+                "warning",
+                "danger"
+            ],
+            "x-enum-varnames": [
+                "PostAlertType",
+                "PostWarningType",
+                "PostDangerType"
             ]
         },
         "model.PostWithComments": {
@@ -2108,6 +2406,9 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "info": {
+                    "type": "string"
+                },
                 "is_allow_comment": {
                     "type": "boolean",
                     "default": true
@@ -2130,6 +2431,9 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "sound": {
+                    "type": "string"
+                },
                 "status": {
                     "$ref": "#/definitions/model.PostStatus"
                 },
@@ -2143,9 +2447,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "type": {
-                    "type": "string"
+                    "$ref": "#/definitions/model.PostTypes"
                 },
                 "updated_at": {
+                    "type": "string"
+                },
+                "value": {
                     "type": "string"
                 }
             }
@@ -2232,6 +2539,24 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/vo.Participant"
                     }
+                }
+            }
+        },
+        "vo.GetMessagesByRoomChatRes": {
+            "type": "object",
+            "required": [
+                "messages",
+                "total"
+            ],
+            "properties": {
+                "messages": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.Message"
+                    }
+                },
+                "total": {
+                    "type": "integer"
                 }
             }
         },

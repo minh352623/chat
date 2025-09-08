@@ -3,10 +3,12 @@ package model
 import (
 	"time"
 
+	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 type PostStatus string
+type PostTypes string
 
 const (
 	PostStatusDraft     PostStatus = "draft"
@@ -14,14 +16,23 @@ const (
 	PostStatusArchived  PostStatus = "archived"
 )
 
+const (
+	PostAlertType   PostTypes = "alert"
+	PostWarningType PostTypes = "warning"
+	PostDangerType  PostTypes = "danger"
+)
+
 type Post struct {
-	ID             bson.ObjectID `bson:"_id" json:"id" binding:"omitempty"`
+	ID             bson.ObjectID `bson:"_id,omitempty" json:"id" binding:"omitempty"`
 	Title          string        `json:"title" bson:"title"`
-	Type           string        `json:"type" bson:"type"`
+	Type           PostTypes     `json:"type" bson:"type"`
+	Info           string        `json:"info" bson:"info"`
+	Value          string        `json:"value" bson:"value"`
 	Description    string        `json:"description" bson:"description" binding:"required"`
 	OwnerID        string        `bson:"owner_id" json:"owner_id"`
 	Content        string        `bson:"content" json:"content"`
 	Media          []Media       `bson:"media,omitempty" json:"media,omitempty"`
+	Sound          string        `json:"sound,omitempty"`
 	Likes          int           `bson:"likes" json:"likes"`
 	Tags           []string      `json:"tags" bson:"tags"`
 	Status         PostStatus    `bson:"status" json:"status"`
@@ -48,9 +59,27 @@ type PostLike struct {
 	CreatedAt time.Time     `bson:"created_at" json:"created_at"`
 }
 
+type NotificationRecipientDto struct {
+	DepartmentSlugs []string    `json:"departmentSlugs"`
+	MajorSlugs      []string    `json:"majorSlugs"`
+	ClassSlugs      []string    `json:"classSlugs"`
+	StudentIds      []uuid.UUID `json:"studentIds"`
+	CohortSlugs     []string    `json:"cohortSlugs"`
+}
 type CreatePostRequest struct {
-	Content string  `json:"content" binding:"required"`
-	Media   []Media `json:"media,omitempty"`
+	Content        string                   `json:"content" binding:"required"`
+	Media          []string                 `json:"media,omitempty"`
+	Sound          string                   `json:"sound,omitempty"`
+	Title          string                   `json:"title" bson:"title"`
+	Type           PostTypes                `json:"type" bson:"type"`
+	Info           string                   `json:"info" bson:"info"`
+	Value          string                   `json:"value" bson:"value"`
+	Description    string                   `json:"description" bson:"description"`
+	Tags           []string                 `json:"tags" bson:"tags"`
+	Status         PostStatus               `bson:"status" json:"status"`
+	Participants   []string                 `json:"participants" bson:"participants"`
+	Conditions     NotificationRecipientDto `json:"conditions" bson:"conditions"`
+	IsAllowComment bool                     `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
 }
 
 type UpdatePostRequest struct {
@@ -62,11 +91,14 @@ type UpdatePostRequest struct {
 type PostResponse struct {
 	ID             string     `json:"id"`
 	Title          string     `json:"title" bson:"title"`
-	Type           string     `json:"type" bson:"type"`
+	Type           PostTypes  `json:"type" bson:"type"`
+	Info           string     `json:"info" bson:"info"`
+	Value          string     `json:"value" bson:"value"`
 	Description    string     `json:"description" bson:"description" binding:"required"`
 	OwnerID        string     `bson:"owner_id" json:"owner_id"`
 	Content        string     `bson:"content" json:"content"`
 	Media          []Media    `bson:"media,omitempty" json:"media,omitempty"`
+	Sound          string     `json:"sound,omitempty"`
 	Likes          int        `bson:"likes" json:"likes"`
 	Tags           []string   `json:"tags" bson:"tags"`
 	Status         PostStatus `bson:"status" json:"status"`

@@ -4,6 +4,7 @@ import (
 	"context"
 	"ecom/internal/model"
 	"ecom/internal/repo"
+	"ecom/internal/service/comment"
 	"errors"
 	"fmt"
 	"time"
@@ -11,24 +12,15 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
-type CommentService interface {
-	CreateComment(ctx context.Context, userID string, req *model.CreateCommentRequest) (*model.CommentReply, error)
-	GetComment(ctx context.Context, commentID string, userID string) (*model.CommentReply, error)
-	UpdateComment(ctx context.Context, commentID string, userID string, req *model.UpdateCommentRequest) (*model.CommentReply, error)
-	DeleteComment(ctx context.Context, commentID string, userID string) error
-	ListCommentsByPostID(ctx context.Context, postID string, page, pageSize int, userID string) (*model.CommentListResponse, error)
-	LikeComment(ctx context.Context, commentID string, userID string) error
-	UnlikeComment(ctx context.Context, commentID string, userID string) error
-	PinComment(ctx context.Context, commentID string, userID string) error
-	UnpinComment(ctx context.Context, commentID string, userID string) error
-}
-
 type commentService struct {
-	commentRepo repo.CommentRepo
-	postRepo    repo.PostRepo
+	commentRepo repo.ICommentRepository
+	postRepo    repo.IPostRepository
 }
 
-func NewCommentService(commentRepo repo.CommentRepo, postRepo repo.PostRepo) CommentService {
+func NewCommentService(
+	commentRepo repo.ICommentRepository,
+	postRepo repo.IPostRepository,
+) comment.ICommentService {
 	return &commentService{
 		commentRepo: commentRepo,
 		postRepo:    postRepo,
@@ -54,6 +46,16 @@ func (s *commentService) PinComment(ctx context.Context, commentID string, userI
 
 	if post.OwnerID != userID {
 		return errors.New("unauthorized to perform this action")
+	}
+
+	if len(post.Comments) > 0 {
+		pinnedComment := post.Comments[0]
+		if pinnedComment.TimePin != (time.Time{}) {
+			err = s.commentRepo.UnpinComment(ctx, pinnedComment.ID)
+			if err != nil {
+				return err
+			}
+		}
 	}
 
 	err = s.commentRepo.PinComment(ctx, id)
@@ -315,4 +317,47 @@ func (s *commentService) UnlikeComment(ctx context.Context, commentID string, us
 	}
 
 	return s.commentRepo.UnlikeComment(ctx, id, userID)
+}
+
+func (s *commentService) GetPinnedCommentByPostID(ctx context.Context, postID string, userID string) (*model.CommentReply, error) {
+	id, err := bson.ObjectIDFromHex(postID)
+	if err != nil {
+		return nil, errors.New("invalid post ID")
+	}
+
+	_, err = s.postRepo.GetPostByIDWithComments(ctx, id, userID)
+	if err != nil {
+		return nil, errors.New("post not found")
+	}
+
+	comment, err := s.commentRepo.GetPinnedCommentByPostID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	if comment == nil {
+		return nil, nil
+	}
+
+	liked := false
+	if userID != "" {
+		liked, _ = s.commentRepo.IsCommentLiked(ctx, comment.ID, userID)
+	}
+
+	var timePin time.Time
+	if !comment.TimePin.IsZero() {
+		timePin = comment.TimePin
+	}
+
+	return &model.CommentReply{
+		ID:          comment.ID,
+		PostID:      comment.PostID,
+		CommenterID: comment.CommenterID,
+		Content:     comment.Content,
+		Likes:       comment.Likes,
+		TimePin:     timePin,
+		CreatedAt:   comment.CreatedAt,
+		UpdatedAt:   comment.UpdatedAt,
+		Liked:       liked,
+	}, nil
 }

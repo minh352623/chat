@@ -14,5 +14,4 @@ func (ur *LogsRouter) InitLogsRouter(Router *gin.RouterGroup) {
 		logsRouterBasic.POST("", logs.Log.CreateLog)
 		logsRouterBasic.GET("/action", logs.Log.GetLogsByAction)
 	}
-
 }

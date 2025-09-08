@@ -1,0 +1,366 @@
+package impl
+
+import (
+	"context"
+	"ecom/global"
+	"ecom/internal/httpclient"
+	"ecom/internal/model"
+	"ecom/internal/repo"
+	"ecom/internal/service/post"
+	"ecom/internal/service/user"
+	"ecom/internal/vo"
+	"errors"
+	"fmt"
+	"time"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.uber.org/zap"
+)
+
+type postServiceImpl struct {
+	postRepo    repo.IPostRepository
+	commentRepo repo.ICommentRepository
+}
+
+func NewPostServiceImpl(
+	postRepo repo.IPostRepository,
+	commentRepo repo.ICommentRepository,
+) post.IPostService {
+	return &postServiceImpl{
+		postRepo:    postRepo,
+		commentRepo: commentRepo,
+	}
+}
+
+func (s *postServiceImpl) GetPostComments(ctx context.Context, postID string, cursor string, limit int, userID string) (*model.CommentCursorResponse, error) {
+	id, err := bson.ObjectIDFromHex(postID)
+	if err != nil {
+		return nil, errors.New("invalid post ID")
+	}
+
+	_, err = s.postRepo.GetPostByIDWithComments(ctx, id, userID)
+	if err != nil {
+		return nil, errors.New("post not found")
+	}
+
+	return s.commentRepo.ListCommentsByPostIDWithCursor(ctx, id, cursor, limit, userID)
+}
+
+func (s *postServiceImpl) GetPostByID(ctx context.Context, postID string, userID string) (*model.PostResponse, error) {
+	id, err := bson.ObjectIDFromHex(postID)
+	if err != nil {
+		return nil, errors.New("invalid post ID")
+	}
+
+	post, err := s.postRepo.GetPostByID(ctx, id, userID)
+	if err != nil {
+		return nil, errors.New("post not found")
+	}
+
+	return post, nil
+}
+
+func (s *postServiceImpl) GetPostByIDWithComments(ctx context.Context, postId string, userID string) (*model.PostWithComments, error) {
+	var post *model.PostWithComments
+	id, err := bson.ObjectIDFromHex(postId)
+
+	if err != nil {
+		return nil, errors.New("invalid post ID")
+	}
+
+	post, err = s.postRepo.GetPostByIDWithComments(ctx, id, userID)
+	if err != nil {
+		return nil, err
+	}
+	return post, nil
+}
+
+func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *model.CreatePostRequest) (*model.PostResponse, error) {
+	var media []model.Media
+	if len(req.Media) > 0 {
+		var fileUrls []string
+		var images []model.ImageDto
+
+		web3StorageClient := httpclient.NewWeb3StorageClient()
+		for _, file := range req.Media {
+			images = append(images, model.ImageDto{
+				Key:    "media" + time.Now().String(),
+				Base64: file,
+			})
+		}
+		_, uploadResponse, err := web3StorageClient.UploadFile(&model.UploadFileDto{
+			Images: images,
+			Tag:    "media",
+		})
+		if err != nil {
+			return &model.PostResponse{}, err
+		}
+
+		for _, file := range uploadResponse {
+			fileUrls = append(fileUrls, file.Url)
+		}
+
+		if len(fileUrls) > 0 {
+			for _, fileUrl := range fileUrls {
+				media = append(media, model.Media{
+					URL:  fileUrl,
+					Type: "image",
+				})
+			}
+		}
+	}
+
+	post := &model.Post{
+		OwnerID:        userID,
+		Content:        req.Content,
+		Media:          media,
+		Status:         req.Status,
+		Title:          req.Title,
+		Type:           req.Type,
+		Info:           req.Info,
+		Value:          req.Value,
+		Description:    req.Description,
+		Tags:           req.Tags,
+		Participants:   req.Participants,
+		IsAllowComment: req.IsAllowComment,
+	}
+
+	// Conditions
+	conditions := req.Conditions
+	fmt.Print(conditions)
+
+	if err := s.postRepo.CreatePost(ctx, post); err != nil {
+		return nil, err
+	}
+
+	return &model.PostResponse{
+		ID:             post.ID.Hex(),
+		Title:          post.Title,
+		Type:           post.Type,
+		Info:           post.Info,
+		Value:          post.Value,
+		Description:    post.Description,
+		OwnerID:        post.OwnerID,
+		Content:        post.Content,
+		Media:          post.Media,
+		Likes:          post.Likes,
+		Tags:           post.Tags,
+		Status:         post.Status,
+		Participants:   post.Participants,
+		IsAllowComment: post.IsAllowComment,
+		CreatedAt:      post.CreatedAt,
+		UpdatedAt:      post.UpdatedAt,
+		Liked:          false,
+	}, nil
+}
+
+func (s *postServiceImpl) GetPost(ctx context.Context, postID string, userID string) (*model.PostResponse, error) {
+	id, err := bson.ObjectIDFromHex(postID)
+	if err != nil {
+		return nil, errors.New("invalid post ID")
+	}
+
+	post, err := s.postRepo.GetPostByIDWithComments(ctx, id, userID)
+	if err != nil {
+		return nil, errors.New("post not found")
+	}
+
+	liked := false
+	if userID != "" {
+		liked, _ = s.postRepo.IsPostLiked(ctx, id, userID)
+	}
+
+	return &model.PostResponse{
+		ID:        post.ID.Hex(),
+		OwnerID:   post.OwnerID,
+		Content:   post.Content,
+		Media:     post.Media,
+		Likes:     post.Likes,
+		Status:    post.Status,
+		CreatedAt: post.CreatedAt,
+		UpdatedAt: post.UpdatedAt,
+		Liked:     liked,
+	}, nil
+}
+
+func (s *postServiceImpl) UpdatePost(ctx context.Context, postID string, userID string, req *model.UpdatePostRequest) (*model.PostResponse, error) {
+	id, err := bson.ObjectIDFromHex(postID)
+	if err != nil {
+		return nil, errors.New("invalid post ID")
+	}
+
+	post, err := s.postRepo.GetPostByIDWithComments(ctx, id, userID)
+	if err != nil {
+		return nil, errors.New("post not found")
+	}
+
+	if post.OwnerID != userID {
+		return nil, errors.New("unauthorized to perform this action")
+	}
+
+	if err := s.postRepo.UpdatePost(ctx, id, req); err != nil {
+		return nil, err
+	}
+
+	updatedPost, err := s.postRepo.GetPostByIDWithComments(ctx, id, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	liked, _ := s.postRepo.IsPostLiked(ctx, id, userID)
+
+	return &model.PostResponse{
+		ID:        updatedPost.ID.Hex(),
+		OwnerID:   updatedPost.OwnerID,
+		Content:   updatedPost.Content,
+		Media:     updatedPost.Media,
+		Likes:     updatedPost.Likes,
+		Status:    updatedPost.Status,
+		CreatedAt: updatedPost.CreatedAt,
+		UpdatedAt: updatedPost.UpdatedAt,
+		Liked:     liked,
+	}, nil
+}
+
+func (s *postServiceImpl) DeletePost(ctx context.Context, postID string, userID string) error {
+	id, err := bson.ObjectIDFromHex(postID)
+	if err != nil {
+		return errors.New("invalid post ID")
+	}
+
+	post, err := s.postRepo.GetPostByIDWithComments(ctx, id, userID)
+	if err != nil {
+		return errors.New("post not found")
+	}
+
+	if post.OwnerID != userID {
+		return errors.New("unauthorized to perform this action")
+	}
+
+	return s.postRepo.DeletePost(ctx, id)
+}
+
+func (s *postServiceImpl) ListPosts(ctx context.Context, req vo.ListPostReq, userID string) (*model.PostListResponse, error) {
+	posts, totalCount, err := s.postRepo.ListPosts(ctx, req, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	postResponses := make([]model.PostResponse, 0, len(posts))
+	for _, post := range posts {
+		liked := false
+		if userID != "" {
+			liked, _ = s.postRepo.IsPostLiked(ctx, post.ID, userID)
+		}
+
+		postResponses = append(postResponses, model.PostResponse{
+			ID:        post.ID.Hex(),
+			OwnerID:   post.OwnerID,
+			Content:   post.Content,
+			Media:     post.Media,
+			Likes:     post.Likes,
+			Status:    post.Status,
+			CreatedAt: post.CreatedAt,
+			UpdatedAt: post.UpdatedAt,
+			Liked:     liked,
+		})
+	}
+
+	return &model.PostListResponse{
+		Posts:      postResponses,
+		TotalCount: totalCount,
+		Page:       req.Page,
+		PageSize:   req.Limit,
+	}, nil
+}
+
+func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostReq, userID string) (*model.PostListResponse, error) {
+	user, err := user.UserService().GetUserByID(ctx, userID)
+	if err != nil {
+		return nil, errors.New("user not found")
+	}
+	listPostReq := vo.ListPostReq{
+		Page:         req.Page,
+		Limit:        req.Limit,
+		Search:       req.Search,
+		Participants: []string{user.Role.Slug},
+		Types:        req.Types,
+		FromDate:     req.FromDate,
+		ToDate:       req.ToDate,
+		IsAll:        req.IsAll,
+	}
+	global.Logger.Info("listPostReq", zap.Any("listPostReq", listPostReq))
+	posts, totalCount, err := s.postRepo.ListPosts(ctx, listPostReq, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	postResponses := make([]model.PostResponse, 0, len(posts))
+	for _, post := range posts {
+		liked := false
+		if userID != "" {
+			liked, _ = s.postRepo.IsPostLiked(ctx, post.ID, userID)
+		}
+
+		postResponses = append(postResponses, model.PostResponse{
+			ID:             post.ID.Hex(),
+			Title:          post.Title,
+			Type:           post.Type,
+			Info:           post.Info,
+			Value:          post.Value,
+			Description:    post.Description,
+			OwnerID:        post.OwnerID,
+			Content:        post.Content,
+			Media:          post.Media,
+			Sound:          post.Sound,
+			Likes:          post.Likes,
+			Tags:           post.Tags,
+			Status:         post.Status,
+			Participants:   post.Participants,
+			IsAllowComment: post.IsAllowComment,
+			CreatedAt:      post.CreatedAt,
+			UpdatedAt:      post.UpdatedAt,
+			Liked:          liked,
+		})
+	}
+
+	return &model.PostListResponse{
+		Posts:      postResponses,
+		TotalCount: totalCount,
+		Page:       req.Page,
+		PageSize:   req.Limit,
+	}, nil
+}
+
+func (s *postServiceImpl) LikePost(ctx context.Context, postID string, userID string) error {
+	id, err := bson.ObjectIDFromHex(postID)
+	if err != nil {
+		return errors.New("invalid post ID")
+	}
+
+	_, err = s.postRepo.GetPostByIDWithComments(ctx, id, userID)
+	if err != nil {
+		return errors.New("post not found")
+	}
+
+	postLike := &model.PostLike{
+		PostID: id,
+		UserID: userID,
+	}
+
+	return s.postRepo.LikePost(ctx, postLike)
+}
+
+func (s *postServiceImpl) UnlikePost(ctx context.Context, postID string, userID string) error {
+	id, err := bson.ObjectIDFromHex(postID)
+	if err != nil {
+		return errors.New("invalid post ID")
+	}
+
+	_, err = s.postRepo.GetPostByIDWithComments(ctx, id, userID)
+	if err != nil {
+		return errors.New("post not found")
+	}
+
+	return s.postRepo.UnlikePost(ctx, id, userID)
+}

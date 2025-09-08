@@ -1,6 +1,7 @@
 package vo
 
 import (
+	"ecom/internal/model"
 	"time"
 )
 
@@ -31,7 +32,10 @@ type GetMessagesByRoomChatReq struct {
 	Limit           int       `form:"limit" binding:"required" default:"10"`
 	LastTimeMessage time.Time `form:"last_time_message" binding:"omitempty"`
 }
-
+type GetMessagesByRoomChatRes struct {
+	Messages []*model.Message `json:"messages" binding:"required"`
+	Total    int              `json:"total" binding:"required"`
+}
 type SendMessageReq struct {
 	RoomChatID  string `json:"room_chat_id" binding:"required"`
 	Message     string `json:"message" binding:"required"`

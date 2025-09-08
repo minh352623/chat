@@ -4,6 +4,7 @@ import (
 	"context"
 	"ecom/internal/model"
 	"ecom/pkg/pagination"
+	"errors"
 	"fmt"
 	"time"
 
@@ -17,7 +18,7 @@ const (
 	commentLikeCollection = "comment_likes"
 )
 
-type CommentRepo interface {
+type ICommentRepository interface {
 	CreateComment(ctx context.Context, comment *model.Comment) error
 	GetCommentByID(ctx context.Context, id bson.ObjectID) (*model.Comment, error)
 	UpdateComment(ctx context.Context, id bson.ObjectID, content string) error
@@ -31,19 +32,20 @@ type CommentRepo interface {
 	ListRepliesByCommentID(ctx context.Context, parentID bson.ObjectID, page, pageSize int) ([]*model.Comment, int64, error)
 	PinComment(ctx context.Context, commentID bson.ObjectID) error
 	UnpinComment(ctx context.Context, commentID bson.ObjectID) error
+	GetPinnedCommentByPostID(ctx context.Context, postID bson.ObjectID) (*model.CommentReply, error)
 }
 
-type commentRepo struct {
+type commentRepository struct {
 	db *mongo.Database
 }
 
-func NewCommentRepo(db *mongo.Database) CommentRepo {
-	return &commentRepo{
+func NewCommentRepo(db *mongo.Database) ICommentRepository {
+	return &commentRepository{
 		db: db,
 	}
 }
 
-func (r *commentRepo) CreateComment(ctx context.Context, comment *model.Comment) error {
+func (r *commentRepository) CreateComment(ctx context.Context, comment *model.Comment) error {
 	comment.CreatedAt = time.Now()
 	comment.UpdatedAt = time.Now()
 	comment.Likes = 0
@@ -52,7 +54,7 @@ func (r *commentRepo) CreateComment(ctx context.Context, comment *model.Comment)
 	return err
 }
 
-func (r *commentRepo) GetCommentByID(ctx context.Context, id bson.ObjectID) (*model.Comment, error) {
+func (r *commentRepository) GetCommentByID(ctx context.Context, id bson.ObjectID) (*model.Comment, error) {
 	var comment model.Comment
 	err := r.db.Collection(commentCollection).FindOne(ctx, bson.M{"_id": id}).Decode(&comment)
 	if err != nil {
@@ -61,7 +63,7 @@ func (r *commentRepo) GetCommentByID(ctx context.Context, id bson.ObjectID) (*mo
 	return &comment, nil
 }
 
-func (r *commentRepo) UpdateComment(ctx context.Context, id bson.ObjectID, content string) error {
+func (r *commentRepository) UpdateComment(ctx context.Context, id bson.ObjectID, content string) error {
 	_, err := r.db.Collection(commentCollection).UpdateOne(
 		ctx,
 		bson.M{"_id": id},
@@ -75,7 +77,7 @@ func (r *commentRepo) UpdateComment(ctx context.Context, id bson.ObjectID, conte
 	return err
 }
 
-func (r *commentRepo) DeleteComment(ctx context.Context, id bson.ObjectID) error {
+func (r *commentRepository) DeleteComment(ctx context.Context, id bson.ObjectID) error {
 	_, err := r.db.Collection(commentCollection).DeleteOne(ctx, bson.M{"_id": id})
 	if err != nil {
 		return err
@@ -91,7 +93,7 @@ func (r *commentRepo) DeleteComment(ctx context.Context, id bson.ObjectID) error
 	return err
 }
 
-func (r *commentRepo) ListCommentsByPostID(ctx context.Context, postID bson.ObjectID, page, pageSize int) ([]*model.Comment, int64, error) {
+func (r *commentRepository) ListCommentsByPostID(ctx context.Context, postID bson.ObjectID, page, pageSize int) ([]*model.Comment, int64, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -131,7 +133,7 @@ func (r *commentRepo) ListCommentsByPostID(ctx context.Context, postID bson.Obje
 	return comments, count, nil
 }
 
-func (r *commentRepo) ListCommentsByPostIDWithCursor(ctx context.Context, postID bson.ObjectID, cursor string, limit int, userID string) (*model.CommentCursorResponse, error) {
+func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, postID bson.ObjectID, cursor string, limit int, userID string) (*model.CommentCursorResponse, error) {
 	limit = pagination.GetDefaultLimit(limit, 3, 50)
 
 	cursorInfo, err := pagination.DecodeCursor(cursor)
@@ -151,6 +153,7 @@ func (r *commentRepo) ListCommentsByPostIDWithCursor(ctx context.Context, postID
 
 	cursorDb, err := r.db.Collection(commentCollection).Find(ctx, filter, opts)
 	if err != nil {
+		fmt.Println(err)
 		return nil, err
 	}
 	defer func(cursorDb *mongo.Cursor, ctx context.Context) {
@@ -211,7 +214,7 @@ func (r *commentRepo) ListCommentsByPostIDWithCursor(ctx context.Context, postID
 	}, nil
 }
 
-func (r *commentRepo) LikeComment(ctx context.Context, commentLike *model.CommentLike) error {
+func (r *commentRepository) LikeComment(ctx context.Context, commentLike *model.CommentLike) error {
 	session, err := r.db.Client().StartSession()
 	if err != nil {
 		return err
@@ -248,7 +251,7 @@ func (r *commentRepo) LikeComment(ctx context.Context, commentLike *model.Commen
 	return err
 }
 
-func (r *commentRepo) UnlikeComment(ctx context.Context, commentID bson.ObjectID, userID string) error {
+func (r *commentRepository) UnlikeComment(ctx context.Context, commentID bson.ObjectID, userID string) error {
 	session, err := r.db.Client().StartSession()
 	if err != nil {
 		return err
@@ -280,7 +283,7 @@ func (r *commentRepo) UnlikeComment(ctx context.Context, commentID bson.ObjectID
 	return err
 }
 
-func (r *commentRepo) IsCommentLiked(ctx context.Context, commentID bson.ObjectID, userID string) (bool, error) {
+func (r *commentRepository) IsCommentLiked(ctx context.Context, commentID bson.ObjectID, userID string) (bool, error) {
 	count, err := r.db.Collection(commentLikeCollection).CountDocuments(
 		ctx,
 		bson.M{
@@ -295,7 +298,7 @@ func (r *commentRepo) IsCommentLiked(ctx context.Context, commentID bson.ObjectI
 	return count > 0, nil
 }
 
-func (r *commentRepo) GetCommentLikes(ctx context.Context, commentID bson.ObjectID) (int64, error) {
+func (r *commentRepository) GetCommentLikes(ctx context.Context, commentID bson.ObjectID) (int64, error) {
 	count, err := r.db.Collection(commentLikeCollection).CountDocuments(
 		ctx,
 		bson.M{"comment_id": commentID},
@@ -307,7 +310,7 @@ func (r *commentRepo) GetCommentLikes(ctx context.Context, commentID bson.Object
 	return count, nil
 }
 
-func (r *commentRepo) ListRepliesByCommentID(ctx context.Context, parentID bson.ObjectID, page, pageSize int) ([]*model.Comment, int64, error) {
+func (r *commentRepository) ListRepliesByCommentID(ctx context.Context, parentID bson.ObjectID, page, pageSize int) ([]*model.Comment, int64, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -342,7 +345,7 @@ func (r *commentRepo) ListRepliesByCommentID(ctx context.Context, parentID bson.
 	return replies, count, nil
 }
 
-func (r *commentRepo) PinComment(ctx context.Context, commentID bson.ObjectID) error {
+func (r *commentRepository) PinComment(ctx context.Context, commentID bson.ObjectID) error {
 	_, err := r.db.Collection(commentCollection).UpdateOne(
 		ctx,
 		bson.M{"_id": commentID},
@@ -359,7 +362,7 @@ func (r *commentRepo) PinComment(ctx context.Context, commentID bson.ObjectID) e
 	return err
 }
 
-func (r *commentRepo) UnpinComment(ctx context.Context, commentID bson.ObjectID) error {
+func (r *commentRepository) UnpinComment(ctx context.Context, commentID bson.ObjectID) error {
 	_, err := r.db.Collection(commentCollection).UpdateOne(
 		ctx,
 		bson.M{"_id": commentID},
@@ -373,4 +376,32 @@ func (r *commentRepo) UnpinComment(ctx context.Context, commentID bson.ObjectID)
 		},
 	)
 	return err
+}
+
+func (r *commentRepository) GetPinnedCommentByPostID(ctx context.Context, postID bson.ObjectID) (*model.CommentReply, error) {
+	var comment model.Comment
+	filter := bson.M{
+		"post_id":  postID,
+		"time_pin": bson.M{"$gt": time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC)},
+	}
+
+	err := r.db.Collection(commentCollection).FindOne(ctx, filter).Decode(&comment)
+	if err != nil {
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			return nil, nil
+		}
+		return nil, err
+	}
+
+	return &model.CommentReply{
+		ID:          comment.ID,
+		PostID:      comment.PostID,
+		CommenterID: comment.CommenterID,
+		Content:     comment.Content,
+		Likes:       comment.Likes,
+		TimePin:     comment.TimePin,
+		CreatedAt:   comment.CreatedAt,
+		UpdatedAt:   comment.UpdatedAt,
+		Liked:       false,
+	}, nil
 }

@@ -21,7 +21,7 @@ func NewUserImplService() user.IUserService {
 }
 
 func (s *userImplService) GetUserByID(ctx context.Context, id string) (*vo.UserDto, error) {
-	url := fmt.Sprintf("%s/users/%s", global.Config.Service.GatewayUrl, id)
+	url := fmt.Sprintf("%s/internal/users/%s", global.Config.Service.GatewayUrl, id)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
 		Method: http.MethodGet,
@@ -50,7 +50,7 @@ func (s *userImplService) GetUserByID(ctx context.Context, id string) (*vo.UserD
 }
 
 func (s *userImplService) GetRoleBySlug(ctx context.Context, slug string) (*vo.RoleDto, error) {
-	url := fmt.Sprintf("%s/roles/slug/%s", global.Config.Service.GatewayUrl, slug)
+	url := fmt.Sprintf("%s/internal/roles/slug/%s", global.Config.Service.GatewayUrl, slug)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
 		Method: http.MethodGet,
@@ -79,7 +79,7 @@ func (s *userImplService) GetRoleBySlug(ctx context.Context, slug string) (*vo.R
 }
 
 func (s *userImplService) GetAllRolesIsContact(ctx context.Context) (*[]vo.RoleDto, error) {
-	url := fmt.Sprintf("%s/roles?is_contact=true", global.Config.Service.GatewayUrl)
+	url := fmt.Sprintf("%s/internal/roles?is_contact=true", global.Config.Service.GatewayUrl)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
 		Method: http.MethodGet,

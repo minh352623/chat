@@ -4,6 +4,7 @@ import (
 	"context"
 	"ecom/global"
 	"log"
+	"slices"
 
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
@@ -17,12 +18,7 @@ func collectionExists(db *mongo.Database, collectionName string) bool {
 		return false
 	}
 
-	for _, name := range collections {
-		if name == collectionName {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(collections, collectionName)
 }
 
 // createTimeSeriesCollection tạo time series collection nếu chưa tồn tại
@@ -77,26 +73,31 @@ func InitCollection() {
 	if err != nil {
 		log.Fatalf("Failed to create chat_rooms collection: %v", err)
 	}
+
 	// Tạo collection cho posts
 	err = createCollection(db, "posts")
 	if err != nil {
 		log.Fatalf("Failed to create posts collection: %v", err)
 	}
+
 	// Tạo collection cho comments
 	err = createCollection(db, "comments")
 	if err != nil {
 		log.Fatalf("Failed to create comments collection: %v", err)
 	}
+
 	// channel
 	err = createCollection(db, "channels")
 	if err != nil {
 		log.Fatalf("Failed to create channels collection: %v", err)
 	}
+
 	// Tạo collection cho chat_room_users
 	err = createCollection(db, "chat_room_users")
 	if err != nil {
 		log.Fatalf("Failed to create chat_room_users collection: %v", err)
 	}
+
 	// logs
 	err = createCollection(db, "logs")
 	if err != nil {
