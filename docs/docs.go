@@ -1949,6 +1949,22 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/users/check-channel-event": {
+            "post": {
+                "description": "Check channel event",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Check channel event",
+                "responses": {}
+            }
         }
     },
     "definitions": {

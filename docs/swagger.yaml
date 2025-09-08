@@ -1700,6 +1700,17 @@ paths:
       summary: List posts by admin
       tags:
       - posts
+  /users/check-channel-event:
+    post:
+      consumes:
+      - application/json
+      description: Check channel event
+      produces:
+      - application/json
+      responses: {}
+      summary: Check channel event
+      tags:
+      - Users
 securityDefinitions:
   bearerToken:
     description: Enter the token with the `Bearer ` prefix, e.g. "Bearer abcde12345"
