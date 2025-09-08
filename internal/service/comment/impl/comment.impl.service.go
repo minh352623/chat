@@ -6,7 +6,6 @@ import (
 	"ecom/internal/repo"
 	"ecom/internal/service/comment"
 	"errors"
-	"fmt"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -102,7 +101,6 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 	}
 
 	post, err := s.postRepo.GetPostByIDWithComments(ctx, postID, userID)
-	fmt.Println(err)
 
 	if err != nil {
 		return nil, errors.New("post not found")
