@@ -36,7 +36,7 @@ func InitRouter() *gin.Engine {
 	logsRouter := routers.RouterGroupApp.LogsRouterGroup
 	postRouter := routers.RouterGroupApp.PostRouterGroup
 	commentRouter := routers.RouterGroupApp.CommentRouterGroup
-
+	userRouter := routers.RouterGroupApp.UserRouterGroup
 	MainGroup := r.Group("api/v1")
 	{
 		MainGroup.GET("checkStatus", func(ctx *gin.Context) {
@@ -50,6 +50,7 @@ func InitRouter() *gin.Engine {
 		logsRouter.InitLogsRouter(MainGroup)
 		postRouter.InitPostRouter(MainGroup)
 		commentRouter.InitCommentRouter(MainGroup)
+		userRouter.InitUserRouter(MainGroup)
 	}
 
 	return r
