@@ -12,6 +12,7 @@ type (
 		GetRoleBySlug(ctx context.Context, slug string) (*vo.RoleDto, error)
 		GetAllRolesIsContact(ctx context.Context) (*[]vo.RoleDto, error)
 		CheckChannelEvent(ctx context.Context, data interface{}) error
+		GetComboFilter(ctx context.Context) ([]vo.GetUserComboFilterResponse, error)
 	}
 )
 

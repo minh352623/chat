@@ -23,6 +23,7 @@ type UserDto struct {
 	CohortSlug    *string    `json:"cohort_slug"`
 	Role          *RoleDto   `json:"role"`
 }
+
 type RoleDto struct {
 	ID          uuid.UUID `json:"id"`
 	Name        string    `json:"name"`
@@ -30,4 +31,26 @@ type RoleDto struct {
 	Logo        string    `json:"logo"`
 	Description *string   `json:"description"`
 	CreatedAt   time.Time `json:"created_at"`
+}
+
+type GetUserComboFilterResponse struct {
+	Attribute  UserComboAttribute   `json:"attribute"`
+	Conditions []UserComboCondition `json:"conditions"`
+	Data       []UserComboData      `json:"data"`
+}
+
+type UserComboAttribute struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+	Type  string `json:"type"`
+}
+
+type UserComboCondition struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+}
+
+type UserComboData struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
 }
