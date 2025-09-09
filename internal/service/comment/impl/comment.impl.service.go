@@ -5,6 +5,7 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/comment"
+	"ecom/internal/service/user"
 	"errors"
 	"time"
 
@@ -96,10 +97,15 @@ func (s *commentService) UnpinComment(ctx context.Context, commentID string, use
 
 func (s *commentService) CreateComment(ctx context.Context, userID string, req *model.CreateCommentRequest) (*model.CommentReply, error) {
 	postID, err := bson.ObjectIDFromHex(req.PostID)
+	commentId := bson.NewObjectID()
 	if err != nil {
 		return nil, errors.New("invalid post ID")
 	}
 
+	userInfo, err := user.UserService().GetUserByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
 	post, err := s.postRepo.GetPostByIDWithComments(ctx, postID, userID)
 
 	if err != nil {
@@ -111,6 +117,7 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 	}
 
 	comment := model.Comment{
+		ID:          commentId,
 		PostID:      postID,
 		CommenterID: userID,
 		Content:     req.Content,
@@ -135,14 +142,21 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 
 	return &model.CommentReply{
 		ID:          comment.ID,
-		PostID:      comment.PostID,
+		PostID:      postID,
 		CommenterID: comment.CommenterID,
-		Content:     comment.Content,
-		Likes:       comment.Likes,
-		TimePin:     timePin,
-		CreatedAt:   comment.CreatedAt,
-		UpdatedAt:   comment.UpdatedAt,
-		Liked:       false,
+		Commenter: model.CommenterBaseInfoDto{
+			ID:        userInfo.ID,
+			Email:     userInfo.Email,
+			FirstName: userInfo.FirstName,
+			LastName:  userInfo.LastName,
+			Avatar:    userInfo.Avatar,
+		},
+		Content:   comment.Content,
+		Likes:     comment.Likes,
+		TimePin:   timePin,
+		CreatedAt: comment.CreatedAt,
+		UpdatedAt: comment.UpdatedAt,
+		Liked:     false,
 	}, nil
 }
 
