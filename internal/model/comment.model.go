@@ -3,6 +3,7 @@ package model
 import (
 	"time"
 
+	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
@@ -41,16 +42,18 @@ type UpdateCommentRequest struct {
 
 // CommentReply represents the response for a comment or reply
 type CommentReply struct {
-	ID              bson.ObjectID `json:"id" bson:"_id"`
-	PostID          bson.ObjectID `json:"post_id" bson:"post_id"`
-	CommenterID     string        `json:"commenter_id" bson:"commenter_id"`
-	Content         string        `json:"content"`
-	Likes           int           `json:"likes"`
-	ParentCommentID bson.ObjectID `json:"parent_comment_id" bson:"parent_comment_id" binding:"omitempty"`
-	TimePin         time.Time     `json:"time_pin,omitempty" bson:"time_pin,omitempty"`
-	CreatedAt       time.Time     `json:"created_at"`
-	UpdatedAt       time.Time     `json:"updated_at"`
-	Liked           bool          `json:"liked"` // Whether the requesting user has liked this comment
+	ID              bson.ObjectID        `json:"id" bson:"_id"`
+	PostID          bson.ObjectID        `json:"post_id" bson:"post_id"`
+	CommenterID     string               `json:"commenter_id" bson:"commenter_id"`
+	Commenter       CommenterBaseInfoDto `json:"commenter"`
+	Content         string               `json:"content"`
+	Likes           int                  `json:"likes"`
+	Replies         int64                `json:"replies"`
+	ParentCommentID bson.ObjectID        `json:"parent_comment_id" bson:"parent_comment_id" binding:"omitempty"`
+	TimePin         time.Time            `json:"time_pin,omitempty" bson:"time_pin,omitempty"`
+	CreatedAt       time.Time            `json:"created_at"`
+	UpdatedAt       time.Time            `json:"updated_at"`
+	Liked           bool                 `json:"liked"` // Whether the requesting user has liked this comment
 }
 
 // CommentListResponse represents a paginated list of comments
@@ -61,9 +64,18 @@ type CommentListResponse struct {
 	PageSize   int            `json:"page_size"`
 }
 
+type CommenterBaseInfoDto struct {
+	ID        uuid.UUID `json:"id"`
+	Email     string    `json:"email"`
+	FirstName string    `json:"first_name"`
+	LastName  string    `json:"last_name"`
+	Avatar    string    `json:"avatar"`
+}
+
 // CommentCursorResponse represents cursor-based paginated list of comments
 type CommentCursorResponse struct {
 	Comments   []CommentReply `json:"comments"`
+	TotalCount int64          `json:"total_count"`
 	HasNext    bool           `json:"has_next"`
 	NextCursor string         `json:"next_cursor,omitempty"`
 }

@@ -32,3 +32,18 @@ func (c *UserController) CheckChannelEvent(ctx *gin.Context) {
 	}
 	response.SuccessResponse(ctx, http.StatusOK, nil)
 }
+
+// @Summary Get combo filter
+// @Description Get combo filter
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Router /users/combo-filter [get]
+func (c *UserController) GetComboFilter(ctx *gin.Context) {
+	data, err := user.UserService().GetComboFilter(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, data)
+}
