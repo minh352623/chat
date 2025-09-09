@@ -44,9 +44,9 @@ definitions:
   ecom_internal_model.CommentCursorResponse:
     properties:
       commenters:
-        items:
+        additionalProperties:
           $ref: '#/definitions/ecom_internal_model.CommenterBaseInfoDto'
-        type: array
+        type: object
       comments:
         items:
           $ref: '#/definitions/ecom_internal_model.CommentReply'
@@ -110,6 +110,21 @@ definitions:
       last_name:
         type: string
     type: object
+  ecom_internal_model.ConditionDto:
+    properties:
+      attribute:
+        type: string
+      condition:
+        type: string
+      value:
+        items:
+          type: string
+        type: array
+    required:
+    - attribute
+    - condition
+    - value
+    type: object
   ecom_internal_model.CreateCommentRequest:
     properties:
       content:
@@ -124,7 +139,7 @@ definitions:
   ecom_internal_model.CreatePostRequest:
     properties:
       conditions:
-        $ref: '#/definitions/ecom_internal_model.NotificationRecipientDto'
+        $ref: '#/definitions/ecom_internal_model.ConditionDto'
       content:
         type: string
       description:
@@ -201,29 +216,6 @@ definitions:
         type: string
       updated_at:
         type: string
-    type: object
-  ecom_internal_model.NotificationRecipientDto:
-    properties:
-      classSlugs:
-        items:
-          type: string
-        type: array
-      cohortSlugs:
-        items:
-          type: string
-        type: array
-      departmentSlugs:
-        items:
-          type: string
-        type: array
-      majorSlugs:
-        items:
-          type: string
-        type: array
-      studentIds:
-        items:
-          type: string
-        type: array
     type: object
   ecom_internal_model.PostListResponse:
     properties:

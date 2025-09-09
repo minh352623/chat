@@ -3,13 +3,16 @@ package impl
 import (
 	"context"
 	"ecom/global"
+	"ecom/internal/model"
 	"ecom/internal/service/user"
+	"ecom/internal/utils"
 	"ecom/internal/utils/request"
 	"ecom/internal/vo"
 	"encoding/json"
 	"fmt"
 	"net/http"
 
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -164,18 +167,40 @@ func (s *userImplService) GetComboFilter(ctx context.Context) ([]vo.GetUserCombo
 		return nil, err
 	}
 
-	comboFilters := []vo.GetUserComboFilterResponse{}
-	dataBytes, err := json.Marshal(data)
+	comboFilters, err := utils.ConvertTo[[]vo.GetUserComboFilterResponse](data)
 	if err != nil {
-		global.Logger.Error("GetAllRolesIsContact", zap.Error(err))
-		return nil, err
-	}
-
-	err = json.Unmarshal(dataBytes, &comboFilters)
-	if err != nil {
-		global.Logger.Error("GetAllRolesIsContact", zap.Error(err))
+		global.Logger.Error("GetComboFilter", zap.Error(err))
 		return nil, err
 	}
 
 	return comboFilters, nil
+}
+
+// GetUserIdsForNotification implements user.IUserService.
+func (s *userImplService) GetUserIdsForNotification(ctx context.Context, req *model.ConditionDto) ([]uuid.UUID, error) {
+	url := fmt.Sprintf("%s/internal/notifications/user-ids", global.Config.Service.GatewayUrl)
+
+	res, err := request.CallHttpWithInternal(request.RequestInternal{
+		Url:    url,
+		Data:   req,
+		Method: http.MethodPost,
+	}, global.Config.Service.BasicAuthUser)
+	if err != nil {
+		global.Logger.Error("GetUserIdsForNotification", zap.Error(err))
+		return nil, err
+	}
+
+	data, err := request.FormatResponse(res, "data")
+	if err != nil {
+		global.Logger.Error("GetAllRolesIsContact", zap.Error(err))
+		return nil, err
+	}
+
+	userIds, err := utils.ConvertTo[[]uuid.UUID](data)
+	if err != nil {
+		global.Logger.Error("GetUserIdsForNotification", zap.Error(err))
+		return nil, err
+	}
+
+	return userIds, nil
 }
