@@ -12,12 +12,12 @@ type ChatRoomRouter struct{}
 func (ur *ChatRoomRouter) InitChatRoomRouter(Router *gin.RouterGroup) {
 	chatRoomsRouterBasic := Router.Group("chat-rooms")
 	{
-		chatRoomsRouterBasic.POST("", chatrooms.ChatRooms.CreateChatRoom)
 		chatRoomsRouterBasic.GET("/:id", chatrooms.ChatRooms.GetChatRoomByID)
 	}
 	chatRoomsRouterBearer := Router.Group("chat-rooms")
 	chatRoomsRouterBearer.Use(middlewares.JwtAuthMiddleware())
 	{
+		chatRoomsRouterBasic.POST("", chatrooms.ChatRooms.CreateChatRoom)
 		chatRoomsRouterBearer.GET("/participants", chatrooms.ChatRooms.GetChatRoomByParticipants)
 		chatRoomsRouterBearer.GET("/detail-participant/:id", chatrooms.ChatRooms.GetDetailParticipantChatByRoomChat)
 		chatRoomsRouterBearer.GET("/admin", chatrooms.ChatRooms.GetChatRoomsByAdmin)

@@ -263,6 +263,12 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 		for _, commenter := range commenters {
 			mappedCommenters[commenter.ID.String()] = *commenter
 		}
+
+		for i := range commentReplies {
+			if commenter, ok := mappedCommenters[commentReplies[i].CommenterID]; ok {
+				commentReplies[i].Commenter = commenter
+			}
+		}
 	}
 
 	var nextCursor string
@@ -277,7 +283,6 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 
 	return &model.CommentCursorResponse{
 		Comments:   commentReplies,
-		Commenters: mappedCommenters,
 		TotalCount: totalCommentCount,
 		HasNext:    hasNext,
 		NextCursor: nextCursor,
