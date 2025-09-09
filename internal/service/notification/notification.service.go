@@ -1,11 +1,15 @@
 package notification
 
-import "ecom/internal/service/notification/types"
+import (
+	"ecom/internal/model"
+	"ecom/internal/service/notification/types"
+)
 
 type (
 	INotificationHandler interface {
 		SendNotification(channel string, data types.NotificationData) error
 		SendDataToSocket(data map[string]interface{}) error
+		DashboardSendNotification(data model.DashboardNotificationDto) error
 	}
 )
 

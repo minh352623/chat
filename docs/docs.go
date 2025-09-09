@@ -2053,8 +2053,8 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "commenters": {
-                    "type": "array",
-                    "items": {
+                    "type": "object",
+                    "additionalProperties": {
                         "$ref": "#/definitions/ecom_internal_model.CommenterBaseInfoDto"
                     }
                 },
@@ -2154,6 +2154,28 @@ const docTemplate = `{
                 }
             }
         },
+        "ecom_internal_model.ConditionDto": {
+            "type": "object",
+            "required": [
+                "attribute",
+                "condition",
+                "value"
+            ],
+            "properties": {
+                "attribute": {
+                    "type": "string"
+                },
+                "condition": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "ecom_internal_model.CreateCommentRequest": {
             "type": "object",
             "required": [
@@ -2178,7 +2200,7 @@ const docTemplate = `{
             ],
             "properties": {
                 "conditions": {
-                    "$ref": "#/definitions/ecom_internal_model.NotificationRecipientDto"
+                    "$ref": "#/definitions/ecom_internal_model.ConditionDto"
                 },
                 "content": {
                     "type": "string"
@@ -2290,41 +2312,6 @@ const docTemplate = `{
                 },
                 "updated_at": {
                     "type": "string"
-                }
-            }
-        },
-        "ecom_internal_model.NotificationRecipientDto": {
-            "type": "object",
-            "properties": {
-                "classSlugs": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "cohortSlugs": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "departmentSlugs": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "majorSlugs": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "studentIds": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
                 }
             }
         },

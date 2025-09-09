@@ -85,6 +85,7 @@ func CallHttpWithInternal(requestData RequestInternal, basicAuth string) (interf
 
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", "Basic "+basicAuth)
+
 	// Gửi request
 	client := &http.Client{}
 	resp, err := client.Do(request)
@@ -92,6 +93,7 @@ func CallHttpWithInternal(requestData RequestInternal, basicAuth string) (interf
 		return nil, err
 	}
 	defer resp.Body.Close()
+
 	var result interface{}
 	decoder := json.NewDecoder(resp.Body)
 	if err := decoder.Decode(&result); err != nil {

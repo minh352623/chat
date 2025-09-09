@@ -2,7 +2,10 @@ package user
 
 import (
 	"context"
+	"ecom/internal/model"
 	"ecom/internal/vo"
+
+	"github.com/google/uuid"
 )
 
 type (
@@ -13,6 +16,7 @@ type (
 		GetAllRolesIsContact(ctx context.Context) (*[]vo.RoleDto, error)
 		CheckChannelEvent(ctx context.Context, data interface{}) error
 		GetComboFilter(ctx context.Context) ([]vo.GetUserComboFilterResponse, error)
+		GetUserIdsForNotification(ctx context.Context, req *model.ConditionDto) ([]uuid.UUID, error)
 	}
 )
 
