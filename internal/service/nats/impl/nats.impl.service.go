@@ -11,6 +11,16 @@ import (
 	"ecom/internal/vo"
 
 	nats_server "github.com/nats-io/nats.go"
+	"go.uber.org/zap"
+	"golang.org/x/exp/rand"
+)
+
+type LevelQueue string
+
+const (
+	LevelQueueLow    LevelQueue = "low"
+	LevelQueueMedium LevelQueue = "medium"
+	LevelQueueHigh   LevelQueue = "high"
 )
 
 type natsImpl struct {
@@ -29,14 +39,27 @@ func (n *natsImpl) Publish(ctx context.Context, topic string, data vo.SendMessag
 	return nil
 }
 
+func getLevelQueue() LevelQueue {
+	// random level queue
+	return LevelQueue(rand.Intn(3))
+}
+
 func (n *natsImpl) Subscribe(ctx context.Context, topic string, callback func(ctx context.Context, data vo.SendMessageReq) error) error {
-	global.Nats.QueueSubscribe(topic, "chat", func(m *nats_server.Msg) {
-		var data vo.SendMessageReq
-		err := json.Unmarshal(m.Data, &data)
-		if err != nil {
-			return
-		}
-		callback(ctx, data)
+	global.Logger.Info("Subscribe", zap.Any("topic", topic))
+	global.Nats.QueueSubscribe(topic, string(getLevelQueue()), func(m *nats_server.Msg) {
+		go func() {
+			defer func() {
+				if r := recover(); r != nil {
+					global.Logger.Error("error", zap.Any("error", r))
+				}
+			}()
+			var data vo.SendMessageReq
+			err := json.Unmarshal(m.Data, &data)
+			if err != nil {
+				global.Logger.Error("errorQueueSubscribe", zap.Any("error", err))
+			}
+			callback(ctx, data)
+		}()
 	})
 	return nil
 }
