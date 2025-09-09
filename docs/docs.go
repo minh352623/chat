@@ -1304,6 +1304,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "boolean",
+                        "default": true,
                         "name": "is_all",
                         "in": "query"
                     },
@@ -1459,6 +1460,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "boolean",
+                        "default": true,
                         "name": "is_all",
                         "in": "query"
                     },
@@ -1949,6 +1951,38 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/users/check-channel-event": {
+            "post": {
+                "description": "Check channel event",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Check channel event",
+                "responses": {}
+            }
+        },
+        "/users/combo-filter": {
+            "get": {
+                "description": "Get combo filter",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Get combo filter",
+                "responses": {}
+            }
         }
     },
     "definitions": {
@@ -2018,6 +2052,12 @@ const docTemplate = `{
         "ecom_internal_model.CommentCursorResponse": {
             "type": "object",
             "properties": {
+                "commenters": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ecom_internal_model.CommenterBaseInfoDto"
+                    }
+                },
                 "comments": {
                     "type": "array",
                     "items": {
@@ -2029,6 +2069,9 @@ const docTemplate = `{
                 },
                 "next_cursor": {
                     "type": "string"
+                },
+                "total_count": {
+                    "type": "integer"
                 }
             }
         },
@@ -2080,10 +2123,33 @@ const docTemplate = `{
                 "post_id": {
                     "type": "string"
                 },
+                "replies": {
+                    "type": "integer"
+                },
                 "time_pin": {
                     "type": "string"
                 },
                 "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "ecom_internal_model.CommenterBaseInfoDto": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "first_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_name": {
                     "type": "string"
                 }
             }

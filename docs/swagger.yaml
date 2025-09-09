@@ -43,6 +43,10 @@ definitions:
     type: object
   ecom_internal_model.CommentCursorResponse:
     properties:
+      commenters:
+        items:
+          $ref: '#/definitions/ecom_internal_model.CommenterBaseInfoDto'
+        type: array
       comments:
         items:
           $ref: '#/definitions/ecom_internal_model.CommentReply'
@@ -51,6 +55,8 @@ definitions:
         type: boolean
       next_cursor:
         type: string
+      total_count:
+        type: integer
     type: object
   ecom_internal_model.CommentListResponse:
     properties:
@@ -84,9 +90,24 @@ definitions:
         type: string
       post_id:
         type: string
+      replies:
+        type: integer
       time_pin:
         type: string
       updated_at:
+        type: string
+    type: object
+  ecom_internal_model.CommenterBaseInfoDto:
+    properties:
+      avatar:
+        type: string
+      email:
+        type: string
+      first_name:
+        type: string
+      id:
+        type: string
+      last_name:
         type: string
     type: object
   ecom_internal_model.CreateCommentRequest:
@@ -1277,7 +1298,8 @@ paths:
       - in: query
         name: from_date
         type: string
-      - in: query
+      - default: true
+        in: query
         name: is_all
         type: boolean
       - default: 10
@@ -1644,7 +1666,8 @@ paths:
       - in: query
         name: from_date
         type: string
-      - in: query
+      - default: true
+        in: query
         name: is_all
         type: boolean
       - default: 10
@@ -1700,6 +1723,28 @@ paths:
       summary: List posts by admin
       tags:
       - posts
+  /users/check-channel-event:
+    post:
+      consumes:
+      - application/json
+      description: Check channel event
+      produces:
+      - application/json
+      responses: {}
+      summary: Check channel event
+      tags:
+      - Users
+  /users/combo-filter:
+    get:
+      consumes:
+      - application/json
+      description: Get combo filter
+      produces:
+      - application/json
+      responses: {}
+      summary: Get combo filter
+      tags:
+      - Users
 securityDefinitions:
   bearerToken:
     description: Enter the token with the `Bearer ` prefix, e.g. "Bearer abcde12345"

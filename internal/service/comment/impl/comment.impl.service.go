@@ -6,7 +6,6 @@ import (
 	"ecom/internal/repo"
 	"ecom/internal/service/comment"
 	"errors"
-	"fmt"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -102,7 +101,6 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 	}
 
 	post, err := s.postRepo.GetPostByIDWithComments(ctx, postID, userID)
-	fmt.Println(err)
 
 	if err != nil {
 		return nil, errors.New("post not found")
@@ -112,13 +110,21 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		return nil, errors.New("post not allow comment")
 	}
 
-	comment := &model.Comment{
+	comment := model.Comment{
 		PostID:      postID,
 		CommenterID: userID,
 		Content:     req.Content,
 	}
 
-	if err := s.commentRepo.CreateComment(ctx, comment); err != nil {
+	if req.ParentCommentID != "" {
+		parentCommentID, err := bson.ObjectIDFromHex(req.ParentCommentID)
+		if err != nil {
+			return nil, errors.New("invalid parent comment ID")
+		}
+		comment.ParentCommentID = parentCommentID
+	}
+
+	if err := s.commentRepo.CreateComment(ctx, &comment); err != nil {
 		return nil, err
 	}
 

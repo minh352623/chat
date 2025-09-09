@@ -2,15 +2,20 @@ package repo
 
 import (
 	"context"
+	"ecom/global"
 	"ecom/internal/model"
+	"ecom/internal/service/user"
 	"ecom/pkg/pagination"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.uber.org/zap"
 )
 
 const (
@@ -46,6 +51,9 @@ func NewCommentRepo(db *mongo.Database) ICommentRepository {
 }
 
 func (r *commentRepository) CreateComment(ctx context.Context, comment *model.Comment) error {
+	if comment.ID.IsZero() {
+		comment.ID = bson.NewObjectID()
+	}
 	comment.CreatedAt = time.Now()
 	comment.UpdatedAt = time.Now()
 	comment.Likes = 0
@@ -56,7 +64,9 @@ func (r *commentRepository) CreateComment(ctx context.Context, comment *model.Co
 
 func (r *commentRepository) GetCommentByID(ctx context.Context, id bson.ObjectID) (*model.Comment, error) {
 	var comment model.Comment
+
 	err := r.db.Collection(commentCollection).FindOne(ctx, bson.M{"_id": id}).Decode(&comment)
+
 	if err != nil {
 		return nil, err
 	}
@@ -135,6 +145,16 @@ func (r *commentRepository) ListCommentsByPostID(ctx context.Context, postID bso
 
 func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, postID bson.ObjectID, cursor string, limit int, userID string) (*model.CommentCursorResponse, error) {
 	limit = pagination.GetDefaultLimit(limit, 3, 50)
+	var (
+		wg                sync.WaitGroup
+		comments          []*model.Comment
+		commentReplies    []model.CommentReply
+		commenterIds      []string
+		commenters        []*model.CommenterBaseInfoDto
+		totalCommentCount int64
+		err               error
+		cursorDb          *mongo.Cursor
+	)
 
 	cursorInfo, err := pagination.DecodeCursor(cursor)
 	if err != nil {
@@ -151,19 +171,35 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 		SetSort(bson.D{{"created_at", -1}, {"_id", -1}}).
 		SetLimit(int64(limit + 1))
 
-	cursorDb, err := r.db.Collection(commentCollection).Find(ctx, filter, opts)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		cursorDb, err = r.db.Collection(commentCollection).Find(ctx, filter, opts)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		totalCommentCount, err = r.db.Collection(commentCollection).CountDocuments(ctx, filter)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
+	defer func(cursorDb *mongo.Cursor, ctx context.Context) {
+		err := cursorDb.Close(ctx)
+		if err != nil {
+			return
+		}
+	}(cursorDb, ctx)
+
 	if err != nil {
 		fmt.Println(err)
 		return nil, err
 	}
-	defer func(cursorDb *mongo.Cursor, ctx context.Context) {
-		err := cursorDb.Close(ctx)
-		if err != nil {
-			fmt.Println("Error closing cursor:", err)
-		}
-	}(cursorDb, ctx)
 
-	var comments []*model.Comment
 	if err = cursorDb.All(ctx, &comments); err != nil {
 		return nil, err
 	}
@@ -173,14 +209,26 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 		comments = comments[:limit]
 	}
 
-	var commentReplies []model.CommentReply
+	mappedCommenterIds := make(map[string]bool)
+
 	for _, comment := range comments {
+		if !mappedCommenterIds[comment.CommenterID] {
+			mappedCommenterIds[comment.CommenterID] = true
+			commenterIds = append(commenterIds, comment.CommenterID)
+		}
+		childCount, err := r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"parent_comment_id": comment.ID})
+
+		if err != nil {
+			return nil, err
+		}
+
 		commentReply := model.CommentReply{
 			ID:              comment.ID,
 			PostID:          comment.PostID,
 			CommenterID:     comment.CommenterID,
 			Content:         comment.Content,
 			Likes:           comment.Likes,
+			Replies:         childCount,
 			ParentCommentID: comment.ParentCommentID,
 			TimePin:         comment.TimePin,
 			CreatedAt:       comment.CreatedAt,
@@ -197,6 +245,32 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 		commentReplies = append(commentReplies, commentReply)
 	}
 
+	if len(commenterIds) > 0 {
+		users, err := user.UserService().ListUserByIds(ctx, commenterIds)
+		if err != nil {
+			return nil, err
+		}
+		dataBytes, err := json.Marshal(users)
+		if err != nil {
+			global.Logger.Error("GetUserByIDs", zap.Error(err))
+			return nil, err
+		}
+		err = json.Unmarshal(dataBytes, &commenters)
+	}
+
+	mappedCommenters := make(map[string]model.CommenterBaseInfoDto)
+	if len(commenters) > 0 {
+		for _, commenter := range commenters {
+			mappedCommenters[commenter.ID.String()] = *commenter
+		}
+
+		for i := range commentReplies {
+			if commenter, ok := mappedCommenters[commentReplies[i].CommenterID]; ok {
+				commentReplies[i].Commenter = commenter
+			}
+		}
+	}
+
 	var nextCursor string
 	if hasNext && len(commentReplies) > 0 {
 		lastComment := commentReplies[len(commentReplies)-1]
@@ -209,6 +283,7 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 
 	return &model.CommentCursorResponse{
 		Comments:   commentReplies,
+		TotalCount: totalCommentCount,
 		HasNext:    hasNext,
 		NextCursor: nextCursor,
 	}, nil
