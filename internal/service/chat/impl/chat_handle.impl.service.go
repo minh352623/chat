@@ -76,6 +76,7 @@ func (c *chatHandleImpl) SendMessage(ctx context.Context, data vo.SendMessageReq
 
 func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageReq) error {
 	global.Logger.Info("dataHandleMessage", zap.Any("data", data))
+	start := time.Now()
 	var (
 		message  *model.Message
 		roomChat model.ChatRoom
@@ -136,9 +137,6 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 			global.Logger.Error("error updating time updated at chat room", zap.Error(err))
 		}
 	}()
-	fmt.Println("message", message)
-	global.Logger.Info("send notification to participant", zap.Any("roomChat", roomChat.Participants))
-	// if cos 1000 participant, i want batch each 100 participant
 	batchSize := 100
 	totalParticipants := len(roomChat.Participants)
 	totalBatches := (totalParticipants + batchSize - 1) / batchSize
@@ -210,6 +208,7 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 		}
 		wg.Wait()
 	}
+	fmt.Println("timeHandleMessage", time.Since(start))
 	fmt.Println("send notification to participant success")
 	return nil
 }
