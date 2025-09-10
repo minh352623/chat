@@ -25,6 +25,7 @@ import (
 )
 
 var cacheKeyLastSeenRoom = "user_last_seen_room_%s_%s"
+var cacheKeyLastMessage = "last_message_%s"
 
 type chatHandleImpl struct {
 	messageRepo  repo.IMessageRepository
@@ -102,6 +103,8 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 		if err != nil {
 			errChan <- err
 		}
+		// set last message to cache
+
 		messageChan <- message
 	}()
 	go func() {
@@ -121,6 +124,24 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 			return <-errChan
 		}
 	}
+
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.Logger.Error("SetLastMessageToCache", zap.Any("error", r))
+			}
+		}()
+		cacheKeyLastMessage := fmt.Sprintf(cacheKeyLastMessage, data.RoomChatID)
+		messageJson, err := json.Marshal(message)
+		if err != nil {
+			global.Logger.Error("error marshalling message", zap.Error(err))
+		}
+		err = redis.RedisService().Set(ctx, cacheKeyLastMessage, string(messageJson), time.Duration(60*60*24)*time.Second)
+		if err != nil {
+			global.Logger.Error("error setting last message to cache", zap.Error(err))
+		}
+	}()
+
 	if roomChat.ID == "" {
 		return errors.New("room chat not found")
 	}
