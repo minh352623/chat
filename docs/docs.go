@@ -1982,6 +1982,31 @@ const docTemplate = `{
                 ],
                 "summary": "Get combo filter",
                 "responses": {}
+            },
+            "post": {
+                "description": "Get users from combo filter",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Get users from combo filter",
+                "parameters": [
+                    {
+                        "description": "Condition DTO",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_model.ConditionDto"
+                        }
+                    }
+                ],
+                "responses": {}
             }
         }
     },
@@ -2052,12 +2077,6 @@ const docTemplate = `{
         "ecom_internal_model.CommentCursorResponse": {
             "type": "object",
             "properties": {
-                "commenters": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "$ref": "#/definitions/ecom_internal_model.CommenterBaseInfoDto"
-                    }
-                },
                 "comments": {
                     "type": "array",
                     "items": {
@@ -2098,6 +2117,9 @@ const docTemplate = `{
         "ecom_internal_model.CommentReply": {
             "type": "object",
             "properties": {
+                "commenter": {
+                    "$ref": "#/definitions/ecom_internal_model.CommenterBaseInfoDto"
+                },
                 "commenter_id": {
                     "type": "string"
                 },

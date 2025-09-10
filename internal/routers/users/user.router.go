@@ -13,5 +13,6 @@ func (ur *UserRouter) InitUserRouter(Router *gin.RouterGroup) {
 	{
 		userRouter.POST("/channel-events", users.User.CheckChannelEvent)
 		userRouter.GET("/combo-filter", users.User.GetComboFilter)
+		userRouter.POST("/combo-filter", users.User.GetUserFromComboFilter)
 	}
 }
