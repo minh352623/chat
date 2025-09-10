@@ -3,6 +3,9 @@ package repo
 import (
 	"context"
 	"ecom/internal/model"
+	"ecom/internal/service/redis"
+	"encoding/json"
+	"fmt"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -11,7 +14,8 @@ import (
 )
 
 var (
-	MessageCollection = "messages"
+	MessageCollection   = "messages"
+	cacheKeyLastMessage = "last_message_%s"
 )
 
 type IMessageRepository interface {
@@ -80,10 +84,17 @@ func (r *messageRepository) CountMessagesByRoomID(roomID string) (int64, error) 
 
 func (r *messageRepository) GetLastMessageByRoomID(roomID string) (*model.Message, error) {
 	message := &model.Message{}
+	cacheKey := fmt.Sprintf(cacheKeyLastMessage, roomID)
+	cacheValue, err := redis.RedisService().Get(context.TODO(), cacheKey)
+	if err == nil && cacheValue != "" {
+		if err := json.Unmarshal([]byte(cacheValue), &message); err == nil {
+			return message, nil
+		}
+	}
 	// order by timestamp desc
 	findOneOptions := options.FindOne().
 		SetSort(bson.M{"timestamp": -1}) // newest first
-	err := r.db.Collection(MessageCollection).FindOne(context.TODO(), bson.M{"room_id": roomID}, findOneOptions).Decode(message)
+	err = r.db.Collection(MessageCollection).FindOne(context.TODO(), bson.M{"room_id": roomID}, findOneOptions).Decode(message)
 	if err != nil {
 		return nil, err
 	}
