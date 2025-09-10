@@ -181,7 +181,10 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 	}()
 	go func() {
 		defer wg.Done()
-		totalCommentCount, err = r.db.Collection(commentCollection).CountDocuments(ctx, filter)
+		totalCommentCount, err = r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{
+			"post_id":           postID,
+			"parent_comment_id": bson.M{"$exists": false},
+		})
 		if err != nil {
 			return
 		}
@@ -211,16 +214,142 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 
 	mappedCommenterIds := make(map[string]bool)
 
+	commentIDs := make([]bson.ObjectID, 0, len(comments))
 	for _, comment := range comments {
 		if !mappedCommenterIds[comment.CommenterID] {
 			mappedCommenterIds[comment.CommenterID] = true
 			commenterIds = append(commenterIds, comment.CommenterID)
 		}
-		childCount, err := r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"parent_comment_id": comment.ID})
+		commentIDs = append(commentIDs, comment.ID)
+	}
 
-		if err != nil {
+	type countRes struct {
+		ID    bson.ObjectID `bson:"_id"`
+		Count int64         `bson:"count"`
+	}
+	countsByParent := make(map[bson.ObjectID]int64)
+	if len(commentIDs) > 0 {
+		pipeline := mongo.Pipeline{
+			bson.D{{Key: "$match", Value: bson.M{
+				"parent_comment_id":   bson.M{"$in": commentIDs},
+				"reply_to_comment_id": bson.M{"$exists": false},
+			}}},
+			bson.D{{Key: "$group", Value: bson.M{
+				"_id":   "$parent_comment_id",
+				"count": bson.M{"$sum": 1},
+			}}},
+		}
+		aggCur, aggErr := r.db.Collection(commentCollection).Aggregate(ctx, pipeline)
+		if aggErr != nil {
+			return nil, aggErr
+		}
+		defer aggCur.Close(ctx)
+		for aggCur.Next(ctx) {
+			var res countRes
+			if err = aggCur.Decode(&res); err != nil {
+				return nil, err
+			}
+			countsByParent[res.ID] = res.Count
+		}
+		if err = aggCur.Err(); err != nil {
 			return nil, err
 		}
+	}
+
+	repliesByParent := make(map[bson.ObjectID][]model.RepliedComment)
+	if len(commentIDs) > 0 {
+		rcur, rerr := r.db.Collection(commentCollection).Find(
+			ctx,
+			bson.M{
+				"parent_comment_id":   bson.M{"$in": commentIDs},
+				"reply_to_comment_id": bson.M{"$exists": true},
+			},
+			options.Find().SetSort(bson.D{{Key: "created_at", Value: 1}, {Key: "_id", Value: 1}}),
+		)
+		if rerr != nil {
+			return nil, rerr
+		}
+		defer rcur.Close(ctx)
+		var allReplied []model.RepliedComment
+		if err = rcur.All(ctx, &allReplied); err != nil {
+			return nil, err
+		}
+
+		repliedIDs := make([]bson.ObjectID, 0, len(allReplied))
+		for _, rc := range allReplied {
+			repliedIDs = append(repliedIDs, rc.ID)
+		}
+
+		countsByReplyTo := make(map[bson.ObjectID]int64)
+		if len(repliedIDs) > 0 {
+			pipeline2 := mongo.Pipeline{
+				bson.D{{Key: "$match", Value: bson.M{
+					"reply_to_comment_id": bson.M{"$in": repliedIDs},
+				}}},
+				bson.D{{Key: "$group", Value: bson.M{
+					"_id":   "$reply_to_comment_id",
+					"count": bson.M{"$sum": 1},
+				}}},
+			}
+			aggCur2, aggErr2 := r.db.Collection(commentCollection).Aggregate(ctx, pipeline2)
+			if aggErr2 != nil {
+				return nil, aggErr2
+			}
+			defer aggCur2.Close(ctx)
+
+			type countRes struct {
+				ID    bson.ObjectID `bson:"_id"`
+				Count int64         `bson:"count"`
+			}
+			for aggCur2.Next(ctx) {
+				var res countRes
+				if err = aggCur2.Decode(&res); err != nil {
+					return nil, err
+				}
+				countsByReplyTo[res.ID] = res.Count
+			}
+			if err = aggCur2.Err(); err != nil {
+				return nil, err
+			}
+		}
+
+		for _, rc := range allReplied {
+			rc.Replies = countsByReplyTo[rc.ID]
+			repliesByParent[rc.ParentCommentID] = append(repliesByParent[rc.ParentCommentID], rc)
+		}
+	}
+
+	likedMap := make(map[bson.ObjectID]bool)
+	if userID != "" && len(commentIDs) > 0 {
+		type likeDoc struct {
+			CommentID bson.ObjectID `bson:"comment_id"`
+		}
+		lcur, lerr := r.db.Collection(commentLikeCollection).Find(
+			ctx,
+			bson.M{
+				"user_id":    userID,
+				"comment_id": bson.M{"$in": commentIDs},
+			},
+			options.Find().SetProjection(bson.M{"comment_id": 1}),
+		)
+		if lerr == nil {
+			defer lcur.Close(ctx)
+			for lcur.Next(ctx) {
+				var ld likeDoc
+				if err = lcur.Decode(&ld); err != nil {
+					return nil, err
+				}
+				likedMap[ld.CommentID] = true
+			}
+			if err = lcur.Err(); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	for _, comment := range comments {
+		replies := repliesByParent[comment.ID]
+		childCount := countsByParent[comment.ID]
 
 		commentReply := model.CommentReply{
 			ID:              comment.ID,
@@ -229,17 +358,12 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 			Content:         comment.Content,
 			Likes:           comment.Likes,
 			Replies:         childCount,
+			RepliedComments: replies,
 			ParentCommentID: comment.ParentCommentID,
 			TimePin:         comment.TimePin,
 			CreatedAt:       comment.CreatedAt,
 			UpdatedAt:       comment.UpdatedAt,
-		}
-
-		if userID != "" {
-			liked, err := r.IsCommentLiked(ctx, comment.ID, userID)
-			if err == nil {
-				commentReply.Liked = liked
-			}
+			Liked:           likedMap[comment.ID],
 		}
 
 		commentReplies = append(commentReplies, commentReply)
@@ -267,6 +391,13 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 		for i := range commentReplies {
 			if commenter, ok := mappedCommenters[commentReplies[i].CommenterID]; ok {
 				commentReplies[i].Commenter = commenter
+				if commentReplies[i].RepliedComments != nil {
+					for j, rc := range commentReplies[i].RepliedComments {
+						if rcCommenter, rcOk := mappedCommenters[rc.CommenterID]; rcOk {
+							commentReplies[i].RepliedComments[j].Commenter = rcCommenter
+						}
+					}
+				}
 			}
 		}
 	}
