@@ -5,11 +5,11 @@ import (
 	"ecom/internal/httpclient"
 	"ecom/internal/model"
 	"ecom/internal/repo"
+	"ecom/internal/service/notification"
 	"ecom/internal/service/post"
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
 	"errors"
-	"fmt"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -123,13 +123,43 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		IsAllowComment: req.IsAllowComment,
 	}
 
-	// Conditions
-	conditions := req.Conditions
-	fmt.Print(conditions)
-
 	if err := s.postRepo.CreatePost(ctx, post); err != nil {
 		return nil, err
 	}
+  
+	// Conditions
+	go func() {
+		conditions := req.Conditions
+		userIds, err := user.UserService().GetUserIdsForNotification(ctx, &conditions)
+		if err != nil {
+			global.Logger.Error("GetUserIdsForNotification", zap.Error(err))
+			return
+		}
+		if len(userIds) == 0 {
+			return
+		}
+
+		err = notification.NotificationHandler().DashboardSendNotification(model.DashboardNotificationDto{
+			Title:       req.Title,
+			Icon:        nil,
+			Bell:        &req.Sound,
+			Type:        string(req.Type),
+			ScheduledAt: nil,
+			Recipient: model.NotificationRecipientDto{
+				DepartmentSlugs: []string{},
+				MajorSlugs:      []string{},
+				ClassSlugs:      []string{},
+				StudentIds:      userIds,
+				CohortSlugs:     []string{},
+			},
+			Message: req.Content,
+		})
+		if err != nil {
+			global.Logger.Error("DashboardSendNotification", zap.Error(err))
+			return
+		}
+	}()
+
 	return &model.PostResponse{
 		ID:             post.ID.Hex(),
 		Title:          post.Title,
@@ -149,6 +179,7 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		UpdatedAt:      post.UpdatedAt,
 		Liked:          false,
 	}, nil
+
 }
 
 func (s *postServiceImpl) GetPost(ctx context.Context, postID string, userID string) (*model.PostResponse, error) {

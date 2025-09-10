@@ -11,6 +11,17 @@ import (
 	"ecom/internal/vo"
 
 	nats_server "github.com/nats-io/nats.go"
+	"go.uber.org/zap"
+)
+
+type LevelQueue string
+
+var numQueues = 30
+
+const (
+	LevelQueueLow    LevelQueue = "low"
+	LevelQueueMedium LevelQueue = "medium"
+	LevelQueueHigh   LevelQueue = "high"
 )
 
 type natsImpl struct {
@@ -29,14 +40,33 @@ func (n *natsImpl) Publish(ctx context.Context, topic string, data vo.SendMessag
 	return nil
 }
 
+// func hashRoomID(roomID string) uint32 {
+// 	h := fnv.New32a()
+// 	h.Write([]byte(roomID))
+// 	return h.Sum32()
+// }
+// func getQueueIndex(roomID string, numQueues int) int {
+// 	hash := hashRoomID(roomID)
+// 	return int(hash % uint32(numQueues))
+// }
+
+// hash-based queue assignment với consistent hashing
 func (n *natsImpl) Subscribe(ctx context.Context, topic string, callback func(ctx context.Context, data vo.SendMessageReq) error) error {
+	global.Logger.Info("Subscribe", zap.Any("topic", topic))
 	global.Nats.QueueSubscribe(topic, "chat", func(m *nats_server.Msg) {
-		var data vo.SendMessageReq
-		err := json.Unmarshal(m.Data, &data)
-		if err != nil {
-			return
-		}
-		callback(ctx, data)
+		go func() {
+			defer func() {
+				if r := recover(); r != nil {
+					global.Logger.Error("error", zap.Any("error", r))
+				}
+			}()
+			var data vo.SendMessageReq
+			err := json.Unmarshal(m.Data, &data)
+			if err != nil {
+				global.Logger.Error("errorQueueSubscribe", zap.Any("error", err))
+			}
+			callback(ctx, data)
+		}()
 	})
 	return nil
 }

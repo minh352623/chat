@@ -108,7 +108,7 @@ erDiagram
     COMMENT ||--o{ REPLY : has
 ```
 
-## 4. System Architecture
+## 4. System Architecture Send Message
 
 ```mermaid
 sequenceDiagram
@@ -130,4 +130,59 @@ sequenceDiagram
     Worker->>Centrifugo: Push message to clients in room
 
     Centrifugo->>Student: Realtime message received
+```
+
+## 5. System Architecture Status Online / Offline
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Client App (Web/Mobile)
+    participant G as Go API (Auth/Webhook)
+    participant F as Centrifugo (WS + Presence)
+    participant M as MongoDB (users,last_seen)
+    participant N as NATS (presence.update)
+
+    Note over C: User mở app / cần realtime
+    C->>G: POST /auth/token (userId, deviceId)
+    G-->>C: 200 JWT (centrifugo claims: sub=userId, exp, info)
+    C->>F: CONNECT (WebSocket + JWT)
+    F-->>C: CONNECTED (presence snapshot optional)
+    F->>G: Webhook: connect{userId, connId, ua, ip}
+    G->>M: upsert users{_id=userId, online=true, last_seen=now()}
+    G->>N: publish presence.update{userId, status:"online", at, connId}
+    par Subscribe channels
+        C->>F: SUBSCRIBE user:{userId}
+        C->>F: SUBSCRIBE conv:{convId...}
+    and Presence fanout
+        F-->>C: join events / presence (others may see dot green)
+    end
+
+    Note over C,F: Trong phiên hoạt động bình thường (heartbeat/keepalive)
+    rect rgb(245,245,245)
+        Note over C,F: Network hiccup hoặc user đóng app
+        C -x F: WS disconnect (network/app closed)
+        F->>G: Webhook: disconnect{userId, connId, reason}
+        G->>G: start grace timer (e.g., 10–15s)
+        G->>F: Presence API: get user connections (sau grace)
+        alt Still has other active connections (multi-device)
+            F-->>G: connections > 0
+            G->>G: Do nothing (giữ online)
+        else No active connections
+            F-->>G: connections == 0
+            G->>M: update users{online=false, last_seen=now()}
+            G->>N: publish presence.update{userId, status:"offline", at}
+            Note over F: (Optional) Notify via conv:{convId} for UI refresh
+        end
+    end
+
+    rect rgb(235,245,255)
+        Note over C,F: Reconnect (app foreground lại)
+        C->>F: CONNECT (JWT cũ/renew)
+        F->>G: Webhook: connect{userId,newConnId}
+        G->>M: upsert users{online=true, last_seen=now()}
+        G->>N: publish presence.update{userId, status:"online", at}
+    end
+
+    Note over N: NATS dùng cho nội bộ: metrics, audit, fanout đến services khác
 ```

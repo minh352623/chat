@@ -7,6 +7,7 @@ import (
 	"ecom/internal/routers/logs"
 	"ecom/internal/routers/messages"
 	"ecom/internal/routers/post"
+	"ecom/internal/routers/users"
 )
 
 type RouterGroup struct {
@@ -16,6 +17,7 @@ type RouterGroup struct {
 	LogsRouterGroup     logs.LogsRouterGroup
 	PostRouterGroup     post.PostRouterGroup
 	CommentRouterGroup  comment.CommentRouterGroup
+	UserRouterGroup     users.UserRouterGroup
 }
 
 var RouterGroupApp = new(RouterGroup)

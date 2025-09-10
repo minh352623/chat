@@ -51,6 +51,8 @@ definitions:
         type: boolean
       next_cursor:
         type: string
+      total_count:
+        type: integer
     type: object
   ecom_internal_model.CommentListResponse:
     properties:
@@ -67,6 +69,8 @@ definitions:
     type: object
   ecom_internal_model.CommentReply:
     properties:
+      commenter:
+        $ref: '#/definitions/ecom_internal_model.CommenterBaseInfoDto'
       commenter_id:
         type: string
       content:
@@ -84,10 +88,40 @@ definitions:
         type: string
       post_id:
         type: string
+      replies:
+        type: integer
       time_pin:
         type: string
       updated_at:
         type: string
+    type: object
+  ecom_internal_model.CommenterBaseInfoDto:
+    properties:
+      avatar:
+        type: string
+      email:
+        type: string
+      first_name:
+        type: string
+      id:
+        type: string
+      last_name:
+        type: string
+    type: object
+  ecom_internal_model.ConditionDto:
+    properties:
+      attribute:
+        type: string
+      condition:
+        type: string
+      value:
+        items:
+          type: string
+        type: array
+    required:
+    - attribute
+    - condition
+    - value
     type: object
   ecom_internal_model.CreateCommentRequest:
     properties:
@@ -103,7 +137,7 @@ definitions:
   ecom_internal_model.CreatePostRequest:
     properties:
       conditions:
-        $ref: '#/definitions/ecom_internal_model.NotificationRecipientDto'
+        $ref: '#/definitions/ecom_internal_model.ConditionDto'
       content:
         type: string
       description:
@@ -180,29 +214,6 @@ definitions:
         type: string
       updated_at:
         type: string
-    type: object
-  ecom_internal_model.NotificationRecipientDto:
-    properties:
-      classSlugs:
-        items:
-          type: string
-        type: array
-      cohortSlugs:
-        items:
-          type: string
-        type: array
-      departmentSlugs:
-        items:
-          type: string
-        type: array
-      majorSlugs:
-        items:
-          type: string
-        type: array
-      studentIds:
-        items:
-          type: string
-        type: array
     type: object
   ecom_internal_model.PostListResponse:
     properties:
@@ -1277,7 +1288,8 @@ paths:
       - in: query
         name: from_date
         type: string
-      - in: query
+      - default: true
+        in: query
         name: is_all
         type: boolean
       - default: 10
@@ -1644,7 +1656,8 @@ paths:
       - in: query
         name: from_date
         type: string
-      - in: query
+      - default: true
+        in: query
         name: is_all
         type: boolean
       - default: 10
@@ -1700,6 +1713,45 @@ paths:
       summary: List posts by admin
       tags:
       - posts
+  /users/check-channel-event:
+    post:
+      consumes:
+      - application/json
+      description: Check channel event
+      produces:
+      - application/json
+      responses: {}
+      summary: Check channel event
+      tags:
+      - Users
+  /users/combo-filter:
+    get:
+      consumes:
+      - application/json
+      description: Get combo filter
+      produces:
+      - application/json
+      responses: {}
+      summary: Get combo filter
+      tags:
+      - Users
+    post:
+      consumes:
+      - application/json
+      description: Get users from combo filter
+      parameters:
+      - description: Condition DTO
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/ecom_internal_model.ConditionDto'
+      produces:
+      - application/json
+      responses: {}
+      summary: Get users from combo filter
+      tags:
+      - Users
 securityDefinitions:
   bearerToken:
     description: Enter the token with the `Bearer ` prefix, e.g. "Bearer abcde12345"

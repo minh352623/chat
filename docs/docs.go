@@ -1304,6 +1304,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "boolean",
+                        "default": true,
                         "name": "is_all",
                         "in": "query"
                     },
@@ -1459,6 +1460,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "boolean",
+                        "default": true,
                         "name": "is_all",
                         "in": "query"
                     },
@@ -1949,6 +1951,63 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/users/check-channel-event": {
+            "post": {
+                "description": "Check channel event",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Check channel event",
+                "responses": {}
+            }
+        },
+        "/users/combo-filter": {
+            "get": {
+                "description": "Get combo filter",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Get combo filter",
+                "responses": {}
+            },
+            "post": {
+                "description": "Get users from combo filter",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Get users from combo filter",
+                "parameters": [
+                    {
+                        "description": "Condition DTO",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_model.ConditionDto"
+                        }
+                    }
+                ],
+                "responses": {}
+            }
         }
     },
     "definitions": {
@@ -2029,6 +2088,9 @@ const docTemplate = `{
                 },
                 "next_cursor": {
                     "type": "string"
+                },
+                "total_count": {
+                    "type": "integer"
                 }
             }
         },
@@ -2055,6 +2117,9 @@ const docTemplate = `{
         "ecom_internal_model.CommentReply": {
             "type": "object",
             "properties": {
+                "commenter": {
+                    "$ref": "#/definitions/ecom_internal_model.CommenterBaseInfoDto"
+                },
                 "commenter_id": {
                     "type": "string"
                 },
@@ -2080,11 +2145,56 @@ const docTemplate = `{
                 "post_id": {
                     "type": "string"
                 },
+                "replies": {
+                    "type": "integer"
+                },
                 "time_pin": {
                     "type": "string"
                 },
                 "updated_at": {
                     "type": "string"
+                }
+            }
+        },
+        "ecom_internal_model.CommenterBaseInfoDto": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "first_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_name": {
+                    "type": "string"
+                }
+            }
+        },
+        "ecom_internal_model.ConditionDto": {
+            "type": "object",
+            "required": [
+                "attribute",
+                "condition",
+                "value"
+            ],
+            "properties": {
+                "attribute": {
+                    "type": "string"
+                },
+                "condition": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -2112,7 +2222,7 @@ const docTemplate = `{
             ],
             "properties": {
                 "conditions": {
-                    "$ref": "#/definitions/ecom_internal_model.NotificationRecipientDto"
+                    "$ref": "#/definitions/ecom_internal_model.ConditionDto"
                 },
                 "content": {
                     "type": "string"
@@ -2224,41 +2334,6 @@ const docTemplate = `{
                 },
                 "updated_at": {
                     "type": "string"
-                }
-            }
-        },
-        "ecom_internal_model.NotificationRecipientDto": {
-            "type": "object",
-            "properties": {
-                "classSlugs": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "cohortSlugs": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "departmentSlugs": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "majorSlugs": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "studentIds": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
                 }
             }
         },
