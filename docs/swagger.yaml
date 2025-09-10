@@ -11,6 +11,8 @@ definitions:
         type: string
       id:
         type: string
+      is_online:
+        type: boolean
       logo:
         type: string
       name:
@@ -1039,6 +1041,23 @@ paths:
       security:
       - bearerToken: []
       summary: Get all channel active
+      tags:
+      - Contacts
+  /contacts/online:
+    get:
+      consumes:
+      - application/json
+      description: Get list user online
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_internal_vo.ChannelsRes'
+      security:
+      - bearerToken: []
+      summary: Get list user online
       tags:
       - Contacts
   /contacts/paginated:

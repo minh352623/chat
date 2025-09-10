@@ -9,3 +9,12 @@ type NotificationData struct {
 	SubscriberId uuid.UUID `json:"subscriberId"`
 	Title        string    `json:"title"`
 }
+
+type PresenceData struct {
+	Client string `json:"client"`
+	User   string `json:"user"`
+}
+
+type UsersOnlineRes struct {
+	Users []string `json:"users"`
+}

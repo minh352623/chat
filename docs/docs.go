@@ -897,6 +897,34 @@ const docTemplate = `{
                 }
             }
         },
+        "/contacts/online": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get list user online",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Contacts"
+                ],
+                "summary": "Get list user online",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_vo.ChannelsRes"
+                        }
+                    }
+                }
+            }
+        },
         "/contacts/paginated": {
             "get": {
                 "security": [
@@ -2032,6 +2060,9 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "string"
+                },
+                "is_online": {
+                    "type": "boolean"
                 },
                 "logo": {
                     "type": "string"

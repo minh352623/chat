@@ -6,6 +6,7 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/channel"
+	"ecom/internal/service/notification"
 	"ecom/internal/service/redis"
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
@@ -135,6 +136,22 @@ func (s *ChannelImplService) GetPaginatedChannels(ctx context.Context, req *vo.C
 }
 
 func (s *ChannelImplService) GetAllChannelsActive(ctx context.Context, req *vo.ChannelsActiveReq) (data []model.Channel, err error) {
+	channels, err := s.getListChannel(ctx)
+	if err != nil {
+		return data, err
+	}
+	for i := 0; i < len(channels); i++ {
+		channelSub := "online:" + channels[i].ChannelSlug
+		users, err := notification.NotificationHandler().GetListUserOnline(ctx, channelSub)
+		if err != nil {
+			return data, err
+		}
+		channels[i].IsOnline = len(users.Users) > 0
+	}
+	return channels, nil
+}
+
+func (s *ChannelImplService) getListChannel(ctx context.Context) (data []model.Channel, err error) {
 	cacheKey := "channels_active"
 	if cacheValue, err := redis.RedisService().Get(ctx, cacheKey); err == nil && cacheValue != "" {
 		if err := json.Unmarshal([]byte(cacheValue), &data); err == nil {
