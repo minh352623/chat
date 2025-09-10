@@ -1735,6 +1735,23 @@ paths:
       summary: Get combo filter
       tags:
       - Users
+    post:
+      consumes:
+      - application/json
+      description: Get users from combo filter
+      parameters:
+      - description: Condition DTO
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/ecom_internal_model.ConditionDto'
+      produces:
+      - application/json
+      responses: {}
+      summary: Get users from combo filter
+      tags:
+      - Users
 securityDefinitions:
   bearerToken:
     description: Enter the token with the `Bearer ` prefix, e.g. "Bearer abcde12345"

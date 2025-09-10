@@ -1982,6 +1982,31 @@ const docTemplate = `{
                 ],
                 "summary": "Get combo filter",
                 "responses": {}
+            },
+            "post": {
+                "description": "Get users from combo filter",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Get users from combo filter",
+                "parameters": [
+                    {
+                        "description": "Condition DTO",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_model.ConditionDto"
+                        }
+                    }
+                ],
+                "responses": {}
             }
         }
     },

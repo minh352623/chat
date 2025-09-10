@@ -1,6 +1,7 @@
 package users
 
 import (
+	"ecom/internal/model"
 	"ecom/internal/service/user"
 	"ecom/pkg/response"
 	"net/http"
@@ -41,6 +42,27 @@ func (c *UserController) CheckChannelEvent(ctx *gin.Context) {
 // @Router /users/combo-filter [get]
 func (c *UserController) GetComboFilter(ctx *gin.Context) {
 	data, err := user.UserService().GetComboFilter(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, data)
+}
+
+// @Summary Get users from combo filter
+// @Description Get users from combo filter
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Param request body model.ConditionDto true "Condition DTO"
+// @Router /users/combo-filter [post]
+func (c *UserController) GetUserFromComboFilter(ctx *gin.Context) {
+	var req *model.ConditionDto
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+	data, err := user.UserService().GetUserFromComboFilter(ctx, req)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return
