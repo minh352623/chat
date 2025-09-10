@@ -2052,12 +2052,6 @@ const docTemplate = `{
         "ecom_internal_model.CommentCursorResponse": {
             "type": "object",
             "properties": {
-                "commenters": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "$ref": "#/definitions/ecom_internal_model.CommenterBaseInfoDto"
-                    }
-                },
                 "comments": {
                     "type": "array",
                     "items": {
@@ -2098,6 +2092,9 @@ const docTemplate = `{
         "ecom_internal_model.CommentReply": {
             "type": "object",
             "properties": {
+                "commenter": {
+                    "$ref": "#/definitions/ecom_internal_model.CommenterBaseInfoDto"
+                },
                 "commenter_id": {
                     "type": "string"
                 },

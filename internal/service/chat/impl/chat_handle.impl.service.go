@@ -16,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -39,6 +40,9 @@ func NewChatHandleImpl(messageRepo repo.IMessageRepository, roomChatRepo repo.IC
 
 func (c *chatHandleImpl) SendMessage(ctx context.Context, data vo.SendMessageReq) error {
 	fmt.Println("dataSendMessage", data)
+	if data.Message == "" || strings.TrimSpace(data.Message) == "" {
+		return errors.New("message is empty")
+	}
 	roomChat, err := c.roomChatRepo.GetChatRoomByID(data.RoomChatID)
 	if err != nil {
 		return err
