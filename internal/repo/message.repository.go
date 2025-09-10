@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"ecom/global"
 	"ecom/internal/model"
 	"ecom/internal/service/redis"
 	"encoding/json"
@@ -11,6 +12,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.uber.org/zap"
 )
 
 var (
@@ -98,5 +100,21 @@ func (r *messageRepository) GetLastMessageByRoomID(roomID string) (*model.Messag
 	if err != nil {
 		return nil, err
 	}
+
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.Logger.Error("GetLastMessageByRoomID", zap.Any("error", r))
+			}
+		}()
+		cacheValue, err := json.Marshal(message)
+		if err != nil {
+			return
+		}
+		err = redis.RedisService().Set(context.TODO(), cacheKey, string(cacheValue), time.Duration(60*60*24)*time.Second)
+		if err != nil {
+			return
+		}
+	}()
 	return message, nil
 }
