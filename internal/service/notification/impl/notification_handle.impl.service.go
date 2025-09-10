@@ -10,7 +10,6 @@ import (
 	"ecom/internal/utils/request"
 	"errors"
 	"fmt"
-
 	"net/http"
 
 	"go.uber.org/zap"
@@ -128,4 +127,48 @@ func (n *notificationHandlerImpl) GetListUserOnline(ctx context.Context, channel
 		users = append(users, presence.User)
 	}
 	return types.UsersOnlineRes{Users: users}, nil
+}
+
+// DashboardSendNotificationV2 implements notification.INotificationService.
+func (n *notificationHandlerImpl) DashboardSendNotificationV2(ctx context.Context, data *types.CreateNotificationDto) (int, error) {
+	return http.StatusOK, nil
+	//var (
+	//	reqNotification types.CreateNotificationDto
+	//)
+	//
+	//switch data.Category {
+	//case types.NotificationCategoryPostComment:
+	//	reqNotification.Title = fmt.Sprintf("You has a new comment from %s", data.SenderID)
+	//	reqNotification.Message = fmt.Sprintf("You has a new comment from %s", data.SenderID)
+	//case types.NotificationCategoryPostLike:
+	//	reqNotification.Title = fmt.Sprintf("")
+	//	reqNotification.Message = fmt.Sprintf("")
+	//case types.NotificationCategoryCommentReply:
+	//	reqNotification.Title = fmt.Sprintf("")
+	//	reqNotification.Message = fmt.Sprintf("")
+	//case types.NotificationCategoryCommentLike:
+	//	reqNotification.Title = fmt.Sprintf("")
+	//	reqNotification.Message = fmt.Sprintf("")
+	//default:
+	//	return http.StatusBadRequest, fmt.Errorf("unknown notification category: %s", data.Category)
+	//}
+	//
+	//switch data.Type {
+	//case types.NotificationTypeAlert:
+	//	err := n.SendNotification(types.SendNotificationDto{
+	//		ChannelName: data.Recipient,
+	//		EventName:   "notice",
+	//		Title:       reqNotification.Title,
+	//		Message: types.SendNotificationMessage{
+	//			Data:    data.Data,
+	//			Message: reqNotification.Message,
+	//		},
+	//	})
+	//	if err != nil {
+	//		return 0, err
+	//	}
+	//	return http.StatusOK, nil
+	//default:
+	//	return http.StatusBadRequest, fmt.Errorf("unknown notification type: %s", data.Type)
+	//}
 }
