@@ -90,8 +90,14 @@ definitions:
         type: string
       post_id:
         type: string
+      replied_comments:
+        items:
+          $ref: '#/definitions/ecom_internal_model.RepliedComment'
+        type: array
       replies:
         type: integer
+      reply_to_comment_id:
+        type: string
       time_pin:
         type: string
       updated_at:
@@ -132,6 +138,8 @@ definitions:
       parent_comment_id:
         type: string
       post_id:
+        type: string
+      reply_to_comment_id:
         type: string
     required:
     - content
@@ -349,6 +357,36 @@ definitions:
     required:
     - description
     - participants
+    type: object
+  ecom_internal_model.RepliedComment:
+    properties:
+      commenter:
+        $ref: '#/definitions/ecom_internal_model.CommenterBaseInfoDto'
+      commenter_id:
+        type: string
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      liked:
+        description: Whether the requesting user has liked this comment
+        type: boolean
+      likes:
+        type: integer
+      parent_comment_id:
+        type: string
+      post_id:
+        type: string
+      replies:
+        type: integer
+      reply_to_comment_id:
+        type: string
+      time_pin:
+        type: string
+      updated_at:
+        type: string
     type: object
   ecom_internal_model.UpdateCommentRequest:
     properties:
