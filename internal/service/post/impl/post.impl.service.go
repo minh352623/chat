@@ -319,7 +319,6 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 		ToDate:       req.ToDate,
 		IsAll:        req.IsAll,
 	}
-	global.Logger.Info("listPostReq", zap.Any("listPostReq", listPostReq))
 	posts, totalCount, err := s.postRepo.ListPosts(ctx, listPostReq, userID)
 	if err != nil {
 		return nil, err
