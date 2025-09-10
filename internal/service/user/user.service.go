@@ -17,7 +17,7 @@ type (
 		CheckChannelEvent(ctx context.Context, data interface{}) error
 		GetComboFilter(ctx context.Context) ([]vo.GetUserComboFilterResponse, error)
 		GetUserIdsForNotification(ctx context.Context, req *model.ConditionDto) ([]uuid.UUID, error)
-		GetUserFromComboFilter(ctx context.Context, req *model.ConditionDto) ([]vo.UserDto, error)
+		GetUserFromComboFilter(ctx context.Context, req *model.ConditionDto, params *model.PaginationRequest) (*vo.UsersPaginationResponse, error)
 	}
 )
 

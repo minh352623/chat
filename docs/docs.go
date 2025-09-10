@@ -1997,6 +1997,16 @@ const docTemplate = `{
                 "summary": "Get users from combo filter",
                 "parameters": [
                     {
+                        "type": "integer",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
                         "description": "Condition DTO",
                         "name": "request",
                         "in": "body",

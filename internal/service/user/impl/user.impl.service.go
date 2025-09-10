@@ -206,8 +206,16 @@ func (s *userImplService) GetUserIdsForNotification(ctx context.Context, req *mo
 }
 
 // GetUserFromComboFilter implements user.IUserService.
-func (s *userImplService) GetUserFromComboFilter(ctx context.Context, req *model.ConditionDto) ([]vo.UserDto, error) {
+func (s *userImplService) GetUserFromComboFilter(ctx context.Context, req *model.ConditionDto, params *model.PaginationRequest) (*vo.UsersPaginationResponse, error) {
 	url := fmt.Sprintf("%s/internal/users/combo-filter", global.Config.Service.GatewayUrl)
+
+	if params.Page != nil {
+		url = fmt.Sprintf("%s?page=%d", url, *params.Page)
+	}
+
+	if params.Limit != nil {
+		url = fmt.Sprintf("%s&limit=%d", url, *params.Limit)
+	}
 
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
@@ -225,11 +233,11 @@ func (s *userImplService) GetUserFromComboFilter(ctx context.Context, req *model
 		return nil, err
 	}
 
-	users, err := utils.ConvertTo[[]vo.UserDto](data)
+	users, err := utils.ConvertTo[vo.UsersPaginationResponse](data)
 	if err != nil {
 		global.Logger.Error("GetUserFromComboFilter", zap.Error(err))
 		return nil, err
 	}
 
-	return users, nil
+	return &users, nil
 }
