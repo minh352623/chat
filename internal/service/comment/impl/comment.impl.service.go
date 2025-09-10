@@ -123,11 +123,50 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		Content:     req.Content,
 	}
 
+	replyToComment := &model.Comment{}
+
+	if req.ReplyToCommentID != "" {
+		if req.ParentCommentID == "" {
+			return nil, errors.New("parent comment ID is required")
+		}
+		replyToCommentId, err := bson.ObjectIDFromHex(req.ReplyToCommentID)
+		if err != nil {
+			return nil, errors.New("invalid reply t comment ID")
+		}
+
+		replyToComment, err = s.commentRepo.GetCommentByID(ctx, replyToCommentId)
+		if err != nil {
+			return nil, errors.New("reply to comment not found")
+		}
+		if replyToComment.PostID != postID {
+			return nil, errors.New("reply to comment not found")
+		}
+
+		if req.ReplyToCommentID == req.ParentCommentID {
+			return nil, errors.New("reply to comment is not reply to comment")
+		}
+	}
+
 	if req.ParentCommentID != "" {
 		parentCommentID, err := bson.ObjectIDFromHex(req.ParentCommentID)
 		if err != nil {
 			return nil, errors.New("invalid parent comment ID")
 		}
+		parentComment, err := s.commentRepo.GetCommentByID(ctx, parentCommentID)
+		if err != nil {
+			return nil, errors.New("parent comment not found")
+		}
+		if parentComment.PostID != postID {
+			return nil, errors.New("parent comment not found")
+		}
+
+		if req.ReplyToCommentID != "" {
+			if replyToComment.ParentCommentID != parentComment.ID {
+				return nil, errors.New("parent comment is not reply to comment")
+			}
+			comment.ReplyToCommentID = replyToComment.ID
+		}
+
 		comment.ParentCommentID = parentCommentID
 	}
 
@@ -141,9 +180,10 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 	}
 
 	return &model.CommentReply{
-		ID:          comment.ID,
-		PostID:      postID,
-		CommenterID: comment.CommenterID,
+		ID:               comment.ID,
+		PostID:           postID,
+		CommenterID:      comment.CommenterID,
+		ReplyToCommentID: replyToComment.ID,
 		Commenter: model.CommenterBaseInfoDto{
 			ID:        userInfo.ID,
 			Email:     userInfo.Email,
