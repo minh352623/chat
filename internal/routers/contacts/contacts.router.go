@@ -17,5 +17,6 @@ func (ur *ContactsRouter) InitContactsRouter(Router *gin.RouterGroup) {
 		contactsRouterBearer.GET("", contacts.Contacts.GetAllChannelActive)
 		contactsRouterBearer.GET("/paginated", contacts.Contacts.GetChannelPaginated)
 		contactsRouterBearer.POST("/save", contacts.Contacts.SaveChannels)
+		contactsRouterBearer.GET("/online", contacts.Contacts.GetListUserOnline)
 	}
 }

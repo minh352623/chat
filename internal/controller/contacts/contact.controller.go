@@ -2,12 +2,16 @@ package contacts
 
 import (
 	"ecom/internal/service/channel"
+	"ecom/internal/service/notification"
 	"ecom/internal/vo"
 	"ecom/pkg/response"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
+
+var channel_online = "online:index"
+var channel_online_admin = "online:manager"
 
 type ContactsController struct {
 }
@@ -81,4 +85,21 @@ func (c *ContactsController) SaveChannels(ctx *gin.Context) {
 		return
 	}
 	response.SuccessResponse(ctx, http.StatusOK, "Save channels success")
+}
+
+// @Summary Get list user online
+// @Description Get list user online
+// @Tags Contacts
+// @Accept json
+// @Produce json
+// @Success 200 {object} vo.ChannelsRes
+// @Router /contacts/online [get]
+// @Security bearerToken
+func (c *ContactsController) GetListUserOnline(ctx *gin.Context) {
+	data, err := notification.NotificationHandler().GetListUserOnline(ctx, channel_online_admin)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, data)
 }

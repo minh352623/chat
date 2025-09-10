@@ -1,6 +1,7 @@
 package notification
 
 import (
+	"context"
 	"ecom/internal/model"
 	"ecom/internal/service/notification/types"
 )
@@ -10,6 +11,7 @@ type (
 		SendNotification(channel string, data types.NotificationData) error
 		SendDataToSocket(data map[string]interface{}) error
 		DashboardSendNotification(data model.DashboardNotificationDto) error
+		GetListUserOnline(ctx context.Context, channel string) (types.UsersOnlineRes, error)
 	}
 )
 

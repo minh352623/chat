@@ -897,6 +897,34 @@ const docTemplate = `{
                 }
             }
         },
+        "/contacts/online": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get list user online",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Contacts"
+                ],
+                "summary": "Get list user online",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_vo.ChannelsRes"
+                        }
+                    }
+                }
+            }
+        },
         "/contacts/paginated": {
             "get": {
                 "security": [
@@ -2033,6 +2061,9 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "is_online": {
+                    "type": "boolean"
+                },
                 "logo": {
                     "type": "string"
                 },
@@ -2145,8 +2176,17 @@ const docTemplate = `{
                 "post_id": {
                     "type": "string"
                 },
+                "replied_comments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ecom_internal_model.RepliedComment"
+                    }
+                },
                 "replies": {
                     "type": "integer"
+                },
+                "reply_to_comment_id": {
+                    "type": "string"
                 },
                 "time_pin": {
                     "type": "string"
@@ -2211,6 +2251,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "post_id": {
+                    "type": "string"
+                },
+                "reply_to_comment_id": {
                     "type": "string"
                 }
             }
@@ -2528,6 +2571,51 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "value": {
+                    "type": "string"
+                }
+            }
+        },
+        "ecom_internal_model.RepliedComment": {
+            "type": "object",
+            "properties": {
+                "commenter": {
+                    "$ref": "#/definitions/ecom_internal_model.CommenterBaseInfoDto"
+                },
+                "commenter_id": {
+                    "type": "string"
+                },
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "liked": {
+                    "description": "Whether the requesting user has liked this comment",
+                    "type": "boolean"
+                },
+                "likes": {
+                    "type": "integer"
+                },
+                "parent_comment_id": {
+                    "type": "string"
+                },
+                "post_id": {
+                    "type": "string"
+                },
+                "replies": {
+                    "type": "integer"
+                },
+                "reply_to_comment_id": {
+                    "type": "string"
+                },
+                "time_pin": {
+                    "type": "string"
+                },
+                "updated_at": {
                     "type": "string"
                 }
             }
