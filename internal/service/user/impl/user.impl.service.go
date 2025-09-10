@@ -204,3 +204,32 @@ func (s *userImplService) GetUserIdsForNotification(ctx context.Context, req *mo
 
 	return userIds, nil
 }
+
+// GetUserFromComboFilter implements user.IUserService.
+func (s *userImplService) GetUserFromComboFilter(ctx context.Context, req *model.ConditionDto) ([]vo.UserDto, error) {
+	url := fmt.Sprintf("%s/internal/users/combo-filter", global.Config.Service.GatewayUrl)
+
+	res, err := request.CallHttpWithInternal(request.RequestInternal{
+		Url:    url,
+		Data:   req,
+		Method: http.MethodPost,
+	}, global.Config.Service.BasicAuthUser)
+	if err != nil {
+		global.Logger.Error("GetUserFromComboFilter", zap.Error(err))
+		return nil, err
+	}
+
+	data, err := request.FormatResponse(res, "data")
+	if err != nil {
+		global.Logger.Error("GetUserFromComboFilter", zap.Error(err))
+		return nil, err
+	}
+
+	users, err := utils.ConvertTo[[]vo.UserDto](data)
+	if err != nil {
+		global.Logger.Error("GetUserFromComboFilter", zap.Error(err))
+		return nil, err
+	}
+
+	return users, nil
+}
