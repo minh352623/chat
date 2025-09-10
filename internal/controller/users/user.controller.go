@@ -54,15 +54,22 @@ func (c *UserController) GetComboFilter(ctx *gin.Context) {
 // @Tags Users
 // @Accept json
 // @Produce json
+// @Param query query model.PaginationRequest true "Pagination Request"
 // @Param request body model.ConditionDto true "Condition DTO"
 // @Router /users/combo-filter [post]
 func (c *UserController) GetUserFromComboFilter(ctx *gin.Context) {
+	var params model.PaginationRequest
+	if err := ctx.ShouldBindQuery(&params); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+
 	var req *model.ConditionDto
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
 		return
 	}
-	data, err := user.UserService().GetUserFromComboFilter(ctx, req)
+	data, err := user.UserService().GetUserFromComboFilter(ctx, req, &params)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return
