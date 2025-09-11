@@ -10,6 +10,7 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 var Comment = new(CommentController)
@@ -365,4 +366,96 @@ func (c *CommentController) GetPinnedCommentByPostID(ctx *gin.Context) {
 	}
 
 	response.SuccessResponse(ctx, http.StatusOK, pinnedComment)
+}
+
+// GetCommentsByIDsWithCursor godoc
+// @Summary Get comments by IDs and their direct child comments
+// @Description Return detail comments and list comments with parent_comment_id in IDs and reply_to_comment_id is null
+// @Tags comments
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param ids query []string true "List of comment IDs"
+// @Param cursor query string false "Pagination cursor"
+// @Param limit query int false "Limit (default: 50, max: 50)"
+// @Success 200 {object} model.CommentCursorResponse
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /comments/by-ids [get]
+func (c *CommentController) GetCommentsByIDsWithCursor(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	ids := ctx.QueryArray("ids")
+	cursor := ctx.DefaultQuery("cursor", "")
+	limitStr := ctx.DefaultQuery("limit", "50")
+	limit, _ := strconv.Atoi(limitStr)
+
+	var parsedIds []bson.ObjectID
+
+	for _, id := range ids {
+		parsedID, err := bson.ObjectIDFromHex(id)
+		if err != nil {
+			response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		}
+		parsedIds = append(parsedIds, parsedID)
+	}
+
+	res, err := comment.CommentService().ListCommentsByIDsWithCursor(ctx, ids, cursor, limit, userInfo.Sub.String())
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
+// GetRepliesByParentAndReplyToWithCursor godoc
+// @Summary Get replies by parent_comment_id and reply_to_comment_id
+// @Description Return the list of replies filtered by parent_comment_id and reply_to_comment_id
+// @Tags comments
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param parent_id query string true "Parent comment ID"
+// @Param reply_to_id query string true "Reply to comment ID"
+// @Param cursor query string false "Pagination cursor"
+// @Param limit query int false "Limit (default: 50, max: 50)"
+// @Success 200 {object} model.CommentCursorResponse
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /comments/replies [get]
+func (c *CommentController) GetRepliesByParentAndReplyToWithCursor(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	parentID := ctx.Query("parent_id")
+	replyToID := ctx.Query("reply_to_id")
+	cursor := ctx.DefaultQuery("cursor", "")
+	limitStr := ctx.DefaultQuery("limit", "50")
+	limit, _ := strconv.Atoi(limitStr)
+	fmt.Println("DATA", parentID, replyToID)
+
+	_, err = bson.ObjectIDFromHex(parentID)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	_, err = bson.ObjectIDFromHex(replyToID)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	res, err := comment.CommentService().ListRepliesByParentAndReplyToWithCursor(ctx, parentID, replyToID, cursor, limit, userInfo.Sub.String())
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, res)
 }

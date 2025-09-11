@@ -14,6 +14,8 @@ func (cr *CommentRouter) InitCommentRouter(Router *gin.RouterGroup) {
 	commentRouter.Use(middlewares.JwtAuthMiddleware())
 	{
 		commentRouter.GET("/:id", comment.Comment.GetComment)
+		commentRouter.GET("/replies", comment.Comment.GetRepliesByParentAndReplyToWithCursor)
+		commentRouter.GET("/by-ids", comment.Comment.GetCommentsByIDsWithCursor)
 		commentRouter.POST("", comment.Comment.CreateComment)
 		commentRouter.PUT("/:id", comment.Comment.UpdateComment)
 		commentRouter.DELETE("/:id", comment.Comment.DeleteComment)

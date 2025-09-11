@@ -7,6 +7,7 @@ import (
 	"ecom/internal/service/comment"
 	"ecom/internal/service/user"
 	"errors"
+	"fmt"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -25,6 +26,33 @@ func NewCommentService(
 		commentRepo: commentRepo,
 		postRepo:    postRepo,
 	}
+}
+
+func (s *commentService) ListCommentsByIDsWithCursor(ctx context.Context, ids []string, cursor string, limit int, userID string) (*model.CommentCursorResponse, error) {
+	var parsedIds []bson.ObjectID
+
+	for _, id := range ids {
+		fmt.Print("id", id)
+		parsedID, err := bson.ObjectIDFromHex(id)
+		if err != nil {
+			return nil, errors.New("invalid comment ID")
+		}
+		parsedIds = append(parsedIds, parsedID)
+	}
+	return s.commentRepo.ListCommentsByIDsWithCursor(ctx, parsedIds, cursor, limit, userID)
+}
+
+func (s *commentService) ListRepliesByParentAndReplyToWithCursor(ctx context.Context, parentID string, replyToID string, cursor string, limit int, userID string) (*model.CommentCursorResponse, error) {
+	parsedParentID, err := bson.ObjectIDFromHex(parentID)
+	if err != nil {
+		return nil, errors.New("invalid parent ID")
+	}
+	parsedReplyToID, err := bson.ObjectIDFromHex(replyToID)
+	if err != nil {
+		return nil, errors.New("invalid reply to ID")
+	}
+
+	return s.commentRepo.ListRepliesByParentAndReplyToWithCursor(ctx, parsedParentID, parsedReplyToID, cursor, limit, userID)
 }
 
 func (s *commentService) PinComment(ctx context.Context, commentID string, userID string) (model.Comment, error) {
@@ -213,6 +241,7 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 func (s *commentService) GetComment(ctx context.Context, commentID string, userID string) (*model.CommentReply, error) {
 	id, err := bson.ObjectIDFromHex(commentID)
 	if err != nil {
+		fmt.Println(commentID)
 		return nil, errors.New("invalid comment ID")
 	}
 
@@ -358,15 +387,15 @@ func (s *commentService) ListCommentsByPostID(ctx context.Context, postID string
 	}, nil
 }
 
-func (s *commentService) LikeComment(ctx context.Context, commentID string, userID string) (model.Comment, error) {
+func (s *commentService) LikeComment(ctx context.Context, commentID string, userID string) (*model.Comment, error) {
 	id, err := bson.ObjectIDFromHex(commentID)
 	if err != nil {
-		return model.Comment{}, errors.New("invalid comment ID")
+		return &model.Comment{}, errors.New("invalid comment ID")
 	}
 
-	_, err = s.commentRepo.GetCommentByID(ctx, id)
+	cmt, err := s.commentRepo.GetCommentByID(ctx, id)
 	if err != nil {
-		return model.Comment{}, errors.New("comment not found")
+		return &model.Comment{}, errors.New("comment not found")
 	}
 
 	commentLike := &model.CommentLike{
@@ -374,21 +403,30 @@ func (s *commentService) LikeComment(ctx context.Context, commentID string, user
 		UserID:    userID,
 	}
 
-	return s.commentRepo.LikeComment(ctx, commentLike)
+	_, err = s.commentRepo.LikeComment(ctx, commentLike)
+	if err != nil {
+		return &model.Comment{}, err
+	}
+
+	return cmt, nil
 }
 
-func (s *commentService) UnlikeComment(ctx context.Context, commentID string, userID string) (model.Comment, error) {
+func (s *commentService) UnlikeComment(ctx context.Context, commentID string, userID string) (*model.Comment, error) {
 	id, err := bson.ObjectIDFromHex(commentID)
 	if err != nil {
-		return model.Comment{}, errors.New("invalid comment ID")
+		return &model.Comment{}, errors.New("invalid comment ID")
 	}
 
-	_, err = s.commentRepo.GetCommentByID(ctx, id)
+	cmt, err := s.commentRepo.GetCommentByID(ctx, id)
 	if err != nil {
-		return model.Comment{}, errors.New("comment not found")
+		return &model.Comment{}, errors.New("comment not found")
 	}
 
-	return s.commentRepo.UnlikeComment(ctx, id, userID)
+	_, err = s.commentRepo.UnlikeComment(ctx, id, userID)
+	if err != nil {
+		return &model.Comment{}, err
+	}
+	return cmt, nil
 }
 
 func (s *commentService) GetPinnedCommentByPostID(ctx context.Context, postID string, userID string) (*model.CommentReply, error) {
