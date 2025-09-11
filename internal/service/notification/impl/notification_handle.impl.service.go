@@ -6,10 +6,14 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/service/notification"
 	"ecom/internal/service/notification/types"
+	"ecom/internal/service/redis"
 	"ecom/internal/utils"
 	"ecom/internal/utils/request"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
+
 	"net/http"
 
 	"go.uber.org/zap"
@@ -88,6 +92,13 @@ func (n *notificationHandlerImpl) DashboardSendNotification(dto model.DashboardN
 }
 
 func (n *notificationHandlerImpl) GetListUserOnline(ctx context.Context, channel string) (types.UsersOnlineRes, error) {
+	cacheKey := fmt.Sprintf("users_online_%s", channel)
+	if cacheValue, err := redis.RedisService().Get(ctx, cacheKey); err == nil && cacheValue != "" {
+		data := types.UsersOnlineRes{}
+		if err := json.Unmarshal([]byte(cacheValue), &data); err == nil {
+			return data, nil
+		}
+	}
 	url := fmt.Sprintf("%s/centrifugal/presence/%s", global.Config.Service.GatewayUrl, channel)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
@@ -126,5 +137,22 @@ func (n *notificationHandlerImpl) GetListUserOnline(ctx context.Context, channel
 	for _, presence := range presenceData {
 		users = append(users, presence.User)
 	}
-	return types.UsersOnlineRes{Users: users}, nil
+	response := types.UsersOnlineRes{Users: users}
+
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.Logger.Error("GetListUserOnline", zap.Any("error", r))
+			}
+		}()
+		cacheValue, err := json.Marshal(res)
+		if err != nil {
+			return
+		}
+		err = redis.RedisService().Set(ctx, cacheKey, string(cacheValue), time.Duration(60*5)*time.Second)
+		if err != nil {
+			return
+		}
+	}()
+	return response, nil
 }
