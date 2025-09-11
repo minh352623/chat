@@ -300,3 +300,14 @@ func (s *chatInfoImplService) GetTotalMessageNewForAdmin(ctx context.Context, da
 	data.UserID = user.Role.Slug
 	return s.GetTotalMessageNew(ctx, data)
 }
+
+func (s *chatInfoImplService) GetNewMessagesFromPoint(ctx context.Context, req vo.GetNewMessagesFromPointReq) (vo.GetMessagesByRoomChatRes, error) {
+	messages, err := s.messageRepo.GetNewMessagesFromPoint(req.RoomChatID, req.Point)
+	if err != nil {
+		return vo.GetMessagesByRoomChatRes{}, err
+	}
+	return vo.GetMessagesByRoomChatRes{
+		Messages: messages,
+		Total:    len(messages),
+	}, nil
+}

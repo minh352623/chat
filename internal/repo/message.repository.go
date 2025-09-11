@@ -25,6 +25,7 @@ type IMessageRepository interface {
 	GetMessagesByRoomID(roomID string, limit int, lastTimeMessage time.Time) ([]*model.Message, error)
 	CountMessagesByRoomID(roomID string) (int64, error)
 	GetLastMessageByRoomID(roomID string) (*model.Message, error)
+	GetNewMessagesFromPoint(roomID string, point time.Time) ([]*model.Message, error)
 }
 
 type messageRepository struct {
@@ -117,4 +118,24 @@ func (r *messageRepository) GetLastMessageByRoomID(roomID string) (*model.Messag
 		}
 	}()
 	return message, nil
+}
+
+func (r *messageRepository) GetNewMessagesFromPoint(roomID string, point time.Time) ([]*model.Message, error) {
+	messages := []*model.Message{}
+	filter := bson.M{
+		"room_id":   roomID,
+		"timestamp": bson.M{"$gt": point},
+	}
+	// sort by timestamp asc
+	findOptions := options.Find().
+		SetSort(bson.M{"timestamp": 1})
+	cursor, err := r.db.Collection(MessageCollection).Find(context.TODO(), filter, findOptions)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(context.TODO())
+	if err = cursor.All(context.TODO(), &messages); err != nil {
+		return nil, err
+	}
+	return messages, nil
 }
