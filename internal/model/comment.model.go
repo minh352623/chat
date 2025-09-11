@@ -42,6 +42,20 @@ type UpdateCommentRequest struct {
 	Content string `json:"content" binding:"required"`
 }
 
+type ReplyToComment struct {
+	ID               bson.ObjectID        `bson:"_id,omitempty" json:"id"`
+	PostID           bson.ObjectID        `bson:"post_id" json:"post_id"`
+	CommenterID      string               `bson:"commenter_id" json:"commenter_id"`
+	Content          string               `bson:"content" json:"content"`
+	Likes            int                  `bson:"likes" json:"likes"`
+	ParentCommentID  bson.ObjectID        `bson:"parent_comment_id,omitempty" json:"parent_comment_id,omitempty"`
+	ReplyToCommentID bson.ObjectID        `bson:"reply_to_comment_id,omitempty" json:"reply_to_comment_id,omitempty"`
+	TimePin          time.Time            `json:"time_pin" bson:"time_pin"`
+	CreatedAt        time.Time            `bson:"created_at" json:"created_at"`
+	UpdatedAt        time.Time            `bson:"updated_at" json:"updated_at"`
+	Commenter        CommenterBaseInfoDto `json:"commenter"`
+}
+
 type RepliedComment struct {
 	ID               bson.ObjectID        `json:"id" bson:"_id"`
 	PostID           bson.ObjectID        `json:"post_id" bson:"post_id"`
@@ -52,6 +66,7 @@ type RepliedComment struct {
 	Replies          int64                `json:"replies"`
 	ParentCommentID  bson.ObjectID        `json:"parent_comment_id" bson:"parent_comment_id" binding:"omitempty"`
 	ReplyToCommentID bson.ObjectID        `json:"reply_to_comment_id" bson:"reply_to_comment_id" binding:"omitempty"`
+	ReplyToComment   ReplyToComment       `json:"reply_to_comment,omitempty"`
 	TimePin          time.Time            `json:"time_pin,omitempty" bson:"time_pin,omitempty"`
 	CreatedAt        time.Time            `json:"created_at"`
 	UpdatedAt        time.Time            `json:"updated_at"`
