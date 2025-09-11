@@ -272,7 +272,7 @@ func (c *chatHandleImpl) SendMessageByAdmin(ctx context.Context, data vo.SendMes
 }
 
 func (c *chatHandleImpl) CreateChatRoom(ctx context.Context, data model.ChatRoom) error {
-	err := c.roomChatRepo.CreateChatRoom(&data)
+	err := c.roomChatRepo.CreateChatRoomOneToOne(&data)
 	if err != nil {
 		return err
 	}
