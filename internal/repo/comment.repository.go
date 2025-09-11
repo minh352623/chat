@@ -144,7 +144,7 @@ func (r *commentRepository) ListCommentsByPostID(ctx context.Context, postID bso
 }
 
 func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, postID bson.ObjectID, cursor string, limit int, userID string) (*model.CommentCursorResponse, error) {
-	limit = pagination.GetDefaultLimit(limit, 3, 50)
+	limit = pagination.GetDefaultLimit(limit, 50, 50)
 	var (
 		wg                sync.WaitGroup
 		comments          []*model.Comment
@@ -156,16 +156,21 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 		cursorDb          *mongo.Cursor
 	)
 
+	filterComments := bson.M{"$or": []bson.M{
+		bson.M{
+			"post_id": postID, "parent_comment_id": bson.M{"$exists": false}},
+		bson.M{"$and": []bson.M{
+			bson.M{"post_id": postID, "parent_comment_id": bson.M{"$exists": true}},
+			bson.M{"post_id": postID, "reply_to_comment_id": bson.M{"$exists": false}},
+		}},
+	}}
+
 	cursorInfo, err := pagination.DecodeCursor(cursor)
 	if err != nil {
 		return nil, fmt.Errorf("invalid cursor: %w", err)
 	}
 
-	baseFilter := bson.M{
-		"post_id":           postID,
-		"parent_comment_id": bson.M{"$exists": false},
-	}
-	filter := pagination.BuildCursorFilter(cursorInfo, baseFilter)
+	filter := pagination.BuildCursorFilter(cursorInfo, filterComments)
 
 	opts := options.Find().
 		SetSort(bson.D{{"created_at", -1}, {"_id", -1}}).
@@ -276,8 +281,14 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 		}
 
 		repliedIDs := make([]bson.ObjectID, 0, len(allReplied))
+		replyToIDs := make([]bson.ObjectID, 0, len(allReplied))
+		replyToIDSeen := make(map[bson.ObjectID]bool)
 		for _, rc := range allReplied {
 			repliedIDs = append(repliedIDs, rc.ID)
+			if !rc.ReplyToCommentID.IsZero() && !replyToIDSeen[rc.ReplyToCommentID] {
+				replyToIDSeen[rc.ReplyToCommentID] = true
+				replyToIDs = append(replyToIDs, rc.ReplyToCommentID)
+			}
 		}
 
 		countsByReplyTo := make(map[bson.ObjectID]int64)
@@ -313,8 +324,51 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 			}
 		}
 
+		replyToMap := make(map[bson.ObjectID]model.ReplyToComment)
+		if len(replyToIDs) > 0 {
+			rtCur, rtErr := r.db.Collection(commentCollection).Find(ctx, bson.M{"_id": bson.M{"$in": replyToIDs}})
+			if rtErr != nil {
+				return nil, rtErr
+			}
+			defer rtCur.Close(ctx)
+			for rtCur.Next(ctx) {
+				var cm model.Comment
+				if err = rtCur.Decode(&cm); err != nil {
+					return nil, err
+				}
+				replyToMap[cm.ID] = model.ReplyToComment{
+					ID:               cm.ID,
+					PostID:           cm.PostID,
+					CommenterID:      cm.CommenterID,
+					Content:          cm.Content,
+					Likes:            cm.Likes,
+					ParentCommentID:  cm.ParentCommentID,
+					ReplyToCommentID: cm.ReplyToCommentID,
+					TimePin:          cm.TimePin,
+					CreatedAt:        cm.CreatedAt,
+					UpdatedAt:        cm.UpdatedAt,
+				}
+				if cm.CommenterID != "" && !mappedCommenterIds[cm.CommenterID] {
+					mappedCommenterIds[cm.CommenterID] = true
+					commenterIds = append(commenterIds, cm.CommenterID)
+				}
+			}
+			if err = rtCur.Err(); err != nil {
+				return nil, err
+			}
+		}
+
 		for _, rc := range allReplied {
 			rc.Replies = countsByReplyTo[rc.ID]
+			if rc.CommenterID != "" && !mappedCommenterIds[rc.CommenterID] {
+				mappedCommenterIds[rc.CommenterID] = true
+				commenterIds = append(commenterIds, rc.CommenterID)
+			}
+			if !rc.ReplyToCommentID.IsZero() {
+				if rtc, ok := replyToMap[rc.ReplyToCommentID]; ok {
+					rc.ReplyToComment = rtc
+				}
+			}
 			repliesByParent[rc.ParentCommentID] = append(repliesByParent[rc.ParentCommentID], rc)
 		}
 	}
@@ -395,6 +449,10 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 					for j, rc := range commentReplies[i].RepliedComments {
 						if rcCommenter, rcOk := mappedCommenters[rc.CommenterID]; rcOk {
 							commentReplies[i].RepliedComments[j].Commenter = rcCommenter
+							replyToComment := commentReplies[i].RepliedComments[j].ReplyToComment
+							if rtcCommenter, rtcOk := mappedCommenters[replyToComment.CommenterID]; rtcOk {
+								commentReplies[i].RepliedComments[j].ReplyToComment.Commenter = rtcCommenter
+							}
 						}
 					}
 				}
