@@ -125,22 +125,28 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		IsAllowComment: req.IsAllowComment,
 	}
 
+	conditions := req.Conditions
+	userIds, err := user.UserService().GetUserIdsForNotification(ctx, &conditions)
+	if err != nil {
+		global.Logger.Error("GetUserIdsForNotification", zap.Error(err))
+		return &model.PostResponse{}, err
+	}
+	if len(userIds) == 0 {
+		return &model.PostResponse{}, err
+	}
+	participants := make([]string, len(userIds))
+	for i, id := range userIds {
+		participants[i] = id.String()
+	}
+
+	post.Participants = participants
+
 	if err := s.postRepo.CreatePost(ctx, post); err != nil {
 		return nil, err
 	}
 
 	// Conditions
 	go func() {
-		conditions := req.Conditions
-		userIds, err := user.UserService().GetUserIdsForNotification(ctx, &conditions)
-		if err != nil {
-			global.Logger.Error("GetUserIdsForNotification", zap.Error(err))
-			return
-		}
-		if len(userIds) == 0 {
-			return
-		}
-
 		err = notification.NotificationHandler().DashboardSendNotification(model.DashboardNotificationDto{
 			Title:       req.Title,
 			Icon:        nil,
