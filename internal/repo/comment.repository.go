@@ -31,7 +31,6 @@ type ICommentRepository interface {
 	DeleteComment(ctx context.Context, id bson.ObjectID) (string, error)
 	ListCommentsByPostID(ctx context.Context, postID bson.ObjectID, page, pageSize int) ([]*model.Comment, int64, error)
 	ListCommentsByPostIDWithCursor(ctx context.Context, postID bson.ObjectID, cursor string, limit int, userID string) (*model.CommentCursorResponse, error)
-	// New cursor-based queries
 	ListCommentsByIDsWithCursor(ctx context.Context, ids []bson.ObjectID, cursor string, limit int, userID string) (*model.CommentCursorResponse, error)
 	ListRepliesByParentAndReplyToWithCursor(ctx context.Context, parentID bson.ObjectID, replyToID bson.ObjectID, cursor string, limit int, userID string) (*model.CommentCursorResponse, error)
 	LikeComment(ctx context.Context, commentLike *model.CommentLike) (*model.Comment, error)
@@ -812,8 +811,11 @@ func (r *commentRepository) ListCommentsByIDsWithCursor(ctx context.Context, ids
 
 // ListRepliesByParentAndReplyToWithCursor returns replies under a parent and a specific reply_to_comment_id
 func (r *commentRepository) ListRepliesByParentAndReplyToWithCursor(ctx context.Context, parentID bson.ObjectID, replyToID bson.ObjectID, cursor string, limit int, userID string) (*model.CommentCursorResponse, error) {
+	var (
+		commenters       []model.AuthorBaseInfoDto
+		mappedCommenters = make(map[string]model.AuthorBaseInfoDto)
+	)
 	limit = pagination.GetDefaultLimit(limit, 50, 50)
-	fmt.Println("parentID", parentID)
 	baseFilter := bson.M{
 		"parent_comment_id":   parentID,
 		"reply_to_comment_id": replyToID,
@@ -841,9 +843,29 @@ func (r *commentRepository) ListRepliesByParentAndReplyToWithCursor(ctx context.
 	}
 
 	ids := make([]bson.ObjectID, 0, len(docs))
+	commenterIds := make([]string, 0)
 	for _, d := range docs {
 		ids = append(ids, d.ID)
+		commenterIds = append(commenterIds, d.CommenterID)
 	}
+
+	if len(commenterIds) > 0 {
+		users, err := user.UserService().ListUserByIds(ctx, commenterIds)
+		if err != nil {
+			return nil, err
+		}
+		dataBytes, err := json.Marshal(users)
+		if err != nil {
+			global.Logger.Error("GetUserByIDs", zap.Error(err))
+			return nil, err
+		}
+		err = json.Unmarshal(dataBytes, &commenters)
+
+		for _, commenter := range commenters {
+			mappedCommenters[commenter.ID.String()] = commenter
+		}
+	}
+
 	liked := make(map[bson.ObjectID]bool)
 	if userID != "" && len(ids) > 0 {
 		type likeDoc struct {
@@ -873,6 +895,7 @@ func (r *commentRepository) ListRepliesByParentAndReplyToWithCursor(ctx context.
 			CommenterID:      c.CommenterID,
 			Content:          c.Content,
 			Likes:            c.Likes,
+			Commenter:        mappedCommenters[c.CommenterID],
 			ParentCommentID:  parentID.Hex(),
 			ReplyToCommentID: replyToID.Hex(),
 			CreatedAt:        c.CreatedAt,

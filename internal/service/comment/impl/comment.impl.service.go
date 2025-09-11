@@ -134,7 +134,7 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 	if err != nil {
 		return nil, err
 	}
-	post, err := s.postRepo.GetPostByIDWithComments(ctx, postID, userID)
+	post, err := s.postRepo.GetPostByID(ctx, postID, userID)
 
 	if err != nil {
 		return nil, errors.New("post not found")

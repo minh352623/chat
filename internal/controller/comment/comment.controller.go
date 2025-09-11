@@ -439,7 +439,6 @@ func (c *CommentController) GetRepliesByParentAndReplyToWithCursor(ctx *gin.Cont
 	cursor := ctx.DefaultQuery("cursor", "")
 	limitStr := ctx.DefaultQuery("limit", "50")
 	limit, _ := strconv.Atoi(limitStr)
-	fmt.Println("DATA", parentID, replyToID)
 
 	_, err = bson.ObjectIDFromHex(parentID)
 	if err != nil {
