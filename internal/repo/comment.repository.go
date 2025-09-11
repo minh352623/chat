@@ -179,7 +179,10 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		cursorDb, err = r.db.Collection(commentCollection).Find(ctx, filter, opts)
+		cursorDb, err = r.db.Collection(commentCollection).Find(ctx, bson.M{"$and": []bson.M{
+			filter,
+			bson.M{"post_id": postID},
+		}}, opts)
 		if err != nil {
 			return
 		}
@@ -413,7 +416,7 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 			Likes:           comment.Likes,
 			Replies:         childCount,
 			RepliedComments: replies,
-			ParentCommentID: comment.ParentCommentID,
+			ParentCommentID: comment.ParentCommentID.Hex(),
 			TimePin:         comment.TimePin,
 			CreatedAt:       comment.CreatedAt,
 			UpdatedAt:       comment.UpdatedAt,

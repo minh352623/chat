@@ -179,11 +179,11 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		timePin = comment.TimePin
 	}
 
-	return &model.CommentReply{
+	commentRely := model.CommentReply{
 		ID:               comment.ID,
 		PostID:           postID,
 		CommenterID:      comment.CommenterID,
-		ReplyToCommentID: replyToComment.ID,
+		ReplyToCommentID: replyToComment.ID.String(),
 		Commenter: model.CommenterBaseInfoDto{
 			ID:        userInfo.ID,
 			Email:     userInfo.Email,
@@ -197,7 +197,14 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		CreatedAt: comment.CreatedAt,
 		UpdatedAt: comment.UpdatedAt,
 		Liked:     false,
-	}, nil
+	}
+
+	if replyToComment.ID.IsZero() {
+		commentRely.ParentCommentID = ""
+		commentRely.ReplyToCommentID = ""
+	}
+
+	return &commentRely, nil
 }
 
 func (s *commentService) GetComment(ctx context.Context, commentID string, userID string) (*model.CommentReply, error) {
@@ -332,7 +339,9 @@ func (s *commentService) ListCommentsByPostID(ctx context.Context, postID string
 		}
 
 		if !comment.ParentCommentID.IsZero() {
-			commentData.ParentCommentID = comment.ParentCommentID
+			commentData.ParentCommentID = comment.ParentCommentID.Hex()
+		} else {
+			commentData.ParentCommentID = ""
 		}
 
 		commentResponses = append(commentResponses, *commentData)

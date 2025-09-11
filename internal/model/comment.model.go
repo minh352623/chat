@@ -82,8 +82,8 @@ type CommentReply struct {
 	Content          string               `json:"content"`
 	Likes            int                  `json:"likes"`
 	Replies          int64                `json:"replies"`
-	ParentCommentID  bson.ObjectID        `json:"parent_comment_id" bson:"parent_comment_id" binding:"omitempty"`
-	ReplyToCommentID bson.ObjectID        `json:"reply_to_comment_id" bson:"reply_to_comment_id" binding:"omitempty"`
+	ParentCommentID  string               `json:"parent_comment_id" bson:"parent_comment_id" binding:"omitempty"`
+	ReplyToCommentID string               `json:"reply_to_comment_id" bson:"reply_to_comment_id" binding:"omitempty"`
 	RepliedComments  []RepliedComment     `json:"replied_comments,omitempty"`
 	TimePin          time.Time            `json:"time_pin,omitempty" bson:"time_pin,omitempty"`
 	CreatedAt        time.Time            `json:"created_at"`
