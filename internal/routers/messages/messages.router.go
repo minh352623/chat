@@ -23,5 +23,6 @@ func (ur *MessagesRouter) InitMessagesRouter(Router *gin.RouterGroup) {
 		messagesRouterBearer.POST("/send-by-admin", messages.Messages.SendMessageByAdmin)
 		messagesRouterBearer.GET("/total-message-new", messages.Messages.GetTotalMessageNew)
 		messagesRouterBearer.GET("/total-message-new-admin", messages.Messages.GetTotalMessageNewForAdmin)
+		messagesRouterBearer.GET("/new-messages-from-point", messages.Messages.GetNewMessagesFromPoint)
 	}
 }

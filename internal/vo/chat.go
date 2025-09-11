@@ -68,3 +68,8 @@ type CheckLastSeenRoomReq struct {
 	UserID     string `form:"user_id" binding:"omitempty" swaggerignore:"true"`
 	IsInRoom   bool   `form:"is_in_room" binding:"omitempty"`
 }
+
+type GetNewMessagesFromPointReq struct {
+	RoomChatID string    `form:"room_chat_id" binding:"required"`
+	Point      time.Time `form:"point" binding:"required"`
+}
