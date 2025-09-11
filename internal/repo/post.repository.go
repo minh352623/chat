@@ -22,6 +22,7 @@ const (
 )
 
 type IPostRepository interface {
+	ListPostsWithCursor(ctx context.Context, cursor string, limit int, userID string) ([]*model.PostsCursorResponse, int64, error)
 	CreatePost(ctx context.Context, post *model.Post) error
 	GetPostByIDWithComments(ctx context.Context, id bson.ObjectID, userID string) (*model.PostWithComments, error)
 	GetPostByID(ctx context.Context, postID bson.ObjectID, userID string) (*model.PostResponse, error)
@@ -44,6 +45,10 @@ func NewPostRepo(db *mongo.Database, commentRepo ICommentRepository) IPostReposi
 		db:          db,
 		commentRepo: commentRepo,
 	}
+}
+
+func (r *postRepository) ListPostsWithCursor(ctx context.Context, cursor string, limit int, userID string) ([]*model.PostsCursorResponse, int64, error) {
+	return nil, 0, nil
 }
 
 func (r *postRepository) CreatePost(ctx context.Context, post *model.Post) error {
@@ -76,15 +81,30 @@ func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, user
 	if err != nil {
 		return nil, err
 	}
-	if rawPost.OwnerID != userId {
-		if rawPost.Status != model.PostStatusPublished {
-			return nil, fmt.Errorf("post not found")
+	isView := false
+	for _, participant := range rawPost.Participants {
+		if participant == userId {
+			isView = true
+			break
 		}
 	}
+
+	if !isView {
+		return nil, fmt.Errorf("post not found")
+	}
+
+	totalCommentCount, err := r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{
+		"post_id": id,
+	})
+	if err != nil {
+		return nil, err
+	}
+
 	return &model.PostResponse{
 		ID:             rawPost.ID.Hex(),
 		Title:          rawPost.Title,
 		Type:           rawPost.Type,
+		TotalComments:  int(totalCommentCount),
 		Description:    rawPost.Description,
 		OwnerID:        rawPost.OwnerID,
 		Content:        rawPost.Content,
@@ -94,7 +114,6 @@ func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, user
 		Status:         rawPost.Status,
 		CreatedAt:      rawPost.CreatedAt,
 		UpdatedAt:      rawPost.UpdatedAt,
-		Participants:   rawPost.Participants,
 		IsAllowComment: rawPost.IsAllowComment,
 	}, nil
 }

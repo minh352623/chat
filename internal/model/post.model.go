@@ -42,6 +42,13 @@ type Post struct {
 	UpdatedAt      time.Time     `bson:"updated_at" json:"updated_at"`
 }
 
+type PostsCursorResponse struct {
+	Posts      []Post `json:"posts"`
+	TotalCount int64  `json:"total_count"`
+	HasNext    bool   `json:"has_next"`
+	NextCursor string `json:"next_cursor,omitempty"`
+}
+
 type PostWithComments struct {
 	Post
 	Comments []CommentReply `json:"comments"`
@@ -117,6 +124,7 @@ type PostResponse struct {
 	Media          []Media    `bson:"media,omitempty" json:"media,omitempty"`
 	Sound          string     `json:"sound,omitempty"`
 	Likes          int        `bson:"likes" json:"likes"`
+	TotalComments  int        `json:"total_comments"`
 	Tags           []string   `json:"tags" bson:"tags"`
 	Status         PostStatus `bson:"status" json:"status"`
 	Liked          bool       `json:"liked"`
