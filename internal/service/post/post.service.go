@@ -8,6 +8,7 @@ import (
 
 type (
 	IPostService interface {
+		ListPostsWithCursor(ctx context.Context, cursor string, limit int, userID string) (*model.PostsCursorResponse, error)
 		GetPostByID(ctx context.Context, postID string, userID string) (*model.PostResponse, error)
 		CreatePost(ctx context.Context, userID string, req *model.CreatePostRequest) (*model.PostResponse, error)
 		GetPostByIDWithComments(ctx context.Context, postID string, userID string) (*model.PostWithComments, error)

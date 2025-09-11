@@ -185,7 +185,7 @@ func (c *PostController) DeletePost(ctx *gin.Context) {
 		return
 	}
 
-	response.SuccessResponse(ctx, http.StatusNoContent, nil)
+	response.SuccessResponse(ctx, http.StatusOK, nil)
 }
 
 // ListPostsByAdmin godoc
@@ -229,31 +229,33 @@ func (c *PostController) ListPostsByAdmin(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Security bearerToken
-// @Param query query vo.ListPostReq true "query"
-// @Success 200 {object} model.PostListResponse
+// @Param cursor query string false "Cursor for pagination"
+// @Param limit query int false "Number of comments to fetch (default: 10, max: 50)"
+// @Success 200 {object} model.CommentCursorResponse
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /posts [get]
 func (c *PostController) ListPosts(ctx *gin.Context) {
-	var data vo.ListPostReq
-	if err := ctx.ShouldBindQuery(&data); err != nil {
-		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
-		return
-	}
-
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
-	posts, err := post.PostService().ListPosts(ctx, data, userInfo.Sub.String())
+	cursor := ctx.Query("cursor")
+
+	limit, err := strconv.Atoi(ctx.DefaultQuery("limit", "10"))
+	if err != nil || limit < 1 {
+		limit = 10
+	}
+
+	comments, err := post.PostService().ListPostsWithCursor(ctx, cursor, limit, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	response.SuccessResponse(ctx, http.StatusOK, posts)
+	response.SuccessResponse(ctx, http.StatusOK, comments)
 }
 
 // LikePost godoc
@@ -285,7 +287,7 @@ func (c *PostController) LikePost(ctx *gin.Context) {
 		return
 	}
 
-	response.SuccessResponse(ctx, http.StatusNoContent, nil)
+	response.SuccessResponse(ctx, http.StatusOK, nil)
 }
 
 // UnlikePost godoc
@@ -317,7 +319,7 @@ func (c *PostController) UnlikePost(ctx *gin.Context) {
 		return
 	}
 
-	response.SuccessResponse(ctx, http.StatusNoContent, nil)
+	response.SuccessResponse(ctx, http.StatusOK, nil)
 }
 
 // GetPostComments godoc

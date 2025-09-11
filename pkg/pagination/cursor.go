@@ -59,9 +59,9 @@ func BuildCursorFilter(cursorInfo *CursorInfo, additionalFilters bson.M) bson.M 
 
 	if cursorInfo != nil {
 		filter["$or"] = []bson.M{
-			{"created_at": bson.M{"$lt": cursorInfo.CreatedAt}},
+			{"updated_at": bson.M{"$lt": cursorInfo.CreatedAt}},
 			{
-				"created_at": cursorInfo.CreatedAt,
+				"updated_at": cursorInfo.CreatedAt,
 				"_id":        bson.M{"$lt": cursorInfo.ID},
 			},
 		}
