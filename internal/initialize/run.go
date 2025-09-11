@@ -23,5 +23,6 @@ func Run() {
 	go checkNatsConnection()
 	port := global.Config.Server.Port
 	fmt.Println("port", port)
+	go SendUserOnlineToChannel()
 	r.Run(":" + port)
 }

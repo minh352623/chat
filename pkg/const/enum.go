@@ -1,5 +1,9 @@
 package consts
 
+var (
+	ChannelOnline = "online:index"
+)
+
 // define enum
 var (
 	TransactionTypeDeposit       = "deposit"
