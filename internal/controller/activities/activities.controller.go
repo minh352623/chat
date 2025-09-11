@@ -1,0 +1,50 @@
+package activities
+
+import (
+	"ecom/internal/service/activities"
+	"ecom/internal/utils/auth"
+	"ecom/pkg/response"
+	"net/http"
+	"strconv"
+
+	"github.com/gin-gonic/gin"
+)
+
+var Activities = new(ActivitiesController)
+
+type ActivitiesController struct{}
+
+// ListActivities godoc
+// @Summary List activities (posts + chat rooms)
+// @Description Cursor-based feed combining posts and chat rooms visible to the user
+// @Tags activities
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param cursor query string false "Cursor for pagination"
+// @Param limit query int false "Page size (default: 20, max: 50)"
+// @Success 200 {object} model.ActivitiesResponse
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /activities [get]
+func (c *ActivitiesController) ListActivities(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	cursor := ctx.Query("cursor")
+	limit, err := strconv.Atoi(ctx.DefaultQuery("limit", "20"))
+	if err != nil || limit < 1 {
+		limit = 20
+	}
+
+	res, err := activities.ActivityService().ListActivities(ctx, cursor, limit, userInfo.Sub.String())
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
