@@ -5,6 +5,7 @@ import (
 	"ecom/global"
 	"ecom/internal/model"
 	"ecom/internal/vo"
+	"ecom/pkg/pagination"
 	"fmt"
 	"sync"
 	"time"
@@ -22,7 +23,7 @@ const (
 )
 
 type IPostRepository interface {
-	ListPostsWithCursor(ctx context.Context, cursor string, limit int, userID string) ([]*model.PostsCursorResponse, int64, error)
+	ListPostsWithCursor(ctx context.Context, cursor string, limit int, userID string) (*model.PostsCursorResponse, error)
 	CreatePost(ctx context.Context, post *model.Post) error
 	GetPostByIDWithComments(ctx context.Context, id bson.ObjectID, userID string) (*model.PostWithComments, error)
 	GetPostByID(ctx context.Context, postID bson.ObjectID, userID string) (*model.PostResponse, error)
@@ -47,8 +48,86 @@ func NewPostRepo(db *mongo.Database, commentRepo ICommentRepository) IPostReposi
 	}
 }
 
-func (r *postRepository) ListPostsWithCursor(ctx context.Context, cursor string, limit int, userID string) ([]*model.PostsCursorResponse, int64, error) {
-	return nil, 0, nil
+func (r *postRepository) ListPostsWithCursor(ctx context.Context, cursor string, limit int, userID string) (*model.PostsCursorResponse, error) {
+	limit = pagination.GetDefaultLimit(limit, 50, 50)
+	var (
+		wg         sync.WaitGroup
+		err        error
+		cursorDb   *mongo.Cursor
+		posts      []model.PostInfo
+		totalPosts int64
+	)
+	filterPosts := bson.M{"$or": []bson.M{
+		bson.M{"$or": []bson.M{
+			bson.M{"owner_id": userID},
+			bson.M{"participants": bson.M{"$in": []string{userID}}},
+		}},
+	}}
+	cursorInfo, err := pagination.DecodeCursor(cursor)
+	if err != nil {
+		return nil, fmt.Errorf("invalid cursor: %w", err)
+	}
+	filter := pagination.BuildCursorFilter(cursorInfo, filterPosts)
+	opts := options.Find().
+		SetSort(bson.D{{"updated_at", -1}, {"_id", -1}}).
+		SetLimit(int64(limit + 1))
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		cursorDb, err = r.db.Collection(postCollection).Find(ctx, bson.M{"$and": []bson.M{
+			filter,
+		}}, opts)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		totalPosts, err = r.db.Collection(postCollection).CountDocuments(ctx, bson.M{"$or": []bson.M{
+			bson.M{"owner_id": userID},
+			bson.M{"participants": bson.M{"$in": []string{userID}}},
+		}})
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+	defer func(cursorDb *mongo.Cursor, ctx context.Context) {
+		err := cursorDb.Close(ctx)
+		if err != nil {
+			return
+		}
+	}(cursorDb, ctx)
+
+	if err != nil {
+		fmt.Println(err)
+		return nil, err
+	}
+
+	if err = cursorDb.All(ctx, &posts); err != nil {
+		return nil, err
+	}
+	hasNext := len(posts) > limit
+	if hasNext {
+		posts = posts[:limit]
+	}
+
+	var nextCursor string
+	if hasNext && len(posts) > 0 {
+		lastPost := posts[len(posts)-1]
+		cursorInfo := pagination.CursorInfo{
+			ID:        lastPost.ID,
+			CreatedAt: lastPost.UpdatedAt,
+		}
+		nextCursor, _ = pagination.EncodeCursor(cursorInfo)
+	}
+
+	return &model.PostsCursorResponse{
+		Posts:      posts,
+		TotalCount: totalPosts,
+		HasNext:    hasNext,
+		NextCursor: nextCursor,
+	}, nil
 }
 
 func (r *postRepository) CreatePost(ctx context.Context, post *model.Post) error {

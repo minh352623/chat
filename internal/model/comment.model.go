@@ -43,52 +43,52 @@ type UpdateCommentRequest struct {
 }
 
 type ReplyToComment struct {
-	ID               bson.ObjectID        `bson:"_id,omitempty" json:"id"`
-	PostID           bson.ObjectID        `bson:"post_id" json:"post_id"`
-	CommenterID      string               `bson:"commenter_id" json:"commenter_id"`
-	Content          string               `bson:"content" json:"content"`
-	Likes            int                  `bson:"likes" json:"likes"`
-	ParentCommentID  bson.ObjectID        `bson:"parent_comment_id,omitempty" json:"parent_comment_id,omitempty"`
-	ReplyToCommentID bson.ObjectID        `bson:"reply_to_comment_id,omitempty" json:"reply_to_comment_id,omitempty"`
-	TimePin          time.Time            `json:"time_pin" bson:"time_pin"`
-	CreatedAt        time.Time            `bson:"created_at" json:"created_at"`
-	UpdatedAt        time.Time            `bson:"updated_at" json:"updated_at"`
-	Commenter        CommenterBaseInfoDto `json:"commenter"`
+	ID               bson.ObjectID     `bson:"_id,omitempty" json:"id"`
+	PostID           bson.ObjectID     `bson:"post_id" json:"post_id"`
+	CommenterID      string            `bson:"commenter_id" json:"commenter_id"`
+	Content          string            `bson:"content" json:"content"`
+	Likes            int               `bson:"likes" json:"likes"`
+	ParentCommentID  bson.ObjectID     `bson:"parent_comment_id,omitempty" json:"parent_comment_id,omitempty"`
+	ReplyToCommentID bson.ObjectID     `bson:"reply_to_comment_id,omitempty" json:"reply_to_comment_id,omitempty"`
+	TimePin          time.Time         `json:"time_pin" bson:"time_pin"`
+	CreatedAt        time.Time         `bson:"created_at" json:"created_at"`
+	UpdatedAt        time.Time         `bson:"updated_at" json:"updated_at"`
+	Commenter        AuthorBaseInfoDto `json:"commenter"`
 }
 
 type RepliedComment struct {
-	ID               bson.ObjectID        `json:"id" bson:"_id"`
-	PostID           bson.ObjectID        `json:"post_id" bson:"post_id"`
-	CommenterID      string               `json:"commenter_id" bson:"commenter_id"`
-	Commenter        CommenterBaseInfoDto `json:"commenter"`
-	Content          string               `json:"content"`
-	Likes            int                  `json:"likes"`
-	Replies          int64                `json:"replies"`
-	ParentCommentID  bson.ObjectID        `json:"parent_comment_id" bson:"parent_comment_id" binding:"omitempty"`
-	ReplyToCommentID bson.ObjectID        `json:"reply_to_comment_id" bson:"reply_to_comment_id" binding:"omitempty"`
-	ReplyToComment   ReplyToComment       `json:"reply_to_comment,omitempty"`
-	TimePin          time.Time            `json:"time_pin,omitempty" bson:"time_pin,omitempty"`
-	CreatedAt        time.Time            `json:"created_at"`
-	UpdatedAt        time.Time            `json:"updated_at"`
-	Liked            bool                 `json:"liked"` // Whether the requesting user has liked this comment
+	ID               bson.ObjectID     `json:"id" bson:"_id"`
+	PostID           bson.ObjectID     `json:"post_id" bson:"post_id"`
+	CommenterID      string            `json:"commenter_id" bson:"commenter_id"`
+	Commenter        AuthorBaseInfoDto `json:"commenter"`
+	Content          string            `json:"content"`
+	Likes            int               `json:"likes"`
+	Replies          int64             `json:"replies"`
+	ParentCommentID  bson.ObjectID     `json:"parent_comment_id" bson:"parent_comment_id" binding:"omitempty"`
+	ReplyToCommentID bson.ObjectID     `json:"reply_to_comment_id" bson:"reply_to_comment_id" binding:"omitempty"`
+	ReplyToComment   ReplyToComment    `json:"reply_to_comment,omitempty"`
+	TimePin          time.Time         `json:"time_pin,omitempty" bson:"time_pin,omitempty"`
+	CreatedAt        time.Time         `json:"created_at"`
+	UpdatedAt        time.Time         `json:"updated_at"`
+	Liked            bool              `json:"liked"` // Whether the requesting user has liked this comment
 }
 
 // CommentReply represents the response for a comment or reply
 type CommentReply struct {
-	ID               bson.ObjectID        `json:"id" bson:"_id"`
-	PostID           bson.ObjectID        `json:"post_id" bson:"post_id"`
-	CommenterID      string               `json:"commenter_id" bson:"commenter_id"`
-	Commenter        CommenterBaseInfoDto `json:"commenter"`
-	Content          string               `json:"content"`
-	Likes            int                  `json:"likes"`
-	Replies          int64                `json:"replies"`
-	ParentCommentID  string               `json:"parent_comment_id" bson:"parent_comment_id" binding:"omitempty"`
-	ReplyToCommentID string               `json:"reply_to_comment_id" bson:"reply_to_comment_id" binding:"omitempty"`
-	RepliedComments  []RepliedComment     `json:"replied_comments,omitempty"`
-	TimePin          time.Time            `json:"time_pin,omitempty" bson:"time_pin,omitempty"`
-	CreatedAt        time.Time            `json:"created_at"`
-	UpdatedAt        time.Time            `json:"updated_at"`
-	Liked            bool                 `json:"liked"` // Whether the requesting user has liked this comment
+	ID               bson.ObjectID     `json:"id" bson:"_id"`
+	PostID           bson.ObjectID     `json:"post_id" bson:"post_id"`
+	CommenterID      string            `json:"commenter_id" bson:"commenter_id"`
+	Commenter        AuthorBaseInfoDto `json:"commenter"`
+	Content          string            `json:"content"`
+	Likes            int               `json:"likes"`
+	Replies          int64             `json:"replies"`
+	ParentCommentID  string            `json:"parent_comment_id" bson:"parent_comment_id" binding:"omitempty"`
+	ReplyToCommentID string            `json:"reply_to_comment_id" bson:"reply_to_comment_id" binding:"omitempty"`
+	RepliedComments  []RepliedComment  `json:"replied_comments,omitempty"`
+	TimePin          string            `json:"time_pin,omitempty" bson:"time_pin,omitempty"`
+	CreatedAt        time.Time         `json:"created_at"`
+	UpdatedAt        time.Time         `json:"updated_at"`
+	Liked            bool              `json:"liked"` // Whether the requesting user has liked this comment
 }
 
 // CommentListResponse represents a paginated list of comments
@@ -99,7 +99,7 @@ type CommentListResponse struct {
 	PageSize   int            `json:"page_size"`
 }
 
-type CommenterBaseInfoDto struct {
+type AuthorBaseInfoDto struct {
 	ID        uuid.UUID `json:"id"`
 	Email     string    `json:"email"`
 	FirstName string    `json:"first_name"`

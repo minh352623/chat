@@ -22,6 +22,10 @@ type postServiceImpl struct {
 	commentRepo repo.ICommentRepository
 }
 
+func (s *postServiceImpl) ListPostsWithCursor(ctx context.Context, cursor string, limit int, userID string) (*model.PostsCursorResponse, error) {
+	return s.postRepo.ListPostsWithCursor(ctx, cursor, limit, userID)
+}
+
 func NewPostServiceImpl(
 	postRepo repo.IPostRepository,
 	commentRepo repo.ICommentRepository,

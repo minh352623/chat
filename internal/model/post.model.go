@@ -42,11 +42,16 @@ type Post struct {
 	UpdatedAt      time.Time     `bson:"updated_at" json:"updated_at"`
 }
 
+type PostInfo struct {
+	Post
+	Author AuthorBaseInfoDto `json:"author"`
+}
+
 type PostsCursorResponse struct {
-	Posts      []Post `json:"posts"`
-	TotalCount int64  `json:"total_count"`
-	HasNext    bool   `json:"has_next"`
-	NextCursor string `json:"next_cursor,omitempty"`
+	Posts      []PostInfo `json:"posts"`
+	TotalCount int64      `json:"total_count"`
+	HasNext    bool       `json:"has_next"`
+	NextCursor string     `json:"next_cursor,omitempty"`
 }
 
 type PostWithComments struct {

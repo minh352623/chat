@@ -88,18 +88,18 @@ func (c *CommentController) GetComment(ctx *gin.Context) {
 }
 
 // UnpinComment godoc
-// @Summary Get a comment by ID
-// @Description Get a comment by its ID
+// @Summary Unpin a comment
+// @Description Unpin a comment by its ID
 // @Tags comments
 // @Accept json
 // @Produce json
 // @Security bearerToken
 // @Param id path string true "Comment ID"
-// @Success 200 {object} model.CommentReply
+// @Success 200 {object} model.Comment
 // @Failure 400 {object} response.ResponseData
 // @Failure 404 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /comments/unpin-comment/{id}/unpin-comment [PUT]
+// @Router /comments/{id}/unpin-comment [post]
 func (c *CommentController) UnpinComment(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -109,28 +109,28 @@ func (c *CommentController) UnpinComment(ctx *gin.Context) {
 
 	commentID := ctx.Param("id")
 
-	err = comment.CommentService().UnpinComment(ctx, commentID, userInfo.Sub.String())
+	cmt, err := comment.CommentService().UnpinComment(ctx, commentID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	response.SuccessResponse(ctx, http.StatusNoContent, nil)
+	response.SuccessResponse(ctx, http.StatusOK, cmt)
 }
 
 // PinComment godoc
-// @Summary Get a comment by ID
-// @Description Get a comment by its ID
+// @Summary Pin a comment
+// @Description Pin a comment by its ID
 // @Tags comments
 // @Accept json
 // @Produce json
 // @Security bearerToken
 // @Param id path string true "Comment ID"
-// @Success 200 {object} model.CommentReply
+// @Success 200 {object} model.Comment
 // @Failure 400 {object} response.ResponseData
 // @Failure 404 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /comments/pin-comment/{id} [PUT]
+// @Router /comments/{id}/pin-comment [post]
 func (c *CommentController) PinComment(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -140,13 +140,13 @@ func (c *CommentController) PinComment(ctx *gin.Context) {
 
 	commentID := ctx.Param("id")
 
-	err = comment.CommentService().PinComment(ctx, commentID, userInfo.Sub.String())
+	cmt, err := comment.CommentService().PinComment(ctx, commentID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	response.SuccessResponse(ctx, http.StatusNoContent, nil)
+	response.SuccessResponse(ctx, http.StatusOK, cmt)
 }
 
 // UpdateComment godoc
@@ -196,7 +196,7 @@ func (c *CommentController) UpdateComment(ctx *gin.Context) {
 // @Produce json
 // @Security bearerToken
 // @Param id path string true "Comment ID"
-// @Success 204 "No Content"
+// @Success 200 {object} string
 // @Failure 400 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
 // @Failure 404 {object} response.ResponseData
@@ -211,13 +211,13 @@ func (c *CommentController) DeleteComment(ctx *gin.Context) {
 
 	commentID := ctx.Param("id")
 
-	err = comment.CommentService().DeleteComment(ctx, commentID, userInfo.Sub.String())
+	msg, err := comment.CommentService().DeleteComment(ctx, commentID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	response.SuccessResponse(ctx, http.StatusNoContent, nil)
+	response.SuccessResponse(ctx, http.StatusOK, msg)
 }
 
 // ListCommentsByPostID godoc
@@ -274,7 +274,7 @@ func (c *CommentController) ListCommentsByPostID(ctx *gin.Context) {
 // @Produce json
 // @Security bearerToken
 // @Param id path string true "Comment or Reply ID"
-// @Success 204 "No Content"
+// @Success 200 {object} model.Comment
 // @Failure 400 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
 // @Failure 404 {object} response.ResponseData
@@ -289,13 +289,13 @@ func (c *CommentController) LikeComment(ctx *gin.Context) {
 
 	commentID := ctx.Param("id")
 
-	err = comment.CommentService().LikeComment(ctx, commentID, userInfo.Sub.String())
+	cmt, err := comment.CommentService().LikeComment(ctx, commentID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	response.SuccessResponse(ctx, http.StatusNoContent, nil)
+	response.SuccessResponse(ctx, http.StatusOK, cmt)
 }
 
 // UnlikeComment godoc
@@ -306,7 +306,7 @@ func (c *CommentController) LikeComment(ctx *gin.Context) {
 // @Produce json
 // @Security bearerToken
 // @Param id path string true "Comment or Reply ID"
-// @Success 204 "No Content"
+// @Success 200 {object} model.Comment
 // @Failure 400 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
 // @Failure 404 {object} response.ResponseData
@@ -321,13 +321,13 @@ func (c *CommentController) UnlikeComment(ctx *gin.Context) {
 
 	commentID := ctx.Param("id")
 
-	err = comment.CommentService().UnlikeComment(ctx, commentID, userInfo.Sub.String())
+	cmt, err := comment.CommentService().UnlikeComment(ctx, commentID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	response.SuccessResponse(ctx, http.StatusNoContent, nil)
+	response.SuccessResponse(ctx, http.StatusOK, cmt)
 }
 
 // GetPinnedCommentByPostID godoc
@@ -339,7 +339,7 @@ func (c *CommentController) UnlikeComment(ctx *gin.Context) {
 // @Security bearerToken
 // @Param id path string true "Post ID"
 // @Success 200 {object} model.CommentReply
-// @Success 204 "No pinned comment found"
+// @Success 200 {object} model.Comment
 // @Failure 400 {object} response.ResponseData
 // @Failure 404 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
@@ -360,7 +360,7 @@ func (c *CommentController) GetPinnedCommentByPostID(ctx *gin.Context) {
 	}
 
 	if pinnedComment == nil {
-		response.SuccessResponse(ctx, http.StatusNoContent, nil)
+		response.SuccessResponse(ctx, http.StatusOK, nil)
 		return
 	}
 
