@@ -12,11 +12,11 @@ const (
 )
 
 type ActivityItem struct {
-	Type      ActivityType `json:"type" bson:"-"`
-	ID        string       `json:"id" bson:"_id"`
-	UpdatedAt time.Time    `json:"updated_at" bson:"updated_at"`
-	Post      *Post        `json:"post,omitempty" bson:"-"`
-	ChatRoom  *ChatRoom    `json:"chat_room,omitempty" bson:"-"`
+	Type      ActivityType      `json:"type" bson:"-"`
+	ID        string            `json:"id" bson:"_id"`
+	UpdatedAt time.Time         `json:"updated_at" bson:"updated_at"`
+	Post      *Post             `json:"post,omitempty" bson:"-"`
+	ChatRoom  *ChatRoomResponse `json:"chat_room,omitempty" bson:"-"`
 }
 
 type ActivitiesResponse struct {

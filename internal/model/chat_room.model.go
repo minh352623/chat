@@ -10,3 +10,8 @@ type ChatRoom struct {
 	CreatedAt    time.Time `json:"created_at" bson:"created_at" binding:"omitempty"`
 	UpdatedAt    time.Time `json:"updated_at" bson:"updated_at" binding:"omitempty"`
 }
+
+type ChatRoomResponse struct {
+	ChatRoom
+	MessageNewCount *int `json:"message_new_count" binding:"omitempty"`
+}

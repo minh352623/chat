@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"ecom/internal/model"
+	chat2 "ecom/internal/service/chat"
 	"ecom/pkg/pagination"
 	"fmt"
 
@@ -77,9 +78,28 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 		return nil, err
 	}
 	defer chatCur.Close(ctx)
-	var chatDocs []model.ChatRoom
-	if err := chatCur.All(ctx, &chatDocs); err != nil {
+	var rawDocs []model.ChatRoom
+	var chatDocs []model.ChatRoomResponse
+	if err := chatCur.All(ctx, &rawDocs); err != nil {
 		return nil, err
+	}
+
+	if len(rawDocs) > 0 {
+		for _, raw := range rawDocs {
+			chatDocs = append(chatDocs, model.ChatRoomResponse{
+				ChatRoom: raw,
+			})
+		}
+	}
+
+	if len(chatDocs) > 0 {
+		fmt.Println(chatDocs)
+		for _, chat := range chatDocs {
+			chatRoomUser, err := chat2.ChatRoomUserService().GetNumberOfMessageNew(ctx, chat.ID, userID)
+			if err == nil {
+				chat.MessageNewCount = &chatRoomUser
+			}
+		}
 	}
 
 	items := make([]model.ActivityItem, 0, len(postDocs)+len(chatDocs))
