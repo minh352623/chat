@@ -197,7 +197,7 @@ func (c *CommentController) UpdateComment(ctx *gin.Context) {
 // @Produce json
 // @Security bearerToken
 // @Param id path string true "Comment ID"
-// @Success 200 {object} string
+// @Success 200 {object} model.Comment
 // @Failure 400 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
 // @Failure 404 {object} response.ResponseData

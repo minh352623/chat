@@ -28,7 +28,7 @@ type ICommentRepository interface {
 	GetCommentByID(ctx context.Context, id bson.ObjectID) (*model.Comment, error)
 	GetRepliedCommentByCommentID(ctx context.Context, id bson.ObjectID, userID string) (*model.CommentReply, error)
 	UpdateComment(ctx context.Context, id bson.ObjectID, content string) error
-	DeleteComment(ctx context.Context, id bson.ObjectID) (string, error)
+	DeleteComment(ctx context.Context, id bson.ObjectID) (model.Comment, error)
 	ListCommentsByPostID(ctx context.Context, postID bson.ObjectID, page, pageSize int) ([]*model.Comment, int64, error)
 	ListCommentsByPostIDWithCursor(ctx context.Context, postID bson.ObjectID, cursor string, limit int, userID string) (*model.CommentCursorResponse, error)
 	ListCommentsByIDsWithCursor(ctx context.Context, ids []bson.ObjectID, cursor string, limit int, userID string) (*model.CommentCursorResponse, error)
@@ -95,20 +95,20 @@ func (r *commentRepository) UpdateComment(ctx context.Context, id bson.ObjectID,
 	return err
 }
 
-func (r *commentRepository) DeleteComment(ctx context.Context, id bson.ObjectID) (string, error) {
+func (r *commentRepository) DeleteComment(ctx context.Context, id bson.ObjectID) (model.Comment, error) {
 	_, err := r.db.Collection(commentCollection).DeleteOne(ctx, bson.M{"_id": id})
 	if err != nil {
-		return "", err
+		return model.Comment{}, err
 	}
 	_, err = r.db.Collection(commentLikeCollection).DeleteMany(ctx, bson.M{"comment_id": id})
 	if err != nil {
-		return "", err
+		return model.Comment{}, err
 	}
 	_, err = r.db.Collection(commentCollection).DeleteMany(ctx, bson.M{"parent_comment_id": id})
 	if err != nil {
-		return "", err
+		return model.Comment{}, err
 	}
-	return "Delete completed", err
+	return model.Comment{}, err
 }
 
 func (r *commentRepository) ListCommentsByPostID(ctx context.Context, postID bson.ObjectID, page, pageSize int) ([]*model.Comment, int64, error) {

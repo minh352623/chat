@@ -10,7 +10,7 @@ type (
 		CreateComment(ctx context.Context, userID string, req *model.CreateCommentRequest) (*model.CommentReply, error)
 		GetComment(ctx context.Context, commentID string, userID string) (*model.CommentReply, error)
 		UpdateComment(ctx context.Context, commentID string, userID string, req *model.UpdateCommentRequest) (*model.CommentReply, error)
-		DeleteComment(ctx context.Context, commentID string, userID string) (string, error)
+		DeleteComment(ctx context.Context, commentID string, userID string) (model.Comment, error)
 		ListCommentsByIDsWithCursor(ctx context.Context, ids []string, cursor string, limit int, userID string) (*model.CommentCursorResponse, error)
 		ListRepliesByParentAndReplyToWithCursor(ctx context.Context, parentID string, replyToID string, cursor string, limit int, userID string) (*model.CommentCursorResponse, error)
 		ListCommentsByPostID(ctx context.Context, postID string, page, pageSize int, userID string) (*model.CommentListResponse, error)
