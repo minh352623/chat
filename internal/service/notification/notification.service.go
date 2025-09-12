@@ -11,7 +11,7 @@ type (
 		SendNotification(data types.NotificationData) error
 		SendDataToSocket(data map[string]interface{}) error
 		DashboardSendNotification(data model.DashboardNotificationDto) error
-		GetListUserOnline(ctx context.Context, channel string) (types.UsersOnlineRes, error)
+		GetListUserOnline(ctx context.Context, channel string, isCache bool) (types.UsersOnlineRes, error)
 	}
 )
 

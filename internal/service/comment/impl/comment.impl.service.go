@@ -172,12 +172,7 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		if replyToComment.PostID != postID {
 			return nil, errors.New("reply to comment not found")
 		}
-
-		//if req.ReplyToCommentID == req.ParentCommentID {
-		//	return nil, errors.New("reply to comment is not reply to comment")
-		//}
 	}
-
 	if req.ParentCommentID != "" {
 		parentCommentID, err := bson.ObjectIDFromHex(req.ParentCommentID)
 		if err != nil {
@@ -194,6 +189,17 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		if req.ReplyToCommentID != "" {
 			if replyToComment.ReplyToCommentID != nil && *replyToComment.ReplyToCommentID != parentComment.ID {
 				return nil, errors.New("parent comment is not reply to comment")
+			}
+			comment.ReplyToCommentID = &replyToComment.ID
+		} else {
+			replyToCommentId, err := bson.ObjectIDFromHex(req.ParentCommentID)
+			if err != nil {
+				return nil, errors.New("invalid reply t comment ID")
+			}
+
+			replyToComment, err = s.commentRepo.GetCommentByID(ctx, replyToCommentId)
+			if err != nil {
+				return nil, errors.New("reply to comment not found")
 			}
 			comment.ReplyToCommentID = &replyToComment.ID
 		}

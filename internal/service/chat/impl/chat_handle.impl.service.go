@@ -167,7 +167,7 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 	totalParticipants := len(roomChat.Participants)
 	totalBatches := (totalParticipants + batchSize - 1) / batchSize
 	var wg sync.WaitGroup
-	dataOnline, errOnline := notification.NotificationHandler().GetListUserOnline(ctx, "online:index")
+	dataOnline, errOnline := notification.NotificationHandler().GetListUserOnline(ctx, "online:index", false)
 	if errOnline != nil {
 		return errOnline
 	}
