@@ -2,11 +2,11 @@ package activities
 
 import (
 	"context"
-	"ecom/internal/model"
+	"ecom/internal/vo"
 )
 
 type IActivityService interface {
-	ListActivities(ctx context.Context, cursor string, limit int, userID string) (*model.ActivitiesResponse, error)
+	ListActivities(ctx context.Context, cursor string, limit int, userID string) (*vo.ActivitiesResponse, error)
 }
 
 var localActivityService IActivityService

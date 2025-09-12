@@ -4,6 +4,7 @@ import (
 	"context"
 	"ecom/internal/model"
 	chat2 "ecom/internal/service/chat"
+	"ecom/internal/vo"
 	"ecom/pkg/pagination"
 	"fmt"
 
@@ -13,7 +14,7 @@ import (
 )
 
 type IActivityRepository interface {
-	ListActivities(ctx context.Context, cursor string, limit int, userID string) (*model.ActivitiesResponse, error)
+	ListActivities(ctx context.Context, cursor string, limit int, userID string) (*vo.ActivitiesResponse, error)
 }
 
 type activityRepository struct {
@@ -29,7 +30,7 @@ const (
 	activityChatRoomCollection = "chat_rooms"
 )
 
-func (r *activityRepository) ListActivities(ctx context.Context, cursor string, limit int, userID string) (*model.ActivitiesResponse, error) {
+func (r *activityRepository) ListActivities(ctx context.Context, cursor string, limit int, userID string) (*vo.ActivitiesResponse, error) {
 	limit = pagination.GetDefaultLimit(limit, 20, 50)
 
 	cursorAct, err := pagination.DecodeActivitiesCursor(cursor)
@@ -79,30 +80,52 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 	}
 	defer chatCur.Close(ctx)
 	var rawDocs []model.ChatRoom
-	var chatDocs []model.ChatRoomResponse
+	var chatDocs []vo.ChatRoomResponse
 	if err := chatCur.All(ctx, &rawDocs); err != nil {
 		return nil, err
 	}
 
 	if len(rawDocs) > 0 {
-		for _, raw := range rawDocs {
-			chatDocs = append(chatDocs, model.ChatRoomResponse{
-				ChatRoom: raw,
-			})
+		roomChatData, _ := chat2.ChatInfo().GetRoomsChatByUser(ctx, vo.GetRoomsChatByUserReq{
+			UserID:     userID,
+			OnlyUnread: true,
+		})
+		mappedRoomChat := make(map[string]vo.GetRoomsChatByUserRes)
+		for _, roomChat := range roomChatData {
+			mappedRoomChat[roomChat.ID] = roomChat
 		}
-	}
-
-	if len(chatDocs) > 0 {
-		fmt.Println(chatDocs)
-		for _, chat := range chatDocs {
-			chatRoomUser, err := chat2.ChatRoomUserService().GetNumberOfMessageNew(ctx, chat.ID, userID)
-			if err == nil {
-				chat.MessageNewCount = &chatRoomUser
+		for _, raw := range rawDocs {
+			if _, ok := mappedRoomChat[raw.ID]; ok {
+				chatDoc := vo.ChatRoomResponse{
+					GetRoomsChatByUserRes: vo.GetRoomsChatByUserRes{
+						ID:              mappedRoomChat[raw.ID].ID,
+						Name:            mappedRoomChat[raw.ID].Name,
+						Logo:            mappedRoomChat[raw.ID].Logo,
+						Participants:    mappedRoomChat[raw.ID].Participants,
+						CreatedAt:       mappedRoomChat[raw.ID].CreatedAt,
+						UpdatedAt:       mappedRoomChat[raw.ID].UpdatedAt,
+						MessageNewCount: mappedRoomChat[raw.ID].MessageNewCount,
+						LastMessage:     mappedRoomChat[raw.ID].LastMessage,
+					},
+				}
+				if mappedRoomChat[raw.ID].LastMessage != nil {
+					chatDoc.Description = mappedRoomChat[raw.ID].LastMessage.Content
+				}
+				chatDocs = append(chatDocs, chatDoc)
 			}
 		}
 	}
 
-	items := make([]model.ActivityItem, 0, len(postDocs)+len(chatDocs))
+	//if len(chatDocs) > 0 {
+	//	for _, chat := range chatDocs {
+	//		chatRoomUser, err := chat2.ChatRoomUserService().GetNumberOfMessageNew(ctx, chat.ID, userID)
+	//		if err == nil {
+	//			chat.MessageNewCount = &chatRoomUser
+	//		}
+	//	}
+	//}
+
+	items := make([]vo.ActivityItem, 0, len(postDocs)+len(chatDocs))
 	pi, ci := 0, 0
 	for pi < len(postDocs) || ci < len(chatDocs) {
 		pickPost := false
@@ -120,8 +143,8 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 
 		if pickPost && pi < len(postDocs) {
 			p := postDocs[pi]
-			items = append(items, model.ActivityItem{
-				Type:      model.ActivityTypePost,
+			items = append(items, vo.ActivityItem{
+				Type:      vo.ActivityTypePost,
 				ID:        p.ID.Hex(),
 				UpdatedAt: p.UpdatedAt,
 				Post:      &p,
@@ -129,8 +152,8 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 			pi++
 		} else if ci < len(chatDocs) {
 			c := chatDocs[ci]
-			items = append(items, model.ActivityItem{
-				Type:      model.ActivityTypeChat,
+			items = append(items, vo.ActivityItem{
+				Type:      vo.ActivityTypeChat,
 				ID:        c.ID,
 				UpdatedAt: c.UpdatedAt,
 				ChatRoom:  &c,
@@ -155,5 +178,5 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 		nextCursor = next
 	}
 
-	return &model.ActivitiesResponse{Items: items, HasNext: hasNext, NextCursor: nextCursor}, nil
+	return &vo.ActivitiesResponse{Items: items, HasNext: hasNext, NextCursor: nextCursor}, nil
 }

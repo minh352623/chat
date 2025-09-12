@@ -23,7 +23,7 @@ type ActivitiesController struct{}
 // @Security bearerToken
 // @Param cursor query string false "Cursor for pagination"
 // @Param limit query int false "Page size (default: 20, max: 50)"
-// @Success 200 {object} model.ActivitiesResponse
+// @Success 200 {object} vo.ActivitiesResponse
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /activities [get]
