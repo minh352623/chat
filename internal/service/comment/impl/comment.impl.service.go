@@ -192,7 +192,7 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		}
 
 		if req.ReplyToCommentID != "" {
-			if *replyToComment.ParentCommentID != parentComment.ID {
+			if replyToComment.ReplyToCommentID != nil && *replyToComment.ReplyToCommentID != parentComment.ID {
 				return nil, errors.New("parent comment is not reply to comment")
 			}
 			comment.ReplyToCommentID = &replyToComment.ID
