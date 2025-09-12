@@ -26,7 +26,7 @@ func NewNotificationHandlerImpl() notification.INotificationHandler {
 	return &notificationHandlerImpl{}
 }
 
-func (n *notificationHandlerImpl) SendNotification(channel string, message types.NotificationData) error {
+func (n *notificationHandlerImpl) SendNotification(message types.NotificationData) error {
 	url := fmt.Sprintf("%s/novu/send-notification", global.Config.Service.GatewayUrl)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,

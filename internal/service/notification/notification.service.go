@@ -8,7 +8,7 @@ import (
 
 type (
 	INotificationHandler interface {
-		SendNotification(channel string, data types.NotificationData) error
+		SendNotification(data types.NotificationData) error
 		SendDataToSocket(data map[string]interface{}) error
 		DashboardSendNotification(data model.DashboardNotificationDto) error
 		GetListUserOnline(ctx context.Context, channel string) (types.UsersOnlineRes, error)
