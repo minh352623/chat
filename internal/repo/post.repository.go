@@ -167,6 +167,9 @@ func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, user
 			break
 		}
 	}
+	if rawPost.OwnerID == userId {
+		isView = true
+	}
 
 	if !isView {
 		return nil, fmt.Errorf("post not found")
