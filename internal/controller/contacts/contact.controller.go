@@ -94,7 +94,7 @@ func (c *ContactsController) SaveChannels(ctx *gin.Context) {
 // @Router /contacts/online [get]
 // @Security bearerToken
 func (c *ContactsController) GetListUserOnline(ctx *gin.Context) {
-	data, err := notification.NotificationHandler().GetListUserOnline(ctx, consts.ChannelOnline)
+	data, err := notification.NotificationHandler().GetListUserOnline(ctx, consts.ChannelOnline, true)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return
