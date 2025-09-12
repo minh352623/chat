@@ -8,6 +8,7 @@ import (
 	"ecom/internal/service/chat"
 	"ecom/internal/service/nats"
 	"ecom/internal/service/notification"
+	"ecom/internal/service/notification/types"
 	"ecom/internal/service/redis"
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
@@ -166,7 +167,10 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 	totalParticipants := len(roomChat.Participants)
 	totalBatches := (totalParticipants + batchSize - 1) / batchSize
 	var wg sync.WaitGroup
-
+	dataOnline, errOnline := notification.NotificationHandler().GetListUserOnline(ctx, "online:index")
+	if errOnline != nil {
+		return errOnline
+	}
 	for batch := range totalBatches {
 		batchParticipants := roomChat.Participants[batch*batchSize : min((batch+1)*batchSize, totalParticipants)]
 
@@ -215,18 +219,33 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 						}
 					}()
 				}
-				errSend := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
-					"channel": "user:" + p,
-					"data": map[string]interface{}{
-						"transaction_type":  consts.TransactionTypeChat,
-						"detail":            message,
-						"message":           "You have a new message",
-						"success":           true,
-						"new_message_count": newMessageCount,
-					},
-				})
-				if errSend != nil {
-					global.Logger.Error("error sending notification", zap.Error(errSend))
+				if slices.Contains(dataOnline.Users, p) {
+					errSend := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
+						"channel": "user:" + p,
+						"data": map[string]interface{}{
+							"transaction_type":  consts.TransactionTypeChat,
+							"detail":            message,
+							"message":           "You have a new message",
+							"success":           true,
+							"new_message_count": newMessageCount,
+						},
+					})
+					if errSend != nil {
+						global.Logger.Error("error sending notification", zap.Error(errSend))
+					}
+				} else {
+					errSend := notification.NotificationHandler().SendNotification(types.NotificationData{
+						ChannelName: p,
+						EventName:   "new_message",
+						Title:       roomChat.Name,
+						Message: types.SendNotificationMessage{
+							Data:    message,
+							Message: data.Message,
+						},
+					})
+					if errSend != nil {
+						global.Logger.Error("error sending notification", zap.Error(errSend))
+					}
 				}
 
 			}(participant)

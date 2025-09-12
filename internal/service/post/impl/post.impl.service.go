@@ -57,9 +57,12 @@ func (s *postServiceImpl) GetPostByID(ctx context.Context, postID string, userID
 	}
 
 	post, err := s.postRepo.GetPostByID(ctx, id, userID)
+	isPostLiked, _ := s.postRepo.IsPostLiked(ctx, id, userID)
 	if err != nil {
 		return nil, errors.New("post not found")
 	}
+
+	post.Liked = isPostLiked
 
 	return post, nil
 }

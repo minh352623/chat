@@ -3,7 +3,6 @@ package types
 import (
 	"time"
 
-	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
@@ -25,11 +24,14 @@ const (
 )
 
 type NotificationData struct {
-	Body         any       `json:"body"`
-	Locale       string    `json:"locale"`
-	Status       string    `json:"status"`
-	SubscriberId uuid.UUID `json:"subscriberId"`
-	Title        string    `json:"title"`
+	ChannelName string                  `json:"channelName" binding:"required"`
+	EventName   string                  `json:"eventName" binding:"required"`
+	Title       string                  `json:"title" binding:"required"`
+	Message     SendNotificationMessage `json:"message" binding:"required"`
+}
+type SendNotificationMessage struct {
+	Data    any    `json:"data"`
+	Message string `json:"message"`
 }
 
 type PresenceData struct {
