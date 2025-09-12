@@ -173,9 +173,9 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 			return nil, errors.New("reply to comment not found")
 		}
 
-		if req.ReplyToCommentID == req.ParentCommentID {
-			return nil, errors.New("reply to comment is not reply to comment")
-		}
+		//if req.ReplyToCommentID == req.ParentCommentID {
+		//	return nil, errors.New("reply to comment is not reply to comment")
+		//}
 	}
 
 	if req.ParentCommentID != "" {
