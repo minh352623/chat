@@ -1,6 +1,7 @@
 package routers
 
 import (
+	"ecom/internal/routers/activities"
 	chatroom "ecom/internal/routers/chat_room"
 	"ecom/internal/routers/comment"
 	"ecom/internal/routers/contacts"
@@ -11,13 +12,14 @@ import (
 )
 
 type RouterGroup struct {
-	ChatRoomRouterGroup chatroom.ChatRoomRouterGroup
-	MessagesRouterGroup messages.MessagesRouterGroup
-	ContactsRouterGroup contacts.ContactsRouterGroup
-	LogsRouterGroup     logs.LogsRouterGroup
-	PostRouterGroup     post.PostRouterGroup
-	CommentRouterGroup  comment.CommentRouterGroup
-	UserRouterGroup     users.UserRouterGroup
+	ChatRoomRouterGroup   chatroom.ChatRoomRouterGroup
+	MessagesRouterGroup   messages.MessagesRouterGroup
+	ContactsRouterGroup   contacts.ContactsRouterGroup
+	LogsRouterGroup       logs.LogsRouterGroup
+	PostRouterGroup       post.PostRouterGroup
+	CommentRouterGroup    comment.CommentRouterGroup
+	UserRouterGroup       users.UserRouterGroup
+	ActivitiesRouterGroup activities.ActivitiesRouterGroup
 }
 
 var RouterGroupApp = new(RouterGroup)

@@ -78,7 +78,7 @@ func (s *commentService) PinComment(ctx context.Context, commentID string, userI
 
 	if len(post.Comments) > 0 {
 		pinnedComment := post.Comments[0]
-		if pinnedComment.TimePin != (time.Time{}).String() {
+		if pinnedComment.TimePin != &(time.Time{}) {
 			err = s.commentRepo.UnpinComment(ctx, pinnedComment.ID)
 			if err != nil {
 				return model.Comment{}, err
@@ -86,10 +86,11 @@ func (s *commentService) PinComment(ctx context.Context, commentID string, userI
 		}
 	}
 
-	err = s.commentRepo.PinComment(ctx, id)
+	timePin, err := s.commentRepo.PinComment(ctx, id)
 	if err != nil {
 		return model.Comment{}, err
 	}
+	comment.TimePin = timePin
 
 	return *comment, nil
 }
@@ -119,6 +120,8 @@ func (s *commentService) UnpinComment(ctx context.Context, commentID string, use
 	if err != nil {
 		return model.Comment{}, err
 	}
+	var timePin *time.Time
+	comment.TimePin = timePin
 
 	return *comment, nil
 }
@@ -134,7 +137,7 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 	if err != nil {
 		return nil, err
 	}
-	post, err := s.postRepo.GetPostByIDWithComments(ctx, postID, userID)
+	post, err := s.postRepo.GetPostByID(ctx, postID, userID)
 
 	if err != nil {
 		return nil, errors.New("post not found")
@@ -189,26 +192,26 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		}
 
 		if req.ReplyToCommentID != "" {
-			if replyToComment.ParentCommentID != parentComment.ID {
+			if *replyToComment.ParentCommentID != parentComment.ID {
 				return nil, errors.New("parent comment is not reply to comment")
 			}
-			comment.ReplyToCommentID = replyToComment.ID
+			comment.ReplyToCommentID = &replyToComment.ID
 		}
 
-		comment.ParentCommentID = parentCommentID
+		comment.ParentCommentID = &parentCommentID
 	}
 
 	if err := s.commentRepo.CreateComment(ctx, &comment); err != nil {
 		return nil, err
 	}
 
-	var timePin time.Time
+	var timePin *time.Time
 
 	commentRely := model.CommentReply{
 		ID:               comment.ID,
 		PostID:           postID,
 		CommenterID:      comment.CommenterID,
-		ReplyToCommentID: replyToComment.ID.String(),
+		ReplyToCommentID: &replyToComment.ID,
 		Commenter: model.AuthorBaseInfoDto{
 			ID:        userInfo.ID,
 			Email:     userInfo.Email,
@@ -218,22 +221,20 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		},
 		Content:   comment.Content,
 		Likes:     comment.Likes,
-		TimePin:   timePin.String(),
+		TimePin:   timePin,
 		CreatedAt: comment.CreatedAt,
 		UpdatedAt: comment.UpdatedAt,
 		Liked:     false,
 	}
 
 	if !comment.TimePin.IsZero() {
-		commentRely.TimePin = comment.TimePin.String()
-	} else {
-		commentRely.TimePin = ""
+		commentRely.TimePin = comment.TimePin
 	}
 
-	if replyToComment.ID.IsZero() {
-		commentRely.ParentCommentID = ""
-		commentRely.ReplyToCommentID = ""
-	}
+	//if replyToComment.ID.IsZero() {
+	//	commentRely.ParentCommentID = ""
+	//	commentRely.ReplyToCommentID = ""
+	//}
 
 	return &commentRely, nil
 }
@@ -255,9 +256,9 @@ func (s *commentService) GetComment(ctx context.Context, commentID string, userI
 		liked, _ = s.commentRepo.IsCommentLiked(ctx, id, userID)
 	}
 
-	var timePin string
+	var timePin *time.Time
 	if !comment.TimePin.IsZero() {
-		timePin = comment.TimePin.String()
+		timePin = comment.TimePin
 	}
 
 	return &model.CommentReply{
@@ -299,9 +300,9 @@ func (s *commentService) UpdateComment(ctx context.Context, commentID string, us
 
 	liked, _ := s.commentRepo.IsCommentLiked(ctx, id, userID)
 
-	var timePin string
+	var timePin *time.Time
 	if !updatedComment.TimePin.IsZero() {
-		timePin = updatedComment.TimePin.String()
+		timePin = updatedComment.TimePin
 	}
 
 	return &model.CommentReply{
@@ -364,17 +365,18 @@ func (s *commentService) ListCommentsByPostID(ctx context.Context, postID string
 			CommenterID: comment.CommenterID,
 			Content:     comment.Content,
 			Likes:       comment.Likes,
-			TimePin:     comment.TimePin.String(),
+			TimePin:     comment.TimePin,
 			CreatedAt:   comment.CreatedAt,
 			UpdatedAt:   comment.UpdatedAt,
 			Liked:       liked,
 		}
 
 		if !comment.ParentCommentID.IsZero() {
-			commentData.ParentCommentID = comment.ParentCommentID.Hex()
-		} else {
-			commentData.ParentCommentID = ""
+			commentData.ParentCommentID = comment.ParentCommentID
 		}
+		//else {
+		//	commentData.ParentCommentID = ""
+		//}
 
 		commentResponses = append(commentResponses, *commentData)
 	}
@@ -454,10 +456,8 @@ func (s *commentService) GetPinnedCommentByPostID(ctx context.Context, postID st
 		liked, _ = s.commentRepo.IsCommentLiked(ctx, comment.ID, userID)
 	}
 
-	var timePin string
-	// Parse string to time
-	parseTime, err := time.Parse(time.RFC3339, comment.TimePin)
-	if !parseTime.IsZero() {
+	var timePin *time.Time
+	if !comment.TimePin.IsZero() {
 		timePin = comment.TimePin
 	}
 

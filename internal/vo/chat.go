@@ -27,6 +27,11 @@ type GetRoomsChatByUserRes struct {
 	LastMessage     *model.Message `json:"last_message" bson:"last_message" binding:"omitempty"`
 }
 
+type ChatRoomResponse struct {
+	GetRoomsChatByUserRes
+	Description string `json:"description" bson:"description" binding:"omitempty"`
+}
+
 type GetMessagesByRoomChatReq struct {
 	UserID          string    `form:"user_id" binding:"omitempty" swaggerignore:"true"`
 	RoomChatID      string    `form:"room_chat_id" binding:"omitempty" swaggerignore:"true"`

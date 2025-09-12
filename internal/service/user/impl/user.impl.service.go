@@ -65,7 +65,6 @@ func (s *userImplService) ListUserByIds(ctx context.Context, ids []string) (*[]v
 		global.Logger.Error("GetUserByIDs", zap.Error(err))
 		return nil, err
 	}
-	fmt.Println(res)
 	data, err := request.FormatResponse(res, "data")
 	if err != nil {
 		global.Logger.Error("GetUserByIDs", zap.Error(err))

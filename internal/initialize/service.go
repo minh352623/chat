@@ -4,6 +4,8 @@ import (
 	"ecom/global"
 	"ecom/internal/httpclient"
 	"ecom/internal/repo"
+	"ecom/internal/service/activities"
+	activitiesImpl "ecom/internal/service/activities/impl"
 	"ecom/internal/service/channel"
 	channelImpl "ecom/internal/service/channel/impl"
 	"ecom/internal/service/chat"
@@ -39,6 +41,7 @@ func InitServiceInterface() {
 	logsRepo := repo.NewLogsRepository(db)
 	commentRepo := repo.NewCommentRepo(db)
 	postRepo := repo.NewPostRepo(db, commentRepo)
+	activitiesRepo := repo.NewActivityRepository(db)
 
 	chat.InitChatInfo(impl.NewChatInfoImplService(chatRoomRepo, messageRepo, chatRoomUserRepo))
 	chat.InitChatHandle(impl.NewChatHandleImpl(messageRepo, chatRoomRepo))
@@ -58,4 +61,5 @@ func InitServiceInterface() {
 	comment.InitCommentService(commentImpl.NewCommentService(commentRepo, postRepo))
 
 	web3_storage.InitWeb3StorageService(implWeb3Storage.NewWeb3StorageServiceImpl(web3StorageClient))
+	activities.InitActivityService(activitiesImpl.NewActivityService(activitiesRepo))
 }
