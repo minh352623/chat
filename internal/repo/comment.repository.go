@@ -141,8 +141,6 @@ func (r *commentRepository) ListCommentsByPostID(ctx context.Context, postID bso
 		return nil, 0, err
 	}
 
-	fmt.Println(comments[0].TimePin)
-
 	count, err := r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"post_id": postID})
 	if err != nil {
 		return nil, 0, err
