@@ -15,6 +15,54 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/activities": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Cursor-based feed combining posts and chat rooms visible to the user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "activities"
+                ],
+                "summary": "List activities (posts + chat rooms)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Cursor for pagination",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size (default: 20, max: 50)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/chat-rooms": {
             "post": {
                 "description": "Create a new chat room with the given participants",
@@ -339,14 +387,14 @@ const docTemplate = `{
                 }
             }
         },
-        "/comments/pin-comment/{id}": {
-            "put": {
+        "/comments/by-ids": {
+            "get": {
                 "security": [
                     {
                         "bearerToken": []
                     }
                 ],
-                "description": "Get a comment by its ID",
+                "description": "Return detail comments and list comments with parent_comment_id in IDs and reply_to_comment_id is null",
                 "consumes": [
                     "application/json"
                 ],
@@ -356,31 +404,41 @@ const docTemplate = `{
                 "tags": [
                     "comments"
                 ],
-                "summary": "Get a comment by ID",
+                "summary": "Get comments by IDs and their direct child comments",
                 "parameters": [
                     {
-                        "type": "string",
-                        "description": "Comment ID",
-                        "name": "id",
-                        "in": "path",
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "List of comment IDs",
+                        "name": "ids",
+                        "in": "query",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Pagination cursor",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Limit (default: 50, max: 50)",
+                        "name": "limit",
+                        "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ecom_internal_model.CommentReply"
+                            "$ref": "#/definitions/ecom_internal_model.CommentCursorResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
@@ -492,11 +550,8 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ecom_internal_model.CommentReply"
+                            "$ref": "#/definitions/ecom_internal_model.Comment"
                         }
-                    },
-                    "204": {
-                        "description": "No pinned comment found"
                     },
                     "400": {
                         "description": "Bad Request",
@@ -519,14 +574,14 @@ const docTemplate = `{
                 }
             }
         },
-        "/comments/unpin-comment/{id}/unpin-comment": {
-            "put": {
+        "/comments/replies": {
+            "get": {
                 "security": [
                     {
                         "bearerToken": []
                     }
                 ],
-                "description": "Get a comment by its ID",
+                "description": "Return the list of replies filtered by parent_comment_id and reply_to_comment_id",
                 "consumes": [
                     "application/json"
                 ],
@@ -536,31 +591,44 @@ const docTemplate = `{
                 "tags": [
                     "comments"
                 ],
-                "summary": "Get a comment by ID",
+                "summary": "Get replies by parent_comment_id and reply_to_comment_id",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Comment ID",
-                        "name": "id",
-                        "in": "path",
+                        "description": "Parent comment ID",
+                        "name": "parent_id",
+                        "in": "query",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Reply to comment ID",
+                        "name": "reply_to_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Pagination cursor",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Limit (default: 50, max: 50)",
+                        "name": "limit",
+                        "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ecom_internal_model.CommentReply"
+                            "$ref": "#/definitions/ecom_internal_model.CommentCursorResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
-                        }
-                    },
-                    "404": {
-                        "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
@@ -723,8 +791,11 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "204": {
-                        "description": "No Content"
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_model.Comment"
+                        }
                     },
                     "400": {
                         "description": "Bad Request",
@@ -781,8 +852,11 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "204": {
-                        "description": "No Content"
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_model.Comment"
+                        }
                     },
                     "400": {
                         "description": "Bad Request",
@@ -792,6 +866,61 @@ const docTemplate = `{
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/comments/{id}/pin-comment": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Pin a comment by its ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "comments"
+                ],
+                "summary": "Pin a comment",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Comment ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_model.Comment"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
                         "schema": {
                             "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
@@ -839,8 +968,11 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "204": {
-                        "description": "No Content"
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_model.Comment"
+                        }
                     },
                     "400": {
                         "description": "Bad Request",
@@ -850,6 +982,61 @@ const docTemplate = `{
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/comments/{id}/unpin-comment": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Unpin a comment by its ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "comments"
+                ],
+                "summary": "Unpin a comment",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Comment ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_model.Comment"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
                         "schema": {
                             "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
@@ -1369,61 +1556,14 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "name": "from_date",
+                        "description": "Cursor for pagination",
+                        "name": "cursor",
                         "in": "query"
                     },
                     {
-                        "type": "boolean",
-                        "default": true,
-                        "name": "is_all",
-                        "in": "query"
-                    },
-                    {
-                        "maximum": 100,
-                        "minimum": 1,
                         "type": "integer",
-                        "default": 10,
+                        "description": "Number of comments to fetch (default: 10, max: 50)",
                         "name": "limit",
-                        "in": "query"
-                    },
-                    {
-                        "minimum": 1,
-                        "type": "integer",
-                        "default": 1,
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "collectionFormat": "csv",
-                        "name": "participants",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "name": "search",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "name": "to_date",
-                        "in": "query"
-                    },
-                    {
-                        "type": "array",
-                        "items": {
-                            "enum": [
-                                "alert",
-                                "warning",
-                                "danger"
-                            ],
-                            "type": "string"
-                        },
-                        "collectionFormat": "csv",
-                        "name": "types",
                         "in": "query"
                     }
                 ],
@@ -1431,7 +1571,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ecom_internal_model.PostListResponse"
+                            "$ref": "#/definitions/ecom_internal_model.CommentCursorResponse"
                         }
                     },
                     "400": {
@@ -2091,6 +2231,26 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "ecom_internal_model.AuthorBaseInfoDto": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "first_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_name": {
+                    "type": "string"
+                }
+            }
+        },
         "ecom_internal_model.Channel": {
             "type": "object",
             "required": [
@@ -2157,6 +2317,41 @@ const docTemplate = `{
                 }
             }
         },
+        "ecom_internal_model.Comment": {
+            "type": "object",
+            "properties": {
+                "commenter_id": {
+                    "type": "string"
+                },
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "likes": {
+                    "type": "integer"
+                },
+                "parent_comment_id": {
+                    "type": "string"
+                },
+                "post_id": {
+                    "type": "string"
+                },
+                "reply_to_comment_id": {
+                    "type": "string"
+                },
+                "time_pin": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
         "ecom_internal_model.CommentCursorResponse": {
             "type": "object",
             "properties": {
@@ -2201,7 +2396,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "commenter": {
-                    "$ref": "#/definitions/ecom_internal_model.CommenterBaseInfoDto"
+                    "$ref": "#/definitions/ecom_internal_model.AuthorBaseInfoDto"
                 },
                 "commenter_id": {
                     "type": "string"
@@ -2244,26 +2439,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "ecom_internal_model.CommenterBaseInfoDto": {
-            "type": "object",
-            "properties": {
-                "avatar": {
-                    "type": "string"
-                },
-                "email": {
-                    "type": "string"
-                },
-                "first_name": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "last_name": {
                     "type": "string"
                 }
             }
@@ -2514,6 +2689,9 @@ const docTemplate = `{
                 "title": {
                     "type": "string"
                 },
+                "total_comments": {
+                    "type": "integer"
+                },
                 "type": {
                     "$ref": "#/definitions/ecom_internal_model.PostTypes"
                 },
@@ -2631,7 +2809,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "commenter": {
-                    "$ref": "#/definitions/ecom_internal_model.CommenterBaseInfoDto"
+                    "$ref": "#/definitions/ecom_internal_model.AuthorBaseInfoDto"
                 },
                 "commenter_id": {
                     "type": "string"
@@ -2679,7 +2857,7 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "commenter": {
-                    "$ref": "#/definitions/ecom_internal_model.CommenterBaseInfoDto"
+                    "$ref": "#/definitions/ecom_internal_model.AuthorBaseInfoDto"
                 },
                 "commenter_id": {
                     "type": "string"
