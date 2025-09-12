@@ -245,8 +245,8 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 	if len(commentIDs) > 0 {
 		pipeline := mongo.Pipeline{
 			bson.D{{Key: "$match", Value: bson.M{
-				"parent_comment_id":   bson.M{"$in": commentIDs},
-				"reply_to_comment_id": bson.M{"$exists": false},
+				"parent_comment_id": bson.M{"$in": commentIDs},
+				//"reply_to_comment_id": bson.M{"$exists": false},
 			}}},
 			bson.D{{Key: "$group", Value: bson.M{
 				"_id":   "$parent_comment_id",
