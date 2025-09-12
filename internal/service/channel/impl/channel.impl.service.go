@@ -142,7 +142,7 @@ func (s *ChannelImplService) GetAllChannelsActive(ctx context.Context, req *vo.C
 	}
 	for i := 0; i < len(channels); i++ {
 		channelSub := "online:" + channels[i].ChannelSlug
-		users, err := notification.NotificationHandler().GetListUserOnline(ctx, channelSub)
+		users, err := notification.NotificationHandler().GetListUserOnline(ctx, channelSub, false)
 		if err != nil {
 			return data, err
 		}

@@ -117,12 +117,14 @@ func (n *notificationHandlerImpl) DashboardSendNotification(dto model.DashboardN
 	return nil
 }
 
-func (n *notificationHandlerImpl) GetListUserOnline(ctx context.Context, channel string) (types.UsersOnlineRes, error) {
+func (n *notificationHandlerImpl) GetListUserOnline(ctx context.Context, channel string, isCache bool) (types.UsersOnlineRes, error) {
 	cacheKey := fmt.Sprintf("users_online_%s", channel)
-	if cacheValue, err := redis.RedisService().Get(ctx, cacheKey); err == nil && cacheValue != "" {
-		data := types.UsersOnlineRes{}
-		if err := json.Unmarshal([]byte(cacheValue), &data); err == nil {
-			return data, nil
+	if isCache {
+		if cacheValue, err := redis.RedisService().Get(ctx, cacheKey); err == nil && cacheValue != "" {
+			data := types.UsersOnlineRes{}
+			if err := json.Unmarshal([]byte(cacheValue), &data); err == nil {
+				return data, nil
+			}
 		}
 	}
 	url := fmt.Sprintf("%s/centrifugal/presence/%s", global.Config.Service.GatewayUrl, channel)
