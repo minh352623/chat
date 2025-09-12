@@ -227,7 +227,7 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		Liked:     false,
 	}
 
-	if !comment.TimePin.IsZero() {
+	if comment.TimePin != nil && !comment.TimePin.IsZero() {
 		commentRely.TimePin = comment.TimePin
 	}
 
@@ -257,7 +257,7 @@ func (s *commentService) GetComment(ctx context.Context, commentID string, userI
 	}
 
 	var timePin *time.Time
-	if !comment.TimePin.IsZero() {
+	if comment.TimePin != nil && !comment.TimePin.IsZero() {
 		timePin = comment.TimePin
 	}
 
@@ -301,7 +301,7 @@ func (s *commentService) UpdateComment(ctx context.Context, commentID string, us
 	liked, _ := s.commentRepo.IsCommentLiked(ctx, id, userID)
 
 	var timePin *time.Time
-	if !updatedComment.TimePin.IsZero() {
+	if comment.TimePin != nil && !updatedComment.TimePin.IsZero() {
 		timePin = updatedComment.TimePin
 	}
 
@@ -371,7 +371,7 @@ func (s *commentService) ListCommentsByPostID(ctx context.Context, postID string
 			Liked:       liked,
 		}
 
-		if !comment.ParentCommentID.IsZero() {
+		if comment.ParentCommentID != nil && !comment.ParentCommentID.IsZero() {
 			commentData.ParentCommentID = comment.ParentCommentID
 		}
 		//else {
@@ -457,7 +457,7 @@ func (s *commentService) GetPinnedCommentByPostID(ctx context.Context, postID st
 	}
 
 	var timePin *time.Time
-	if !comment.TimePin.IsZero() {
+	if comment.TimePin != nil && !comment.TimePin.IsZero() {
 		timePin = comment.TimePin
 	}
 

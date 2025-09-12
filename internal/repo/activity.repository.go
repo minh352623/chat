@@ -97,16 +97,14 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 		for _, raw := range rawDocs {
 			if _, ok := mappedRoomChat[raw.ID]; ok {
 				chatDoc := vo.ChatRoomResponse{
-					GetRoomsChatByUserRes: vo.GetRoomsChatByUserRes{
-						ID:              mappedRoomChat[raw.ID].ID,
-						Name:            mappedRoomChat[raw.ID].Name,
-						Logo:            mappedRoomChat[raw.ID].Logo,
-						Participants:    mappedRoomChat[raw.ID].Participants,
-						CreatedAt:       mappedRoomChat[raw.ID].CreatedAt,
-						UpdatedAt:       mappedRoomChat[raw.ID].UpdatedAt,
-						MessageNewCount: mappedRoomChat[raw.ID].MessageNewCount,
-						LastMessage:     mappedRoomChat[raw.ID].LastMessage,
-					},
+					ID:              mappedRoomChat[raw.ID].ID,
+					Name:            mappedRoomChat[raw.ID].Name,
+					Logo:            mappedRoomChat[raw.ID].Logo,
+					Participants:    mappedRoomChat[raw.ID].Participants,
+					CreatedAt:       mappedRoomChat[raw.ID].CreatedAt,
+					UpdatedAt:       mappedRoomChat[raw.ID].UpdatedAt,
+					MessageNewCount: mappedRoomChat[raw.ID].MessageNewCount,
+					LastMessage:     mappedRoomChat[raw.ID].LastMessage,
 				}
 				if mappedRoomChat[raw.ID].LastMessage != nil {
 					chatDoc.Description = mappedRoomChat[raw.ID].LastMessage.Content
@@ -115,15 +113,6 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 			}
 		}
 	}
-
-	//if len(chatDocs) > 0 {
-	//	for _, chat := range chatDocs {
-	//		chatRoomUser, err := chat2.ChatRoomUserService().GetNumberOfMessageNew(ctx, chat.ID, userID)
-	//		if err == nil {
-	//			chat.MessageNewCount = &chatRoomUser
-	//		}
-	//	}
-	//}
 
 	items := make([]vo.ActivityItem, 0, len(postDocs)+len(chatDocs))
 	pi, ci := 0, 0
@@ -143,20 +132,45 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 
 		if pickPost && pi < len(postDocs) {
 			p := postDocs[pi]
+			p.Description = p.Content
 			items = append(items, vo.ActivityItem{
-				Type:      vo.ActivityTypePost,
-				ID:        p.ID.Hex(),
-				UpdatedAt: p.UpdatedAt,
-				Post:      &p,
+				Category:       vo.ActivityTypePost,
+				ID:             p.ID.Hex(),
+				UpdatedAt:      p.UpdatedAt,
+				Description:    p.Content,
+				Title:          p.Title,
+				Type:           p.Type,
+				Info:           p.Info,
+				Value:          p.Value,
+				OwnerID:        p.OwnerID,
+				Media:          p.Media,
+				Sound:          p.Sound,
+				Likes:          p.Likes,
+				Tags:           p.Tags,
+				Status:         p.Status,
+				Participants:   p.Participants,
+				IsAllowComment: p.IsAllowComment,
+				CreatedAt:      p.CreatedAt,
 			})
 			pi++
 		} else if ci < len(chatDocs) {
 			c := chatDocs[ci]
+			media := make([]model.Media, 0)
+			media = append(media, model.Media{
+				Type: "image",
+				URL:  c.Logo,
+			})
 			items = append(items, vo.ActivityItem{
-				Type:      vo.ActivityTypeChat,
-				ID:        c.ID,
-				UpdatedAt: c.UpdatedAt,
-				ChatRoom:  &c,
+				Category:        vo.ActivityTypeChat,
+				ID:              c.ID,
+				UpdatedAt:       c.UpdatedAt,
+				Name:            c.Name,
+				Media:           media,
+				Participants:    c.Participants,
+				CreatedAt:       c.CreatedAt,
+				MessageNewCount: c.MessageNewCount,
+				LastMessage:     c.LastMessage,
+				Description:     c.Description,
 			})
 			ci++
 		}

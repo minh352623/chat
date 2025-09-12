@@ -13,11 +13,27 @@ const (
 )
 
 type ActivityItem struct {
-	Type      ActivityType      `json:"type" bson:"-"`
-	ID        string            `json:"id" bson:"_id"`
-	UpdatedAt time.Time         `json:"updated_at" bson:"updated_at"`
-	Post      *model.Post       `json:"post,omitempty" bson:"-"`
-	ChatRoom  *ChatRoomResponse `json:"chat_room,omitempty" bson:"-"`
+	Category        ActivityType     `json:"category" bson:"-" binding:"omitempty"`
+	ID              string           `json:"id" bson:"_id" binding:"omitempty"`
+	UpdatedAt       time.Time        `json:"updated_at" bson:"updated_at" binding:"omitempty"`
+	CreatedAt       time.Time        `json:"created_at" bson:"created_at" binding:"omitempty"`
+	Title           string           `json:"title" bson:"title" binding:"omitempty"`
+	Name            string           `json:"name" bson:"name" binding:"omitempty"`
+	Description     string           `json:"description" bson:"description" binding:"omitempty"`
+	Media           []model.Media    `json:"media" bson:"media" binding:"omitempty"`
+	Type            model.PostTypes  `json:"type" bson:"type" binding:"omitempty"`
+	Info            string           `json:"info" bson:"info" binding:"omitempty"`
+	Value           string           `json:"value" bson:"value" binding:"omitempty"`
+	OwnerID         string           `bson:"owner_id" json:"owner_id" binding:"omitempty"`
+	Content         string           `bson:"content" json:"content" binding:"omitempty"`
+	Sound           string           `json:"sound,omitempty"`
+	Likes           int              `bson:"likes" json:"likes" binding:"omitempty"`
+	Tags            []string         `json:"tags" bson:"tags" binding:"omitempty"`
+	Status          model.PostStatus `bson:"status" json:"status" binding:"omitempty"`
+	Participants    []string         `json:"participants" bson:"participants" binding:"omitempty"`
+	IsAllowComment  bool             `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty"`
+	MessageNewCount int              `json:"message_new_count" bson:"message_new_count" binding:"omitempty"`
+	LastMessage     *model.Message   `json:"last_message" bson:"last_message" binding:"omitempty"`
 }
 
 type ActivitiesResponse struct {

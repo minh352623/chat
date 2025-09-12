@@ -80,7 +80,14 @@ func (s *postServiceImpl) GetPostByIDWithComments(ctx context.Context, postId st
 }
 
 func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *model.CreatePostRequest) (*model.PostResponse, error) {
-	var media []model.Media
+	var (
+		media []model.Media
+	)
+	//owner, err := user.UserService().GetUserByID(ctx, userID)
+	//if err != nil {
+	//	return &model.PostResponse{}, err
+	//}
+
 	if len(req.Media) > 0 {
 		var fileUrls []string
 		var images []model.ImageDto
@@ -144,6 +151,7 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 	}
 
 	post.Participants = participants
+	participants = append(participants, userID)
 
 	if err := s.postRepo.CreatePost(ctx, post); err != nil {
 		return nil, err
