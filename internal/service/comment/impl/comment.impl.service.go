@@ -318,22 +318,26 @@ func (s *commentService) UpdateComment(ctx context.Context, commentID string, us
 	}, nil
 }
 
-func (s *commentService) DeleteComment(ctx context.Context, commentID string, userID string) (string, error) {
+func (s *commentService) DeleteComment(ctx context.Context, commentID string, userID string) (model.Comment, error) {
 	id, err := bson.ObjectIDFromHex(commentID)
 	if err != nil {
-		return "Delete failed", errors.New("invalid comment ID")
+		return model.Comment{}, errors.New("invalid comment ID")
 	}
 
 	comment, err := s.commentRepo.GetCommentByID(ctx, id)
 	if err != nil {
-		return "Delete failed", errors.New("comment not found")
+		return model.Comment{}, errors.New("comment not found")
 	}
 
 	if comment.CommenterID != userID {
-		return "Delete failed", errors.New("unauthorized to perform this action")
+		return model.Comment{}, errors.New("unauthorized to perform this action")
 	}
 
-	return s.commentRepo.DeleteComment(ctx, id)
+	_, err = s.commentRepo.DeleteComment(ctx, id)
+	if err != nil {
+		return model.Comment{}, errors.New("comment not found")
+	}
+	return *comment, nil
 }
 
 func (s *commentService) ListCommentsByPostID(ctx context.Context, postID string, page, pageSize int, userID string) (*model.CommentListResponse, error) {

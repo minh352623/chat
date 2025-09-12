@@ -1,6 +1,7 @@
 package types
 
 import (
+	"encoding/json"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -62,4 +63,16 @@ type NotificationDto struct {
 	ScheduledAt *time.Time           `json:"scheduledAt"`
 	CreatedAt   time.Time            `bson:"created_at" json:"created_at"`
 	UpdatedAt   time.Time            `bson:"updated_at" json:"updated_at"`
+}
+
+type SendNovuNotificationDto struct {
+	SendNotificationMessage
+	Type string `json:"type"`
+}
+type ApiResponse struct {
+	Code      int             `json:"code"`
+	Message   string          `json:"message"`
+	Data      json.RawMessage `json:"data"`
+	TimeStamp time.Time       `json:"timestamp"`
+	Path      string          `json:"path"`
 }

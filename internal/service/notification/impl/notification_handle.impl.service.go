@@ -26,23 +26,49 @@ func NewNotificationHandlerImpl() notification.INotificationHandler {
 	return &notificationHandlerImpl{}
 }
 
-func (n *notificationHandlerImpl) SendNotification(message types.NotificationData) error {
+func (n *notificationHandlerImpl) SendNotification(sendNotificationDto types.NotificationData) error {
 	url := fmt.Sprintf("%s/novu/send-notification", global.Config.Service.GatewayUrl)
-	res, err := request.CallHttpWithInternal(request.RequestInternal{
-		Url:    url,
-		Data:   message,
-		Method: http.MethodPost,
-	}, global.Config.Service.BasicAuthNotification)
+	sendNovuNotificationDto := types.SendNovuNotificationDto{
+		SendNotificationMessage: sendNotificationDto.Message,
+		Type:                    sendNotificationDto.EventName,
+	}
+
+	dataReq := map[string]interface{}{
+		"body":         sendNovuNotificationDto,
+		"locale":       "en_VN",
+		"subscriberId": sendNotificationDto.ChannelName,
+		"title":        sendNotificationDto.Title,
+	}
+
+	// Prepare the request body
+	reqBody, err := json.Marshal(dataReq)
 	if err != nil {
-		global.Logger.Error("SendNotification", zap.Error(err))
 		return err
 	}
-	data, err := request.FormatResponse(res, "data")
-	if err != nil {
-		global.Logger.Error("SendNotification", zap.Error(err))
+
+	// Fetch data from API
+	headers := map[string]string{
+		"Content-Type":  "application/json",
+		"Authorization": "Basic " + global.Config.Service.BasicAuthNotification,
+	}
+
+	_, body, requestErr := utils.Request("POST", url, reqBody, headers)
+
+	// Define a structure to parse the response
+	var response types.ApiResponse
+	if err := json.Unmarshal(body, &response); err != nil {
 		return err
 	}
-	global.Logger.Info("Notification sent", zap.Any("data", data))
+
+	if requestErr != nil {
+		return errors.New(response.Message)
+	}
+
+	var data *string
+	if err := json.Unmarshal(response.Data, &data); err != nil {
+		return fmt.Errorf("failed to parse response data: %w", err)
+	}
+
 	return nil
 }
 
