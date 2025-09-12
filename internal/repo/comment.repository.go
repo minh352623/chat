@@ -696,7 +696,7 @@ func (r *commentRepository) GetPinnedCommentByPostID(ctx context.Context, postID
 	}
 
 	var timePin *time.Time
-	if comment.TimePin.IsZero() {
+	if comment.TimePin == nil || comment.TimePin.IsZero() {
 		timePin = comment.TimePin
 	}
 
@@ -820,13 +820,13 @@ func (r *commentRepository) ListCommentsByIDsWithCursor(ctx context.Context, ids
 			Liked:       likedMap[c.ID],
 			Commenter:   mappedCommenters[c.CommenterID],
 		}
-		if !c.ParentCommentID.IsZero() {
+		if c.ParentCommentID != nil && !c.ParentCommentID.IsZero() {
 			cr.ParentCommentID = c.ParentCommentID
 		}
-		if !c.ReplyToCommentID.IsZero() {
+		if c.ReplyToCommentID != nil && !c.ReplyToCommentID.IsZero() {
 			cr.ReplyToCommentID = c.ReplyToCommentID
 		}
-		if !c.TimePin.IsZero() {
+		if c.TimePin != nil && !c.TimePin.IsZero() {
 			cr.TimePin = c.TimePin
 		}
 		commentReplies = append(commentReplies, cr)
@@ -935,7 +935,7 @@ func (r *commentRepository) ListRepliesByParentAndReplyToWithCursor(ctx context.
 			UpdatedAt:        c.UpdatedAt,
 			Liked:            liked[c.ID],
 		}
-		if !c.TimePin.IsZero() {
+		if cr.TimePin != nil && !c.TimePin.IsZero() {
 			cr.TimePin = c.TimePin
 		}
 		res = append(res, cr)
