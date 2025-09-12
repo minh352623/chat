@@ -26,22 +26,30 @@ const (
 type ICommentRepository interface {
 	CreateComment(ctx context.Context, comment *model.Comment) error
 	GetCommentByID(ctx context.Context, id bson.ObjectID) (*model.Comment, error)
+	GetRepliedCommentByCommentID(ctx context.Context, id bson.ObjectID, userID string) (*model.CommentReply, error)
 	UpdateComment(ctx context.Context, id bson.ObjectID, content string) error
-	DeleteComment(ctx context.Context, id bson.ObjectID) error
+	DeleteComment(ctx context.Context, id bson.ObjectID) (string, error)
 	ListCommentsByPostID(ctx context.Context, postID bson.ObjectID, page, pageSize int) ([]*model.Comment, int64, error)
 	ListCommentsByPostIDWithCursor(ctx context.Context, postID bson.ObjectID, cursor string, limit int, userID string) (*model.CommentCursorResponse, error)
-	LikeComment(ctx context.Context, commentLike *model.CommentLike) error
-	UnlikeComment(ctx context.Context, commentID bson.ObjectID, userID string) error
+	ListCommentsByIDsWithCursor(ctx context.Context, ids []bson.ObjectID, cursor string, limit int, userID string) (*model.CommentCursorResponse, error)
+	ListRepliesByParentAndReplyToWithCursor(ctx context.Context, parentID bson.ObjectID, replyToID bson.ObjectID, cursor string, limit int, userID string) (*model.CommentCursorResponse, error)
+	LikeComment(ctx context.Context, commentLike *model.CommentLike) (*model.Comment, error)
+	UnlikeComment(ctx context.Context, commentID bson.ObjectID, userID string) (*model.Comment, error)
 	IsCommentLiked(ctx context.Context, commentID bson.ObjectID, userID string) (bool, error)
 	GetCommentLikes(ctx context.Context, commentID bson.ObjectID) (int64, error)
 	ListRepliesByCommentID(ctx context.Context, parentID bson.ObjectID, page, pageSize int) ([]*model.Comment, int64, error)
-	PinComment(ctx context.Context, commentID bson.ObjectID) error
+	PinComment(ctx context.Context, commentID bson.ObjectID) (*time.Time, error)
 	UnpinComment(ctx context.Context, commentID bson.ObjectID) error
 	GetPinnedCommentByPostID(ctx context.Context, postID bson.ObjectID) (*model.CommentReply, error)
 }
 
 type commentRepository struct {
 	db *mongo.Database
+}
+
+func (r *commentRepository) GetRepliedCommentByCommentID(ctx context.Context, id bson.ObjectID, userID string) (*model.CommentReply, error) {
+	//TODO implement me
+	panic("implement me")
 }
 
 func NewCommentRepo(db *mongo.Database) ICommentRepository {
@@ -87,20 +95,20 @@ func (r *commentRepository) UpdateComment(ctx context.Context, id bson.ObjectID,
 	return err
 }
 
-func (r *commentRepository) DeleteComment(ctx context.Context, id bson.ObjectID) error {
+func (r *commentRepository) DeleteComment(ctx context.Context, id bson.ObjectID) (string, error) {
 	_, err := r.db.Collection(commentCollection).DeleteOne(ctx, bson.M{"_id": id})
 	if err != nil {
-		return err
+		return "", err
 	}
 	_, err = r.db.Collection(commentLikeCollection).DeleteMany(ctx, bson.M{"comment_id": id})
 	if err != nil {
-		return err
+		return "", err
 	}
 	_, err = r.db.Collection(commentCollection).DeleteMany(ctx, bson.M{"parent_comment_id": id})
 	if err != nil {
-		return err
+		return "", err
 	}
-	return err
+	return "Delete completed", err
 }
 
 func (r *commentRepository) ListCommentsByPostID(ctx context.Context, postID bson.ObjectID, page, pageSize int) ([]*model.Comment, int64, error) {
@@ -147,10 +155,10 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 	limit = pagination.GetDefaultLimit(limit, 50, 50)
 	var (
 		wg                sync.WaitGroup
-		comments          []*model.Comment
+		comments          []model.Comment
 		commentReplies    []model.CommentReply
 		commenterIds      []string
-		commenters        []*model.CommenterBaseInfoDto
+		commenters        []*model.AuthorBaseInfoDto
 		totalCommentCount int64
 		err               error
 		cursorDb          *mongo.Cursor
@@ -173,13 +181,16 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 	filter := pagination.BuildCursorFilter(cursorInfo, filterComments)
 
 	opts := options.Find().
-		SetSort(bson.D{{"created_at", -1}, {"_id", -1}}).
+		SetSort(bson.D{{"updated_at", -1}, {"_id", -1}}).
 		SetLimit(int64(limit + 1))
 
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		cursorDb, err = r.db.Collection(commentCollection).Find(ctx, filter, opts)
+		cursorDb, err = r.db.Collection(commentCollection).Find(ctx, bson.M{"$and": []bson.M{
+			filter,
+			bson.M{"post_id": postID},
+		}}, opts)
 		if err != nil {
 			return
 		}
@@ -285,9 +296,9 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 		replyToIDSeen := make(map[bson.ObjectID]bool)
 		for _, rc := range allReplied {
 			repliedIDs = append(repliedIDs, rc.ID)
-			if !rc.ReplyToCommentID.IsZero() && !replyToIDSeen[rc.ReplyToCommentID] {
-				replyToIDSeen[rc.ReplyToCommentID] = true
-				replyToIDs = append(replyToIDs, rc.ReplyToCommentID)
+			if !rc.ReplyToCommentID.IsZero() && !replyToIDSeen[*rc.ReplyToCommentID] {
+				replyToIDSeen[*rc.ReplyToCommentID] = true
+				replyToIDs = append(replyToIDs, *rc.ReplyToCommentID)
 			}
 		}
 
@@ -332,22 +343,11 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 			}
 			defer rtCur.Close(ctx)
 			for rtCur.Next(ctx) {
-				var cm model.Comment
+				var cm model.ReplyToComment
 				if err = rtCur.Decode(&cm); err != nil {
 					return nil, err
 				}
-				replyToMap[cm.ID] = model.ReplyToComment{
-					ID:               cm.ID,
-					PostID:           cm.PostID,
-					CommenterID:      cm.CommenterID,
-					Content:          cm.Content,
-					Likes:            cm.Likes,
-					ParentCommentID:  cm.ParentCommentID,
-					ReplyToCommentID: cm.ReplyToCommentID,
-					TimePin:          cm.TimePin,
-					CreatedAt:        cm.CreatedAt,
-					UpdatedAt:        cm.UpdatedAt,
-				}
+				replyToMap[cm.ID] = cm
 				if cm.CommenterID != "" && !mappedCommenterIds[cm.CommenterID] {
 					mappedCommenterIds[cm.CommenterID] = true
 					commenterIds = append(commenterIds, cm.CommenterID)
@@ -359,17 +359,36 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 		}
 
 		for _, rc := range allReplied {
+			var timePin *time.Time
+			if rc.TimePin == nil || rc.TimePin.IsZero() {
+				rc.TimePin = timePin
+			}
 			rc.Replies = countsByReplyTo[rc.ID]
 			if rc.CommenterID != "" && !mappedCommenterIds[rc.CommenterID] {
 				mappedCommenterIds[rc.CommenterID] = true
 				commenterIds = append(commenterIds, rc.CommenterID)
 			}
 			if !rc.ReplyToCommentID.IsZero() {
-				if rtc, ok := replyToMap[rc.ReplyToCommentID]; ok {
-					rc.ReplyToComment = rtc
+				if rtc, ok := replyToMap[*rc.ReplyToCommentID]; ok {
+					rc.ReplyToComment = model.ReplyToComment{
+						ID:               rtc.ID,
+						PostID:           rtc.PostID,
+						CommenterID:      rtc.CommenterID,
+						Content:          rtc.Content,
+						Likes:            rtc.Likes,
+						ParentCommentID:  rtc.ParentCommentID,
+						ReplyToCommentID: rtc.ReplyToCommentID,
+						CreatedAt:        rtc.CreatedAt,
+						UpdatedAt:        rtc.UpdatedAt,
+						Commenter:        rtc.Commenter,
+					}
+
+					if rtc.TimePin != nil && !rtc.TimePin.IsZero() {
+						rc.ReplyToComment.TimePin = rtc.TimePin
+					}
 				}
 			}
-			repliesByParent[rc.ParentCommentID] = append(repliesByParent[rc.ParentCommentID], rc)
+			repliesByParent[*rc.ParentCommentID] = append(repliesByParent[*rc.ParentCommentID], rc)
 		}
 	}
 
@@ -413,13 +432,17 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 			Likes:           comment.Likes,
 			Replies:         childCount,
 			RepliedComments: replies,
-			ParentCommentID: comment.ParentCommentID,
-			TimePin:         comment.TimePin,
 			CreatedAt:       comment.CreatedAt,
 			UpdatedAt:       comment.UpdatedAt,
 			Liked:           likedMap[comment.ID],
 		}
 
+		if comment.TimePin != nil && !comment.TimePin.IsZero() {
+			commentReply.TimePin = comment.TimePin
+		}
+		if comment.ParentCommentID != nil && !comment.ParentCommentID.IsZero() {
+			commentReply.ParentCommentID = comment.ParentCommentID
+		}
 		commentReplies = append(commentReplies, commentReply)
 	}
 
@@ -436,7 +459,7 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 		err = json.Unmarshal(dataBytes, &commenters)
 	}
 
-	mappedCommenters := make(map[string]model.CommenterBaseInfoDto)
+	mappedCommenters := make(map[string]model.AuthorBaseInfoDto)
 	if len(commenters) > 0 {
 		for _, commenter := range commenters {
 			mappedCommenters[commenter.ID.String()] = *commenter
@@ -478,10 +501,10 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 	}, nil
 }
 
-func (r *commentRepository) LikeComment(ctx context.Context, commentLike *model.CommentLike) error {
+func (r *commentRepository) LikeComment(ctx context.Context, commentLike *model.CommentLike) (*model.Comment, error) {
 	session, err := r.db.Client().StartSession()
 	if err != nil {
-		return err
+		return &model.Comment{}, err
 	}
 	defer session.EndSession(ctx)
 
@@ -493,17 +516,23 @@ func (r *commentRepository) LikeComment(ctx context.Context, commentLike *model.
 		},
 	)
 	if err != nil {
-		return err
+		return &model.Comment{}, err
 	}
 
 	if count > 0 {
-		return nil
+		cmt, _ := r.GetCommentByID(ctx, commentLike.CommentID)
+		return cmt, nil
 	}
 
 	commentLike.CreatedAt = time.Now()
 	_, err = r.db.Collection(commentLikeCollection).InsertOne(ctx, commentLike)
 	if err != nil {
-		return nil
+		return &model.Comment{}, nil
+	}
+
+	comment, err := r.GetCommentByID(ctx, commentLike.CommentID)
+	if err != nil {
+		return &model.Comment{}, err
 	}
 
 	_, err = r.db.Collection(commentCollection).UpdateOne(
@@ -511,14 +540,17 @@ func (r *commentRepository) LikeComment(ctx context.Context, commentLike *model.
 		bson.M{"_id": commentLike.CommentID},
 		bson.M{"$inc": bson.M{"likes": 1}},
 	)
+	if err != nil {
+		return &model.Comment{}, err
+	}
 
-	return err
+	return comment, nil
 }
 
-func (r *commentRepository) UnlikeComment(ctx context.Context, commentID bson.ObjectID, userID string) error {
+func (r *commentRepository) UnlikeComment(ctx context.Context, commentID bson.ObjectID, userID string) (*model.Comment, error) {
 	session, err := r.db.Client().StartSession()
 	if err != nil {
-		return err
+		return &model.Comment{}, err
 	}
 	defer session.EndSession(ctx)
 
@@ -530,7 +562,7 @@ func (r *commentRepository) UnlikeComment(ctx context.Context, commentID bson.Ob
 		},
 	)
 	if err != nil {
-		return err
+		return &model.Comment{}, err
 	}
 
 	if result.DeletedCount > 0 {
@@ -540,11 +572,16 @@ func (r *commentRepository) UnlikeComment(ctx context.Context, commentID bson.Ob
 			bson.M{"$inc": bson.M{"likes": -1}},
 		)
 		if err != nil {
-			return err
+			return &model.Comment{}, err
 		}
 	}
+	comment, err := r.GetCommentByID(ctx, commentID)
 
-	return err
+	if err != nil {
+		return &model.Comment{}, err
+	}
+
+	return comment, err
 }
 
 func (r *commentRepository) IsCommentLiked(ctx context.Context, commentID bson.ObjectID, userID string) (bool, error) {
@@ -609,21 +646,22 @@ func (r *commentRepository) ListRepliesByCommentID(ctx context.Context, parentID
 	return replies, count, nil
 }
 
-func (r *commentRepository) PinComment(ctx context.Context, commentID bson.ObjectID) error {
+func (r *commentRepository) PinComment(ctx context.Context, commentID bson.ObjectID) (*time.Time, error) {
+	timePin := time.Now()
 	_, err := r.db.Collection(commentCollection).UpdateOne(
 		ctx,
 		bson.M{"_id": commentID},
 		bson.M{
 			"$set": bson.M{
-				"time_pin":   time.Now(),
-				"updated_at": time.Now(),
+				"time_pin":   timePin,
+				"updated_at": timePin,
 			},
 		},
 	)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return err
+	return &timePin, nil
 }
 
 func (r *commentRepository) UnpinComment(ctx context.Context, commentID bson.ObjectID) error {
@@ -657,15 +695,263 @@ func (r *commentRepository) GetPinnedCommentByPostID(ctx context.Context, postID
 		return nil, err
 	}
 
+	var timePin *time.Time
+	if comment.TimePin.IsZero() {
+		timePin = comment.TimePin
+	}
+
 	return &model.CommentReply{
 		ID:          comment.ID,
 		PostID:      comment.PostID,
 		CommenterID: comment.CommenterID,
 		Content:     comment.Content,
 		Likes:       comment.Likes,
-		TimePin:     comment.TimePin,
+		TimePin:     timePin,
 		CreatedAt:   comment.CreatedAt,
 		UpdatedAt:   comment.UpdatedAt,
 		Liked:       false,
 	}, nil
+}
+
+// ListCommentsByIDsWithCursor returns details for the given IDs and their direct replies (reply_to_comment_id missing)
+func (r *commentRepository) ListCommentsByIDsWithCursor(ctx context.Context, ids []bson.ObjectID, cursor string, limit int, userID string) (*model.CommentCursorResponse, error) {
+	limit = pagination.GetDefaultLimit(limit, 50, 50)
+	var (
+		comments         []*model.Comment
+		totalCount       int64
+		err              error
+		cursorDb         *mongo.Cursor
+		commenters       []model.AuthorBaseInfoDto
+		mappedCommenters = make(map[string]model.AuthorBaseInfoDto)
+	)
+
+	baseFilter := bson.M{"$or": []bson.M{
+		{`_id`: bson.M{"$in": ids}},
+		{"parent_comment_id": bson.M{"$in": ids}, "reply_to_comment_id": bson.M{"$exists": false}},
+	}}
+
+	cursorInfo, err := pagination.DecodeCursor(cursor)
+	if err != nil {
+		return nil, fmt.Errorf("invalid cursor: %w", err)
+	}
+	filter := pagination.BuildCursorFilter(cursorInfo, baseFilter)
+
+	opts := options.Find().SetSort(bson.D{{"updated_at", -1}, {"_id", -1}}).SetLimit(int64(limit + 1))
+
+	cursorDb, err = r.db.Collection(commentCollection).Find(ctx, filter, opts)
+	if err != nil {
+		return nil, err
+	}
+	defer cursorDb.Close(ctx)
+
+	if err = cursorDb.All(ctx, &comments); err != nil {
+		return nil, err
+	}
+
+	hasNext := len(comments) > limit
+	if hasNext {
+		comments = comments[:limit]
+	}
+
+	commentIDs := make([]bson.ObjectID, 0, len(comments))
+	commenterIds := make([]string, 0)
+	seenCommenter := make(map[string]bool)
+	for _, c := range comments {
+		commentIDs = append(commentIDs, c.ID)
+		if c.CommenterID != "" && !seenCommenter[c.CommenterID] {
+			seenCommenter[c.CommenterID] = true
+			commenterIds = append(commenterIds, c.CommenterID)
+		}
+	}
+
+	likedMap := make(map[bson.ObjectID]bool)
+	if userID != "" && len(commentIDs) > 0 {
+		type likeDoc struct {
+			CommentID bson.ObjectID `bson:"comment_id"`
+		}
+		lcur, lerr := r.db.Collection(commentLikeCollection).Find(ctx, bson.M{"user_id": userID, "comment_id": bson.M{"$in": commentIDs}}, options.Find().SetProjection(bson.M{"comment_id": 1}))
+		if lerr == nil {
+			defer lcur.Close(ctx)
+			for lcur.Next(ctx) {
+				var ld likeDoc
+				if err = lcur.Decode(&ld); err != nil {
+					return nil, err
+				}
+				likedMap[ld.CommentID] = true
+			}
+			if err = lcur.Err(); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	totalCount, err = r.db.Collection(commentCollection).CountDocuments(ctx, baseFilter)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(commenterIds) > 0 {
+		users, err := user.UserService().ListUserByIds(ctx, commenterIds)
+		if err != nil {
+			return nil, err
+		}
+		dataBytes, err := json.Marshal(users)
+		if err != nil {
+			global.Logger.Error("GetUserByIDs", zap.Error(err))
+			return nil, err
+		}
+		err = json.Unmarshal(dataBytes, &commenters)
+
+		for _, commenter := range commenters {
+			mappedCommenters[commenter.ID.String()] = commenter
+		}
+	}
+
+	commentReplies := make([]model.CommentReply, 0, len(comments))
+	for _, c := range comments {
+		cr := model.CommentReply{
+			ID:          c.ID,
+			PostID:      c.PostID,
+			CommenterID: c.CommenterID,
+			Content:     c.Content,
+			Likes:       c.Likes,
+			CreatedAt:   c.CreatedAt,
+			UpdatedAt:   c.UpdatedAt,
+			Liked:       likedMap[c.ID],
+			Commenter:   mappedCommenters[c.CommenterID],
+		}
+		if !c.ParentCommentID.IsZero() {
+			cr.ParentCommentID = c.ParentCommentID
+		}
+		if !c.ReplyToCommentID.IsZero() {
+			cr.ReplyToCommentID = c.ReplyToCommentID
+		}
+		if !c.TimePin.IsZero() {
+			cr.TimePin = c.TimePin
+		}
+		commentReplies = append(commentReplies, cr)
+	}
+
+	var nextCursor string
+	if hasNext && len(commentReplies) > 0 {
+		last := commentReplies[len(commentReplies)-1]
+		next, _ := pagination.EncodeCursor(pagination.CursorInfo{ID: last.ID, CreatedAt: last.CreatedAt})
+		nextCursor = next
+	}
+
+	return &model.CommentCursorResponse{Comments: commentReplies, TotalCount: totalCount, HasNext: hasNext, NextCursor: nextCursor}, nil
+}
+
+// ListRepliesByParentAndReplyToWithCursor returns replies under a parent and a specific reply_to_comment_id
+func (r *commentRepository) ListRepliesByParentAndReplyToWithCursor(ctx context.Context, parentID bson.ObjectID, replyToID bson.ObjectID, cursor string, limit int, userID string) (*model.CommentCursorResponse, error) {
+	var (
+		commenters       []model.AuthorBaseInfoDto
+		mappedCommenters = make(map[string]model.AuthorBaseInfoDto)
+	)
+	limit = pagination.GetDefaultLimit(limit, 50, 50)
+	baseFilter := bson.M{
+		"parent_comment_id":   parentID,
+		"reply_to_comment_id": replyToID,
+	}
+	cursorInfo, err := pagination.DecodeCursor(cursor)
+	if err != nil {
+		return nil, fmt.Errorf("invalid cursor: %w", err)
+	}
+	filter := pagination.BuildCursorFilter(cursorInfo, baseFilter)
+	opts := options.Find().SetSort(bson.D{{"updated_at", -1}, {"_id", -1}}).SetLimit(int64(limit + 1))
+
+	cur, err := r.db.Collection(commentCollection).Find(ctx, filter, opts)
+	if err != nil {
+		return nil, err
+	}
+	defer cur.Close(ctx)
+
+	var docs []*model.Comment
+	if err = cur.All(ctx, &docs); err != nil {
+		return nil, err
+	}
+	hasNext := len(docs) > limit
+	if hasNext {
+		docs = docs[:limit]
+	}
+
+	ids := make([]bson.ObjectID, 0, len(docs))
+	commenterIds := make([]string, 0)
+	for _, d := range docs {
+		ids = append(ids, d.ID)
+		commenterIds = append(commenterIds, d.CommenterID)
+	}
+
+	if len(commenterIds) > 0 {
+		users, err := user.UserService().ListUserByIds(ctx, commenterIds)
+		if err != nil {
+			return nil, err
+		}
+		dataBytes, err := json.Marshal(users)
+		if err != nil {
+			global.Logger.Error("GetUserByIDs", zap.Error(err))
+			return nil, err
+		}
+		err = json.Unmarshal(dataBytes, &commenters)
+
+		for _, commenter := range commenters {
+			mappedCommenters[commenter.ID.String()] = commenter
+		}
+	}
+
+	liked := make(map[bson.ObjectID]bool)
+	if userID != "" && len(ids) > 0 {
+		type likeDoc struct {
+			CommentID bson.ObjectID `bson:"comment_id"`
+		}
+		lcur, lerr := r.db.Collection(commentLikeCollection).Find(ctx, bson.M{"user_id": userID, "comment_id": bson.M{"$in": ids}}, options.Find().SetProjection(bson.M{"comment_id": 1}))
+		if lerr == nil {
+			defer lcur.Close(ctx)
+			for lcur.Next(ctx) {
+				var ld likeDoc
+				if err = lcur.Decode(&ld); err != nil {
+					return nil, err
+				}
+				liked[ld.CommentID] = true
+			}
+			if err = lcur.Err(); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	res := make([]model.CommentReply, 0, len(docs))
+	for _, c := range docs {
+		cr := model.CommentReply{
+			ID:               c.ID,
+			PostID:           c.PostID,
+			CommenterID:      c.CommenterID,
+			Content:          c.Content,
+			Likes:            c.Likes,
+			Commenter:        mappedCommenters[c.CommenterID],
+			ParentCommentID:  &parentID,
+			ReplyToCommentID: &replyToID,
+			CreatedAt:        c.CreatedAt,
+			UpdatedAt:        c.UpdatedAt,
+			Liked:            liked[c.ID],
+		}
+		if !c.TimePin.IsZero() {
+			cr.TimePin = c.TimePin
+		}
+		res = append(res, cr)
+	}
+
+	total, err := r.db.Collection(commentCollection).CountDocuments(ctx, baseFilter)
+	if err != nil {
+		return nil, err
+	}
+
+	var nextCursor string
+	if hasNext && len(res) > 0 {
+		last := res[len(res)-1]
+		next, _ := pagination.EncodeCursor(pagination.CursorInfo{ID: last.ID, CreatedAt: last.CreatedAt})
+		nextCursor = next
+	}
+
+	return &model.CommentCursorResponse{Comments: res, TotalCount: total, HasNext: hasNext, NextCursor: nextCursor}, nil
 }

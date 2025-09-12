@@ -381,6 +381,33 @@ definitions:
         type: string
       replies:
         type: integer
+      reply_to_comment:
+        $ref: '#/definitions/ecom_internal_model.ReplyToComment'
+      reply_to_comment_id:
+        type: string
+      time_pin:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  ecom_internal_model.ReplyToComment:
+    properties:
+      commenter:
+        $ref: '#/definitions/ecom_internal_model.CommenterBaseInfoDto'
+      commenter_id:
+        type: string
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      likes:
+        type: integer
+      parent_comment_id:
+        type: string
+      post_id:
+        type: string
       reply_to_comment_id:
         type: string
       time_pin:
@@ -1221,6 +1248,32 @@ paths:
           schema:
             $ref: '#/definitions/ecom_internal_model.Message'
       summary: Create a new message
+      tags:
+      - Messages
+  /messages/new-messages-from-point:
+    get:
+      consumes:
+      - application/json
+      description: Get new messages from point
+      parameters:
+      - in: query
+        name: point
+        required: true
+        type: string
+      - in: query
+        name: room_chat_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_internal_vo.GetMessagesByRoomChatRes'
+      security:
+      - bearerToken: []
+      summary: Get new messages from point
       tags:
       - Messages
   /messages/room/{room_id}:

@@ -1123,6 +1123,48 @@ const docTemplate = `{
                 }
             }
         },
+        "/messages/new-messages-from-point": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get new messages from point",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Messages"
+                ],
+                "summary": "Get new messages from point",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "name": "point",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "name": "room_chat_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_vo.GetMessagesByRoomChatRes"
+                        }
+                    }
+                }
+            }
+        },
         "/messages/room/{room_id}": {
             "get": {
                 "security": [
@@ -2618,6 +2660,47 @@ const docTemplate = `{
                 },
                 "replies": {
                     "type": "integer"
+                },
+                "reply_to_comment": {
+                    "$ref": "#/definitions/ecom_internal_model.ReplyToComment"
+                },
+                "reply_to_comment_id": {
+                    "type": "string"
+                },
+                "time_pin": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "ecom_internal_model.ReplyToComment": {
+            "type": "object",
+            "properties": {
+                "commenter": {
+                    "$ref": "#/definitions/ecom_internal_model.CommenterBaseInfoDto"
+                },
+                "commenter_id": {
+                    "type": "string"
+                },
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "likes": {
+                    "type": "integer"
+                },
+                "parent_comment_id": {
+                    "type": "string"
+                },
+                "post_id": {
+                    "type": "string"
                 },
                 "reply_to_comment_id": {
                     "type": "string"
