@@ -134,9 +134,6 @@ func (r *postRepository) CreatePost(ctx context.Context, post *model.Post) error
 	if post.ID.IsZero() {
 		post.ID = bson.NewObjectID()
 	}
-
-	post.CreatedAt = time.Now()
-	post.UpdatedAt = time.Now()
 	post.Likes = 0
 
 	if post.Status == "" {
