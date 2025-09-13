@@ -152,6 +152,8 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		PostID:      postID,
 		CommenterID: userID,
 		Content:     req.Content,
+		CreatedAt:   time.Now(),
+		UpdatedAt:   time.Now(),
 	}
 
 	replyToComment := &model.Comment{}
