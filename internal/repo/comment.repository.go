@@ -468,6 +468,10 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 				commentReplies[i].Commenter = commenter
 				if commentReplies[i].RepliedComments != nil {
 					for j, rc := range commentReplies[i].RepliedComments {
+						if commentReplies[i].RepliedComments[j].Likes > 0 {
+							isLiked, _ := r.IsCommentLiked(ctx, commentReplies[i].RepliedComments[j].ID, commentReplies[i].RepliedComments[j].CommenterID)
+							commentReplies[i].RepliedComments[j].Liked = isLiked
+						}
 						if rcCommenter, rcOk := mappedCommenters[rc.CommenterID]; rcOk {
 							commentReplies[i].RepliedComments[j].Commenter = rcCommenter
 							replyToComment := commentReplies[i].RepliedComments[j].ReplyToComment
