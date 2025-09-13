@@ -518,8 +518,7 @@ func (r *commentRepository) LikeComment(ctx context.Context, commentLike *model.
 	}
 
 	if count > 0 {
-		cmt, _ := r.GetCommentByID(ctx, commentLike.CommentID)
-		return cmt, nil
+		return nil, fmt.Errorf("comment is liked")
 	}
 
 	commentLike.CreatedAt = time.Now()
