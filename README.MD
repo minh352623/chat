@@ -119,6 +119,7 @@ sequenceDiagram
     participant DB as Database
     participant Cache as Redis Cache
     participant Centrifugo as Centrifugo (Realtime)
+    participant FCM as Firebase Cloud Messaging (FCM)
 
     Student->>Backend: Send chat message
     Backend->>NATS: Publish message to NATS (topic: chat.room_id)
@@ -127,9 +128,14 @@ sequenceDiagram
     NATS->>Worker: Deliver message to worker
     Worker->>DB: Save message to database
     Worker->>Cache: Update cache (optional)
-    Worker->>Centrifugo: Push message to clients in room
-
-    Centrifugo->>Student: Realtime message received
+    
+    Worker->>Centrifugo: Check if user is online
+    alt User is online
+        Centrifugo->>Student: Realtime message received
+    else User is offline
+        Worker->>FCM: Send push notification to user
+        FCM->>Student: Push notification received
+    end
 ```
 
 ## 5. System Architecture Status Online / Offline
