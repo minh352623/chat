@@ -334,7 +334,7 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 	rulers := []bson.M{}
 
 	if len(req.Types) > 0 {
-		rulers = append(rulers, bson.M{"type": bson.M{"$in": req.Types}})
+		rulers = append(rulers, bson.M{"$and": []bson.M{{"type": bson.M{"$in": req.Types}, "owner_id": bson.M{"$eq": userID}}}})
 	}
 
 	if len(req.Participants) > 0 {
@@ -373,14 +373,14 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 		}
 		rulers = append(rulers, bson.M{"created_at": bson.M{"$gte": fromDate, "$lte": toDate}})
 	}
+	var filter bson.M
 
-	filter := bson.M{"$or": []bson.M{
-		bson.M{"owner_id": bson.M{"$eq": userID}},
-	}}
-	global.Logger.Info("rulers", zap.Any("rulers", rulers))
-	if len(rulers) > 0 {
-		filter["$or"] = append(filter["$or"].([]bson.M), bson.M{"$and": rulers})
+	if len(req.Types) == 0 || req.Types[0] == "all" || req.Types[0] == "" {
+		filter = bson.M{"$or": append(rulers, bson.M{"owner_id": bson.M{"$eq": userID}})}
+	} else {
+		filter = bson.M{"$or": append([]bson.M{}, rulers...)}
 	}
+
 	global.Logger.Info("filter", zap.Any("filter", filter))
 
 	cursor, err := r.db.Collection(postCollection).Find(ctx, filter, opts)

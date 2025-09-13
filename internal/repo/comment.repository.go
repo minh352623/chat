@@ -468,6 +468,10 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 				commentReplies[i].Commenter = commenter
 				if commentReplies[i].RepliedComments != nil {
 					for j, rc := range commentReplies[i].RepliedComments {
+						if commentReplies[i].RepliedComments[j].Likes > 0 {
+							isLiked, _ := r.IsCommentLiked(ctx, commentReplies[i].RepliedComments[j].ID, commentReplies[i].RepliedComments[j].CommenterID)
+							commentReplies[i].RepliedComments[j].Liked = isLiked
+						}
 						if rcCommenter, rcOk := mappedCommenters[rc.CommenterID]; rcOk {
 							commentReplies[i].RepliedComments[j].Commenter = rcCommenter
 							replyToComment := commentReplies[i].RepliedComments[j].ReplyToComment
@@ -518,8 +522,7 @@ func (r *commentRepository) LikeComment(ctx context.Context, commentLike *model.
 	}
 
 	if count > 0 {
-		cmt, _ := r.GetCommentByID(ctx, commentLike.CommentID)
-		return cmt, nil
+		return nil, fmt.Errorf("comment is liked")
 	}
 
 	commentLike.CreatedAt = time.Now()
@@ -724,8 +727,10 @@ func (r *commentRepository) ListCommentsByIDsWithCursor(ctx context.Context, ids
 	)
 
 	baseFilter := bson.M{"$or": []bson.M{
-		{`_id`: bson.M{"$in": ids}},
-		{"parent_comment_id": bson.M{"$in": ids}, "reply_to_comment_id": bson.M{"$exists": false}},
+		//{`_id`: bson.M{"$in": ids}},
+		//{"parent_comment_id": bson.M{"$in": ids}, "reply_to_comment_id": bson.M{"$exists": false}},
+		{"parent_comment_id": bson.M{"$in": ids}},
+		{"reply_to_comment_id": bson.M{"$in": ids}},
 	}}
 
 	cursorInfo, err := pagination.DecodeCursor(cursor)
