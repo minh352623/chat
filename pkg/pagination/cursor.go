@@ -92,6 +92,7 @@ func DecodeActivitiesCursor(cursor string) (*CursorInfoForActivities, error) {
 }
 
 func BuildCursorFilter(cursorInfo *CursorInfo, additionalFilters bson.M) bson.M {
+	cursorFilter := bson.M{}
 	filter := bson.M{}
 
 	for k, v := range additionalFilters {
@@ -99,13 +100,26 @@ func BuildCursorFilter(cursorInfo *CursorInfo, additionalFilters bson.M) bson.M 
 	}
 
 	if cursorInfo != nil {
-		filter["$or"] = []bson.M{
+		cursorFilter["$or"] = []bson.M{
 			{"updated_at": bson.M{"$lt": cursorInfo.CreatedAt}},
 			{
 				"updated_at": cursorInfo.CreatedAt,
 				"_id":        bson.M{"$lt": cursorInfo.ID},
 			},
 		}
+
+		return bson.M{"$and": []bson.M{
+			bson.M{"$and": []bson.M{
+				filter,
+			}},
+			bson.M{"$or": []bson.M{
+				{"updated_at": bson.M{"$lt": cursorInfo.CreatedAt}},
+				{
+					"updated_at": cursorInfo.CreatedAt,
+					"_id":        bson.M{"$lt": cursorInfo.ID},
+				},
+			}},
+		}}
 	}
 
 	return filter

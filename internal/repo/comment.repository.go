@@ -736,6 +736,7 @@ func (r *commentRepository) ListCommentsByIDsWithCursor(ctx context.Context, ids
 		return nil, fmt.Errorf("invalid cursor: %w", err)
 	}
 	filter := pagination.BuildCursorFilter(cursorInfo, baseFilter)
+	fmt.Println(filter)
 
 	opts := options.Find().SetSort(bson.D{{"updated_at", -1}, {"_id", -1}}).SetLimit(int64(limit + 1))
 
