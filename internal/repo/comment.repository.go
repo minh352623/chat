@@ -62,8 +62,6 @@ func (r *commentRepository) CreateComment(ctx context.Context, comment *model.Co
 	if comment.ID.IsZero() {
 		comment.ID = bson.NewObjectID()
 	}
-	comment.CreatedAt = time.Now()
-	comment.UpdatedAt = time.Now()
 	comment.Likes = 0
 
 	_, err := r.db.Collection(commentCollection).InsertOne(ctx, comment)
