@@ -724,8 +724,10 @@ func (r *commentRepository) ListCommentsByIDsWithCursor(ctx context.Context, ids
 	)
 
 	baseFilter := bson.M{"$or": []bson.M{
-		{`_id`: bson.M{"$in": ids}},
-		{"parent_comment_id": bson.M{"$in": ids}, "reply_to_comment_id": bson.M{"$exists": false}},
+		//{`_id`: bson.M{"$in": ids}},
+		//{"parent_comment_id": bson.M{"$in": ids}, "reply_to_comment_id": bson.M{"$exists": false}},
+		{"parent_comment_id": bson.M{"$in": ids}},
+		{"reply_to_comment_id": bson.M{"$in": ids}},
 	}}
 
 	cursorInfo, err := pagination.DecodeCursor(cursor)
