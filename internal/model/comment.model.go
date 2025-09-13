@@ -68,8 +68,8 @@ type RepliedComment struct {
 	ReplyToCommentID *bson.ObjectID    `json:"reply_to_comment_id" bson:"reply_to_comment_id" binding:"omitempty"`
 	ReplyToComment   ReplyToComment    `json:"reply_to_comment,omitempty" bson:"reply_to_comment,omitempty"`
 	TimePin          *time.Time        `json:"time_pin,omitempty" bson:"time_pin,omitempty"`
-	CreatedAt        time.Time         `json:"created_at"`
-	UpdatedAt        time.Time         `json:"updated_at"`
+	CreatedAt        time.Time         `json:"created_at" bson:"created_at"`
+	UpdatedAt        time.Time         `json:"updated_at" bson:"updated_at"`
 	Liked            bool              `json:"liked"` // Whether the requesting user has liked this comment
 }
 
@@ -86,8 +86,8 @@ type CommentReply struct {
 	ReplyToCommentID *bson.ObjectID    `json:"reply_to_comment_id,omitempty" bson:"reply_to_comment_id,omitempty" binding:"omitempty"`
 	RepliedComments  []RepliedComment  `json:"replied_comments,omitempty"`
 	TimePin          *time.Time        `json:"time_pin,omitempty" bson:"time_pin,omitempty"`
-	CreatedAt        time.Time         `json:"created_at"`
-	UpdatedAt        time.Time         `json:"updated_at"`
+	CreatedAt        time.Time         `json:"created_at" bson:"created_at"`
+	UpdatedAt        time.Time         `json:"updated_at" bson:"updated_at"`
 	Liked            bool              `json:"liked"` // Whether the requesting user has liked this comment
 }
 
