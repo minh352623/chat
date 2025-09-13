@@ -137,6 +137,8 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		Tags:           req.Tags,
 		Participants:   req.Participants,
 		IsAllowComment: req.IsAllowComment,
+		CreatedAt:      time.Now(),
+		UpdatedAt:      time.Now(),
 	}
 
 	conditions := req.Conditions
