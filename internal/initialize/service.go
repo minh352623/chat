@@ -42,12 +42,14 @@ func InitServiceInterface() {
 	commentRepo := repo.NewCommentRepo(db)
 	postRepo := repo.NewPostRepo(db, commentRepo)
 	activitiesRepo := repo.NewActivityRepository(db)
+	notificationRepo := repo.NewNotificationRepositoryImpl(db)
 
 	chat.InitChatInfo(impl.NewChatInfoImplService(chatRoomRepo, messageRepo, chatRoomUserRepo))
 	chat.InitChatHandle(impl.NewChatHandleImpl(messageRepo, chatRoomRepo))
 	chat.InitChatRoomUserService(impl.NewChatRoomUserImplService(chatRoomUserRepo))
 
 	notification.InitNotificationHandler(notificationImpl.NewNotificationHandlerImpl())
+	notification.InitNotificationService(notificationImpl.NewNotificationServiceImpl(notificationRepo))
 
 	nats.InitNatsService(natsImpl.NewNatsImpl())
 

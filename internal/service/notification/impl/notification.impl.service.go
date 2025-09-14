@@ -1,0 +1,94 @@
+package impl
+
+import (
+	"context"
+	"ecom/internal/model"
+	"ecom/internal/repo"
+	"ecom/internal/service/notification"
+	"ecom/internal/vo"
+	"time"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
+)
+
+type notificationServiceImpl struct {
+	notificationRepo repo.INotificationRepository
+}
+
+func NewNotificationServiceImpl(notificationRepo repo.INotificationRepository) notification.INotificationService {
+	return &notificationServiceImpl{
+		notificationRepo: notificationRepo,
+	}
+}
+
+func (s *notificationServiceImpl) GetUserNotifications(ctx context.Context, userID string, req vo.ListNotificationReq) (*model.NotificationListResponse, error) {
+	// Set default values
+	if req.Page <= 0 {
+		req.Page = 1
+	}
+	if req.Limit <= 0 {
+		req.Limit = 20
+	}
+
+	notifications, totalCount, err := s.notificationRepo.GetUserNotifications(ctx, userID, req)
+	if err != nil {
+		return nil, err
+	}
+
+	return &model.NotificationListResponse{
+		Notifications: notifications,
+		TotalCount:    totalCount,
+		Page:          req.Page,
+		PageSize:      req.Limit,
+	}, nil
+}
+
+func (s *notificationServiceImpl) MarkNotificationAsRead(ctx context.Context, userID, notificationID string) error {
+	return s.notificationRepo.MarkNotificationAsRead(ctx, userID, notificationID)
+}
+
+func (s *notificationServiceImpl) MarkAllNotificationsAsRead(ctx context.Context, userID string) error {
+	return s.notificationRepo.MarkAllNotificationsAsRead(ctx, userID)
+}
+
+func (s *notificationServiceImpl) CreatePostNotification(ctx context.Context, post *model.Post, participants []string) error {
+	// Create the main notification record
+	notification := &model.Notification{
+		ID:        bson.NewObjectID(),
+		PostID:    post.ID,
+		Title:     post.Title,
+		Content:   post.Content,
+		Type:      string(post.Type),
+		CreatedBy: post.OwnerID,
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+	}
+
+	if err := s.notificationRepo.CreateNotification(ctx, notification); err != nil {
+		return err
+	}
+
+	// Create individual user notification records for each participant
+	userNotifications := make([]model.UserNotification, 0, len(participants))
+	for _, participantID := range participants {
+		// Skip creating notification for the post creator
+		//if participantID == post.OwnerID {
+		//	continue
+		//}
+
+		userNotifications = append(userNotifications, model.UserNotification{
+			ID:             bson.NewObjectID(),
+			NotificationID: notification.ID,
+			UserID:         participantID,
+			Status:         model.NotificationStatusUnread,
+			CreatedAt:      time.Now(),
+			UpdatedAt:      time.Now(),
+		})
+	}
+
+	if len(userNotifications) > 0 {
+		return s.notificationRepo.CreateUserNotifications(ctx, userNotifications)
+	}
+
+	return nil
+}

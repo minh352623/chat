@@ -125,6 +125,7 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 	}
 
 	post := &model.Post{
+		ID:             bson.NewObjectID(),
 		OwnerID:        userID,
 		Content:        req.Content,
 		Media:          media,
@@ -182,6 +183,12 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		if err != nil {
 			global.Logger.Error("DashboardSendNotification", zap.Error(err))
 			return
+		}
+	}()
+
+	go func() {
+		if err := notification.NotificationService().CreatePostNotification(context.Background(), post, participants); err != nil {
+			global.Logger.Error("CreatePostNotification", zap.Error(err))
 		}
 	}()
 

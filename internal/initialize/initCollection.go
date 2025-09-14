@@ -103,4 +103,16 @@ func InitCollection() {
 	if err != nil {
 		log.Fatalf("Failed to create logs collection: %v", err)
 	}
+
+	// notifications
+	err = createCollection(db, "notifications")
+	if err != nil {
+		log.Fatalf("Failed to create notifications collection: %v", err)
+	}
+
+	// user_notifications
+	err = createCollection(db, "user_notifications")
+	if err != nil {
+		log.Fatalf("Failed to create user_notifications collection: %v", err)
+	}
 }
