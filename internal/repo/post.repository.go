@@ -29,7 +29,7 @@ type IPostRepository interface {
 	GetPostByID(ctx context.Context, postID bson.ObjectID, userID string) (*model.PostResponse, error)
 	UpdatePost(ctx context.Context, id bson.ObjectID, update *model.UpdatePostRequest) error
 	DeletePost(ctx context.Context, id bson.ObjectID) error
-	ListPosts(ctx context.Context, req vo.ListPostReq, userID string) ([]*model.Post, int64, error)
+	ListPosts(ctx context.Context, req vo.ListPostReq, userID string) ([]*model.PostResponse, int64, error)
 	LikePost(ctx context.Context, postLike *model.PostLike) error
 	UnlikePost(ctx context.Context, postID bson.ObjectID, userID string) error
 	IsPostLiked(ctx context.Context, postID bson.ObjectID, userID string) (bool, error)
@@ -311,7 +311,7 @@ func (r *postRepository) DeletePost(ctx context.Context, id bson.ObjectID) error
 	return err
 }
 
-func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, userID string) ([]*model.Post, int64, error) {
+func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, userID string) ([]*model.PostResponse, int64, error) {
 	if req.Page < 1 {
 		req.Page = 1
 	}
@@ -386,14 +386,36 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 	}
 	defer cursor.Close(ctx)
 
-	var posts []*model.Post
+	var posts []*model.PostResponse
 	for cursor.Next(ctx) {
 		var post model.Post
 		if err = cursor.Decode(&post); err != nil {
 			fmt.Println(err)
 			continue
 		}
-		posts = append(posts, &post)
+		totalComment, _ := r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"post_id": post.ID})
+		isLike, _ := r.IsPostLiked(ctx, post.ID, userID)
+		posts = append(posts, &model.PostResponse{
+			ID:             post.ID.Hex(),
+			Title:          post.Title,
+			Type:           post.Type,
+			Info:           post.Info,
+			Value:          post.Value,
+			Description:    post.Description,
+			OwnerID:        post.OwnerID,
+			Content:        post.Content,
+			Media:          post.Media,
+			Sound:          post.Sound,
+			Likes:          post.Likes,
+			TotalComments:  int(totalComment),
+			Tags:           post.Tags,
+			Status:         post.Status,
+			Liked:          isLike,
+			CreatedAt:      post.CreatedAt,
+			UpdatedAt:      post.UpdatedAt,
+			Participants:   post.Participants,
+			IsAllowComment: post.IsAllowComment,
+		})
 	}
 
 	if err = cursor.Err(); err != nil {
