@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"sync"
 	"time"
 
@@ -463,6 +464,7 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 			mappedCommenters[commenter.ID.String()] = *commenter
 		}
 
+		// Sort comments has time_pin and time_pin is not nil
 		for i := range commentReplies {
 			if commenter, ok := mappedCommenters[commentReplies[i].CommenterID]; ok {
 				commentReplies[i].Commenter = commenter
@@ -482,6 +484,17 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 					}
 				}
 			}
+
+			sort.Slice(commentReplies, func(i, j int) bool {
+				if commentReplies[i].TimePin != nil && commentReplies[j].TimePin != nil {
+					return commentReplies[i].TimePin.Before(*commentReplies[j].TimePin)
+				} else if commentReplies[i].TimePin != nil {
+					return true
+				} else if commentReplies[j].TimePin != nil {
+					return false
+				}
+				return commentReplies[i].CreatedAt.After(commentReplies[j].CreatedAt)
+			})
 		}
 	}
 
