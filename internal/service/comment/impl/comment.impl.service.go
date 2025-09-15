@@ -181,7 +181,7 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		if err != nil {
 			return nil, errors.New("reply to comment not found")
 		}
-		if replyToComment.PostID != postID {
+		if reply.PostID != postID {
 			return nil, errors.New("reply to comment not found")
 		}
 
@@ -394,8 +394,15 @@ func (s *commentService) DeleteComment(ctx context.Context, commentID string, us
 	if err != nil {
 		return model.Comment{}, errors.New("comment not found")
 	}
+	post, err := s.postRepo.GetPostByID(ctx, comment.PostID, userID)
 
-	if comment.CommenterID != userID {
+	if err != nil || post == nil {
+		if comment.CommenterID != userID {
+			return model.Comment{}, errors.New("unauthorized to perform this action")
+		}
+	}
+
+	if comment.CommenterID != userID && (post == nil || post.OwnerID != userID) {
 		return model.Comment{}, errors.New("unauthorized to perform this action")
 	}
 
