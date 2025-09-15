@@ -511,8 +511,10 @@ func (r *commentRepository) LikeComment(ctx context.Context, commentLike *model.
 	count, err := r.db.Collection(commentLikeCollection).CountDocuments(
 		ctx,
 		bson.M{
-			"comment_id": commentLike.CommentID,
-			"user_id":    commentLike.UserID,
+			"$and": []bson.M{
+				bson.M{"comment_id": commentLike.CommentID},
+				bson.M{"user_id": commentLike.UserID},
+			},
 		},
 	)
 	if err != nil {
