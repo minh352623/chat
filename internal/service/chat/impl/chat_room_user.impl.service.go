@@ -70,16 +70,26 @@ func (s *chatRoomUserImplService) UpdateMessageNewCount(ctx context.Context, roo
 				global.Logger.Error("UpdateMessageNewCount", zap.Any("error", r))
 			}
 		}()
-		data := map[string]int{
-			roomID: messageNewCount,
+		// get and push to redis
+		cacheValue, err := redis.RedisService().Get(ctx, cacheKey)
+		if err != nil {
+			return
 		}
-		cacheValue, err := json.Marshal(data)
+		data := map[string]int{}
+		if err := json.Unmarshal([]byte(cacheValue), &data); err == nil {
+			data[roomID] = messageNewCount
+		} else {
+			data = map[string]int{
+				roomID: messageNewCount,
+			}
+		}
+		cacheValueUpdate, err := json.Marshal(data)
 		second := 60 * 10
 		if err != nil {
 			return
 		}
 
-		err = redis.RedisService().Set(ctx, cacheKey, string(cacheValue), time.Duration(second)*time.Second)
+		err = redis.RedisService().Set(ctx, cacheKey, string(cacheValueUpdate), time.Duration(second)*time.Second)
 		if err != nil {
 			return
 		}
