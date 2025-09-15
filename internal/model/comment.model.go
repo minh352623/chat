@@ -66,7 +66,7 @@ type RepliedComment struct {
 	Replies          int64             `json:"replies"`
 	ParentCommentID  *bson.ObjectID    `json:"parent_comment_id,omitempty" bson:"parent_comment_id,omitempty" binding:"omitempty"`
 	ReplyToCommentID *bson.ObjectID    `json:"reply_to_comment_id" bson:"reply_to_comment_id" binding:"omitempty"`
-	ReplyToComment   ReplyToComment    `json:"reply_to_comment,omitempty" bson:"reply_to_comment,omitempty"`
+	ReplyToComment   ReplyToComment    `json:"reply_to_comment"`
 	TimePin          *time.Time        `json:"time_pin,omitempty" bson:"time_pin,omitempty"`
 	CreatedAt        time.Time         `json:"created_at" bson:"created_at"`
 	UpdatedAt        time.Time         `json:"updated_at" bson:"updated_at"`
@@ -84,7 +84,7 @@ type CommentReply struct {
 	Replies          int64             `json:"replies"`
 	ParentCommentID  *bson.ObjectID    `json:"parent_comment_id,omitempty" bson:"parent_comment_id,omitempty" binding:"omitempty"`
 	ReplyToCommentID *bson.ObjectID    `json:"reply_to_comment_id,omitempty" bson:"reply_to_comment_id,omitempty" binding:"omitempty"`
-	ReplyToComment   ReplyToComment    `json:"reply_to_comment,omitempty"`
+	ReplyToComment   *ReplyToComment   `json:"reply_to_comment" binding:"omitempty"`
 	RepliedComments  []RepliedComment  `json:"replied_comments,omitempty"`
 	TimePin          *time.Time        `json:"time_pin,omitempty" bson:"time_pin,omitempty"`
 	CreatedAt        time.Time         `json:"created_at" bson:"created_at"`
