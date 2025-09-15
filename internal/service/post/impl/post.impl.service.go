@@ -310,11 +310,12 @@ func (s *postServiceImpl) ListPosts(ctx context.Context, req vo.ListPostReq, use
 	for _, post := range posts {
 		liked := false
 		if userID != "" {
-			liked, _ = s.postRepo.IsPostLiked(ctx, post.ID, userID)
+			parseID, _ := bson.ObjectIDFromHex(post.ID)
+			liked, _ = s.postRepo.IsPostLiked(ctx, parseID, userID)
 		}
 
 		postResponses = append(postResponses, model.PostResponse{
-			ID:        post.ID.Hex(),
+			ID:        post.ID,
 			OwnerID:   post.OwnerID,
 			Content:   post.Content,
 			Media:     post.Media,
@@ -358,11 +359,12 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 	for _, post := range posts {
 		liked := false
 		if userID != "" {
-			liked, _ = s.postRepo.IsPostLiked(ctx, post.ID, userID)
+			parseID, _ := bson.ObjectIDFromHex(post.ID)
+			liked, _ = s.postRepo.IsPostLiked(ctx, parseID, userID)
 		}
 
 		postResponses = append(postResponses, model.PostResponse{
-			ID:             post.ID.Hex(),
+			ID:             post.ID,
 			Title:          post.Title,
 			Type:           post.Type,
 			Info:           post.Info,
