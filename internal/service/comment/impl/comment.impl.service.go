@@ -76,15 +76,15 @@ func (s *commentService) PinComment(ctx context.Context, commentID string, userI
 		return model.Comment{}, errors.New("unauthorized to perform this action")
 	}
 
-	if len(post.Comments) > 0 {
-		pinnedComment := post.Comments[0]
-		if pinnedComment.TimePin != &(time.Time{}) {
-			err = s.commentRepo.UnpinComment(ctx, pinnedComment.ID)
-			if err != nil {
-				return model.Comment{}, err
-			}
-		}
-	}
+	//if len(post.Comments) > 0 {
+	//	pinnedComment := post.Comments[0]
+	//	if pinnedComment.TimePin != &(time.Time{}) {
+	//		err = s.commentRepo.UnpinComment(ctx, pinnedComment.ID)
+	//		if err != nil {
+	//			return model.Comment{}, err
+	//		}
+	//	}
+	//}
 
 	timePin, err := s.commentRepo.PinComment(ctx, id)
 	if err != nil {
