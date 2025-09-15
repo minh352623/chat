@@ -828,9 +828,9 @@ func (r *commentRepository) ListCommentsByIDsWithCursor(ctx context.Context, ids
 		if c.ReplyToCommentID != nil && !c.ReplyToCommentID.IsZero() {
 			var replyToComment model.Comment
 			err := r.db.Collection(commentCollection).FindOne(ctx, bson.M{"_id": c.ReplyToCommentID}).Decode(&replyToComment)
-			if err == nil {
+			if err == nil && !replyToComment.ID.IsZero() {
 				cr.ReplyToCommentID = c.ReplyToCommentID
-				cr.ReplyToComment = model.ReplyToComment{
+				cr.ReplyToComment = &model.ReplyToComment{
 					ID:               replyToComment.ID,
 					PostID:           replyToComment.PostID,
 					CommenterID:      replyToComment.CommenterID,
