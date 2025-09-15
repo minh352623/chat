@@ -384,6 +384,8 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 					}
 				}
 			}
+			isLiked, _ := r.IsCommentLiked(ctx, rc.ID, userID)
+			rc.Liked = isLiked
 			repliesByParent[*rc.ParentCommentID] = append(repliesByParent[*rc.ParentCommentID], rc)
 		}
 	}
