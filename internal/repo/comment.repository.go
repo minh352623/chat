@@ -826,7 +826,33 @@ func (r *commentRepository) ListCommentsByIDsWithCursor(ctx context.Context, ids
 			cr.ParentCommentID = c.ParentCommentID
 		}
 		if c.ReplyToCommentID != nil && !c.ReplyToCommentID.IsZero() {
-			cr.ReplyToCommentID = c.ReplyToCommentID
+			var replyToComment model.Comment
+			err := r.db.Collection(commentCollection).FindOne(ctx, bson.M{"_id": c.ReplyToCommentID}).Decode(&replyToComment)
+			if err == nil {
+				cr.ReplyToCommentID = c.ReplyToCommentID
+				cr.ReplyToComment = model.ReplyToComment{
+					ID:               replyToComment.ID,
+					PostID:           replyToComment.PostID,
+					CommenterID:      replyToComment.CommenterID,
+					Content:          replyToComment.Content,
+					Likes:            replyToComment.Likes,
+					ParentCommentID:  replyToComment.ParentCommentID,
+					ReplyToCommentID: replyToComment.ReplyToCommentID,
+					TimePin:          replyToComment.TimePin,
+					CreatedAt:        replyToComment.CreatedAt,
+					UpdatedAt:        replyToComment.UpdatedAt,
+				}
+				repliedUser, err := user.UserService().GetUserByID(ctx, replyToComment.CommenterID)
+				if err == nil {
+					cr.ReplyToComment.Commenter = model.AuthorBaseInfoDto{
+						ID:        repliedUser.ID,
+						Email:     repliedUser.Email,
+						FirstName: repliedUser.FirstName,
+						LastName:  repliedUser.LastName,
+						Avatar:    repliedUser.Avatar,
+					}
+				}
+			}
 		}
 		if c.TimePin != nil && !c.TimePin.IsZero() {
 			cr.TimePin = c.TimePin
