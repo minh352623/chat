@@ -53,6 +53,7 @@ func (s *userImplService) GetUserByID(ctx context.Context, id string) (*vo.UserD
 }
 
 func (s *userImplService) ListUserByIds(ctx context.Context, ids []string) (*[]vo.UserDto, error) {
+	fmt.Println(ids)
 	url := fmt.Sprintf("%s/internal/users/ids", global.Config.Service.GatewayUrl)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
