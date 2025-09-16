@@ -7,6 +7,7 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/notification"
+	notificationTypes "ecom/internal/service/notification/types"
 	"ecom/internal/service/post"
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
@@ -131,8 +132,7 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 
 	// Conditions
 	go func() {
-		conditions := req.Conditions
-		userIds, err := user.UserService().GetUserIdsForNotification(ctx, &conditions)
+		userIds, err := user.UserService().GetUserIdsForNotification(ctx, &req.Conditions)
 		if err != nil {
 			global.Logger.Error("GetUserIdsForNotification", zap.Error(err))
 			return
@@ -141,24 +141,41 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 			return
 		}
 
-		err = notification.NotificationHandler().DashboardSendNotification(model.DashboardNotificationDto{
-			Title:       req.Title,
-			Icon:        nil,
-			Bell:        &req.Sound,
-			Type:        string(req.Type),
-			ScheduledAt: nil,
-			Recipient: model.NotificationRecipientDto{
-				DepartmentSlugs: []string{},
-				MajorSlugs:      []string{},
-				ClassSlugs:      []string{},
-				StudentIds:      userIds,
-				CohortSlugs:     []string{},
-			},
-			Message: req.Content,
-		})
-		if err != nil {
-			global.Logger.Error("DashboardSendNotification", zap.Error(err))
-			return
+		// err = notification.NotificationHandler().DashboardSendNotification(model.DashboardNotificationDto{
+		// 	Title:       req.Title,
+		// 	Icon:        nil,
+		// 	Bell:        &req.Sound,
+		// 	Type:        string(req.Type),
+		// 	ScheduledAt: nil,
+		// 	Recipient: model.NotificationRecipientDto{
+		// 		DepartmentSlugs: []string{},
+		// 		MajorSlugs:      []string{},
+		// 		ClassSlugs:      []string{},
+		// 		StudentIds:      userIds,
+		// 		CohortSlugs:     []string{},
+		// 	},
+		// 	Message: req.Content,
+		// })
+		// if err != nil {
+		// 	global.Logger.Error("DashboardSendNotification", zap.Error(err))
+		// 	return
+		// }
+
+		for _, userId := range userIds {
+			err := notification.NotificationHandler().SendNotification(userId.String(), notificationTypes.NotificationData{
+				Body: map[string]interface{}{
+					"data":    nil,
+					"message": req.Content,
+					"type":    string(req.Type),
+				},
+				Locale:       "en_VN",
+				Status:       "sent",
+				SubscriberId: userId,
+				Title:        req.Title,
+			})
+			if err != nil {
+				global.Logger.Error("Failed to send notification", zap.Error(err))
+			}
 		}
 	}()
 
