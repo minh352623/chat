@@ -143,11 +143,6 @@ func (s *userImplService) GetAllRolesIsContact(ctx context.Context) (*[]vo.RoleD
 	return &roles, nil
 }
 
-func (s *userImplService) CheckChannelEvent(ctx context.Context, data interface{}) error {
-	global.Logger.Info("CheckChannelEvent", zap.Any("data", data))
-	return nil
-}
-
 // GetComboFilter implements user.IUserService.
 func (s *userImplService) GetComboFilter(ctx context.Context) ([]vo.GetUserComboFilterResponse, error) {
 	url := fmt.Sprintf("%s/internal/users/combo-filter", global.Config.Service.GatewayUrl)
