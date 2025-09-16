@@ -132,6 +132,8 @@ definitions:
         type: array
       replies:
         type: integer
+      reply_to_comment:
+        $ref: '#/definitions/ecom_internal_model.ReplyToComment'
       reply_to_comment_id:
         type: string
       time_pin:
@@ -217,6 +219,13 @@ definitions:
       updated_at:
         type: string
     type: object
+  ecom_internal_model.MarkNotificationReadRequest:
+    properties:
+      notification_id:
+        type: string
+    required:
+    - notification_id
+    type: object
   ecom_internal_model.Media:
     properties:
       type:
@@ -246,6 +255,42 @@ definitions:
       type:
         type: string
       updated_at:
+        type: string
+    type: object
+  ecom_internal_model.NotificationListResponse:
+    properties:
+      notifications:
+        items:
+          $ref: '#/definitions/ecom_internal_model.NotificationResponse'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total_count:
+        type: integer
+    type: object
+  ecom_internal_model.NotificationResponse:
+    properties:
+      content:
+        type: string
+      created_at:
+        type: string
+      created_by:
+        type: string
+      id:
+        type: string
+      notification_id:
+        type: string
+      post_id:
+        type: string
+      read_at:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+      type:
         type: string
     type: object
   ecom_internal_model.PostListResponse:
@@ -1536,6 +1581,111 @@ paths:
       summary: Get total message new for admin
       tags:
       - Messages
+  /notifications:
+    get:
+      consumes:
+      - application/json
+      description: Get paginated list of notifications for the authenticated user
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Items per page
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_internal_model.NotificationListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get user notifications
+      tags:
+      - notifications
+  /notifications/read:
+    post:
+      consumes:
+      - application/json
+      description: Mark a specific notification as read for the authenticated user
+      parameters:
+      - description: Mark notification read request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/ecom_internal_model.MarkNotificationReadRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Mark notification as read
+      tags:
+      - notifications
+  /notifications/read-all:
+    post:
+      consumes:
+      - application/json
+      description: Mark all unread notifications as read for the authenticated user
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Mark all notifications as read
+      tags:
+      - notifications
   /posts:
     get:
       consumes:
