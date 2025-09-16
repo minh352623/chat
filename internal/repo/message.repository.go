@@ -2,22 +2,30 @@ package repo
 
 import (
 	"context"
+	"ecom/global"
 	"ecom/internal/model"
+	"ecom/internal/service/redis"
+	"encoding/json"
+	"fmt"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.uber.org/zap"
 )
 
 var (
-	MessageCollection = "messages"
+	MessageCollection   = "messages"
+	cacheKeyLastMessage = "last_message_%s"
 )
 
 type IMessageRepository interface {
 	CreateMessage(message *model.Message) (*model.Message, error)
 	GetMessagesByRoomID(roomID string, limit int, lastTimeMessage time.Time) ([]*model.Message, error)
 	CountMessagesByRoomID(roomID string) (int64, error)
+	GetLastMessageByRoomID(roomID string) (*model.Message, error)
+	GetNewMessagesFromPoint(roomID string, point time.Time) ([]*model.Message, error)
 }
 
 type messageRepository struct {
@@ -75,4 +83,59 @@ func (r *messageRepository) CountMessagesByRoomID(roomID string) (int64, error) 
 		return 0, err
 	}
 	return count, nil
+}
+
+func (r *messageRepository) GetLastMessageByRoomID(roomID string) (*model.Message, error) {
+	message := &model.Message{}
+	cacheKey := fmt.Sprintf(cacheKeyLastMessage, roomID)
+	cacheValue, err := redis.RedisService().Get(context.TODO(), cacheKey)
+	if err == nil && cacheValue != "" {
+		if err := json.Unmarshal([]byte(cacheValue), &message); err == nil {
+			return message, nil
+		}
+	}
+	// order by timestamp desc
+	findOneOptions := options.FindOne().
+		SetSort(bson.M{"timestamp": -1}) // newest first
+	err = r.db.Collection(MessageCollection).FindOne(context.TODO(), bson.M{"room_id": roomID}, findOneOptions).Decode(message)
+	if err != nil {
+		return nil, err
+	}
+
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.Logger.Error("GetLastMessageByRoomID", zap.Any("error", r))
+			}
+		}()
+		cacheValue, err := json.Marshal(message)
+		if err != nil {
+			return
+		}
+		err = redis.RedisService().Set(context.TODO(), cacheKey, string(cacheValue), time.Duration(60*60*24)*time.Second)
+		if err != nil {
+			return
+		}
+	}()
+	return message, nil
+}
+
+func (r *messageRepository) GetNewMessagesFromPoint(roomID string, point time.Time) ([]*model.Message, error) {
+	messages := []*model.Message{}
+	filter := bson.M{
+		"room_id":   roomID,
+		"timestamp": bson.M{"$gt": point},
+	}
+	// sort by timestamp asc
+	findOptions := options.Find().
+		SetSort(bson.M{"timestamp": 1})
+	cursor, err := r.db.Collection(MessageCollection).Find(context.TODO(), filter, findOptions)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(context.TODO())
+	if err = cursor.All(context.TODO(), &messages); err != nil {
+		return nil, err
+	}
+	return messages, nil
 }

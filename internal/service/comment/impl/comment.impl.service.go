@@ -7,6 +7,7 @@ import (
 	"ecom/internal/service/comment"
 	"ecom/internal/service/user"
 	"errors"
+	"fmt"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -27,72 +28,102 @@ func NewCommentService(
 	}
 }
 
-func (s *commentService) PinComment(ctx context.Context, commentID string, userID string) error {
-	id, err := bson.ObjectIDFromHex(commentID)
-	if err != nil {
-		return errors.New("invalid comment ID")
-	}
+func (s *commentService) ListCommentsByIDsWithCursor(ctx context.Context, ids []string, cursor string, limit int, userID string) (*model.CommentCursorResponse, error) {
+	var parsedIds []bson.ObjectID
 
-	comment, err := s.commentRepo.GetCommentByID(ctx, id)
-	if err != nil {
-		return errors.New("comment not found")
-	}
-
-	post, err := s.postRepo.GetPostByIDWithComments(ctx, comment.PostID, userID)
-
-	if err != nil {
-		return errors.New("post not found")
-	}
-
-	if post.OwnerID != userID {
-		return errors.New("unauthorized to perform this action")
-	}
-
-	if len(post.Comments) > 0 {
-		pinnedComment := post.Comments[0]
-		if pinnedComment.TimePin != (time.Time{}) {
-			err = s.commentRepo.UnpinComment(ctx, pinnedComment.ID)
-			if err != nil {
-				return err
-			}
+	for _, id := range ids {
+		fmt.Print("id", id)
+		parsedID, err := bson.ObjectIDFromHex(id)
+		if err != nil {
+			return nil, errors.New("invalid comment ID")
 		}
+		parsedIds = append(parsedIds, parsedID)
 	}
-
-	err = s.commentRepo.PinComment(ctx, id)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return s.commentRepo.ListCommentsByIDsWithCursor(ctx, parsedIds, cursor, limit, userID)
 }
 
-func (s *commentService) UnpinComment(ctx context.Context, commentID string, userID string) error {
+func (s *commentService) ListRepliesByParentAndReplyToWithCursor(ctx context.Context, parentID string, replyToID string, cursor string, limit int, userID string) (*model.CommentCursorResponse, error) {
+	parsedParentID, err := bson.ObjectIDFromHex(parentID)
+	if err != nil {
+		return nil, errors.New("invalid parent ID")
+	}
+	parsedReplyToID, err := bson.ObjectIDFromHex(replyToID)
+	if err != nil {
+		return nil, errors.New("invalid reply to ID")
+	}
+
+	return s.commentRepo.ListRepliesByParentAndReplyToWithCursor(ctx, parsedParentID, parsedReplyToID, cursor, limit, userID)
+}
+
+func (s *commentService) PinComment(ctx context.Context, commentID string, userID string) (model.Comment, error) {
 	id, err := bson.ObjectIDFromHex(commentID)
 	if err != nil {
-		return errors.New("invalid comment ID")
+		return model.Comment{}, errors.New("invalid comment ID")
 	}
 
 	comment, err := s.commentRepo.GetCommentByID(ctx, id)
 	if err != nil {
-		return errors.New("comment not found")
+		return model.Comment{}, errors.New("comment not found")
 	}
 
 	post, err := s.postRepo.GetPostByIDWithComments(ctx, comment.PostID, userID)
 
 	if err != nil {
-		return errors.New("post not found")
+		return model.Comment{}, errors.New("post not found")
 	}
 
 	if post.OwnerID != userID {
-		return errors.New("unauthorized to perform this action")
+		return model.Comment{}, errors.New("unauthorized to perform this action")
+	}
+
+	//if len(post.Comments) > 0 {
+	//	pinnedComment := post.Comments[0]
+	//	if pinnedComment.TimePin != &(time.Time{}) {
+	//		err = s.commentRepo.UnpinComment(ctx, pinnedComment.ID)
+	//		if err != nil {
+	//			return model.Comment{}, err
+	//		}
+	//	}
+	//}
+
+	timePin, err := s.commentRepo.PinComment(ctx, id)
+	if err != nil {
+		return model.Comment{}, err
+	}
+	comment.TimePin = timePin
+
+	return *comment, nil
+}
+
+func (s *commentService) UnpinComment(ctx context.Context, commentID string, userID string) (model.Comment, error) {
+	id, err := bson.ObjectIDFromHex(commentID)
+	if err != nil {
+		return model.Comment{}, errors.New("invalid comment ID")
+	}
+
+	comment, err := s.commentRepo.GetCommentByID(ctx, id)
+	if err != nil {
+		return model.Comment{}, errors.New("comment not found")
+	}
+
+	post, err := s.postRepo.GetPostByIDWithComments(ctx, comment.PostID, userID)
+
+	if err != nil {
+		return model.Comment{}, errors.New("post not found")
+	}
+
+	if post.OwnerID != userID {
+		return model.Comment{}, errors.New("unauthorized to perform this action")
 	}
 
 	err = s.commentRepo.UnpinComment(ctx, id)
 	if err != nil {
-		return err
+		return model.Comment{}, err
 	}
+	var timePin *time.Time
+	comment.TimePin = timePin
 
-	return nil
+	return *comment, nil
 }
 
 func (s *commentService) CreateComment(ctx context.Context, userID string, req *model.CreateCommentRequest) (*model.CommentReply, error) {
@@ -106,7 +137,7 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 	if err != nil {
 		return nil, err
 	}
-	post, err := s.postRepo.GetPostByIDWithComments(ctx, postID, userID)
+	post, err := s.postRepo.GetPostByID(ctx, postID, userID)
 
 	if err != nil {
 		return nil, errors.New("post not found")
@@ -116,35 +147,138 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		return nil, errors.New("post not allow comment")
 	}
 
-	comment := model.Comment{
+	commentArgs := model.Comment{
 		ID:          commentId,
 		PostID:      postID,
 		CommenterID: userID,
 		Content:     req.Content,
+		CreatedAt:   time.Now(),
+		UpdatedAt:   time.Now(),
 	}
+	comment := model.CommentReply{
+		ID:          commentId,
+		PostID:      postID,
+		CommenterID: userID,
+		Content:     req.Content,
+		CreatedAt:   time.Now(),
+		UpdatedAt:   time.Now(),
+	}
+	var repliedCommenter model.AuthorBaseInfoDto
 
+	replyToComment := &model.ReplyToComment{}
+
+	if req.ReplyToCommentID != "" {
+		if req.ParentCommentID == "" {
+			return nil, errors.New("parent comment ID is required")
+		}
+		replyToCommentId, err := bson.ObjectIDFromHex(req.ReplyToCommentID)
+		if err != nil {
+			return nil, errors.New("invalid reply t comment ID")
+		}
+
+		reply, err := s.commentRepo.GetCommentByID(ctx, replyToCommentId)
+
+		if err != nil {
+			return nil, errors.New("reply to comment not found")
+		}
+		if reply.PostID != postID {
+			return nil, errors.New("reply to comment not found")
+		}
+
+		user, err := user.UserService().GetUserByID(ctx, reply.CommenterID)
+		if err != nil {
+			return nil, err
+		}
+		repliedCommenter.ID = user.ID
+		repliedCommenter.Email = user.Email
+		repliedCommenter.FirstName = user.FirstName
+		repliedCommenter.LastName = user.LastName
+		repliedCommenter.Avatar = user.Avatar
+
+		replyToComment = &model.ReplyToComment{
+			ID:               reply.ID,
+			PostID:           reply.PostID,
+			CommenterID:      reply.CommenterID,
+			Content:          reply.Content,
+			Likes:            reply.Likes,
+			Commenter:        repliedCommenter,
+			ParentCommentID:  reply.ParentCommentID,
+			ReplyToCommentID: reply.ReplyToCommentID,
+			TimePin:          reply.TimePin,
+			CreatedAt:        reply.CreatedAt,
+			UpdatedAt:        reply.UpdatedAt,
+		}
+	}
 	if req.ParentCommentID != "" {
 		parentCommentID, err := bson.ObjectIDFromHex(req.ParentCommentID)
 		if err != nil {
 			return nil, errors.New("invalid parent comment ID")
 		}
-		comment.ParentCommentID = parentCommentID
+		parentComment, err := s.commentRepo.GetCommentByID(ctx, parentCommentID)
+		if err != nil {
+			return nil, errors.New("parent comment not found")
+		}
+		if parentComment.PostID != postID {
+			return nil, errors.New("parent comment not found")
+		}
+
+		if req.ReplyToCommentID != "" {
+			if replyToComment.ReplyToCommentID != nil && *replyToComment.ParentCommentID != parentComment.ID {
+				return nil, errors.New("parent comment is not reply to comment")
+			}
+			comment.ReplyToCommentID = &replyToComment.ID
+			commentArgs.ReplyToCommentID = &replyToComment.ID
+		} else {
+			replyToCommentId, err := bson.ObjectIDFromHex(req.ParentCommentID)
+			if err != nil {
+				return nil, errors.New("invalid reply t comment ID")
+			}
+
+			reply, err := s.commentRepo.GetCommentByID(ctx, replyToCommentId)
+			user, err := user.UserService().GetUserByID(ctx, reply.CommenterID)
+			if err != nil {
+				return nil, err
+			}
+			repliedCommenter.ID = user.ID
+			repliedCommenter.Email = user.Email
+			repliedCommenter.FirstName = user.FirstName
+			repliedCommenter.LastName = user.LastName
+			repliedCommenter.Avatar = user.Avatar
+
+			replyToComment = &model.ReplyToComment{
+				ID:               reply.ID,
+				PostID:           reply.PostID,
+				CommenterID:      reply.CommenterID,
+				Content:          reply.Content,
+				Likes:            reply.Likes,
+				Commenter:        repliedCommenter,
+				ParentCommentID:  reply.ParentCommentID,
+				ReplyToCommentID: reply.ReplyToCommentID,
+				TimePin:          reply.TimePin,
+				CreatedAt:        reply.CreatedAt,
+				UpdatedAt:        reply.UpdatedAt,
+			}
+
+			commentArgs.ReplyToCommentID = &replyToComment.ID
+			comment.ReplyToCommentID = &replyToComment.ID
+			comment.ReplyToComment = replyToComment
+		}
+
+		commentArgs.ParentCommentID = &parentCommentID
+		comment.ParentCommentID = &parentCommentID
 	}
 
-	if err := s.commentRepo.CreateComment(ctx, &comment); err != nil {
+	if err := s.commentRepo.CreateComment(ctx, &commentArgs); err != nil {
 		return nil, err
 	}
 
-	var timePin time.Time
-	if !comment.TimePin.IsZero() {
-		timePin = comment.TimePin
-	}
+	var timePin *time.Time
 
-	return &model.CommentReply{
+	commentRely := model.CommentReply{
 		ID:          comment.ID,
 		PostID:      postID,
 		CommenterID: comment.CommenterID,
-		Commenter: model.CommenterBaseInfoDto{
+		Commenter: model.AuthorBaseInfoDto{
 			ID:        userInfo.ID,
 			Email:     userInfo.Email,
 			FirstName: userInfo.FirstName,
@@ -157,12 +291,24 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		CreatedAt: comment.CreatedAt,
 		UpdatedAt: comment.UpdatedAt,
 		Liked:     false,
-	}, nil
+	}
+
+	if comment.TimePin != nil && !comment.TimePin.IsZero() {
+		commentRely.TimePin = comment.TimePin
+	}
+
+	if req.ParentCommentID != "" {
+		commentRely.ReplyToCommentID = &replyToComment.ID
+		commentRely.ReplyToComment = replyToComment
+	}
+
+	return &commentRely, nil
 }
 
 func (s *commentService) GetComment(ctx context.Context, commentID string, userID string) (*model.CommentReply, error) {
 	id, err := bson.ObjectIDFromHex(commentID)
 	if err != nil {
+		fmt.Println(commentID)
 		return nil, errors.New("invalid comment ID")
 	}
 
@@ -176,8 +322,8 @@ func (s *commentService) GetComment(ctx context.Context, commentID string, userI
 		liked, _ = s.commentRepo.IsCommentLiked(ctx, id, userID)
 	}
 
-	var timePin time.Time
-	if !comment.TimePin.IsZero() {
+	var timePin *time.Time
+	if comment.TimePin != nil && !comment.TimePin.IsZero() {
 		timePin = comment.TimePin
 	}
 
@@ -220,8 +366,8 @@ func (s *commentService) UpdateComment(ctx context.Context, commentID string, us
 
 	liked, _ := s.commentRepo.IsCommentLiked(ctx, id, userID)
 
-	var timePin time.Time
-	if !updatedComment.TimePin.IsZero() {
+	var timePin *time.Time
+	if comment.TimePin != nil && !updatedComment.TimePin.IsZero() {
 		timePin = updatedComment.TimePin
 	}
 
@@ -238,22 +384,33 @@ func (s *commentService) UpdateComment(ctx context.Context, commentID string, us
 	}, nil
 }
 
-func (s *commentService) DeleteComment(ctx context.Context, commentID string, userID string) error {
+func (s *commentService) DeleteComment(ctx context.Context, commentID string, userID string) (model.Comment, error) {
 	id, err := bson.ObjectIDFromHex(commentID)
 	if err != nil {
-		return errors.New("invalid comment ID")
+		return model.Comment{}, errors.New("invalid comment ID")
 	}
 
 	comment, err := s.commentRepo.GetCommentByID(ctx, id)
 	if err != nil {
-		return errors.New("comment not found")
+		return model.Comment{}, errors.New("comment not found")
+	}
+	post, err := s.postRepo.GetPostByID(ctx, comment.PostID, userID)
+
+	if err != nil || post == nil {
+		if comment.CommenterID != userID {
+			return model.Comment{}, errors.New("unauthorized to perform this action")
+		}
 	}
 
-	if comment.CommenterID != userID {
-		return errors.New("unauthorized to perform this action")
+	if comment.CommenterID != userID && (post == nil || post.OwnerID != userID) {
+		return model.Comment{}, errors.New("unauthorized to perform this action")
 	}
 
-	return s.commentRepo.DeleteComment(ctx, id)
+	_, err = s.commentRepo.DeleteComment(ctx, id)
+	if err != nil {
+		return model.Comment{}, errors.New("comment not found")
+	}
+	return *comment, nil
 }
 
 func (s *commentService) ListCommentsByPostID(ctx context.Context, postID string, page, pageSize int, userID string) (*model.CommentListResponse, error) {
@@ -291,9 +448,12 @@ func (s *commentService) ListCommentsByPostID(ctx context.Context, postID string
 			Liked:       liked,
 		}
 
-		if !comment.ParentCommentID.IsZero() {
+		if comment.ParentCommentID != nil && !comment.ParentCommentID.IsZero() {
 			commentData.ParentCommentID = comment.ParentCommentID
 		}
+		//else {
+		//	commentData.ParentCommentID = ""
+		//}
 
 		commentResponses = append(commentResponses, *commentData)
 	}
@@ -306,15 +466,15 @@ func (s *commentService) ListCommentsByPostID(ctx context.Context, postID string
 	}, nil
 }
 
-func (s *commentService) LikeComment(ctx context.Context, commentID string, userID string) error {
+func (s *commentService) LikeComment(ctx context.Context, commentID string, userID string) (*model.Comment, error) {
 	id, err := bson.ObjectIDFromHex(commentID)
 	if err != nil {
-		return errors.New("invalid comment ID")
+		return &model.Comment{}, errors.New("invalid comment ID")
 	}
 
-	_, err = s.commentRepo.GetCommentByID(ctx, id)
+	cmt, err := s.commentRepo.GetCommentByID(ctx, id)
 	if err != nil {
-		return errors.New("comment not found")
+		return &model.Comment{}, errors.New("comment not found")
 	}
 
 	commentLike := &model.CommentLike{
@@ -322,21 +482,30 @@ func (s *commentService) LikeComment(ctx context.Context, commentID string, user
 		UserID:    userID,
 	}
 
-	return s.commentRepo.LikeComment(ctx, commentLike)
+	_, err = s.commentRepo.LikeComment(ctx, commentLike)
+	if err != nil {
+		return &model.Comment{}, err
+	}
+
+	return cmt, nil
 }
 
-func (s *commentService) UnlikeComment(ctx context.Context, commentID string, userID string) error {
+func (s *commentService) UnlikeComment(ctx context.Context, commentID string, userID string) (*model.Comment, error) {
 	id, err := bson.ObjectIDFromHex(commentID)
 	if err != nil {
-		return errors.New("invalid comment ID")
+		return &model.Comment{}, errors.New("invalid comment ID")
 	}
 
-	_, err = s.commentRepo.GetCommentByID(ctx, id)
+	cmt, err := s.commentRepo.GetCommentByID(ctx, id)
 	if err != nil {
-		return errors.New("comment not found")
+		return &model.Comment{}, errors.New("comment not found")
 	}
 
-	return s.commentRepo.UnlikeComment(ctx, id, userID)
+	_, err = s.commentRepo.UnlikeComment(ctx, id, userID)
+	if err != nil {
+		return &model.Comment{}, err
+	}
+	return cmt, nil
 }
 
 func (s *commentService) GetPinnedCommentByPostID(ctx context.Context, postID string, userID string) (*model.CommentReply, error) {
@@ -364,8 +533,8 @@ func (s *commentService) GetPinnedCommentByPostID(ctx context.Context, postID st
 		liked, _ = s.commentRepo.IsCommentLiked(ctx, comment.ID, userID)
 	}
 
-	var timePin time.Time
-	if !comment.TimePin.IsZero() {
+	var timePin *time.Time
+	if comment.TimePin != nil && !comment.TimePin.IsZero() {
 		timePin = comment.TimePin
 	}
 

@@ -181,3 +181,26 @@ func (c *MessagesController) GetTotalMessageNewForAdmin(ctx *gin.Context) {
 	}
 	response.SuccessResponse(ctx, http.StatusOK, totalMessageNew)
 }
+
+// @Summary Get new messages from point
+// @Description Get new messages from point
+// @Tags Messages
+// @Accept json
+// @Produce json
+// @Success 200 {object} vo.GetMessagesByRoomChatRes
+// @Param query query vo.GetNewMessagesFromPointReq true "query"
+// @Router /messages/new-messages-from-point [get]
+// @Security bearerToken
+func (c *MessagesController) GetNewMessagesFromPoint(ctx *gin.Context) {
+	var data vo.GetNewMessagesFromPointReq
+	if err := ctx.ShouldBindQuery(&data); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+	messages, err := chat.ChatInfo().GetNewMessagesFromPoint(ctx, data)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, messages)
+}

@@ -8,6 +8,7 @@ import (
 	"ecom/internal/service/chat"
 	"ecom/internal/service/nats"
 	"ecom/internal/service/notification"
+	"ecom/internal/service/notification/types"
 	"ecom/internal/service/redis"
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
@@ -16,6 +17,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -24,6 +26,7 @@ import (
 )
 
 var cacheKeyLastSeenRoom = "user_last_seen_room_%s_%s"
+var cacheKeyLastMessage = "last_message_%s"
 
 type chatHandleImpl struct {
 	messageRepo  repo.IMessageRepository
@@ -39,6 +42,9 @@ func NewChatHandleImpl(messageRepo repo.IMessageRepository, roomChatRepo repo.IC
 
 func (c *chatHandleImpl) SendMessage(ctx context.Context, data vo.SendMessageReq) error {
 	fmt.Println("dataSendMessage", data)
+	if data.Message == "" || strings.TrimSpace(data.Message) == "" {
+		return errors.New("message is empty")
+	}
 	roomChat, err := c.roomChatRepo.GetChatRoomByID(data.RoomChatID)
 	if err != nil {
 		return err
@@ -98,6 +104,8 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 		if err != nil {
 			errChan <- err
 		}
+		// set last message to cache
+
 		messageChan <- message
 	}()
 	go func() {
@@ -117,6 +125,24 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 			return <-errChan
 		}
 	}
+
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.Logger.Error("SetLastMessageToCache", zap.Any("error", r))
+			}
+		}()
+		cacheKeyLastMessage := fmt.Sprintf(cacheKeyLastMessage, data.RoomChatID)
+		messageJson, err := json.Marshal(message)
+		if err != nil {
+			global.Logger.Error("error marshalling message", zap.Error(err))
+		}
+		err = redis.RedisService().Set(ctx, cacheKeyLastMessage, string(messageJson), time.Duration(60*60*24)*time.Second)
+		if err != nil {
+			global.Logger.Error("error setting last message to cache", zap.Error(err))
+		}
+	}()
+
 	if roomChat.ID == "" {
 		return errors.New("room chat not found")
 	}
@@ -141,7 +167,10 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 	totalParticipants := len(roomChat.Participants)
 	totalBatches := (totalParticipants + batchSize - 1) / batchSize
 	var wg sync.WaitGroup
-
+	dataOnline, errOnline := notification.NotificationHandler().GetListUserOnline(ctx, "online:index", false)
+	if errOnline != nil {
+		return errOnline
+	}
 	for batch := range totalBatches {
 		batchParticipants := roomChat.Participants[batch*batchSize : min((batch+1)*batchSize, totalParticipants)]
 
@@ -190,18 +219,50 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 						}
 					}()
 				}
-				errSend := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
-					"channel": "user:" + p,
-					"data": map[string]interface{}{
-						"transaction_type":  consts.TransactionTypeChat,
-						"detail":            message,
-						"message":           "You have a new message",
-						"success":           true,
-						"new_message_count": newMessageCount,
-					},
-				})
-				if errSend != nil {
-					global.Logger.Error("error sending notification", zap.Error(errSend))
+				//check type uuid
+				if _, err := uuid.Parse(p); err == nil {
+					if slices.Contains(dataOnline.Users, p) {
+						errSend := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
+							"channel": "user:" + p,
+							"data": map[string]interface{}{
+								"transaction_type":  consts.TransactionTypeChat,
+								"detail":            message,
+								"message":           "You have a new message",
+								"success":           true,
+								"new_message_count": newMessageCount,
+							},
+						})
+						if errSend != nil {
+							global.Logger.Error("error sending notification", zap.Error(errSend))
+						}
+					} else {
+						errSend := notification.NotificationHandler().SendNotification(types.NotificationData{
+							ChannelName: p,
+							EventName:   "new_message",
+							Title:       roomChat.Name,
+							Message: types.SendNotificationMessage{
+								Data:    message,
+								Message: data.Message,
+							},
+						})
+						if errSend != nil {
+							global.Logger.Error("error sending notification", zap.Error(errSend))
+						}
+					}
+				} else {
+					errSend := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
+						"channel": "user:" + p,
+						"data": map[string]interface{}{
+							"transaction_type":  consts.TransactionTypeChat,
+							"detail":            message,
+							"message":           "You have a new message",
+							"success":           true,
+							"new_message_count": newMessageCount,
+						},
+					})
+					if errSend != nil {
+						global.Logger.Error("error sending notification", zap.Error(errSend))
+					}
 				}
 
 			}(participant)
@@ -247,7 +308,7 @@ func (c *chatHandleImpl) SendMessageByAdmin(ctx context.Context, data vo.SendMes
 }
 
 func (c *chatHandleImpl) CreateChatRoom(ctx context.Context, data model.ChatRoom) error {
-	err := c.roomChatRepo.CreateChatRoom(&data)
+	err := c.roomChatRepo.CreateChatRoomOneToOne(&data)
 	if err != nil {
 		return err
 	}

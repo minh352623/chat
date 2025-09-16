@@ -14,6 +14,8 @@ func (cr *CommentRouter) InitCommentRouter(Router *gin.RouterGroup) {
 	commentRouter.Use(middlewares.JwtAuthMiddleware())
 	{
 		commentRouter.GET("/:id", comment.Comment.GetComment)
+		commentRouter.GET("/replies", comment.Comment.GetRepliesByParentAndReplyToWithCursor)
+		commentRouter.GET("/by-ids", comment.Comment.GetCommentsByIDsWithCursor)
 		commentRouter.POST("", comment.Comment.CreateComment)
 		commentRouter.PUT("/:id", comment.Comment.UpdateComment)
 		commentRouter.DELETE("/:id", comment.Comment.DeleteComment)
@@ -21,7 +23,7 @@ func (cr *CommentRouter) InitCommentRouter(Router *gin.RouterGroup) {
 		commentRouter.POST("/:id/unlike", comment.Comment.UnlikeComment)
 		commentRouter.GET("/post/:id", comment.Comment.ListCommentsByPostID)
 		commentRouter.GET("/post/:id/pinned", comment.Comment.GetPinnedCommentByPostID)
-		commentRouter.PUT("/pin-comment/:id", comment.Comment.PinComment)
-		commentRouter.PUT("/unpin-comment/:id", comment.Comment.UnpinComment)
+		commentRouter.POST("/:id/pin-comment", comment.Comment.PinComment)
+		commentRouter.POST("/:id/unpin-comment", comment.Comment.UnpinComment)
 	}
 }

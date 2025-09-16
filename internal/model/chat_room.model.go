@@ -1,6 +1,8 @@
 package model
 
-import "time"
+import (
+	"time"
+)
 
 type ChatRoom struct {
 	ID           string    `json:"id" bson:"_id" binding:"omitempty"`

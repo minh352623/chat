@@ -1,0 +1,196 @@
+package repo
+
+import (
+	"context"
+	"ecom/internal/model"
+	chat2 "ecom/internal/service/chat"
+	"ecom/internal/vo"
+	"ecom/pkg/pagination"
+	"fmt"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+)
+
+type IActivityRepository interface {
+	ListActivities(ctx context.Context, cursor string, limit int, userID string) (*vo.ActivitiesResponse, error)
+}
+
+type activityRepository struct {
+	db *mongo.Database
+}
+
+func NewActivityRepository(db *mongo.Database) IActivityRepository {
+	return &activityRepository{db: db}
+}
+
+const (
+	activityPostCollection     = "posts"
+	activityChatRoomCollection = "chat_rooms"
+)
+
+func (r *activityRepository) ListActivities(ctx context.Context, cursor string, limit int, userID string) (*vo.ActivitiesResponse, error) {
+	limit = pagination.GetDefaultLimit(limit, 20, 50)
+
+	cursorAct, err := pagination.DecodeActivitiesCursor(cursor)
+	if err != nil {
+		return nil, fmt.Errorf("invalid cursor: %w", err)
+	}
+
+	baseVisibility := bson.M{"$or": []bson.M{
+		{"owner_id": userID},
+		{"participants": bson.M{"$in": []string{userID}}},
+	}}
+
+	var postFilter bson.M
+	if cursorAct != nil {
+		if oid, convErr := bson.ObjectIDFromHex(cursorAct.ID); convErr == nil {
+			postFilter = pagination.BuildCursorFilter(&pagination.CursorInfo{ID: oid, CreatedAt: cursorAct.CreatedAt}, baseVisibility)
+		} else {
+			postFilter = bson.M{}
+			for k, v := range baseVisibility {
+				postFilter[k] = v
+			}
+			postFilter["$or"] = []bson.M{
+				{"updated_at": bson.M{"$lt": cursorAct.CreatedAt}},
+			}
+		}
+	} else {
+		postFilter = baseVisibility
+	}
+
+	chatFilter := pagination.BuildCursorFilterStringID(cursorAct, bson.M{"participants": bson.M{"$in": []string{userID}}})
+
+	opts := options.Find().SetSort(bson.D{{"updated_at", -1}, {"_id", -1}}).SetLimit(int64(limit + 1))
+
+	postCur, err := r.db.Collection(activityPostCollection).Find(ctx, postFilter, opts)
+	if err != nil {
+		return nil, err
+	}
+	defer postCur.Close(ctx)
+	var postDocs []model.Post
+	if err := postCur.All(ctx, &postDocs); err != nil {
+		return nil, err
+	}
+
+	chatCur, err := r.db.Collection(activityChatRoomCollection).Find(ctx, chatFilter, opts)
+	if err != nil {
+		return nil, err
+	}
+	defer chatCur.Close(ctx)
+	var rawDocs []model.ChatRoom
+	var chatDocs []vo.ChatRoomResponse
+	if err := chatCur.All(ctx, &rawDocs); err != nil {
+		return nil, err
+	}
+
+	if len(rawDocs) > 0 {
+		roomChatData, _ := chat2.ChatInfo().GetRoomsChatByUser(ctx, vo.GetRoomsChatByUserReq{
+			UserID:     userID,
+			OnlyUnread: true,
+		})
+		mappedRoomChat := make(map[string]vo.GetRoomsChatByUserRes)
+		for _, roomChat := range roomChatData {
+			mappedRoomChat[roomChat.ID] = roomChat
+		}
+		for _, raw := range rawDocs {
+			if _, ok := mappedRoomChat[raw.ID]; ok {
+				chatDoc := vo.ChatRoomResponse{
+					ID:              mappedRoomChat[raw.ID].ID,
+					Name:            mappedRoomChat[raw.ID].Name,
+					Logo:            mappedRoomChat[raw.ID].Logo,
+					Participants:    mappedRoomChat[raw.ID].Participants,
+					CreatedAt:       mappedRoomChat[raw.ID].CreatedAt,
+					UpdatedAt:       mappedRoomChat[raw.ID].UpdatedAt,
+					MessageNewCount: mappedRoomChat[raw.ID].MessageNewCount,
+					LastMessage:     mappedRoomChat[raw.ID].LastMessage,
+				}
+				if mappedRoomChat[raw.ID].LastMessage != nil {
+					chatDoc.Description = mappedRoomChat[raw.ID].LastMessage.Content
+				}
+				chatDocs = append(chatDocs, chatDoc)
+			}
+		}
+	}
+
+	items := make([]vo.ActivityItem, 0, len(postDocs)+len(chatDocs))
+	pi, ci := 0, 0
+	for pi < len(postDocs) || ci < len(chatDocs) {
+		pickPost := false
+		if ci >= len(chatDocs) {
+			pickPost = true
+		} else if pi < len(postDocs) {
+			p := postDocs[pi]
+			c := chatDocs[ci]
+			pID := p.ID.Hex()
+			cID := c.ID
+			if p.UpdatedAt.After(c.UpdatedAt) || (p.UpdatedAt.Equal(c.UpdatedAt) && pID > cID) {
+				pickPost = true
+			}
+		}
+
+		if pickPost && pi < len(postDocs) {
+			p := postDocs[pi]
+			p.Description = p.Content
+			items = append(items, vo.ActivityItem{
+				Category:       vo.ActivityTypePost,
+				ID:             p.ID.Hex(),
+				UpdatedAt:      p.UpdatedAt,
+				Description:    p.Content,
+				Title:          p.Title,
+				Type:           p.Type,
+				Info:           p.Info,
+				Value:          p.Value,
+				OwnerID:        p.OwnerID,
+				Media:          p.Media,
+				Sound:          p.Sound,
+				Likes:          p.Likes,
+				Tags:           p.Tags,
+				Status:         p.Status,
+				Participants:   p.Participants,
+				IsAllowComment: p.IsAllowComment,
+				CreatedAt:      p.CreatedAt,
+			})
+			pi++
+		} else if ci < len(chatDocs) {
+			c := chatDocs[ci]
+			media := make([]model.Media, 0)
+			media = append(media, model.Media{
+				Type: "image",
+				URL:  c.Logo,
+			})
+			items = append(items, vo.ActivityItem{
+				Category:        vo.ActivityTypeChat,
+				ID:              c.ID,
+				UpdatedAt:       c.UpdatedAt,
+				Name:            c.Name,
+				Media:           media,
+				Participants:    c.Participants,
+				CreatedAt:       c.CreatedAt,
+				MessageNewCount: c.MessageNewCount,
+				LastMessage:     c.LastMessage,
+				Description:     c.Description,
+			})
+			ci++
+		}
+
+		if len(items) > limit+5 {
+			break
+		}
+	}
+
+	hasNext := len(items) > limit
+	if hasNext {
+		items = items[:limit]
+	}
+
+	var nextCursor string
+	if hasNext && len(items) > 0 {
+		last := items[len(items)-1]
+		next, _ := pagination.EncodeCursorForActivities(pagination.CursorInfoForActivities{ID: last.ID, CreatedAt: last.UpdatedAt})
+		nextCursor = next
+	}
+
+	return &vo.ActivitiesResponse{Items: items, HasNext: hasNext, NextCursor: nextCursor}, nil
+}

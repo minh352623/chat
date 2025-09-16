@@ -1,4 +1,17 @@
 definitions:
+  ecom_internal_model.AuthorBaseInfoDto:
+    properties:
+      avatar:
+        type: string
+      email:
+        type: string
+      first_name:
+        type: string
+      id:
+        type: string
+      last_name:
+        type: string
+    type: object
   ecom_internal_model.Channel:
     properties:
       active:
@@ -11,6 +24,8 @@ definitions:
         type: string
       id:
         type: string
+      is_online:
+        type: boolean
       logo:
         type: string
       name:
@@ -41,6 +56,29 @@ definitions:
     - name
     - participants
     type: object
+  ecom_internal_model.Comment:
+    properties:
+      commenter_id:
+        type: string
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      likes:
+        type: integer
+      parent_comment_id:
+        type: string
+      post_id:
+        type: string
+      reply_to_comment_id:
+        type: string
+      time_pin:
+        type: string
+      updated_at:
+        type: string
+    type: object
   ecom_internal_model.CommentCursorResponse:
     properties:
       comments:
@@ -70,7 +108,7 @@ definitions:
   ecom_internal_model.CommentReply:
     properties:
       commenter:
-        $ref: '#/definitions/ecom_internal_model.CommenterBaseInfoDto'
+        $ref: '#/definitions/ecom_internal_model.AuthorBaseInfoDto'
       commenter_id:
         type: string
       content:
@@ -88,24 +126,19 @@ definitions:
         type: string
       post_id:
         type: string
+      replied_comments:
+        items:
+          $ref: '#/definitions/ecom_internal_model.RepliedComment'
+        type: array
       replies:
         type: integer
+      reply_to_comment:
+        $ref: '#/definitions/ecom_internal_model.ReplyToComment'
+      reply_to_comment_id:
+        type: string
       time_pin:
         type: string
       updated_at:
-        type: string
-    type: object
-  ecom_internal_model.CommenterBaseInfoDto:
-    properties:
-      avatar:
-        type: string
-      email:
-        type: string
-      first_name:
-        type: string
-      id:
-        type: string
-      last_name:
         type: string
     type: object
   ecom_internal_model.ConditionDto:
@@ -130,6 +163,8 @@ definitions:
       parent_comment_id:
         type: string
       post_id:
+        type: string
+      reply_to_comment_id:
         type: string
     required:
     - content
@@ -184,6 +219,13 @@ definitions:
       updated_at:
         type: string
     type: object
+  ecom_internal_model.MarkNotificationReadRequest:
+    properties:
+      notification_id:
+        type: string
+    required:
+    - notification_id
+    type: object
   ecom_internal_model.Media:
     properties:
       type:
@@ -213,6 +255,42 @@ definitions:
       type:
         type: string
       updated_at:
+        type: string
+    type: object
+  ecom_internal_model.NotificationListResponse:
+    properties:
+      notifications:
+        items:
+          $ref: '#/definitions/ecom_internal_model.NotificationResponse'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total_count:
+        type: integer
+    type: object
+  ecom_internal_model.NotificationResponse:
+    properties:
+      content:
+        type: string
+      created_at:
+        type: string
+      created_by:
+        type: string
+      id:
+        type: string
+      notification_id:
+        type: string
+      post_id:
+        type: string
+      read_at:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+      type:
         type: string
     type: object
   ecom_internal_model.PostListResponse:
@@ -267,6 +345,8 @@ definitions:
         type: array
       title:
         type: string
+      total_comments:
+        type: integer
       type:
         $ref: '#/definitions/ecom_internal_model.PostTypes'
       updated_at:
@@ -347,6 +427,63 @@ definitions:
     required:
     - description
     - participants
+    type: object
+  ecom_internal_model.RepliedComment:
+    properties:
+      commenter:
+        $ref: '#/definitions/ecom_internal_model.AuthorBaseInfoDto'
+      commenter_id:
+        type: string
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      liked:
+        description: Whether the requesting user has liked this comment
+        type: boolean
+      likes:
+        type: integer
+      parent_comment_id:
+        type: string
+      post_id:
+        type: string
+      replies:
+        type: integer
+      reply_to_comment:
+        $ref: '#/definitions/ecom_internal_model.ReplyToComment'
+      reply_to_comment_id:
+        type: string
+      time_pin:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  ecom_internal_model.ReplyToComment:
+    properties:
+      commenter:
+        $ref: '#/definitions/ecom_internal_model.AuthorBaseInfoDto'
+      commenter_id:
+        type: string
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      likes:
+        type: integer
+      parent_comment_id:
+        type: string
+      post_id:
+        type: string
+      reply_to_comment_id:
+        type: string
+      time_pin:
+        type: string
+      updated_at:
+        type: string
     type: object
   ecom_internal_model.UpdateCommentRequest:
     properties:
@@ -482,6 +619,37 @@ definitions:
 info:
   contact: {}
 paths:
+  /activities:
+    get:
+      consumes:
+      - application/json
+      description: Cursor-based feed combining posts and chat rooms visible to the
+        user
+      parameters:
+      - description: Cursor for pagination
+        in: query
+        name: cursor
+        type: string
+      - description: 'Page size (default: 20, max: 50)'
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: List activities (posts + chat rooms)
+      tags:
+      - activities
   /chat-rooms:
     post:
       consumes:
@@ -699,8 +867,10 @@ paths:
       produces:
       - application/json
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_internal_model.Comment'
         "400":
           description: Bad Request
           schema:
@@ -814,8 +984,10 @@ paths:
       produces:
       - application/json
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_internal_model.Comment'
         "400":
           description: Bad Request
           schema:
@@ -837,6 +1009,41 @@ paths:
       summary: Like a comment or reply
       tags:
       - comments
+  /comments/{id}/pin-comment:
+    post:
+      consumes:
+      - application/json
+      description: Pin a comment by its ID
+      parameters:
+      - description: Comment ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_internal_model.Comment'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Pin a comment
+      tags:
+      - comments
   /comments/{id}/unlike:
     post:
       consumes:
@@ -851,8 +1058,10 @@ paths:
       produces:
       - application/json
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_internal_model.Comment'
         "400":
           description: Bad Request
           schema:
@@ -874,11 +1083,11 @@ paths:
       summary: Unlike a comment or reply
       tags:
       - comments
-  /comments/pin-comment/{id}:
-    put:
+  /comments/{id}/unpin-comment:
+    post:
       consumes:
       - application/json
-      description: Get a comment by its ID
+      description: Unpin a comment by its ID
       parameters:
       - description: Comment ID
         in: path
@@ -891,7 +1100,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.CommentReply'
+            $ref: '#/definitions/ecom_internal_model.Comment'
         "400":
           description: Bad Request
           schema:
@@ -906,7 +1115,50 @@ paths:
             $ref: '#/definitions/ecom_pkg_response.ResponseData'
       security:
       - bearerToken: []
-      summary: Get a comment by ID
+      summary: Unpin a comment
+      tags:
+      - comments
+  /comments/by-ids:
+    get:
+      consumes:
+      - application/json
+      description: Return detail comments and list comments with parent_comment_id
+        in IDs and reply_to_comment_id is null
+      parameters:
+      - collectionFormat: csv
+        description: List of comment IDs
+        in: query
+        items:
+          type: string
+        name: ids
+        required: true
+        type: array
+      - description: Pagination cursor
+        in: query
+        name: cursor
+        type: string
+      - description: 'Limit (default: 50, max: 50)'
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_internal_model.CommentCursorResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get comments by IDs and their direct child comments
       tags:
       - comments
   /comments/post/{id}:
@@ -969,9 +1221,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.CommentReply'
-        "204":
-          description: No pinned comment found
+            $ref: '#/definitions/ecom_internal_model.Comment'
         "400":
           description: Bad Request
           schema:
@@ -989,30 +1239,39 @@ paths:
       summary: Get pinned comment for a post
       tags:
       - comments
-  /comments/unpin-comment/{id}/unpin-comment:
-    put:
+  /comments/replies:
+    get:
       consumes:
       - application/json
-      description: Get a comment by its ID
+      description: Return the list of replies filtered by parent_comment_id and reply_to_comment_id
       parameters:
-      - description: Comment ID
-        in: path
-        name: id
+      - description: Parent comment ID
+        in: query
+        name: parent_id
         required: true
         type: string
+      - description: Reply to comment ID
+        in: query
+        name: reply_to_id
+        required: true
+        type: string
+      - description: Pagination cursor
+        in: query
+        name: cursor
+        type: string
+      - description: 'Limit (default: 50, max: 50)'
+        in: query
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.CommentReply'
+            $ref: '#/definitions/ecom_internal_model.CommentCursorResponse'
         "400":
           description: Bad Request
-          schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
-        "404":
-          description: Not Found
           schema:
             $ref: '#/definitions/ecom_pkg_response.ResponseData'
         "500":
@@ -1021,7 +1280,7 @@ paths:
             $ref: '#/definitions/ecom_pkg_response.ResponseData'
       security:
       - bearerToken: []
-      summary: Get a comment by ID
+      summary: Get replies by parent_comment_id and reply_to_comment_id
       tags:
       - comments
   /contacts:
@@ -1039,6 +1298,23 @@ paths:
       security:
       - bearerToken: []
       summary: Get all channel active
+      tags:
+      - Contacts
+  /contacts/online:
+    get:
+      consumes:
+      - application/json
+      description: Get list user online
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_internal_vo.ChannelsRes'
+      security:
+      - bearerToken: []
+      summary: Get list user online
       tags:
       - Contacts
   /contacts/paginated:
@@ -1166,6 +1442,32 @@ paths:
       summary: Create a new message
       tags:
       - Messages
+  /messages/new-messages-from-point:
+    get:
+      consumes:
+      - application/json
+      description: Get new messages from point
+      parameters:
+      - in: query
+        name: point
+        required: true
+        type: string
+      - in: query
+        name: room_chat_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_internal_vo.GetMessagesByRoomChatRes'
+      security:
+      - bearerToken: []
+      summary: Get new messages from point
+      tags:
+      - Messages
   /messages/room/{room_id}:
     get:
       consumes:
@@ -1279,59 +1581,132 @@ paths:
       summary: Get total message new for admin
       tags:
       - Messages
-  /posts:
+  /notifications:
     get:
       consumes:
       - application/json
-      description: Get a paginated list of posts
+      description: Get paginated list of notifications for the authenticated user
       parameters:
-      - in: query
-        name: from_date
-        type: string
-      - default: true
-        in: query
-        name: is_all
-        type: boolean
-      - default: 10
-        in: query
-        maximum: 100
-        minimum: 1
-        name: limit
-        type: integer
       - default: 1
+        description: Page number
         in: query
-        minimum: 1
         name: page
         type: integer
-      - collectionFormat: csv
+      - default: 20
+        description: Items per page
         in: query
-        items:
-          type: string
-        name: participants
-        type: array
-      - in: query
-        name: search
-        type: string
-      - in: query
-        name: to_date
-        type: string
-      - collectionFormat: csv
-        in: query
-        items:
-          enum:
-          - alert
-          - warning
-          - danger
-          type: string
-        name: types
-        type: array
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.PostListResponse'
+            $ref: '#/definitions/ecom_internal_model.NotificationListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get user notifications
+      tags:
+      - notifications
+  /notifications/read:
+    post:
+      consumes:
+      - application/json
+      description: Mark a specific notification as read for the authenticated user
+      parameters:
+      - description: Mark notification read request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/ecom_internal_model.MarkNotificationReadRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Mark notification as read
+      tags:
+      - notifications
+  /notifications/read-all:
+    post:
+      consumes:
+      - application/json
+      description: Mark all unread notifications as read for the authenticated user
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Mark all notifications as read
+      tags:
+      - notifications
+  /posts:
+    get:
+      consumes:
+      - application/json
+      description: Get a paginated list of posts
+      parameters:
+      - description: Cursor for pagination
+        in: query
+        name: cursor
+        type: string
+      - description: 'Number of comments to fetch (default: 10, max: 50)'
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_internal_model.CommentCursorResponse'
         "400":
           description: Bad Request
           schema:

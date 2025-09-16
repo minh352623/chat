@@ -79,6 +79,21 @@ func (s *chatInfoImplService) GetRoomsChatByUser(ctx context.Context, data vo.Ge
 			MessageNewCount: newMessageNewCount,
 		})
 	}
+
+	wg := sync.WaitGroup{}
+	lenChatRoomsRes := len(chatRoomsRes)
+	for i := 0; i < lenChatRoomsRes; i++ {
+		wg.Add(1)
+		go func(index int) {
+			defer wg.Done()
+			lastMessage, err := s.messageRepo.GetLastMessageByRoomID(chatRoomsRes[index].ID)
+			if err != nil {
+				return
+			}
+			chatRoomsRes[index].LastMessage = lastMessage
+		}(i)
+	}
+	wg.Wait()
 	return chatRoomsRes, nil
 }
 
@@ -180,6 +195,21 @@ func (s *chatInfoImplService) GetRoomsChatByUserForAdmin(ctx context.Context, da
 			return nil, err
 		}
 	}
+	// get last message by room id
+	wg := sync.WaitGroup{}
+	lenDataRes := len(dataRes)
+	for i := 0; i < lenDataRes; i++ {
+		wg.Add(1)
+		go func(index int) {
+			defer wg.Done()
+			lastMessage, err := s.messageRepo.GetLastMessageByRoomID(dataRes[index].ID)
+			if err != nil {
+				return
+			}
+			dataRes[index].LastMessage = lastMessage
+		}(i)
+	}
+	wg.Wait()
 	return dataRes, nil
 }
 
@@ -269,4 +299,15 @@ func (s *chatInfoImplService) GetTotalMessageNewForAdmin(ctx context.Context, da
 	}
 	data.UserID = user.Role.Slug
 	return s.GetTotalMessageNew(ctx, data)
+}
+
+func (s *chatInfoImplService) GetNewMessagesFromPoint(ctx context.Context, req vo.GetNewMessagesFromPointReq) (vo.GetMessagesByRoomChatRes, error) {
+	messages, err := s.messageRepo.GetNewMessagesFromPoint(req.RoomChatID, req.Point)
+	if err != nil {
+		return vo.GetMessagesByRoomChatRes{}, err
+	}
+	return vo.GetMessagesByRoomChatRes{
+		Messages: messages,
+		Total:    len(messages),
+	}, nil
 }

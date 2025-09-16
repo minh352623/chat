@@ -10,12 +10,14 @@ type (
 		CreateComment(ctx context.Context, userID string, req *model.CreateCommentRequest) (*model.CommentReply, error)
 		GetComment(ctx context.Context, commentID string, userID string) (*model.CommentReply, error)
 		UpdateComment(ctx context.Context, commentID string, userID string, req *model.UpdateCommentRequest) (*model.CommentReply, error)
-		DeleteComment(ctx context.Context, commentID string, userID string) error
+		DeleteComment(ctx context.Context, commentID string, userID string) (model.Comment, error)
+		ListCommentsByIDsWithCursor(ctx context.Context, ids []string, cursor string, limit int, userID string) (*model.CommentCursorResponse, error)
+		ListRepliesByParentAndReplyToWithCursor(ctx context.Context, parentID string, replyToID string, cursor string, limit int, userID string) (*model.CommentCursorResponse, error)
 		ListCommentsByPostID(ctx context.Context, postID string, page, pageSize int, userID string) (*model.CommentListResponse, error)
-		LikeComment(ctx context.Context, commentID string, userID string) error
-		UnlikeComment(ctx context.Context, commentID string, userID string) error
-		PinComment(ctx context.Context, commentID string, userID string) error
-		UnpinComment(ctx context.Context, commentID string, userID string) error
+		LikeComment(ctx context.Context, commentID string, userID string) (*model.Comment, error)
+		UnlikeComment(ctx context.Context, commentID string, userID string) (*model.Comment, error)
+		PinComment(ctx context.Context, commentID string, userID string) (model.Comment, error)
+		UnpinComment(ctx context.Context, commentID string, userID string) (model.Comment, error)
 		GetPinnedCommentByPostID(ctx context.Context, postID string, userID string) (*model.CommentReply, error)
 	}
 )

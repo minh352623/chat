@@ -14,6 +14,11 @@ type CursorInfo struct {
 	CreatedAt time.Time     `json:"created_at"`
 }
 
+type CursorInfoForActivities struct {
+	ID        string    `json:"id"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type CursorRequest struct {
 	Cursor string `json:"cursor" form:"cursor"`
 	Limit  int    `json:"limit" form:"limit"`
@@ -22,6 +27,14 @@ type CursorRequest struct {
 type CursorResponse struct {
 	HasNext    bool   `json:"has_next"`
 	NextCursor string `json:"next_cursor,omitempty"`
+}
+
+func EncodeCursorForActivities(info CursorInfoForActivities) (string, error) {
+	data, err := json.Marshal(info)
+	if err != nil {
+		return "", fmt.Errorf("failed to marshal cursor info: %w", err)
+	}
+	return base64.URLEncoding.EncodeToString(data), nil
 }
 
 func EncodeCursor(info CursorInfo) (string, error) {
@@ -44,13 +57,42 @@ func DecodeCursor(cursor string) (*CursorInfo, error) {
 
 	var info CursorInfo
 	if err := json.Unmarshal(data, &info); err != nil {
-		return nil, fmt.Errorf("failed to unmarshal cursor info: %w", err)
+		var infoAct CursorInfoForActivities
+		if err := json.Unmarshal(data, &infoAct); err != nil {
+			return nil, fmt.Errorf("failed to unmarshal cursor info: %w", err)
+		}
+
+		objectID, err := bson.ObjectIDFromHex(infoAct.ID)
+		if err == nil {
+			return &CursorInfo{
+				ID:        objectID,
+				CreatedAt: infoAct.CreatedAt,
+			}, nil
+		}
+
+		return nil, fmt.Errorf("invalid cursor: the provided hex string is not a valid ObjectID")
 	}
 
 	return &info, nil
 }
 
+func DecodeActivitiesCursor(cursor string) (*CursorInfoForActivities, error) {
+	if cursor == "" {
+		return nil, nil
+	}
+	data, err := base64.URLEncoding.DecodeString(cursor)
+	if err != nil {
+		return nil, fmt.Errorf("failed to decode cursor: %w", err)
+	}
+	var info CursorInfoForActivities
+	if err := json.Unmarshal(data, &info); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal cursor info: %w", err)
+	}
+	return &info, nil
+}
+
 func BuildCursorFilter(cursorInfo *CursorInfo, additionalFilters bson.M) bson.M {
+	cursorFilter := bson.M{}
 	filter := bson.M{}
 
 	for k, v := range additionalFilters {
@@ -58,15 +100,45 @@ func BuildCursorFilter(cursorInfo *CursorInfo, additionalFilters bson.M) bson.M 
 	}
 
 	if cursorInfo != nil {
-		filter["$or"] = []bson.M{
-			{"created_at": bson.M{"$lt": cursorInfo.CreatedAt}},
+		cursorFilter["$or"] = []bson.M{
+			{"updated_at": bson.M{"$lt": cursorInfo.CreatedAt}},
 			{
-				"created_at": cursorInfo.CreatedAt,
+				"updated_at": cursorInfo.CreatedAt,
+				"_id":        bson.M{"$lt": cursorInfo.ID},
+			},
+		}
+
+		return bson.M{"$and": []bson.M{
+			bson.M{"$and": []bson.M{
+				filter,
+			}},
+			bson.M{"$or": []bson.M{
+				{"updated_at": bson.M{"$lt": cursorInfo.CreatedAt}},
+				{
+					"updated_at": cursorInfo.CreatedAt,
+					"_id":        bson.M{"$lt": cursorInfo.ID},
+				},
+			}},
+		}}
+	}
+
+	return filter
+}
+
+func BuildCursorFilterStringID(cursorInfo *CursorInfoForActivities, additionalFilters bson.M) bson.M {
+	filter := bson.M{}
+	for k, v := range additionalFilters {
+		filter[k] = v
+	}
+	if cursorInfo != nil {
+		filter["$or"] = []bson.M{
+			{"updated_at": bson.M{"$lt": cursorInfo.CreatedAt}},
+			{
+				"updated_at": cursorInfo.CreatedAt,
 				"_id":        bson.M{"$lt": cursorInfo.ID},
 			},
 		}
 	}
-
 	return filter
 }
 

@@ -12,10 +12,11 @@ import (
 
 	nats_server "github.com/nats-io/nats.go"
 	"go.uber.org/zap"
-	"golang.org/x/exp/rand"
 )
 
 type LevelQueue string
+
+var numQueues = 30
 
 const (
 	LevelQueueLow    LevelQueue = "low"
@@ -39,14 +40,20 @@ func (n *natsImpl) Publish(ctx context.Context, topic string, data vo.SendMessag
 	return nil
 }
 
-func getLevelQueue() LevelQueue {
-	// random level queue
-	return LevelQueue(rand.Intn(3))
-}
+// func hashRoomID(roomID string) uint32 {
+// 	h := fnv.New32a()
+// 	h.Write([]byte(roomID))
+// 	return h.Sum32()
+// }
+// func getQueueIndex(roomID string, numQueues int) int {
+// 	hash := hashRoomID(roomID)
+// 	return int(hash % uint32(numQueues))
+// }
 
+// hash-based queue assignment với consistent hashing
 func (n *natsImpl) Subscribe(ctx context.Context, topic string, callback func(ctx context.Context, data vo.SendMessageReq) error) error {
 	global.Logger.Info("Subscribe", zap.Any("topic", topic))
-	global.Nats.QueueSubscribe(topic, string(getLevelQueue()), func(m *nats_server.Msg) {
+	global.Nats.QueueSubscribe(topic, "chat", func(m *nats_server.Msg) {
 		go func() {
 			defer func() {
 				if r := recover(); r != nil {
