@@ -30,6 +30,7 @@ type NotificationData struct {
 	Title       string                  `json:"title" binding:"required"`
 	Message     SendNotificationMessage `json:"message" binding:"required"`
 }
+
 type SendNotificationMessage struct {
 	Data    any    `json:"data"`
 	Message string `json:"message"`

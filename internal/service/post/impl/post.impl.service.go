@@ -7,6 +7,7 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/notification"
+	notificationTypes "ecom/internal/service/notification/types"
 	"ecom/internal/service/post"
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
@@ -142,8 +143,7 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		UpdatedAt:      time.Now(),
 	}
 
-	conditions := req.Conditions
-	userIds, err := user.UserService().GetUserIdsForNotification(ctx, &conditions)
+	userIds, err := user.UserService().GetUserIdsForNotification(ctx, &req.Conditions)
 	if err != nil {
 		global.Logger.Error("GetUserIdsForNotification", zap.Error(err))
 		return &model.PostResponse{}, err
@@ -151,9 +151,10 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 	if len(userIds) == 0 {
 		return &model.PostResponse{}, err
 	}
+
 	participants := make([]string, len(userIds))
-	for i, id := range userIds {
-		participants[i] = id.String()
+	for i := range userIds {
+		participants[i] = userIds[i].String()
 	}
 
 	post.Participants = participants
@@ -165,24 +166,39 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 
 	// Conditions
 	go func() {
-		err = notification.NotificationHandler().DashboardSendNotification(model.DashboardNotificationDto{
-			Title:       req.Title,
-			Icon:        nil,
-			Bell:        &req.Sound,
-			Type:        string(req.Type),
-			ScheduledAt: nil,
-			Recipient: model.NotificationRecipientDto{
-				DepartmentSlugs: []string{},
-				MajorSlugs:      []string{},
-				ClassSlugs:      []string{},
-				StudentIds:      userIds,
-				CohortSlugs:     []string{},
-			},
-			Message: req.Content,
-		})
-		if err != nil {
-			global.Logger.Error("DashboardSendNotification", zap.Error(err))
-			return
+		// err = notification.NotificationHandler().DashboardSendNotification(model.DashboardNotificationDto{
+		// 	Title:       req.Title,
+		// 	Icon:        nil,
+		// 	Bell:        &req.Sound,
+		// 	Type:        string(req.Type),
+		// 	ScheduledAt: nil,
+		// 	Recipient: model.NotificationRecipientDto{
+		// 		DepartmentSlugs: []string{},
+		// 		MajorSlugs:      []string{},
+		// 		ClassSlugs:      []string{},
+		// 		StudentIds:      userIds,
+		// 		CohortSlugs:     []string{},
+		// 	},
+		// 	Message: req.Content,
+		// })
+		// if err != nil {
+		// 	global.Logger.Error("DashboardSendNotification", zap.Error(err))
+		// 	return
+		// }
+
+		for _, userId := range userIds {
+			err := notification.NotificationHandler().SendNotification(notificationTypes.NotificationData{
+				ChannelName: userId.String(),
+				EventName:   string(req.Type),
+				Title:       req.Title,
+				Message: notificationTypes.SendNotificationMessage{
+					Data:    nil,
+					Message: req.Content,
+				},
+			})
+			if err != nil {
+				global.Logger.Error("Failed to send notification", zap.Error(err))
+			}
 		}
 	}()
 
