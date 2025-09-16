@@ -119,15 +119,15 @@ func (n *notificationHandlerImpl) DashboardSendNotification(dto model.DashboardN
 
 func (n *notificationHandlerImpl) GetListUserOnline(ctx context.Context, channel string, isCache bool) (types.UsersOnlineRes, error) {
 	cacheKey := fmt.Sprintf("users_online_%s", channel)
-	// if isCache {
-	// 	if cacheValue, err := redis.RedisService().Get(ctx, cacheKey); err == nil && cacheValue != "" {
-	// 		data := types.UsersOnlineRes{}
-	// 		if err := json.Unmarshal([]byte(cacheValue), &data); err == nil {
-	// 			global.Logger.Info("GetListUserOnline cache hit", zap.Any("data", data))
-	// 			return data, nil
-	// 		}
-	// 	}
-	// }
+	if isCache {
+		if cacheValue, err := redis.RedisService().Get(ctx, cacheKey); err == nil && cacheValue != "" {
+			data := types.UsersOnlineRes{}
+			if err := json.Unmarshal([]byte(cacheValue), &data); err == nil {
+				global.Logger.Info("GetListUserOnline cache hit", zap.Any("data", data))
+				return data, nil
+			}
+		}
+	}
 	url := fmt.Sprintf("%s/centrifugal/presence/%s", global.Config.Service.GatewayUrl, channel)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
@@ -174,7 +174,7 @@ func (n *notificationHandlerImpl) GetListUserOnline(ctx context.Context, channel
 				global.Logger.Error("GetListUserOnline", zap.Any("error", r))
 			}
 		}()
-		cacheValue, err := json.Marshal(res)
+		cacheValue, err := json.Marshal(response)
 		if err != nil {
 			return
 		}
