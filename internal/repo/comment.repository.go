@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"sync"
 	"time"
 
@@ -384,6 +385,8 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 					}
 				}
 			}
+			isLiked, _ := r.IsCommentLiked(ctx, rc.ID, userID)
+			rc.Liked = isLiked
 			repliesByParent[*rc.ParentCommentID] = append(repliesByParent[*rc.ParentCommentID], rc)
 		}
 	}
@@ -461,6 +464,7 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 			mappedCommenters[commenter.ID.String()] = *commenter
 		}
 
+		// Sort comments has time_pin and time_pin is not nil
 		for i := range commentReplies {
 			if commenter, ok := mappedCommenters[commentReplies[i].CommenterID]; ok {
 				commentReplies[i].Commenter = commenter
@@ -480,6 +484,17 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 					}
 				}
 			}
+
+			sort.Slice(commentReplies, func(i, j int) bool {
+				if commentReplies[i].TimePin != nil && commentReplies[j].TimePin != nil {
+					return commentReplies[i].TimePin.Before(*commentReplies[j].TimePin)
+				} else if commentReplies[i].TimePin != nil {
+					return true
+				} else if commentReplies[j].TimePin != nil {
+					return false
+				}
+				return commentReplies[i].CreatedAt.After(commentReplies[j].CreatedAt)
+			})
 		}
 	}
 
@@ -511,8 +526,10 @@ func (r *commentRepository) LikeComment(ctx context.Context, commentLike *model.
 	count, err := r.db.Collection(commentLikeCollection).CountDocuments(
 		ctx,
 		bson.M{
-			"comment_id": commentLike.CommentID,
-			"user_id":    commentLike.UserID,
+			"$and": []bson.M{
+				bson.M{"comment_id": commentLike.CommentID},
+				bson.M{"user_id": commentLike.UserID},
+			},
 		},
 	)
 	if err != nil {
@@ -828,9 +845,9 @@ func (r *commentRepository) ListCommentsByIDsWithCursor(ctx context.Context, ids
 		if c.ReplyToCommentID != nil && !c.ReplyToCommentID.IsZero() {
 			var replyToComment model.Comment
 			err := r.db.Collection(commentCollection).FindOne(ctx, bson.M{"_id": c.ReplyToCommentID}).Decode(&replyToComment)
-			if err == nil {
+			if err == nil && !replyToComment.ID.IsZero() {
 				cr.ReplyToCommentID = c.ReplyToCommentID
-				cr.ReplyToComment = model.ReplyToComment{
+				cr.ReplyToComment = &model.ReplyToComment{
 					ID:               replyToComment.ID,
 					PostID:           replyToComment.PostID,
 					CommenterID:      replyToComment.CommenterID,

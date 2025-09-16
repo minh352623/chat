@@ -76,15 +76,15 @@ func (s *commentService) PinComment(ctx context.Context, commentID string, userI
 		return model.Comment{}, errors.New("unauthorized to perform this action")
 	}
 
-	if len(post.Comments) > 0 {
-		pinnedComment := post.Comments[0]
-		if pinnedComment.TimePin != &(time.Time{}) {
-			err = s.commentRepo.UnpinComment(ctx, pinnedComment.ID)
-			if err != nil {
-				return model.Comment{}, err
-			}
-		}
-	}
+	//if len(post.Comments) > 0 {
+	//	pinnedComment := post.Comments[0]
+	//	if pinnedComment.TimePin != &(time.Time{}) {
+	//		err = s.commentRepo.UnpinComment(ctx, pinnedComment.ID)
+	//		if err != nil {
+	//			return model.Comment{}, err
+	//		}
+	//	}
+	//}
 
 	timePin, err := s.commentRepo.PinComment(ctx, id)
 	if err != nil {
@@ -147,7 +147,7 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		return nil, errors.New("post not allow comment")
 	}
 
-	comment := model.Comment{
+	commentArgs := model.Comment{
 		ID:          commentId,
 		PostID:      postID,
 		CommenterID: userID,
@@ -155,8 +155,17 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		CreatedAt:   time.Now(),
 		UpdatedAt:   time.Now(),
 	}
+	comment := model.CommentReply{
+		ID:          commentId,
+		PostID:      postID,
+		CommenterID: userID,
+		Content:     req.Content,
+		CreatedAt:   time.Now(),
+		UpdatedAt:   time.Now(),
+	}
+	var repliedCommenter model.AuthorBaseInfoDto
 
-	replyToComment := &model.Comment{}
+	replyToComment := &model.ReplyToComment{}
 
 	if req.ReplyToCommentID != "" {
 		if req.ParentCommentID == "" {
@@ -167,12 +176,37 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 			return nil, errors.New("invalid reply t comment ID")
 		}
 
-		replyToComment, err = s.commentRepo.GetCommentByID(ctx, replyToCommentId)
+		reply, err := s.commentRepo.GetCommentByID(ctx, replyToCommentId)
+
 		if err != nil {
 			return nil, errors.New("reply to comment not found")
 		}
-		if replyToComment.PostID != postID {
+		if reply.PostID != postID {
 			return nil, errors.New("reply to comment not found")
+		}
+
+		user, err := user.UserService().GetUserByID(ctx, reply.CommenterID)
+		if err != nil {
+			return nil, err
+		}
+		repliedCommenter.ID = user.ID
+		repliedCommenter.Email = user.Email
+		repliedCommenter.FirstName = user.FirstName
+		repliedCommenter.LastName = user.LastName
+		repliedCommenter.Avatar = user.Avatar
+
+		replyToComment = &model.ReplyToComment{
+			ID:               reply.ID,
+			PostID:           reply.PostID,
+			CommenterID:      reply.CommenterID,
+			Content:          reply.Content,
+			Likes:            reply.Likes,
+			Commenter:        repliedCommenter,
+			ParentCommentID:  reply.ParentCommentID,
+			ReplyToCommentID: reply.ReplyToCommentID,
+			TimePin:          reply.TimePin,
+			CreatedAt:        reply.CreatedAt,
+			UpdatedAt:        reply.UpdatedAt,
 		}
 	}
 	if req.ParentCommentID != "" {
@@ -193,33 +227,57 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 				return nil, errors.New("parent comment is not reply to comment")
 			}
 			comment.ReplyToCommentID = &replyToComment.ID
+			commentArgs.ReplyToCommentID = &replyToComment.ID
 		} else {
 			replyToCommentId, err := bson.ObjectIDFromHex(req.ParentCommentID)
 			if err != nil {
 				return nil, errors.New("invalid reply t comment ID")
 			}
 
-			replyToComment, err = s.commentRepo.GetCommentByID(ctx, replyToCommentId)
+			reply, err := s.commentRepo.GetCommentByID(ctx, replyToCommentId)
+			user, err := user.UserService().GetUserByID(ctx, reply.CommenterID)
 			if err != nil {
-				return nil, errors.New("reply to comment not found")
+				return nil, err
 			}
+			repliedCommenter.ID = user.ID
+			repliedCommenter.Email = user.Email
+			repliedCommenter.FirstName = user.FirstName
+			repliedCommenter.LastName = user.LastName
+			repliedCommenter.Avatar = user.Avatar
+
+			replyToComment = &model.ReplyToComment{
+				ID:               reply.ID,
+				PostID:           reply.PostID,
+				CommenterID:      reply.CommenterID,
+				Content:          reply.Content,
+				Likes:            reply.Likes,
+				Commenter:        repliedCommenter,
+				ParentCommentID:  reply.ParentCommentID,
+				ReplyToCommentID: reply.ReplyToCommentID,
+				TimePin:          reply.TimePin,
+				CreatedAt:        reply.CreatedAt,
+				UpdatedAt:        reply.UpdatedAt,
+			}
+
+			commentArgs.ReplyToCommentID = &replyToComment.ID
 			comment.ReplyToCommentID = &replyToComment.ID
+			comment.ReplyToComment = replyToComment
 		}
 
+		commentArgs.ParentCommentID = &parentCommentID
 		comment.ParentCommentID = &parentCommentID
 	}
 
-	if err := s.commentRepo.CreateComment(ctx, &comment); err != nil {
+	if err := s.commentRepo.CreateComment(ctx, &commentArgs); err != nil {
 		return nil, err
 	}
 
 	var timePin *time.Time
 
 	commentRely := model.CommentReply{
-		ID:               comment.ID,
-		PostID:           postID,
-		CommenterID:      comment.CommenterID,
-		ReplyToCommentID: &replyToComment.ID,
+		ID:          comment.ID,
+		PostID:      postID,
+		CommenterID: comment.CommenterID,
 		Commenter: model.AuthorBaseInfoDto{
 			ID:        userInfo.ID,
 			Email:     userInfo.Email,
@@ -239,10 +297,10 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		commentRely.TimePin = comment.TimePin
 	}
 
-	//if replyToComment.ID.IsZero() {
-	//	commentRely.ParentCommentID = ""
-	//	commentRely.ReplyToCommentID = ""
-	//}
+	if req.ParentCommentID != "" {
+		commentRely.ReplyToCommentID = &replyToComment.ID
+		commentRely.ReplyToComment = replyToComment
+	}
 
 	return &commentRely, nil
 }
@@ -336,8 +394,15 @@ func (s *commentService) DeleteComment(ctx context.Context, commentID string, us
 	if err != nil {
 		return model.Comment{}, errors.New("comment not found")
 	}
+	post, err := s.postRepo.GetPostByID(ctx, comment.PostID, userID)
 
-	if comment.CommenterID != userID {
+	if err != nil || post == nil {
+		if comment.CommenterID != userID {
+			return model.Comment{}, errors.New("unauthorized to perform this action")
+		}
+	}
+
+	if comment.CommenterID != userID && (post == nil || post.OwnerID != userID) {
 		return model.Comment{}, errors.New("unauthorized to perform this action")
 	}
 
