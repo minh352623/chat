@@ -42,10 +42,11 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 
 	baseVisibility := bson.M{"$or": []bson.M{
 		{"owner_id": userID},
-		{"participants": bson.M{"$in": []string{userID}}},
 		bson.M{"$and": []bson.M{
+			bson.M{"owner_id": bson.M{"$ne": userID}},
 			bson.M{"participants": bson.M{"$in": []string{userID}}},
 			bson.M{"notification_status": bson.M{"$ne": model.NotificationSendStatusSent}},
+			bson.M{"status": bson.M{"$in": []model.PostStatus{model.PostStatusPublished}}},
 		}},
 		bson.M{"$and": []bson.M{
 			bson.M{"owner_id": userID},
