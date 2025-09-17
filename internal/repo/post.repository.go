@@ -90,7 +90,14 @@ func (r *postRepository) ListPostsWithCursor(ctx context.Context, cursor string,
 		defer wg.Done()
 		totalPosts, err = r.db.Collection(postCollection).CountDocuments(ctx, bson.M{"$or": []bson.M{
 			bson.M{"owner_id": userID},
-			bson.M{"participants": bson.M{"$in": []string{userID}}},
+			bson.M{"$and": []bson.M{
+				bson.M{"participants": bson.M{"$in": []string{userID}}},
+				bson.M{"notification_status": bson.M{"$ne": model.NotificationSendStatusSent}},
+			}},
+			bson.M{"$and": []bson.M{
+				bson.M{"owner_id": userID},
+				bson.M{"notification_status": bson.M{"$ne": model.NotificationSendStatusUnsent}},
+			}},
 		}})
 		if err != nil {
 			return
