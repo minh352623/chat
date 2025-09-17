@@ -378,6 +378,8 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 			parseID, _ := bson.ObjectIDFromHex(post.ID)
 			liked, _ = s.postRepo.IsPostLiked(ctx, parseID, userID)
 		}
+		postID, _ := bson.ObjectIDFromHex(post.ID)
+		totalComments, _ := s.postRepo.GetPostTotalComments(ctx, postID)
 
 		postResponses = append(postResponses, model.PostResponse{
 			ID:             post.ID,
@@ -398,6 +400,7 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 			CreatedAt:      post.CreatedAt,
 			UpdatedAt:      post.UpdatedAt,
 			Liked:          liked,
+			TotalComments:  int(totalComments),
 		})
 	}
 

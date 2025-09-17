@@ -90,6 +90,7 @@ type CreatePostRequest struct {
 	Status         PostStatus   `bson:"status" json:"status"`
 	Participants   []string     `json:"participants" bson:"participants"`
 	Conditions     ConditionDto `json:"conditions" bson:"conditions"`
+	ScheduledAt    *time.Time   `json:"scheduled_at" bson:"scheduled_at"`
 	IsAllowComment bool         `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
 }
 

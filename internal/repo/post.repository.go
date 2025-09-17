@@ -34,11 +34,16 @@ type IPostRepository interface {
 	UnlikePost(ctx context.Context, postID bson.ObjectID, userID string) error
 	IsPostLiked(ctx context.Context, postID bson.ObjectID, userID string) (bool, error)
 	GetPostLikes(ctx context.Context, postID primitive.ObjectID) (int64, error)
+	GetPostTotalComments(ctx context.Context, postID bson.ObjectID) (int64, error)
 }
 
 type postRepository struct {
 	db          *mongo.Database
 	commentRepo ICommentRepository
+}
+
+func (r *postRepository) GetPostTotalComments(ctx context.Context, postID bson.ObjectID) (int64, error) {
+	return r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"post_id": postID})
 }
 
 func NewPostRepo(db *mongo.Database, commentRepo ICommentRepository) IPostRepository {
