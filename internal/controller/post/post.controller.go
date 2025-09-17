@@ -6,6 +6,7 @@ import (
 	"ecom/internal/utils/auth"
 	"ecom/internal/vo"
 	"ecom/pkg/response"
+	"encoding/json"
 	"net/http"
 	"strconv"
 
@@ -40,9 +41,25 @@ func (c *PostController) CreatePost(ctx *gin.Context) {
 		return
 	}
 
-	var req model.CreatePostRequest
-	if err := ctx.ShouldBindJSON(&req); err != nil {
+	var rawRequest map[string]interface{}
+	if err := ctx.ShouldBindJSON(&rawRequest); err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, "Invalid request body")
+		return
+	}
+
+	if scheduledAt, exists := rawRequest["scheduled_at"]; exists && scheduledAt == "" {
+		rawRequest["scheduled_at"] = nil
+	}
+
+	jsonData, err := json.Marshal(rawRequest)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, "Error processing request")
+		return
+	}
+
+	var req model.CreatePostRequest
+	if err := json.Unmarshal(jsonData, &req); err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, "Invalid request format")
 		return
 	}
 
