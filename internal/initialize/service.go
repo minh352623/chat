@@ -41,7 +41,7 @@ func InitServiceInterface() {
 	logsRepo := repo.NewLogsRepository(db)
 	commentRepo := repo.NewCommentRepo(db)
 	postRepo := repo.NewPostRepo(db, commentRepo)
-	activitiesRepo := repo.NewActivityRepository(db)
+	activitiesRepo := repo.NewActivityRepository(db, postRepo)
 	notificationRepo := repo.NewNotificationRepositoryImpl(db)
 
 	chat.InitChatInfo(impl.NewChatInfoImplService(chatRoomRepo, messageRepo, chatRoomUserRepo))
