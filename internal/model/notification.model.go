@@ -13,15 +13,24 @@ const (
 	NotificationStatusRead   NotificationStatus = "read"
 )
 
+type NotificationSentStatus string
+
+const (
+	NotificationSendStatusUnsent NotificationSentStatus = "unsent"
+	NotificationSendStatusSent   NotificationSentStatus = "sent"
+)
+
 type Notification struct {
-	ID        bson.ObjectID `bson:"_id,omitempty" json:"id"`
-	PostID    bson.ObjectID `bson:"post_id" json:"post_id"`
-	Title     string        `bson:"title" json:"title"`
-	Content   string        `bson:"content" json:"content"`
-	Type      string        `bson:"type" json:"type"`
-	CreatedBy string        `bson:"created_by" json:"created_by"`
-	CreatedAt time.Time     `bson:"created_at" json:"created_at"`
-	UpdatedAt time.Time     `bson:"updated_at" json:"updated_at"`
+	ID          bson.ObjectID          `bson:"_id,omitempty" json:"id"`
+	PostID      bson.ObjectID          `bson:"post_id" json:"post_id"`
+	Title       string                 `bson:"title" json:"title"`
+	Content     string                 `bson:"content" json:"content"`
+	Type        string                 `bson:"type" json:"type"`
+	Status      NotificationSentStatus `bson:"status" json:"status"s`
+	CreatedBy   string                 `bson:"created_by" json:"created_by"`
+	CreatedAt   time.Time              `bson:"created_at" json:"created_at"`
+	UpdatedAt   time.Time              `bson:"updated_at" json:"updated_at"`
+	ScheduledAt *time.Time             `bson:"scheduled_at" json:"scheduled_at"`
 }
 
 type UserNotification struct {

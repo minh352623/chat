@@ -41,6 +41,7 @@ func NewNotificationRepositoryImpl(db *mongo.Database) INotificationRepository {
 }
 
 func (r *notificationRepositoryImpl) CreateNotification(ctx context.Context, notification *model.Notification) error {
+	fmt.Println(notification)
 	_, err := r.db.Collection(notificationsCollection).InsertOne(ctx, notification)
 	return err
 }

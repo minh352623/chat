@@ -27,6 +27,7 @@ type ActivityItem struct {
 	OwnerID         string           `bson:"owner_id" json:"owner_id" binding:"omitempty"`
 	Content         string           `bson:"content" json:"content" binding:"omitempty"`
 	Sound           string           `json:"sound,omitempty"`
+	NotificationID  string           `json:"notification_id,omitempty"`
 	Likes           int              `bson:"likes" json:"likes" binding:"omitempty"`
 	Tags            []string         `json:"tags" bson:"tags" binding:"omitempty"`
 	Status          model.PostStatus `bson:"status" json:"status" binding:"omitempty"`
