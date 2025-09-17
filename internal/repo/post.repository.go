@@ -34,11 +34,16 @@ type IPostRepository interface {
 	UnlikePost(ctx context.Context, postID bson.ObjectID, userID string) error
 	IsPostLiked(ctx context.Context, postID bson.ObjectID, userID string) (bool, error)
 	GetPostLikes(ctx context.Context, postID primitive.ObjectID) (int64, error)
+	GetPostTotalComments(ctx context.Context, postID bson.ObjectID) (int64, error)
 }
 
 type postRepository struct {
 	db          *mongo.Database
 	commentRepo ICommentRepository
+}
+
+func (r *postRepository) GetPostTotalComments(ctx context.Context, postID bson.ObjectID) (int64, error) {
+	return r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"post_id": postID})
 }
 
 func NewPostRepo(db *mongo.Database, commentRepo ICommentRepository) IPostRepository {
@@ -106,6 +111,25 @@ func (r *postRepository) ListPostsWithCursor(ctx context.Context, cursor string,
 
 	if err = cursorDb.All(ctx, &posts); err != nil {
 		return nil, err
+	}
+
+	for _, post := range posts {
+		liked := false
+		if userID != "" {
+			liked, _ = r.IsPostLiked(ctx, post.ID, userID)
+		}
+		totalComments, _ := r.GetPostTotalComments(ctx, post.ID)
+		post.TotalComments = int(totalComments)
+		post.Liked = liked
+		var postNoti model.Notification
+		err = r.db.Collection(notificationsCollection).FindOne(ctx, bson.M{"post_id": post.ID}).Decode(&postNoti)
+		if err == nil {
+			var userNoti model.UserNotification
+			err = r.db.Collection(userNotificationsCollection).FindOne(ctx, bson.M{"_id": postNoti.ID}).Decode(&userNoti)
+			if err == nil {
+				post.IsRead = userNoti.Status == model.NotificationStatusRead
+			}
+		}
 	}
 	hasNext := len(posts) > limit
 	if hasNext {

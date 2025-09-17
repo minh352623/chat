@@ -20,6 +20,7 @@ type (
 		MarkNotificationAsRead(ctx context.Context, userID, notificationID string) error
 		MarkAllNotificationsAsRead(ctx context.Context, userID string) error
 		CreatePostNotification(ctx context.Context, post *model.Post, participants []string) error
+		CountNotifications(ctx context.Context, userID string, status model.NotificationStatus) (int, error)
 	}
 )
 
