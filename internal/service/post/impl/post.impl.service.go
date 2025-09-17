@@ -160,6 +160,13 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 	post.Participants = participants
 	participants = append(participants, userID)
 
+	if req.ScheduledAt == nil {
+		post.NotificationStatus = model.NotificationSendStatusSent
+	} else {
+		post.NotificationStatus = model.NotificationSendStatusUnsent
+		post.ScheduledAt = req.ScheduledAt
+	}
+
 	if err := s.postRepo.CreatePost(ctx, post); err != nil {
 		return nil, err
 	}
@@ -211,23 +218,25 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 	}()
 
 	return &model.PostResponse{
-		ID:             post.ID.Hex(),
-		Title:          post.Title,
-		Type:           post.Type,
-		Info:           post.Info,
-		Value:          post.Value,
-		Description:    post.Description,
-		OwnerID:        post.OwnerID,
-		Content:        post.Content,
-		Media:          post.Media,
-		Likes:          post.Likes,
-		Tags:           post.Tags,
-		Status:         post.Status,
-		Participants:   post.Participants,
-		IsAllowComment: post.IsAllowComment,
-		CreatedAt:      post.CreatedAt,
-		UpdatedAt:      post.UpdatedAt,
-		Liked:          false,
+		ID:                 post.ID.Hex(),
+		Title:              post.Title,
+		Type:               post.Type,
+		Info:               post.Info,
+		Value:              post.Value,
+		Description:        post.Description,
+		OwnerID:            post.OwnerID,
+		Content:            post.Content,
+		Media:              post.Media,
+		Likes:              post.Likes,
+		Tags:               post.Tags,
+		Status:             post.Status,
+		Participants:       post.Participants,
+		IsAllowComment:     post.IsAllowComment,
+		CreatedAt:          post.CreatedAt,
+		UpdatedAt:          post.UpdatedAt,
+		NotificationStatus: post.NotificationStatus,
+		ScheduledAt:        post.ScheduledAt,
+		Liked:              false,
 	}, nil
 
 }

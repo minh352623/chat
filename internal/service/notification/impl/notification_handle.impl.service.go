@@ -60,7 +60,7 @@ func (n *notificationHandlerImpl) GetNotificationByPostID(ctx context.Context, p
 	return notification, nil
 }
 
-func (n *notificationHandlerImpl) ProcessSendNotification(ctx context.Context, userNotifications []model.UserNotification, notiType string, title string, content string) (int, error) {
+func (n *notificationHandlerImpl) ProcessSendNotification(ctx context.Context, userNotifications []model.UserNotification, notiType string, title string, content string, postID bson.ObjectID) (int, error) {
 	var notificationIds []bson.ObjectID
 	for _, userNotification := range userNotifications {
 		err := notification.NotificationHandler().SendNotification(notificationTypes.NotificationData{
@@ -82,6 +82,7 @@ func (n *notificationHandlerImpl) ProcessSendNotification(ctx context.Context, u
 	// Sau khi gửi xong hết thì cập nhật trạng thái
 	if len(notificationIds) > 0 {
 		_, err := n.db.Collection("notifications").UpdateMany(ctx, bson.M{"_id": bson.M{"$in": notificationIds}}, bson.M{"$set": bson.M{"status": "sent"}})
+		_, err = n.db.Collection("posts").UpdateOne(ctx, bson.M{"_id": postID}, bson.M{"$set": bson.M{"notification_status": "sent"}})
 		if err != nil {
 			return http.StatusInternalServerError, fmt.Errorf("failed to update notification status: %w", err)
 		}
@@ -127,7 +128,7 @@ func (n *notificationHandlerImpl) processDueNotifications(ctx context.Context) e
 				})
 			}
 		}
-		codeResult, err := n.ProcessSendNotification(ctx, userNotifications, item.Title, item.Title, item.Content)
+		codeResult, err := n.ProcessSendNotification(ctx, userNotifications, item.Title, item.Title, item.Content, post.ID)
 		if err != nil {
 			global.Logger.Error(
 				"Failed to send notification",
