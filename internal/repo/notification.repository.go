@@ -23,9 +23,18 @@ type INotificationRepository interface {
 	GetUserNotifications(ctx context.Context, userID string, req vo.ListNotificationReq) ([]model.NotificationResponse, int64, error)
 	MarkNotificationAsRead(ctx context.Context, userID, notificationID string) error
 	MarkAllNotificationsAsRead(ctx context.Context, userID string) error
+	CountUserNotifications(ctx context.Context, userID string, status model.NotificationStatus) (int, error)
 }
 
 type notificationRepositoryImpl struct{ db *mongo.Database }
+
+func (r *notificationRepositoryImpl) CountUserNotifications(ctx context.Context, userID string, status model.NotificationStatus) (int, error) {
+	count, err := r.db.Collection(userNotificationsCollection).CountDocuments(ctx, bson.M{"user_id": userID, "status": status})
+	if err != nil {
+		return 0, err
+	}
+	return int(count), nil
+}
 
 func NewNotificationRepositoryImpl(db *mongo.Database) INotificationRepository {
 	return &notificationRepositoryImpl{db: db}
@@ -51,9 +60,16 @@ func (r *notificationRepositoryImpl) CreateUserNotifications(ctx context.Context
 }
 
 func (r *notificationRepositoryImpl) GetUserNotifications(ctx context.Context, userID string, req vo.ListNotificationReq) ([]model.NotificationResponse, int64, error) {
+	var statusFilter []model.NotificationStatus
+	if len(req.Status) > 0 {
+		statusFilter = req.Status
+	} else {
+		statusFilter = []model.NotificationStatus{model.NotificationStatusUnread, model.NotificationStatusRead}
+	}
 	// Build the pipeline for aggregation
 	pipeline := mongo.Pipeline{
 		{{Key: "$match", Value: bson.D{{Key: "user_id", Value: userID}}}},
+		{{Key: "$match", Value: bson.D{{Key: "status", Value: bson.M{"$in": statusFilter}}}}},
 		{{Key: "$lookup", Value: bson.D{
 			{Key: "from", Value: "notifications"},
 			{Key: "localField", Value: "notification_id"},

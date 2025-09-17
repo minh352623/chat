@@ -15,6 +15,10 @@ type notificationServiceImpl struct {
 	notificationRepo repo.INotificationRepository
 }
 
+func (s *notificationServiceImpl) CountNotifications(ctx context.Context, userID string, status model.NotificationStatus) (int, error) {
+	return s.notificationRepo.CountUserNotifications(ctx, userID, status)
+}
+
 func NewNotificationServiceImpl(notificationRepo repo.INotificationRepository) notification.INotificationService {
 	return &notificationServiceImpl{
 		notificationRepo: notificationRepo,
@@ -45,6 +49,10 @@ func (s *notificationServiceImpl) GetUserNotifications(ctx context.Context, user
 
 func (s *notificationServiceImpl) MarkNotificationAsRead(ctx context.Context, userID, notificationID string) error {
 	return s.notificationRepo.MarkNotificationAsRead(ctx, userID, notificationID)
+}
+
+func (s *notificationServiceImpl) CountUserNotifications(ctx context.Context, userID string, status model.NotificationStatus) (int, error) {
+	return s.notificationRepo.CountUserNotifications(ctx, userID, status)
 }
 
 func (s *notificationServiceImpl) MarkAllNotificationsAsRead(ctx context.Context, userID string) error {
