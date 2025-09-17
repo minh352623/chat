@@ -51,6 +51,15 @@ func (n *notificationHandlerImpl) StartNotificationScheduler() error {
 	return nil
 }
 
+func (n *notificationHandlerImpl) GetNotificationByPostID(ctx context.Context, postID bson.ObjectID) (model.Notification, error) {
+	var notification model.Notification
+	err := n.db.Collection("notifications").FindOne(ctx, bson.M{"post_id": postID}).Decode(&notification)
+	if err != nil {
+		return model.Notification{}, err
+	}
+	return notification, nil
+}
+
 func (n *notificationHandlerImpl) ProcessSendNotification(ctx context.Context, userNotifications []model.UserNotification, notiType string, title string, content string) (int, error) {
 	var notificationIds []bson.ObjectID
 	for _, userNotification := range userNotifications {

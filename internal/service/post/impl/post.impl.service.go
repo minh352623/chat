@@ -382,8 +382,7 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 		}
 		postID, _ := bson.ObjectIDFromHex(post.ID)
 		totalComments, _ := s.postRepo.GetPostTotalComments(ctx, postID)
-
-		postResponses = append(postResponses, model.PostResponse{
+		postResponse := model.PostResponse{
 			ID:             post.ID,
 			Title:          post.Title,
 			Type:           post.Type,
@@ -403,7 +402,19 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 			UpdatedAt:      post.UpdatedAt,
 			Liked:          liked,
 			TotalComments:  int(totalComments),
-		})
+		}
+		notification, err := notification.NotificationHandler().GetNotificationByPostID(ctx, postID)
+
+		if err == nil {
+			postResponse.ScheduledAt = notification.ScheduledAt
+			if notification.Status != "" {
+				postResponse.NotificationStatus = model.NotificationSendStatusSent
+			}
+		} else {
+			postResponse.NotificationStatus = model.NotificationSendStatusSent
+		}
+
+		postResponses = append(postResponses, postResponse)
 	}
 
 	return &model.PostListResponse{
