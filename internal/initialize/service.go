@@ -2,6 +2,7 @@ package initialize
 
 import (
 	"ecom/global"
+	"ecom/internal/cronjob"
 	"ecom/internal/httpclient"
 	"ecom/internal/repo"
 	"ecom/internal/service/activities"
@@ -29,6 +30,8 @@ import (
 )
 
 func InitServiceInterface() {
+	cronService := cronjob.NewCronjobService()
+	cronService.Start()
 	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
 	redis.InitRedisService(redisImpl.NewRedisServiceImpl(global.Rdb))
 
@@ -48,7 +51,7 @@ func InitServiceInterface() {
 	chat.InitChatHandle(impl.NewChatHandleImpl(messageRepo, chatRoomRepo))
 	chat.InitChatRoomUserService(impl.NewChatRoomUserImplService(chatRoomUserRepo))
 
-	notification.InitNotificationHandler(notificationImpl.NewNotificationHandlerImpl())
+	notification.InitNotificationHandler(notificationImpl.NewNotificationHandlerImpl(cronService, db))
 	notification.InitNotificationService(notificationImpl.NewNotificationServiceImpl(notificationRepo))
 
 	nats.InitNatsService(natsImpl.NewNatsImpl())

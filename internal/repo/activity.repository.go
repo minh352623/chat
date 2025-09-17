@@ -4,6 +4,7 @@ import (
 	"context"
 	"ecom/internal/model"
 	chat2 "ecom/internal/service/chat"
+	_ "ecom/internal/service/notification"
 	"ecom/internal/vo"
 	"ecom/pkg/pagination"
 	"fmt"
@@ -134,6 +135,10 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 		if pickPost && pi < len(postDocs) {
 			p := postDocs[pi]
 			p.Description = p.Content
+			var userNotification model.UserNotification
+			var notification model.Notification
+			_ = r.db.Collection("notifications").FindOne(ctx, bson.M{"post_id": p.ID}).Decode(&notification)
+			_ = r.db.Collection("user_notifications").FindOne(ctx, bson.M{"notification_id": notification.ID, "user_id": userID}).Decode(&userNotification)
 			item := vo.ActivityItem{
 				Category:       vo.ActivityTypePost,
 				ID:             p.ID.Hex(),
@@ -152,6 +157,9 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 				Participants:   p.Participants,
 				IsAllowComment: p.IsAllowComment,
 				CreatedAt:      p.CreatedAt,
+			}
+			if !userNotification.NotificationID.IsZero() {
+				item.NotificationID = userNotification.NotificationID.Hex()
 			}
 			liked := false
 			itemID, _ := bson.ObjectIDFromHex(item.ID)

@@ -164,46 +164,48 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		return nil, err
 	}
 
-	// Conditions
-	go func() {
-		// err = notification.NotificationHandler().DashboardSendNotification(model.DashboardNotificationDto{
-		// 	Title:       req.Title,
-		// 	Icon:        nil,
-		// 	Bell:        &req.Sound,
-		// 	Type:        string(req.Type),
-		// 	ScheduledAt: nil,
-		// 	Recipient: model.NotificationRecipientDto{
-		// 		DepartmentSlugs: []string{},
-		// 		MajorSlugs:      []string{},
-		// 		ClassSlugs:      []string{},
-		// 		StudentIds:      userIds,
-		// 		CohortSlugs:     []string{},
-		// 	},
-		// 	Message: req.Content,
-		// })
-		// if err != nil {
-		// 	global.Logger.Error("DashboardSendNotification", zap.Error(err))
-		// 	return
-		// }
+	if req.ScheduledAt == nil {
+		// Conditions
+		go func() {
+			// err = notification.NotificationHandler().DashboardSendNotification(model.DashboardNotificationDto{
+			// 	Title:       req.Title,
+			// 	Icon:        nil,
+			// 	Bell:        &req.Sound,
+			// 	Type:        string(req.Type),
+			// 	ScheduledAt: nil,
+			// 	Recipient: model.NotificationRecipientDto{
+			// 		DepartmentSlugs: []string{},
+			// 		MajorSlugs:      []string{},
+			// 		ClassSlugs:      []string{},
+			// 		StudentIds:      userIds,
+			// 		CohortSlugs:     []string{},
+			// 	},
+			// 	Message: req.Content,
+			// })
+			// if err != nil {
+			// 	global.Logger.Error("DashboardSendNotification", zap.Error(err))
+			// 	return
+			// }
 
-		for _, userId := range userIds {
-			err := notification.NotificationHandler().SendNotification(notificationTypes.NotificationData{
-				ChannelName: userId.String(),
-				EventName:   string(req.Type),
-				Title:       req.Title,
-				Message: notificationTypes.SendNotificationMessage{
-					Data:    nil,
-					Message: req.Content,
-				},
-			})
-			if err != nil {
-				global.Logger.Error("Failed to send notification", zap.Error(err))
+			for _, userId := range userIds {
+				err := notification.NotificationHandler().SendNotification(notificationTypes.NotificationData{
+					ChannelName: userId.String(),
+					EventName:   string(req.Type),
+					Title:       req.Title,
+					Message: notificationTypes.SendNotificationMessage{
+						Data:    nil,
+						Message: req.Content,
+					},
+				})
+				if err != nil {
+					global.Logger.Error("Failed to send notification", zap.Error(err))
+				}
 			}
-		}
-	}()
+		}()
+	}
 
 	go func() {
-		if err := notification.NotificationService().CreatePostNotification(context.Background(), post, participants); err != nil {
+		if err := notification.NotificationService().CreatePostNotification(context.Background(), post, participants, req.ScheduledAt); err != nil {
 			global.Logger.Error("CreatePostNotification", zap.Error(err))
 		}
 	}()
