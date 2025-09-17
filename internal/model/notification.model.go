@@ -26,7 +26,7 @@ type Notification struct {
 	Title       string                 `bson:"title" json:"title"`
 	Content     string                 `bson:"content" json:"content"`
 	Type        string                 `bson:"type" json:"type"`
-	Status      NotificationSentStatus `bson:"status" json:"status"s`
+	Status      NotificationSentStatus `bson:"status" json:"status"`
 	CreatedBy   string                 `bson:"created_by" json:"created_by"`
 	CreatedAt   time.Time              `bson:"created_at" json:"created_at"`
 	UpdatedAt   time.Time              `bson:"updated_at" json:"updated_at"`
