@@ -167,6 +167,7 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 				CreatedAt:      p.CreatedAt,
 			}
 			if !userNotification.NotificationID.IsZero() {
+				item.IsRead = userNotification.Status == model.NotificationStatusRead
 				item.NotificationID = userNotification.NotificationID.Hex()
 			}
 			liked := false
@@ -177,15 +178,6 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 			totalComments, _ := r.postRepo.GetPostTotalComments(ctx, itemID)
 			item.TotalComments = int(totalComments)
 			item.Liked = liked
-			var postNoti model.Notification
-			err = r.db.Collection(notificationsCollection).FindOne(ctx, bson.M{"post_id": item.ID}).Decode(&postNoti)
-			if err == nil {
-				var userNoti model.UserNotification
-				err = r.db.Collection(userNotificationsCollection).FindOne(ctx, bson.M{"_id": postNoti.ID}).Decode(&userNoti)
-				if err == nil {
-					item.IsRead = userNoti.Status == model.NotificationStatusRead
-				}
-			}
 			items = append(items, item)
 			pi++
 		} else if ci < len(chatDocs) {
