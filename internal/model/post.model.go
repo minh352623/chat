@@ -36,6 +36,7 @@ type Post struct {
 	Likes          int           `bson:"likes" json:"likes"`
 	Tags           []string      `json:"tags" bson:"tags"`
 	Status         PostStatus    `bson:"status" json:"status"`
+	TotalComments  int           `bson:"total_comments" json:"total_comments"`
 	Participants   []string      `json:"participants" bson:"participants" binding:"required"`
 	IsAllowComment bool          `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
 	CreatedAt      time.Time     `bson:"created_at" json:"created_at"`
@@ -44,6 +45,8 @@ type Post struct {
 
 type PostInfo struct {
 	Post
+	Liked  bool              `json:"liked"`
+	IsRead bool              `json:"is_read"`
 	Author AuthorBaseInfoDto `json:"author"`
 }
 

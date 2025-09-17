@@ -18,11 +18,12 @@ type IActivityRepository interface {
 }
 
 type activityRepository struct {
-	db *mongo.Database
+	db       *mongo.Database
+	postRepo IPostRepository
 }
 
-func NewActivityRepository(db *mongo.Database) IActivityRepository {
-	return &activityRepository{db: db}
+func NewActivityRepository(db *mongo.Database, postRepo IPostRepository) IActivityRepository {
+	return &activityRepository{db: db, postRepo: postRepo}
 }
 
 const (
@@ -133,7 +134,7 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 		if pickPost && pi < len(postDocs) {
 			p := postDocs[pi]
 			p.Description = p.Content
-			items = append(items, vo.ActivityItem{
+			item := vo.ActivityItem{
 				Category:       vo.ActivityTypePost,
 				ID:             p.ID.Hex(),
 				UpdatedAt:      p.UpdatedAt,
@@ -151,7 +152,25 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 				Participants:   p.Participants,
 				IsAllowComment: p.IsAllowComment,
 				CreatedAt:      p.CreatedAt,
-			})
+			}
+			liked := false
+			itemID, _ := bson.ObjectIDFromHex(item.ID)
+			if userID != "" {
+				liked, _ = r.postRepo.IsPostLiked(ctx, itemID, userID)
+			}
+			totalComments, _ := r.postRepo.GetPostTotalComments(ctx, itemID)
+			item.TotalComments = int(totalComments)
+			item.Liked = liked
+			var postNoti model.Notification
+			err = r.db.Collection(notificationsCollection).FindOne(ctx, bson.M{"post_id": item.ID}).Decode(&postNoti)
+			if err == nil {
+				var userNoti model.UserNotification
+				err = r.db.Collection(userNotificationsCollection).FindOne(ctx, bson.M{"_id": postNoti.ID}).Decode(&userNoti)
+				if err == nil {
+					item.IsRead = userNoti.Status == model.NotificationStatusRead
+				}
+			}
+			items = append(items, item)
 			pi++
 		} else if ci < len(chatDocs) {
 			c := chatDocs[ci]
