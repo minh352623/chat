@@ -6,14 +6,15 @@ var (
 
 // define enum
 var (
-	TransactionTypeDeposit       = "deposit"
-	TransactionTypeWithdrawn     = "withdrawn"
-	TransactionTypeTakeInterest  = "take-interest"
-	TransactionTypeInvestment    = "investment"
-	TransactionTypeChargeFee     = "charge-fee"
-	TransactionTypeAll           = "all"
-	TransactionTypeClaimInterest = "claim-interest"
-	TransactionTypeChat          = "chat"
+	TransactionTypeDeposit             = "deposit"
+	TransactionTypeWithdrawn           = "withdrawn"
+	TransactionTypeTakeInterest        = "take-interest"
+	TransactionTypeInvestment          = "investment"
+	TransactionTypeChargeFee           = "charge-fee"
+	TransactionTypeAll                 = "all"
+	TransactionTypeClaimInterest       = "claim-interest"
+	TransactionTypeChat                = "chat"
+	TransactionTypeCommentNotification = "comment_notification"
 )
 
 var (
