@@ -8,6 +8,7 @@ import (
 type GetRoomsChatByUserReq struct {
 	UserID     string `form:"user_id" binding:"omitempty" swaggerignore:"true"`
 	OnlyUnread bool   `form:"only_unread" binding:"omitempty"`
+	ApiKey     string `form:"api_key" binding:"required"`
 }
 type GetTotalMessageNewReq struct {
 	UserID string `json:"user_id" binding:"omitempty" swaggerignore:"true"`
@@ -79,6 +80,7 @@ type CheckLastSeenRoomReq struct {
 	RoomChatID string `form:"room_chat_id" binding:"required"`
 	UserID     string `form:"user_id" binding:"omitempty" swaggerignore:"true"`
 	IsInRoom   bool   `form:"is_in_room" binding:"omitempty"`
+	ApiKey     string `form:"api_key" binding:"required"`
 }
 
 type GetNewMessagesFromPointReq struct {

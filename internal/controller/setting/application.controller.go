@@ -17,7 +17,7 @@ var Application = new(ApplicationController)
 // @Tags Setting
 // @Accept json
 // @Produce json
-// @Router /setting/application-by-key [get]
+// @Router /settings/application-by-key [get]
 // @Param key query string true "Key"
 func (c *ApplicationController) GetApplicationByKey(ctx *gin.Context) {
 	key := ctx.Query("key")
@@ -25,7 +25,7 @@ func (c *ApplicationController) GetApplicationByKey(ctx *gin.Context) {
 		response.ErrorResponse(ctx, http.StatusBadRequest, "Key is required")
 		return
 	}
-	codeResult, applicationInfo, err := application.ApplicationInfo().GetAcademicYearInfoByKey(ctx, key)
+	codeResult, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, key)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return

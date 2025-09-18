@@ -106,10 +106,16 @@ func (c *ChatRoomsController) GetChatRoomByParticipants(ctx *gin.Context) {
 // @Param id path string true "Chat room ID"
 // @Success 200 {object} vo.GetDetailParticipantChatByRoomChatReq
 // @Router /chat-rooms/detail-participant/{id} [get]
+// @Param api_key query string true "Api key"
 // @Security bearerToken
 func (c *ChatRoomsController) GetDetailParticipantChatByRoomChat(ctx *gin.Context) {
 	id := ctx.Param("id")
-	participants, err := chat.ChatInfo().GetDetailParticipantChatByRoomChat(ctx, id)
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	participants, err := chat.ChatInfo().GetDetailParticipantChatByRoomChat(ctx, id, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return
@@ -138,7 +144,7 @@ func (c *ChatRoomsController) GetChatRoomsByAdmin(ctx *gin.Context) {
 		return
 	}
 	data.UserID = userInfo.Sub.String()
-	chatRooms, err := chat.ChatInfo().GetRoomsChatByUserForAdmin(ctx, data)
+	chatRooms, err := chat.ChatInfo().GetRoomsChatByUserForAdmin(ctx, data, data.ApiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return
@@ -196,7 +202,7 @@ func (c *ChatRoomsController) CheckLastSeenRoomAdmin(ctx *gin.Context) {
 		return
 	}
 	data.UserID = userInfo.Sub.String()
-	err = chat.ChatHandle().CheckLastSeenRoomAdmin(ctx, data)
+	err = chat.ChatHandle().CheckLastSeenRoomAdmin(ctx, data, data.ApiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return

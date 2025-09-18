@@ -52,6 +52,7 @@ func InitServiceInterface() {
 	postRepo := repo.NewPostRepo(db, commentRepo)
 	activitiesRepo := repo.NewActivityRepository(db, postRepo)
 	notificationRepo := repo.NewNotificationRepositoryImpl(db)
+	application.InitApplicationInfo(applicationImpl.NewApplicationInfoImpl(cmsClient))
 
 	chat.InitChatInfo(impl.NewChatInfoImplService(chatRoomRepo, messageRepo, chatRoomUserRepo))
 	chat.InitChatHandle(impl.NewChatHandleImpl(messageRepo, chatRoomRepo))
@@ -74,6 +75,5 @@ func InitServiceInterface() {
 	web3_storage.InitWeb3StorageService(implWeb3Storage.NewWeb3StorageServiceImpl(web3StorageClient))
 	activities.InitActivityService(activitiesImpl.NewActivityService(activitiesRepo))
 
-	application.InitApplicationInfo(applicationImpl.NewApplicationInfoImpl(cmsClient))
 	cache_refresh_trigger.InitCacheRefreshTrigger(cache_refresh_triggerImpl.NewCacheRefreshTriggerImpl())
 }

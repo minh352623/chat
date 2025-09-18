@@ -9,8 +9,7 @@ import (
 type (
 	IChannelService interface {
 		SaveChannels(ctx context.Context, channels vo.SaveChannelsReq) (string, error)
-		GetPaginatedChannels(ctx context.Context, req *vo.ChannelsReq) (*vo.ChannelsRes, error)
-		GetAllChannelsActive(ctx context.Context, req *vo.ChannelsActiveReq) ([]model.Channel, error)
+		GetAllChannelsActive(ctx context.Context, req *vo.ChannelsActiveReq, key string) ([]model.Channel, error)
 	}
 )
 
