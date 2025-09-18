@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"ecom/global"
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/comment"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.uber.org/zap"
 )
 
 type commentService struct {
@@ -155,7 +157,7 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		CreatedAt:   time.Now(),
 		UpdatedAt:   time.Now(),
 	}
-	comment := model.CommentReply{
+	commentReply := model.CommentReply{
 		ID:          commentId,
 		PostID:      postID,
 		CommenterID: userID,
@@ -226,7 +228,7 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 			if replyToComment.ReplyToCommentID != nil && *replyToComment.ParentCommentID != parentComment.ID {
 				return nil, errors.New("parent comment is not reply to comment")
 			}
-			comment.ReplyToCommentID = &replyToComment.ID
+			commentReply.ReplyToCommentID = &replyToComment.ID
 			commentArgs.ReplyToCommentID = &replyToComment.ID
 		} else {
 			replyToCommentId, err := bson.ObjectIDFromHex(req.ParentCommentID)
@@ -260,12 +262,12 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 			}
 
 			commentArgs.ReplyToCommentID = &replyToComment.ID
-			comment.ReplyToCommentID = &replyToComment.ID
-			comment.ReplyToComment = replyToComment
+			commentReply.ReplyToCommentID = &replyToComment.ID
+			commentReply.ReplyToComment = replyToComment
 		}
 
 		commentArgs.ParentCommentID = &parentCommentID
-		comment.ParentCommentID = &parentCommentID
+		commentReply.ParentCommentID = &parentCommentID
 	}
 
 	if err := s.commentRepo.CreateComment(ctx, &commentArgs); err != nil {
@@ -275,9 +277,9 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 	var timePin *time.Time
 
 	commentRely := model.CommentReply{
-		ID:          comment.ID,
+		ID:          commentReply.ID,
 		PostID:      postID,
-		CommenterID: comment.CommenterID,
+		CommenterID: commentReply.CommenterID,
 		Commenter: model.AuthorBaseInfoDto{
 			ID:        userInfo.ID,
 			Email:     userInfo.Email,
@@ -285,22 +287,39 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 			LastName:  userInfo.LastName,
 			Avatar:    userInfo.Avatar,
 		},
-		Content:   comment.Content,
-		Likes:     comment.Likes,
+		Content:   commentReply.Content,
+		Likes:     commentReply.Likes,
 		TimePin:   timePin,
-		CreatedAt: comment.CreatedAt,
-		UpdatedAt: comment.UpdatedAt,
+		CreatedAt: commentReply.CreatedAt,
+		UpdatedAt: commentReply.UpdatedAt,
 		Liked:     false,
 	}
 
-	if comment.TimePin != nil && !comment.TimePin.IsZero() {
-		commentRely.TimePin = comment.TimePin
+	if commentReply.TimePin != nil && !commentReply.TimePin.IsZero() {
+		commentRely.TimePin = commentReply.TimePin
 	}
 
 	if req.ParentCommentID != "" {
 		commentRely.ReplyToCommentID = &replyToComment.ID
 		commentRely.ReplyToComment = replyToComment
 	}
+
+	// Send comment notifications after successful comment creation
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.Logger.Error("Comment notification panic", zap.Any("error", r))
+			}
+		}()
+		post, err := s.postRepo.GetPostRawByID(ctx, commentRely.PostID)
+		if err != nil {
+			global.Logger.Error("Failed to get post for notification", zap.Error(err))
+			return
+		}
+		if err := comment.CommentNotificationService().SendCommentNotifications(ctx, &commentRely, post); err != nil {
+			global.Logger.Error("Failed to send comment notifications", zap.Error(err))
+		}
+	}()
 
 	return &commentRely, nil
 }
