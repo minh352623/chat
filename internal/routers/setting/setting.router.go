@@ -9,7 +9,7 @@ import (
 type SettingRouter struct{}
 
 func (ur *SettingRouter) InitSettingRouter(Router *gin.RouterGroup) {
-	settingRouter := Router.Group("setting")
+	settingRouter := Router.Group("settings")
 	{
 		settingRouter.GET("/application-by-key", setting.Application.GetApplicationByKey)
 		settingRouter.POST("/cache-refresh-trigger", setting.CacheRefreshTrigger.TriggerCacheRefresh)

@@ -20,7 +20,7 @@ type CacheRefreshTriggerController struct {
 // @Tags Setting
 // @Accept json
 // @Produce json
-// @Router /setting/cache-refresh-trigger [post]
+// @Router /settings/cache-refresh-trigger [post]
 // @Param body body vo.TriggerCacheRefreshRequest true "Trigger cache refresh request"
 func (c *CacheRefreshTriggerController) TriggerCacheRefresh(ctx *gin.Context) {
 	// unmarshal body
