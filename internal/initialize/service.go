@@ -71,6 +71,7 @@ func InitServiceInterface() {
 
 	post.InitPostService(postImpl.NewPostServiceImpl(postRepo, commentRepo))
 	comment.InitCommentService(commentImpl.NewCommentService(commentRepo, postRepo))
+	comment.InitCommentNotificationService(commentImpl.NewCommentNotificationImpl(commentRepo, postRepo))
 
 	web3_storage.InitWeb3StorageService(implWeb3Storage.NewWeb3StorageServiceImpl(web3StorageClient))
 	activities.InitActivityService(activitiesImpl.NewActivityService(activitiesRepo))
