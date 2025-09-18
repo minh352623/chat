@@ -1597,6 +1597,71 @@ const docTemplate = `{
                 }
             }
         },
+        "/notifications/count-notifications/{status}": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Count notification with status for the authenticated user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notifications"
+                ],
+                "summary": "Count notification with status",
+                "parameters": [
+                    {
+                        "enum": [
+                            "unread",
+                            "read"
+                        ],
+                        "type": "string",
+                        "description": "Count with notifications status",
+                        "name": "status",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/notifications/read": {
             "post": {
                 "security": [
@@ -2327,9 +2392,9 @@ const docTemplate = `{
                 }
             }
         },
-        "/users/check-channel-event": {
-            "post": {
-                "description": "Check channel event",
+        "/setting/application-by-key": {
+            "get": {
+                "description": "Get application info",
                 "consumes": [
                     "application/json"
                 ],
@@ -2337,9 +2402,45 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Users"
+                    "Setting"
                 ],
-                "summary": "Check channel event",
+                "summary": "Get application info",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Key",
+                        "name": "key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {}
+            }
+        },
+        "/setting/cache-refresh-trigger": {
+            "post": {
+                "description": "Trigger cache refresh",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Setting"
+                ],
+                "summary": "Trigger cache refresh",
+                "parameters": [
+                    {
+                        "description": "Trigger cache refresh request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_vo.TriggerCacheRefreshRequest"
+                        }
+                    }
+                ],
                 "responses": {}
             }
         },
@@ -2687,6 +2788,9 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "scheduled_at": {
+                    "type": "string"
+                },
                 "sound": {
                     "type": "string"
                 },
@@ -2841,6 +2945,17 @@ const docTemplate = `{
                 }
             }
         },
+        "ecom_internal_model.NotificationSentStatus": {
+            "type": "string",
+            "enum": [
+                "unsent",
+                "sent"
+            ],
+            "x-enum-varnames": [
+                "NotificationSendStatusUnsent",
+                "NotificationSendStatusSent"
+            ]
+        },
         "ecom_internal_model.PostListResponse": {
             "type": "object",
             "properties": {
@@ -2899,6 +3014,14 @@ const docTemplate = `{
                         "$ref": "#/definitions/ecom_internal_model.Media"
                     }
                 },
+                "notification_status": {
+                    "default": "sent",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ecom_internal_model.NotificationSentStatus"
+                        }
+                    ]
+                },
                 "owner_id": {
                     "type": "string"
                 },
@@ -2907,6 +3030,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "scheduled_at": {
+                    "type": "string"
                 },
                 "sound": {
                     "type": "string"
@@ -3004,6 +3130,14 @@ const docTemplate = `{
                         "$ref": "#/definitions/ecom_internal_model.Media"
                     }
                 },
+                "notification_status": {
+                    "default": "sent",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ecom_internal_model.NotificationSentStatus"
+                        }
+                    ]
+                },
                 "owner_id": {
                     "type": "string"
                 },
@@ -3012,6 +3146,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "scheduled_at": {
+                    "type": "string"
                 },
                 "sound": {
                     "type": "string"
@@ -3027,6 +3164,9 @@ const docTemplate = `{
                 },
                 "title": {
                     "type": "string"
+                },
+                "total_comments": {
+                    "type": "integer"
                 },
                 "type": {
                     "$ref": "#/definitions/ecom_internal_model.PostTypes"
@@ -3306,6 +3446,14 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "type_message": {
+                    "type": "string"
+                }
+            }
+        },
+        "ecom_internal_vo.TriggerCacheRefreshRequest": {
+            "type": "object",
+            "properties": {
+                "collection": {
                     "type": "string"
                 }
             }

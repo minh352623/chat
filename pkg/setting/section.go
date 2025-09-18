@@ -15,6 +15,12 @@ type Config struct {
 	MongoDB         MongoDBSetting        `mapstructure:"mongodb"`
 	Nats            NatsSetting           `mapstructure:"nats"`
 	Web3Storage     Web3StorageSetting    `mapstructure:"web3_storage"`
+	Directus        DirectusSetting       `mapstructure:"directus"`
+}
+
+type DirectusSetting struct {
+	Url         string `mapstructure:"url"`
+	AccessToken string `mapstructure:"access_token"`
 }
 
 type NatsSetting struct {

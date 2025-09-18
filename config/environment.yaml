@@ -85,4 +85,3 @@ paygate:
 
 nats:
   url: ${NATS_URL}
-  

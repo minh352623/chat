@@ -190,6 +190,8 @@ definitions:
         items:
           type: string
         type: array
+      scheduled_at:
+        type: string
       sound:
         type: string
       status:
@@ -293,6 +295,14 @@ definitions:
       type:
         type: string
     type: object
+  ecom_internal_model.NotificationSentStatus:
+    enum:
+    - unsent
+    - sent
+    type: string
+    x-enum-varnames:
+    - NotificationSendStatusUnsent
+    - NotificationSendStatusSent
   ecom_internal_model.PostListResponse:
     properties:
       page:
@@ -329,12 +339,18 @@ definitions:
         items:
           $ref: '#/definitions/ecom_internal_model.Media'
         type: array
+      notification_status:
+        allOf:
+        - $ref: '#/definitions/ecom_internal_model.NotificationSentStatus'
+        default: sent
       owner_id:
         type: string
       participants:
         items:
           type: string
         type: array
+      scheduled_at:
+        type: string
       sound:
         type: string
       status:
@@ -402,12 +418,18 @@ definitions:
         items:
           $ref: '#/definitions/ecom_internal_model.Media'
         type: array
+      notification_status:
+        allOf:
+        - $ref: '#/definitions/ecom_internal_model.NotificationSentStatus'
+        default: sent
       owner_id:
         type: string
       participants:
         items:
           type: string
         type: array
+      scheduled_at:
+        type: string
       sound:
         type: string
       status:
@@ -418,6 +440,8 @@ definitions:
         type: array
       title:
         type: string
+      total_comments:
+        type: integer
       type:
         $ref: '#/definitions/ecom_internal_model.PostTypes'
       updated_at:
@@ -605,6 +629,11 @@ definitions:
     - message
     - room_chat_id
     - type_message
+    type: object
+  ecom_internal_vo.TriggerCacheRefreshRequest:
+    properties:
+      collection:
+        type: string
     type: object
   ecom_pkg_response.ResponseData:
     properties:
@@ -1621,6 +1650,48 @@ paths:
       summary: Get user notifications
       tags:
       - notifications
+  /notifications/count-notifications/{status}:
+    get:
+      consumes:
+      - application/json
+      description: Count notification with status for the authenticated user
+      parameters:
+      - description: Count with notifications status
+        enum:
+        - unread
+        - read
+        in: path
+        name: status
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Count notification with status
+      tags:
+      - notifications
   /notifications/read:
     post:
       consumes:
@@ -2088,17 +2159,41 @@ paths:
       summary: List posts by admin
       tags:
       - posts
-  /users/check-channel-event:
-    post:
+  /setting/application-by-key:
+    get:
       consumes:
       - application/json
-      description: Check channel event
+      description: Get application info
+      parameters:
+      - description: Key
+        in: query
+        name: key
+        required: true
+        type: string
       produces:
       - application/json
       responses: {}
-      summary: Check channel event
+      summary: Get application info
       tags:
-      - Users
+      - Setting
+  /setting/cache-refresh-trigger:
+    post:
+      consumes:
+      - application/json
+      description: Trigger cache refresh
+      parameters:
+      - description: Trigger cache refresh request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/ecom_internal_vo.TriggerCacheRefreshRequest'
+      produces:
+      - application/json
+      responses: {}
+      summary: Trigger cache refresh
+      tags:
+      - Setting
   /users/combo-filter:
     get:
       consumes:
