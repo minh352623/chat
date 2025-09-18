@@ -40,3 +40,9 @@ var (
 	WalletIntegrationCurrencyTypeInputWithdrawn  = "currency_support_input_withdrawn"
 	WalletIntegrationCurrencyTypeOutputWithdrawn = "currency_support_output_withdrawn"
 )
+
+type DashboardCollection string
+
+var (
+	DashboardCollectionApplications DashboardCollection = "applications"
+)

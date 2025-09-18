@@ -9,6 +9,7 @@ import (
 	"ecom/internal/routers/messages"
 	"ecom/internal/routers/notification"
 	"ecom/internal/routers/post"
+	"ecom/internal/routers/setting"
 	"ecom/internal/routers/users"
 )
 
@@ -22,6 +23,7 @@ type RouterGroup struct {
 	UserRouterGroup         users.UserRouterGroup
 	ActivitiesRouterGroup   activities.ActivitiesRouterGroup
 	NotificationRouterGroup notification.NotificationRouterGroup
+	SettingRouterGroup      setting.SettingRouterGroup
 }
 
 var RouterGroupApp = new(RouterGroup)
