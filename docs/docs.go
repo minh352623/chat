@@ -117,6 +117,12 @@ const docTemplate = `{
                 "summary": "Get chat rooms by admin",
                 "parameters": [
                     {
+                        "type": "string",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
                         "type": "boolean",
                         "name": "only_unread",
                         "in": "query"
@@ -154,6 +160,12 @@ const docTemplate = `{
                 ],
                 "summary": "Check last seen room",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    },
                     {
                         "type": "boolean",
                         "name": "is_in_room",
@@ -195,6 +207,12 @@ const docTemplate = `{
                 ],
                 "summary": "Check last seen room admin",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    },
                     {
                         "type": "boolean",
                         "name": "is_in_room",
@@ -242,6 +260,13 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -273,6 +298,12 @@ const docTemplate = `{
                 ],
                 "summary": "Get a chat room by participants",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    },
                     {
                         "type": "boolean",
                         "name": "only_unread",
@@ -351,6 +382,13 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/ecom_internal_model.CreateCommentRequest"
                         }
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -428,6 +466,13 @@ const docTemplate = `{
                         "description": "Limit (default: 50, max: 50)",
                         "name": "limit",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -489,6 +534,13 @@ const docTemplate = `{
                         "description": "Page size (default: 10)",
                         "name": "page_size",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -543,6 +595,13 @@ const docTemplate = `{
                         "description": "Post ID",
                         "name": "id",
                         "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
                         "required": true
                     }
                 ],
@@ -618,6 +677,13 @@ const docTemplate = `{
                         "description": "Limit (default: 50, max: 50)",
                         "name": "limit",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -910,6 +976,13 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -1026,6 +1099,13 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -1102,51 +1182,6 @@ const docTemplate = `{
                     "Contacts"
                 ],
                 "summary": "Get list user online",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/ecom_internal_vo.ChannelsRes"
-                        }
-                    }
-                }
-            }
-        },
-        "/contacts/paginated": {
-            "get": {
-                "security": [
-                    {
-                        "bearerToken": []
-                    }
-                ],
-                "description": "Get channel paginated",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Contacts"
-                ],
-                "summary": "Get channel paginated",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "name": "limit",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "name": "search",
-                        "in": "query"
-                    }
-                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -1467,6 +1502,13 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/ecom_internal_vo.SendMessageByAdminReq"
                         }
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -1525,6 +1567,15 @@ const docTemplate = `{
                     "Messages"
                 ],
                 "summary": "Get total message new for admin",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -1584,6 +1635,71 @@ const docTemplate = `{
                     },
                     "401": {
                         "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/notifications/count-notifications/{status}": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Count notification with status for the authenticated user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notifications"
+                ],
+                "summary": "Count notification with status",
+                "parameters": [
+                    {
+                        "enum": [
+                            "unread",
+                            "read"
+                        ],
+                        "type": "string",
+                        "description": "Count with notifications status",
+                        "name": "status",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
@@ -1779,6 +1895,13 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/ecom_internal_model.CreatePostRequest"
                         }
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -1828,6 +1951,12 @@ const docTemplate = `{
                 ],
                 "summary": "List posts by admin",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    },
                     {
                         "type": "string",
                         "name": "from_date",
@@ -1997,6 +2126,13 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/ecom_internal_model.UpdatePostRequest"
                         }
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -2055,6 +2191,13 @@ const docTemplate = `{
                         "description": "Post ID",
                         "name": "id",
                         "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
                         "required": true
                     }
                 ],
@@ -2126,6 +2269,13 @@ const docTemplate = `{
                         "description": "Number of comments to fetch (default: 10, max: 50)",
                         "name": "limit",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -2180,6 +2330,13 @@ const docTemplate = `{
                         "description": "Post ID",
                         "name": "id",
                         "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
                         "required": true
                     }
                 ],
@@ -2239,6 +2396,13 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -2294,6 +2458,13 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -2327,9 +2498,9 @@ const docTemplate = `{
                 }
             }
         },
-        "/users/check-channel-event": {
-            "post": {
-                "description": "Check channel event",
+        "/settings/application-by-key": {
+            "get": {
+                "description": "Get application info",
                 "consumes": [
                     "application/json"
                 ],
@@ -2337,29 +2508,24 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Users"
+                    "Setting"
                 ],
-                "summary": "Check channel event",
+                "summary": "Get application info",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Key",
+                        "name": "key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
                 "responses": {}
             }
         },
-        "/users/combo-filter": {
-            "get": {
-                "description": "Get combo filter",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Users"
-                ],
-                "summary": "Get combo filter",
-                "responses": {}
-            },
+        "/settings/cache-refresh-trigger": {
             "post": {
-                "description": "Get users from combo filter",
+                "description": "Trigger cache refresh",
                 "consumes": [
                     "application/json"
                 ],
@@ -2367,27 +2533,17 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Users"
+                    "Setting"
                 ],
-                "summary": "Get users from combo filter",
+                "summary": "Trigger cache refresh",
                 "parameters": [
                     {
-                        "type": "integer",
-                        "name": "limit",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "name": "page",
-                        "in": "query"
-                    },
-                    {
-                        "description": "Condition DTO",
-                        "name": "request",
+                        "description": "Trigger cache refresh request",
+                        "name": "body",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/ecom_internal_model.ConditionDto"
+                            "$ref": "#/definitions/ecom_internal_vo.TriggerCacheRefreshRequest"
                         }
                     }
                 ],
@@ -2687,6 +2843,9 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "scheduled_at": {
+                    "type": "string"
+                },
                 "sound": {
                     "type": "string"
                 },
@@ -2841,6 +3000,17 @@ const docTemplate = `{
                 }
             }
         },
+        "ecom_internal_model.NotificationSentStatus": {
+            "type": "string",
+            "enum": [
+                "unsent",
+                "sent"
+            ],
+            "x-enum-varnames": [
+                "NotificationSendStatusUnsent",
+                "NotificationSendStatusSent"
+            ]
+        },
         "ecom_internal_model.PostListResponse": {
             "type": "object",
             "properties": {
@@ -2899,6 +3069,14 @@ const docTemplate = `{
                         "$ref": "#/definitions/ecom_internal_model.Media"
                     }
                 },
+                "notification_status": {
+                    "default": "sent",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ecom_internal_model.NotificationSentStatus"
+                        }
+                    ]
+                },
                 "owner_id": {
                     "type": "string"
                 },
@@ -2907,6 +3085,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "scheduled_at": {
+                    "type": "string"
                 },
                 "sound": {
                     "type": "string"
@@ -3004,6 +3185,14 @@ const docTemplate = `{
                         "$ref": "#/definitions/ecom_internal_model.Media"
                     }
                 },
+                "notification_status": {
+                    "default": "sent",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ecom_internal_model.NotificationSentStatus"
+                        }
+                    ]
+                },
                 "owner_id": {
                     "type": "string"
                 },
@@ -3012,6 +3201,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "scheduled_at": {
+                    "type": "string"
                 },
                 "sound": {
                     "type": "string"
@@ -3027,6 +3219,9 @@ const docTemplate = `{
                 },
                 "title": {
                     "type": "string"
+                },
+                "total_comments": {
+                    "type": "integer"
                 },
                 "type": {
                     "$ref": "#/definitions/ecom_internal_model.PostTypes"
@@ -3170,9 +3365,13 @@ const docTemplate = `{
         "ecom_internal_vo.CheckLastSeenRoomReq": {
             "type": "object",
             "required": [
+                "api_key",
                 "room_chat_id"
             ],
             "properties": {
+                "api_key": {
+                    "type": "string"
+                },
                 "is_in_room": {
                     "type": "boolean"
                 },
@@ -3306,6 +3505,14 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "type_message": {
+                    "type": "string"
+                }
+            }
+        },
+        "ecom_internal_vo.TriggerCacheRefreshRequest": {
+            "type": "object",
+            "properties": {
+                "collection": {
                     "type": "string"
                 }
             }

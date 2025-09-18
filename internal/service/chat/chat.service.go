@@ -9,20 +9,20 @@ import (
 type (
 	IChatInfo interface {
 		GetRoomsChatByUser(ctx context.Context, data vo.GetRoomsChatByUserReq) ([]vo.GetRoomsChatByUserRes, error)
-		GetRoomsChatByUserForAdmin(ctx context.Context, data vo.GetRoomsChatByUserReq) ([]vo.GetRoomsChatByUserRes, error)
+		GetRoomsChatByUserForAdmin(ctx context.Context, data vo.GetRoomsChatByUserReq, key string) ([]vo.GetRoomsChatByUserRes, error)
 		GetTotalMessageNew(ctx context.Context, data vo.GetTotalMessageNewReq) (vo.GetTotalMessageNewRes, error)
-		GetTotalMessageNewForAdmin(ctx context.Context, data vo.GetTotalMessageNewReq) (vo.GetTotalMessageNewRes, error)
+		GetTotalMessageNewForAdmin(ctx context.Context, data vo.GetTotalMessageNewReq, key string) (vo.GetTotalMessageNewRes, error)
 		GetMessagesByRoomChat(ctx context.Context, data vo.GetMessagesByRoomChatReq) (vo.GetMessagesByRoomChatRes, error)
-		GetDetailParticipantChatByRoomChat(ctx context.Context, roomChatID string) (vo.GetDetailParticipantChatByRoomChatReq, error)
+		GetDetailParticipantChatByRoomChat(ctx context.Context, roomChatID string, key string) (vo.GetDetailParticipantChatByRoomChatReq, error)
 		GetNewMessagesFromPoint(ctx context.Context, req vo.GetNewMessagesFromPointReq) (vo.GetMessagesByRoomChatRes, error)
 	}
 	IChanHandle interface {
 		CheckLastSeenRoom(ctx context.Context, data vo.CheckLastSeenRoomReq) error
-		CheckLastSeenRoomAdmin(ctx context.Context, data vo.CheckLastSeenRoomReq) error
+		CheckLastSeenRoomAdmin(ctx context.Context, data vo.CheckLastSeenRoomReq, key string) error
 		CreateChatRoom(ctx context.Context, data model.ChatRoom) error
 		SendMessage(ctx context.Context, data vo.SendMessageReq) error
 		HandleMessage(ctx context.Context, data vo.SendMessageReq) error
-		SendMessageByAdmin(ctx context.Context, data vo.SendMessageByAdminReq) error
+		SendMessageByAdmin(ctx context.Context, data vo.SendMessageByAdminReq, key string) error
 	}
 	IChatRoomUserService interface {
 		CreateChatRoomUser(ctx context.Context, roomID string, userID string) error

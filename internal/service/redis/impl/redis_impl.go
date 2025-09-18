@@ -64,3 +64,47 @@ func (r *redisImpl) WithDistributedLock(ctx context.Context, key string, ttlSeco
 
 	return fn(ctx)
 }
+
+//define
+// 1. SADD: Thêm phần tử vào set.
+// 2. SREM: Xóa phần tử khỏi set.
+// 3. SMEMBERS: Lấy tất cả phần tử trong set.
+// 4. SISMEMBER: Kiểm tra phần tử có trong set không.
+// 5. SCARD: Đếm số phần tử trong set.
+// 6.HINCRBY: Tăng giá trị của field trong hash.
+// 7.HGET: Lấy giá trị của field trong hash.
+// 8.Pipeline: Thực hiện nhiều lệnh Redis một lúc.
+
+// implement
+func (r *redisImpl) SAdd(ctx context.Context, key string, members ...interface{}) error {
+	return r.client.SAdd(ctx, key, members...).Err()
+}
+
+func (r *redisImpl) SRem(ctx context.Context, key string, members ...interface{}) error {
+	return r.client.SRem(ctx, key, members...).Err()
+}
+
+func (r *redisImpl) SMembers(ctx context.Context, key string) ([]string, error) {
+	return r.client.SMembers(ctx, key).Result()
+}
+
+func (r *redisImpl) SIsMember(ctx context.Context, key string, member interface{}) (bool, error) {
+	return r.client.SIsMember(ctx, key, member).Result()
+}
+
+func (r *redisImpl) SCard(ctx context.Context, key string) (int64, error) {
+	return r.client.SCard(ctx, key).Result()
+}
+
+func (r *redisImpl) HIncrBy(ctx context.Context, key string, field string, value int64) (int64, error) {
+	return r.client.HIncrBy(ctx, key, field, value).Result()
+}
+
+func (r *redisImpl) HGet(ctx context.Context, key string, field string) (string, error) {
+	return r.client.HGet(ctx, key, field).Result()
+}
+
+func (r *redisImpl) Pipeline() redis.Pipeliner {
+	pipe := r.client.Pipeline()
+	return pipe
+}

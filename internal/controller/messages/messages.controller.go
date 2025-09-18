@@ -117,6 +117,7 @@ func (c *MessagesController) SendMessage(ctx *gin.Context) {
 // @Param body body vo.SendMessageByAdminReq true "body"
 // @Success 200 {object} vo.SendMessageByAdminReq
 // @Router /messages/send-by-admin [post]
+// @Param api_key query string true "Api key"
 // @Security bearerToken
 func (c *MessagesController) SendMessageByAdmin(ctx *gin.Context) {
 	var data vo.SendMessageByAdminReq
@@ -130,7 +131,12 @@ func (c *MessagesController) SendMessageByAdmin(ctx *gin.Context) {
 		return
 	}
 	data.UserID = userInfo.Sub.String()
-	err = chat.ChatHandle().SendMessageByAdmin(ctx, data)
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	err = chat.ChatHandle().SendMessageByAdmin(ctx, data, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return
@@ -167,6 +173,7 @@ func (c *MessagesController) GetTotalMessageNew(ctx *gin.Context) {
 // @Produce json
 // @Success 200 {object} int
 // @Router /messages/total-message-new-admin [get]
+// @Param api_key query string true "Api key"
 // @Security bearerToken
 func (c *MessagesController) GetTotalMessageNewForAdmin(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
@@ -174,7 +181,12 @@ func (c *MessagesController) GetTotalMessageNewForAdmin(ctx *gin.Context) {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
-	totalMessageNew, err := chat.ChatInfo().GetTotalMessageNewForAdmin(ctx, vo.GetTotalMessageNewReq{UserID: userInfo.Sub.String()})
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	totalMessageNew, err := chat.ChatInfo().GetTotalMessageNewForAdmin(ctx, vo.GetTotalMessageNewReq{UserID: userInfo.Sub.String()}, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return

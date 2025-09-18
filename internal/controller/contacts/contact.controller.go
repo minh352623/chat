@@ -30,36 +30,12 @@ func (c *ContactsController) GetAllChannelActive(ctx *gin.Context) {
 		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
 		return
 	}
-	contacts, err := channel.ChannelService().GetAllChannelsActive(ctx, &req)
+	contacts, err := channel.ChannelService().GetAllChannelsActive(ctx, &req, req.ApiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return
 	}
 	response.SuccessResponse(ctx, http.StatusOK, contacts)
-}
-
-// @Summary Get channel paginated
-// @Description Get channel paginated
-// @Tags Contacts
-// @Accept json
-// @Produce json
-// @Success 200 {object} vo.ChannelsRes
-// @Router /contacts/paginated [get]
-// @Param page query vo.ChannelsReq false "Page"
-// @Security bearerToken
-func (c *ContactsController) GetChannelPaginated(ctx *gin.Context) {
-	var req vo.ChannelsReq
-	if err := ctx.ShouldBindQuery(&req); err != nil {
-		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
-		return
-	}
-	channels, err := channel.ChannelService().GetPaginatedChannels(ctx, &req)
-	if err != nil {
-		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
-		return
-	}
-
-	response.SuccessResponse(ctx, http.StatusOK, channels)
 }
 
 // @Summary Save channels

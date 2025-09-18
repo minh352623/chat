@@ -10,14 +10,13 @@ import (
 
 type (
 	IUserService interface {
-		ListUserByIds(ctx context.Context, ids []string) (*[]vo.UserDto, error)
-		GetUserByID(ctx context.Context, id string) (*vo.UserDto, error)
-		GetRoleBySlug(ctx context.Context, slug string) (*vo.RoleDto, error)
-		GetAllRolesIsContact(ctx context.Context) (*[]vo.RoleDto, error)
-		CheckChannelEvent(ctx context.Context, data interface{}) error
-		GetComboFilter(ctx context.Context) ([]vo.GetUserComboFilterResponse, error)
-		GetUserIdsForNotification(ctx context.Context, req *model.ConditionDto) ([]uuid.UUID, error)
-		GetUserFromComboFilter(ctx context.Context, req *model.ConditionDto, params *model.PaginationRequest) (*vo.UsersPaginationResponse, error)
+		ListUserByIds(ctx context.Context, ids []string, key string) (*[]vo.UserDto, error)
+		GetUserByID(ctx context.Context, id string, key string) (*vo.UserDto, error)
+		GetRoleBySlug(ctx context.Context, slug string, key string) (*vo.RoleDto, error)
+		GetAllRolesIsContact(ctx context.Context, key string) (*[]vo.RoleDto, error)
+		GetComboFilter(ctx context.Context, key string) ([]vo.GetUserComboFilterResponse, error)
+		GetUserIdsForNotification(ctx context.Context, req *model.ConditionDto, key string) ([]uuid.UUID, error)
+		GetUserFromComboFilter(ctx context.Context, req *model.ConditionDto, params *model.PaginationRequest, key string) (*vo.UsersPaginationResponse, error)
 	}
 )
 

@@ -3,6 +3,7 @@ package utils
 import (
 	"bytes"
 	"ecom/global"
+	"ecom/internal/model"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -96,7 +97,20 @@ func Request(method, url string, body []byte, headers map[string]string) (int, [
 
 	return resp.StatusCode, responseBody, requestErr
 }
+func GetPaginationLimit(params *model.PaginationRequest) string {
+	if params.Limit != nil {
+		return fmt.Sprintf("%d", *params.Limit)
+	}
+	return "1000"
+}
 
+func GetPaginationOffset(params *model.PaginationRequest) string {
+	if params.Page != nil && params.Limit != nil {
+		result := (*params.Page - 1) * *params.Limit
+		return fmt.Sprintf("%d", result)
+	}
+	return "0"
+}
 func ConvertTo[T any](v any) (T, error) {
 	var result T
 	data, err := json.Marshal(v)

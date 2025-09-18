@@ -29,6 +29,7 @@ func NewCommentController() *CommentController {
 // @Produce json
 // @Security bearerToken
 // @Param request body model.CreateCommentRequest true "Comment creation request"
+// @Param api_key query string true "Api key"
 // @Success 201 {object} model.CommentReply
 // @Failure 400 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
@@ -41,14 +42,18 @@ func (c *CommentController) CreateComment(ctx *gin.Context) {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
-
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
 	var req model.CreateCommentRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, "Invalid request body")
 		return
 	}
 
-	comment, err := comment.CommentService().CreateComment(ctx, userInfo.Sub.String(), &req)
+	comment, err := comment.CommentService().CreateComment(ctx, userInfo.Sub.String(), &req, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -101,6 +106,7 @@ func (c *CommentController) GetComment(ctx *gin.Context) {
 // @Failure 404 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /comments/{id}/unpin-comment [post]
+// @Param api_key query string true "Api key"
 func (c *CommentController) UnpinComment(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -109,8 +115,12 @@ func (c *CommentController) UnpinComment(ctx *gin.Context) {
 	}
 
 	commentID := ctx.Param("id")
-
-	cmt, err := comment.CommentService().UnpinComment(ctx, commentID, userInfo.Sub.String())
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	cmt, err := comment.CommentService().UnpinComment(ctx, commentID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -132,6 +142,7 @@ func (c *CommentController) UnpinComment(ctx *gin.Context) {
 // @Failure 404 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /comments/{id}/pin-comment [post]
+// @Param api_key query string true "Api key"
 func (c *CommentController) PinComment(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -140,8 +151,12 @@ func (c *CommentController) PinComment(ctx *gin.Context) {
 	}
 
 	commentID := ctx.Param("id")
-
-	cmt, err := comment.CommentService().PinComment(ctx, commentID, userInfo.Sub.String())
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	cmt, err := comment.CommentService().PinComment(ctx, commentID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -236,6 +251,7 @@ func (c *CommentController) DeleteComment(ctx *gin.Context) {
 // @Failure 404 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /comments/post/{id} [get]
+// @Param api_key query string true "Api key"
 func (c *CommentController) ListCommentsByPostID(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -245,7 +261,11 @@ func (c *CommentController) ListCommentsByPostID(ctx *gin.Context) {
 
 	postID := ctx.Param("id")
 	fmt.Println("Listing comments for post:", postID, "userID:", userInfo.Sub.String())
-
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
 	page, err := strconv.Atoi(ctx.DefaultQuery("page", "1"))
 	if err != nil || page < 1 {
 		page = 1
@@ -258,7 +278,7 @@ func (c *CommentController) ListCommentsByPostID(ctx *gin.Context) {
 
 	fmt.Println("Listing comments for post:", postID, "page:", page, "pageSize:", pageSize, "userID:", userInfo.Sub.String())
 
-	comments, err := comment.CommentService().ListCommentsByPostID(ctx, postID, page, pageSize, userInfo.Sub.String())
+	comments, err := comment.CommentService().ListCommentsByPostID(ctx, postID, page, pageSize, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -345,6 +365,7 @@ func (c *CommentController) UnlikeComment(ctx *gin.Context) {
 // @Failure 404 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /comments/post/{id}/pinned [get]
+// @Param api_key query string true "Api key"
 func (c *CommentController) GetPinnedCommentByPostID(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -353,8 +374,12 @@ func (c *CommentController) GetPinnedCommentByPostID(ctx *gin.Context) {
 	}
 
 	postID := ctx.Param("id")
-
-	pinnedComment, err := comment.CommentService().GetPinnedCommentByPostID(ctx, postID, userInfo.Sub.String())
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	pinnedComment, err := comment.CommentService().GetPinnedCommentByPostID(ctx, postID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -382,6 +407,7 @@ func (c *CommentController) GetPinnedCommentByPostID(ctx *gin.Context) {
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /comments/by-ids [get]
+// @Param api_key query string true "Api key"
 func (c *CommentController) GetCommentsByIDsWithCursor(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -404,7 +430,12 @@ func (c *CommentController) GetCommentsByIDsWithCursor(ctx *gin.Context) {
 		parsedIds = append(parsedIds, parsedID)
 	}
 
-	res, err := comment.CommentService().ListCommentsByIDsWithCursor(ctx, ids, cursor, limit, userInfo.Sub.String())
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	res, err := comment.CommentService().ListCommentsByIDsWithCursor(ctx, ids, cursor, limit, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -427,6 +458,7 @@ func (c *CommentController) GetCommentsByIDsWithCursor(ctx *gin.Context) {
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /comments/replies [get]
+// @Param api_key query string true "Api key"
 func (c *CommentController) GetRepliesByParentAndReplyToWithCursor(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -439,7 +471,11 @@ func (c *CommentController) GetRepliesByParentAndReplyToWithCursor(ctx *gin.Cont
 	cursor := ctx.DefaultQuery("cursor", "")
 	limitStr := ctx.DefaultQuery("limit", "50")
 	limit, _ := strconv.Atoi(limitStr)
-
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
 	_, err = bson.ObjectIDFromHex(parentID)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
@@ -451,7 +487,7 @@ func (c *CommentController) GetRepliesByParentAndReplyToWithCursor(ctx *gin.Cont
 		return
 	}
 
-	res, err := comment.CommentService().ListRepliesByParentAndReplyToWithCursor(ctx, parentID, replyToID, cursor, limit, userInfo.Sub.String())
+	res, err := comment.CommentService().ListRepliesByParentAndReplyToWithCursor(ctx, parentID, replyToID, cursor, limit, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return

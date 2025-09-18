@@ -9,6 +9,7 @@ type ChannelsReq struct {
 }
 type ChannelsActiveReq struct {
 	UserID string `form:"user_id" binding:"omitempty" swaggerignore:"true"`
+	ApiKey string `form:"api_key" binding:"required"`
 }
 type Pagination struct {
 	Page       int `json:"page"`

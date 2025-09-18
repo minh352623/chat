@@ -7,6 +7,8 @@ import (
 	"ecom/internal/repo"
 	"ecom/internal/service/activities"
 	activitiesImpl "ecom/internal/service/activities/impl"
+	"ecom/internal/service/application"
+	"ecom/internal/service/cache_refresh_trigger"
 	"ecom/internal/service/channel"
 	channelImpl "ecom/internal/service/channel/impl"
 	"ecom/internal/service/chat"
@@ -27,6 +29,9 @@ import (
 	userImpl "ecom/internal/service/user/impl"
 	"ecom/internal/service/web3_storage"
 	implWeb3Storage "ecom/internal/service/web3_storage/impl"
+
+	applicationImpl "ecom/internal/service/application/impl"
+	cache_refresh_triggerImpl "ecom/internal/service/cache_refresh_trigger/impl"
 )
 
 func InitServiceInterface() {
@@ -34,6 +39,7 @@ func InitServiceInterface() {
 	cronService.Start()
 	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
 	redis.InitRedisService(redisImpl.NewRedisServiceImpl(global.Rdb))
+	cmsClient := httpclient.NewCmsClient()
 
 	web3StorageClient := httpclient.NewWeb3StorageClient()
 
@@ -46,6 +52,7 @@ func InitServiceInterface() {
 	postRepo := repo.NewPostRepo(db, commentRepo)
 	activitiesRepo := repo.NewActivityRepository(db, postRepo)
 	notificationRepo := repo.NewNotificationRepositoryImpl(db)
+	application.InitApplicationInfo(applicationImpl.NewApplicationInfoImpl(cmsClient))
 
 	chat.InitChatInfo(impl.NewChatInfoImplService(chatRoomRepo, messageRepo, chatRoomUserRepo))
 	chat.InitChatHandle(impl.NewChatHandleImpl(messageRepo, chatRoomRepo))
@@ -67,4 +74,6 @@ func InitServiceInterface() {
 
 	web3_storage.InitWeb3StorageService(implWeb3Storage.NewWeb3StorageServiceImpl(web3StorageClient))
 	activities.InitActivityService(activitiesImpl.NewActivityService(activitiesRepo))
+
+	cache_refresh_trigger.InitCacheRefreshTrigger(cache_refresh_triggerImpl.NewCacheRefreshTriggerImpl())
 }

@@ -25,7 +25,7 @@ const (
 type IPostRepository interface {
 	ListPostsWithCursor(ctx context.Context, cursor string, limit int, userID string) (*model.PostsCursorResponse, error)
 	CreatePost(ctx context.Context, post *model.Post) error
-	GetPostByIDWithComments(ctx context.Context, id bson.ObjectID, userID string) (*model.PostWithComments, error)
+	GetPostByIDWithComments(ctx context.Context, id bson.ObjectID, userID string, key string) (*model.PostWithComments, error)
 	GetPostByID(ctx context.Context, postID bson.ObjectID, userID string) (*model.PostResponse, error)
 	UpdatePost(ctx context.Context, id bson.ObjectID, update *model.UpdatePostRequest) error
 	DeletePost(ctx context.Context, id bson.ObjectID) error
@@ -228,7 +228,7 @@ func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, user
 	}, nil
 }
 
-func (r *postRepository) GetPostByIDWithComments(ctx context.Context, id bson.ObjectID, userID string) (*model.PostWithComments, error) {
+func (r *postRepository) GetPostByIDWithComments(ctx context.Context, id bson.ObjectID, userID string, key string) (*model.PostWithComments, error) {
 	var (
 		wg            sync.WaitGroup
 		post          model.PostWithComments
@@ -268,7 +268,7 @@ func (r *postRepository) GetPostByIDWithComments(ctx context.Context, id bson.Ob
 	}()
 	go func() {
 		defer wg.Done()
-		commentsResponse, err := r.commentRepo.ListCommentsByPostIDWithCursor(ctx, id, "", 3, userID)
+		commentsResponse, err := r.commentRepo.ListCommentsByPostIDWithCursor(ctx, id, "", 3, userID, key)
 		if err != nil {
 			post.Comments = []model.CommentReply{}
 		} else {

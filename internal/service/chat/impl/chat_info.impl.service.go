@@ -177,10 +177,10 @@ func (s *chatInfoImplService) GetRoomsChatByUserForAdminOnlyUnread(ctx context.C
 	return chatRoomsRes, nil
 }
 
-func (s *chatInfoImplService) GetRoomsChatByUserForAdmin(ctx context.Context, data vo.GetRoomsChatByUserReq) (dataRes []vo.GetRoomsChatByUserRes, err error) {
+func (s *chatInfoImplService) GetRoomsChatByUserForAdmin(ctx context.Context, data vo.GetRoomsChatByUserReq, key string) (dataRes []vo.GetRoomsChatByUserRes, err error) {
 	// find role of user
 	// get user by id
-	user, err := user.UserService().GetUserByID(ctx, data.UserID)
+	user, err := user.UserService().GetUserByID(ctx, data.UserID, key)
 	if err != nil {
 		return nil, err
 	}
@@ -213,7 +213,7 @@ func (s *chatInfoImplService) GetRoomsChatByUserForAdmin(ctx context.Context, da
 	return dataRes, nil
 }
 
-func (s *chatInfoImplService) GetDetailParticipantChatByRoomChat(ctx context.Context, roomChatID string) (vo.GetDetailParticipantChatByRoomChatReq, error) {
+func (s *chatInfoImplService) GetDetailParticipantChatByRoomChat(ctx context.Context, roomChatID string, key string) (vo.GetDetailParticipantChatByRoomChatReq, error) {
 	// get room chat by id
 	roomChat, err := s.chatRoomRepo.GetChatRoomByID(roomChatID)
 	if err != nil {
@@ -232,7 +232,7 @@ func (s *chatInfoImplService) GetDetailParticipantChatByRoomChat(ctx context.Con
 			// check type of participant is uuid
 			if _, err := uuid.Parse(participant); err == nil {
 				// get user by id
-				user, err := user.UserService().GetUserByID(ctx, participant)
+				user, err := user.UserService().GetUserByID(ctx, participant, key)
 				if err != nil {
 					return
 				}
@@ -243,7 +243,7 @@ func (s *chatInfoImplService) GetDetailParticipantChatByRoomChat(ctx context.Con
 					Role:   user.Role.Name,
 				})
 			} else {
-				role, err := user.UserService().GetRoleBySlug(ctx, participant)
+				role, err := user.UserService().GetRoleBySlug(ctx, participant, key)
 				if err != nil {
 					return
 				}
@@ -292,8 +292,8 @@ func (s *chatInfoImplService) GetTotalMessageNew(ctx context.Context, data vo.Ge
 	}, nil
 }
 
-func (s *chatInfoImplService) GetTotalMessageNewForAdmin(ctx context.Context, data vo.GetTotalMessageNewReq) (vo.GetTotalMessageNewRes, error) {
-	user, err := user.UserService().GetUserByID(ctx, data.UserID)
+func (s *chatInfoImplService) GetTotalMessageNewForAdmin(ctx context.Context, data vo.GetTotalMessageNewReq, key string) (vo.GetTotalMessageNewRes, error) {
+	user, err := user.UserService().GetUserByID(ctx, data.UserID, key)
 	if err != nil {
 		return vo.GetTotalMessageNewRes{}, err
 	}
