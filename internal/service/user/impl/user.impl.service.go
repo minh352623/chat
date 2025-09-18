@@ -4,6 +4,7 @@ import (
 	"context"
 	"ecom/global"
 	"ecom/internal/model"
+	"ecom/internal/service/application"
 	"ecom/internal/service/user"
 	"ecom/internal/utils"
 	"ecom/internal/utils/request"
@@ -23,8 +24,12 @@ func NewUserImplService() user.IUserService {
 	return &userImplService{}
 }
 
-func (s *userImplService) GetUserByID(ctx context.Context, id string) (*vo.UserDto, error) {
-	url := fmt.Sprintf("%s/internal/users/%s", global.Config.Service.GatewayUrl, id)
+func (s *userImplService) GetUserByID(ctx context.Context, id string, key string) (*vo.UserDto, error) {
+	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	url := fmt.Sprintf("%s/internal/users/%s", applicationInfo.Url, id)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
 		Method: http.MethodGet,
@@ -52,9 +57,13 @@ func (s *userImplService) GetUserByID(ctx context.Context, id string) (*vo.UserD
 	return userDto, nil
 }
 
-func (s *userImplService) ListUserByIds(ctx context.Context, ids []string) (*[]vo.UserDto, error) {
+func (s *userImplService) ListUserByIds(ctx context.Context, ids []string, key string) (*[]vo.UserDto, error) {
+	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, key)
+	if err != nil {
+		return nil, err
+	}
 	fmt.Println(ids)
-	url := fmt.Sprintf("%s/internal/users/ids", global.Config.Service.GatewayUrl)
+	url := fmt.Sprintf("%s/internal/users/ids", applicationInfo.Url)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
 		Method: http.MethodPost,
@@ -85,8 +94,12 @@ func (s *userImplService) ListUserByIds(ctx context.Context, ids []string) (*[]v
 	return &userDto, nil
 }
 
-func (s *userImplService) GetRoleBySlug(ctx context.Context, slug string) (*vo.RoleDto, error) {
-	url := fmt.Sprintf("%s/internal/roles/slug/%s", global.Config.Service.GatewayUrl, slug)
+func (s *userImplService) GetRoleBySlug(ctx context.Context, slug string, key string) (*vo.RoleDto, error) {
+	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	url := fmt.Sprintf("%s/internal/roles/slug/%s", applicationInfo.Url, slug)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
 		Method: http.MethodGet,
@@ -114,8 +127,12 @@ func (s *userImplService) GetRoleBySlug(ctx context.Context, slug string) (*vo.R
 	return roleDto, nil
 }
 
-func (s *userImplService) GetAllRolesIsContact(ctx context.Context) (*[]vo.RoleDto, error) {
-	url := fmt.Sprintf("%s/internal/roles?is_contact=true", global.Config.Service.GatewayUrl)
+func (s *userImplService) GetAllRolesIsContact(ctx context.Context, key string) (*[]vo.RoleDto, error) {
+	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	url := fmt.Sprintf("%s/internal/roles?is_contact=true", applicationInfo.Url)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
 		Method: http.MethodGet,
@@ -144,8 +161,12 @@ func (s *userImplService) GetAllRolesIsContact(ctx context.Context) (*[]vo.RoleD
 }
 
 // GetComboFilter implements user.IUserService.
-func (s *userImplService) GetComboFilter(ctx context.Context) ([]vo.GetUserComboFilterResponse, error) {
-	url := fmt.Sprintf("%s/internal/users/combo-filter", global.Config.Service.GatewayUrl)
+func (s *userImplService) GetComboFilter(ctx context.Context, key string) ([]vo.GetUserComboFilterResponse, error) {
+	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	url := fmt.Sprintf("%s/internal/users/combo-filter", applicationInfo.Url)
 
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
@@ -172,8 +193,12 @@ func (s *userImplService) GetComboFilter(ctx context.Context) ([]vo.GetUserCombo
 }
 
 // GetUserIdsForNotification implements user.IUserService.
-func (s *userImplService) GetUserIdsForNotification(ctx context.Context, req *model.ConditionDto) ([]uuid.UUID, error) {
-	url := fmt.Sprintf("%s/internal/notifications/user-ids", global.Config.Service.GatewayUrl)
+func (s *userImplService) GetUserIdsForNotification(ctx context.Context, req *model.ConditionDto, key string) ([]uuid.UUID, error) {
+	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	url := fmt.Sprintf("%s/internal/notifications/user-ids", applicationInfo.Url)
 
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
@@ -201,8 +226,12 @@ func (s *userImplService) GetUserIdsForNotification(ctx context.Context, req *mo
 }
 
 // GetUserFromComboFilter implements user.IUserService.
-func (s *userImplService) GetUserFromComboFilter(ctx context.Context, req *model.ConditionDto, params *model.PaginationRequest) (*vo.UsersPaginationResponse, error) {
-	url := fmt.Sprintf("%s/internal/users/combo-filter", global.Config.Service.GatewayUrl)
+func (s *userImplService) GetUserFromComboFilter(ctx context.Context, req *model.ConditionDto, params *model.PaginationRequest, key string) (*vo.UsersPaginationResponse, error) {
+	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	url := fmt.Sprintf("%s/internal/users/combo-filter", applicationInfo.Url)
 
 	if params.Page != nil {
 		url = fmt.Sprintf("%s?page=%d", url, *params.Page)

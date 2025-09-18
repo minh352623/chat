@@ -274,9 +274,9 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 	return nil
 }
 
-func (c *chatHandleImpl) SendMessageByAdmin(ctx context.Context, data vo.SendMessageByAdminReq) error {
+func (c *chatHandleImpl) SendMessageByAdmin(ctx context.Context, data vo.SendMessageByAdminReq, key string) error {
 	// get user by id
-	user, err := user.UserService().GetUserByID(ctx, data.UserID)
+	user, err := user.UserService().GetUserByID(ctx, data.UserID, key)
 	if err != nil {
 		return err
 	}
@@ -358,8 +358,8 @@ func (c *chatHandleImpl) CheckLastSeenRoom(ctx context.Context, data vo.CheckLas
 	return nil
 }
 
-func (c *chatHandleImpl) CheckLastSeenRoomAdmin(ctx context.Context, data vo.CheckLastSeenRoomReq) error {
-	user, err := user.UserService().GetUserByID(ctx, data.UserID)
+func (c *chatHandleImpl) CheckLastSeenRoomAdmin(ctx context.Context, data vo.CheckLastSeenRoomReq, key string) error {
+	user, err := user.UserService().GetUserByID(ctx, data.UserID, key)
 	if err != nil {
 		return err
 	}

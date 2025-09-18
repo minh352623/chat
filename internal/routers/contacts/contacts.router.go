@@ -15,7 +15,6 @@ func (ur *ContactsRouter) InitContactsRouter(Router *gin.RouterGroup) {
 	contactsRouterBearer.Use(middlewares.JwtAuthMiddleware())
 	{
 		contactsRouterBearer.GET("", contacts.Contacts.GetAllChannelActive)
-		contactsRouterBearer.GET("/paginated", contacts.Contacts.GetChannelPaginated)
 		contactsRouterBearer.POST("/save", contacts.Contacts.SaveChannels)
 		contactsRouterBearer.GET("/online", contacts.Contacts.GetListUserOnline)
 	}

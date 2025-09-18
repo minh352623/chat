@@ -11,4 +11,5 @@ type ListPostReq struct {
 	FromDate     string            `json:"from_date" form:"from_date" binding:"omitempty"`
 	ToDate       string            `json:"to_date" form:"to_date" binding:"omitempty"`
 	IsAll        bool              `json:"is_all" form:"is_all" binding:"omitempty" default:"true"`
+	ApiKey       string            `json:"api_key" form:"api_key" binding:"required"`
 }

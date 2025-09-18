@@ -538,11 +538,14 @@ definitions:
     type: object
   ecom_internal_vo.CheckLastSeenRoomReq:
     properties:
+      api_key:
+        type: string
       is_in_room:
         type: boolean
       room_chat_id:
         type: string
     required:
+    - api_key
     - room_chat_id
     type: object
   ecom_internal_vo.GetDetailParticipantChatByRoomChatReq:
@@ -729,6 +732,10 @@ paths:
       description: Get chat rooms by admin
       parameters:
       - in: query
+        name: api_key
+        required: true
+        type: string
+      - in: query
         name: only_unread
         type: boolean
       produces:
@@ -751,6 +758,10 @@ paths:
       - application/json
       description: Check last seen room
       parameters:
+      - in: query
+        name: api_key
+        required: true
+        type: string
       - in: query
         name: is_in_room
         type: boolean
@@ -776,6 +787,10 @@ paths:
       - application/json
       description: Check last seen room admin
       parameters:
+      - in: query
+        name: api_key
+        required: true
+        type: string
       - in: query
         name: is_in_room
         type: boolean
@@ -806,6 +821,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -824,6 +844,10 @@ paths:
       - application/json
       description: Get a chat room by participants
       parameters:
+      - in: query
+        name: api_key
+        required: true
+        type: string
       - in: query
         name: only_unread
         type: boolean
@@ -854,6 +878,11 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/ecom_internal_model.CreateCommentRequest'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1049,6 +1078,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1123,6 +1157,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1170,6 +1209,11 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1209,6 +1253,11 @@ paths:
         in: query
         name: page_size
         type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1242,6 +1291,11 @@ paths:
       - description: Post ID
         in: path
         name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
         required: true
         type: string
       produces:
@@ -1292,6 +1346,11 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1344,33 +1403,6 @@ paths:
       security:
       - bearerToken: []
       summary: Get list user online
-      tags:
-      - Contacts
-  /contacts/paginated:
-    get:
-      consumes:
-      - application/json
-      description: Get channel paginated
-      parameters:
-      - in: query
-        name: limit
-        type: integer
-      - in: query
-        name: page
-        type: integer
-      - in: query
-        name: search
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/ecom_internal_vo.ChannelsRes'
-      security:
-      - bearerToken: []
-      summary: Get channel paginated
       tags:
       - Contacts
   /contacts/save:
@@ -1564,6 +1596,11 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/ecom_internal_vo.SendMessageByAdminReq'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1598,6 +1635,12 @@ paths:
       consumes:
       - application/json
       description: Get total message new for admin
+      parameters:
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1802,6 +1845,11 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/ecom_internal_model.CreatePostRequest'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1835,6 +1883,11 @@ paths:
       - description: Post ID
         in: path
         name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
         required: true
         type: string
       produces:
@@ -1913,6 +1966,11 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/ecom_internal_model.UpdatePostRequest'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1960,6 +2018,11 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1993,6 +2056,11 @@ paths:
       - description: Post ID
         in: path
         name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
         required: true
         type: string
       produces:
@@ -2032,6 +2100,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -2067,6 +2140,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -2099,6 +2177,10 @@ paths:
       - application/json
       description: Get a paginated list of posts by admin
       parameters:
+      - in: query
+        name: api_key
+        required: true
+        type: string
       - in: query
         name: from_date
         type: string
@@ -2159,7 +2241,7 @@ paths:
       summary: List posts by admin
       tags:
       - posts
-  /setting/application-by-key:
+  /settings/application-by-key:
     get:
       consumes:
       - application/json
@@ -2176,7 +2258,7 @@ paths:
       summary: Get application info
       tags:
       - Setting
-  /setting/cache-refresh-trigger:
+  /settings/cache-refresh-trigger:
     post:
       consumes:
       - application/json
@@ -2194,40 +2276,6 @@ paths:
       summary: Trigger cache refresh
       tags:
       - Setting
-  /users/combo-filter:
-    get:
-      consumes:
-      - application/json
-      description: Get combo filter
-      produces:
-      - application/json
-      responses: {}
-      summary: Get combo filter
-      tags:
-      - Users
-    post:
-      consumes:
-      - application/json
-      description: Get users from combo filter
-      parameters:
-      - in: query
-        name: limit
-        type: integer
-      - in: query
-        name: page
-        type: integer
-      - description: Condition DTO
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/ecom_internal_model.ConditionDto'
-      produces:
-      - application/json
-      responses: {}
-      summary: Get users from combo filter
-      tags:
-      - Users
 securityDefinitions:
   bearerToken:
     description: Enter the token with the `Bearer ` prefix, e.g. "Bearer abcde12345"

@@ -2,6 +2,9 @@ package initialize
 
 import (
 	"context"
+	"ecom/internal/model"
+	"ecom/internal/service/application"
+	"ecom/internal/service/application/types"
 	"ecom/internal/service/channel"
 	"ecom/internal/service/notification"
 	"time"
@@ -17,44 +20,74 @@ func SendUserOnlineToChannel() error {
 }
 
 func getListUserOnlineForAdmin() error {
-	channels, err := channel.ChannelService().GetAllChannelsActive(context.TODO(), nil)
-	if err != nil {
-		return err
-	}
 	go func() {
 		_, err := notification.NotificationHandler().GetListUserOnline(context.TODO(), "online:index", false)
 		if err != nil {
 			return
 		}
 	}()
-	for _, channel := range channels {
-		data, err := notification.NotificationHandler().GetListUserOnline(context.TODO(), "online:"+channel.ChannelSlug, false)
+
+	_, applications, err := application.ApplicationInfo().GetApplicationInfo(context.TODO(), &types.GetAcademicYearWithPaginationParams{
+		PaginationRequest: model.PaginationRequest{
+			Page:  nil,
+			Limit: nil,
+		},
+		Q: "",
+	}, true)
+	if err != nil {
+		return err
+	}
+
+	for _, application := range applications {
+		channels, err := channel.ChannelService().GetAllChannelsActive(context.TODO(), nil, application.ApiKey)
 		if err != nil {
 			return err
 		}
-		// send to channel online:manager
-		notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
-			"channel": "online:" + channel.ChannelSlug,
-			"data":    data,
-		})
+
+		for _, channel := range channels {
+			data, err := notification.NotificationHandler().GetListUserOnline(context.TODO(), "online:"+channel.ChannelSlug, false)
+			if err != nil {
+				return err
+			}
+			// send to channel online:manager
+			notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
+				"channel": "online:" + channel.ChannelSlug,
+				"data":    data,
+			})
+		}
+		time.Sleep(1 * time.Second)
 	}
 
 	return nil
 }
 
 func getListUserOnlineForUser() error {
-	channels, err := channel.ChannelService().GetAllChannelsActive(context.TODO(), nil)
+	_, applications, err := application.ApplicationInfo().GetApplicationInfo(context.TODO(), &types.GetAcademicYearWithPaginationParams{
+		PaginationRequest: model.PaginationRequest{
+			Page:  nil,
+			Limit: nil,
+		},
+		Q: "",
+	}, true)
 	if err != nil {
 		return err
 	}
-	data := make(map[string]bool)
-	for _, channel := range channels {
-		data[channel.ChannelSlug] = channel.IsOnline
+
+	for _, application := range applications {
+		channels, err := channel.ChannelService().GetAllChannelsActive(context.TODO(), nil, application.ApiKey)
+		if err != nil {
+			return err
+		}
+		data := make(map[string]bool)
+		for _, channel := range channels {
+			data[channel.ChannelSlug] = channel.IsOnline
+		}
+		// send to channel online:index
+		notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
+			"channel": "online:index",
+			"data":    data,
+		})
+		time.Sleep(1 * time.Second)
 	}
-	// send to channel online:index
-	notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
-		"channel": "online:index",
-		"data":    data,
-	})
 	return nil
 }

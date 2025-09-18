@@ -28,7 +28,7 @@ func NewCommentService(
 	}
 }
 
-func (s *commentService) ListCommentsByIDsWithCursor(ctx context.Context, ids []string, cursor string, limit int, userID string) (*model.CommentCursorResponse, error) {
+func (s *commentService) ListCommentsByIDsWithCursor(ctx context.Context, ids []string, cursor string, limit int, userID string, key string) (*model.CommentCursorResponse, error) {
 	var parsedIds []bson.ObjectID
 
 	for _, id := range ids {
@@ -39,10 +39,10 @@ func (s *commentService) ListCommentsByIDsWithCursor(ctx context.Context, ids []
 		}
 		parsedIds = append(parsedIds, parsedID)
 	}
-	return s.commentRepo.ListCommentsByIDsWithCursor(ctx, parsedIds, cursor, limit, userID)
+	return s.commentRepo.ListCommentsByIDsWithCursor(ctx, parsedIds, cursor, limit, userID, key)
 }
 
-func (s *commentService) ListRepliesByParentAndReplyToWithCursor(ctx context.Context, parentID string, replyToID string, cursor string, limit int, userID string) (*model.CommentCursorResponse, error) {
+func (s *commentService) ListRepliesByParentAndReplyToWithCursor(ctx context.Context, parentID string, replyToID string, cursor string, limit int, userID string, key string) (*model.CommentCursorResponse, error) {
 	parsedParentID, err := bson.ObjectIDFromHex(parentID)
 	if err != nil {
 		return nil, errors.New("invalid parent ID")
@@ -52,10 +52,10 @@ func (s *commentService) ListRepliesByParentAndReplyToWithCursor(ctx context.Con
 		return nil, errors.New("invalid reply to ID")
 	}
 
-	return s.commentRepo.ListRepliesByParentAndReplyToWithCursor(ctx, parsedParentID, parsedReplyToID, cursor, limit, userID)
+	return s.commentRepo.ListRepliesByParentAndReplyToWithCursor(ctx, parsedParentID, parsedReplyToID, cursor, limit, userID, key)
 }
 
-func (s *commentService) PinComment(ctx context.Context, commentID string, userID string) (model.Comment, error) {
+func (s *commentService) PinComment(ctx context.Context, commentID string, userID string, key string) (model.Comment, error) {
 	id, err := bson.ObjectIDFromHex(commentID)
 	if err != nil {
 		return model.Comment{}, errors.New("invalid comment ID")
@@ -66,7 +66,7 @@ func (s *commentService) PinComment(ctx context.Context, commentID string, userI
 		return model.Comment{}, errors.New("comment not found")
 	}
 
-	post, err := s.postRepo.GetPostByIDWithComments(ctx, comment.PostID, userID)
+	post, err := s.postRepo.GetPostByIDWithComments(ctx, comment.PostID, userID, key)
 
 	if err != nil {
 		return model.Comment{}, errors.New("post not found")
@@ -95,7 +95,7 @@ func (s *commentService) PinComment(ctx context.Context, commentID string, userI
 	return *comment, nil
 }
 
-func (s *commentService) UnpinComment(ctx context.Context, commentID string, userID string) (model.Comment, error) {
+func (s *commentService) UnpinComment(ctx context.Context, commentID string, userID string, key string) (model.Comment, error) {
 	id, err := bson.ObjectIDFromHex(commentID)
 	if err != nil {
 		return model.Comment{}, errors.New("invalid comment ID")
@@ -106,7 +106,7 @@ func (s *commentService) UnpinComment(ctx context.Context, commentID string, use
 		return model.Comment{}, errors.New("comment not found")
 	}
 
-	post, err := s.postRepo.GetPostByIDWithComments(ctx, comment.PostID, userID)
+	post, err := s.postRepo.GetPostByIDWithComments(ctx, comment.PostID, userID, key)
 
 	if err != nil {
 		return model.Comment{}, errors.New("post not found")
@@ -126,14 +126,14 @@ func (s *commentService) UnpinComment(ctx context.Context, commentID string, use
 	return *comment, nil
 }
 
-func (s *commentService) CreateComment(ctx context.Context, userID string, req *model.CreateCommentRequest) (*model.CommentReply, error) {
+func (s *commentService) CreateComment(ctx context.Context, userID string, req *model.CreateCommentRequest, key string) (*model.CommentReply, error) {
 	postID, err := bson.ObjectIDFromHex(req.PostID)
 	commentId := bson.NewObjectID()
 	if err != nil {
 		return nil, errors.New("invalid post ID")
 	}
 
-	userInfo, err := user.UserService().GetUserByID(ctx, userID)
+	userInfo, err := user.UserService().GetUserByID(ctx, userID, key)
 	if err != nil {
 		return nil, err
 	}
@@ -185,7 +185,7 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 			return nil, errors.New("reply to comment not found")
 		}
 
-		user, err := user.UserService().GetUserByID(ctx, reply.CommenterID)
+		user, err := user.UserService().GetUserByID(ctx, reply.CommenterID, key)
 		if err != nil {
 			return nil, err
 		}
@@ -235,7 +235,7 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 			}
 
 			reply, err := s.commentRepo.GetCommentByID(ctx, replyToCommentId)
-			user, err := user.UserService().GetUserByID(ctx, reply.CommenterID)
+			user, err := user.UserService().GetUserByID(ctx, reply.CommenterID, key)
 			if err != nil {
 				return nil, err
 			}
@@ -413,13 +413,13 @@ func (s *commentService) DeleteComment(ctx context.Context, commentID string, us
 	return *comment, nil
 }
 
-func (s *commentService) ListCommentsByPostID(ctx context.Context, postID string, page, pageSize int, userID string) (*model.CommentListResponse, error) {
+func (s *commentService) ListCommentsByPostID(ctx context.Context, postID string, page, pageSize int, userID string, key string) (*model.CommentListResponse, error) {
 	id, err := bson.ObjectIDFromHex(postID)
 	if err != nil {
 		return nil, errors.New("invalid post ID")
 	}
 
-	_, err = s.postRepo.GetPostByIDWithComments(ctx, id, userID)
+	_, err = s.postRepo.GetPostByIDWithComments(ctx, id, userID, key)
 	if err != nil {
 		return nil, errors.New("post not found")
 	}
@@ -508,13 +508,13 @@ func (s *commentService) UnlikeComment(ctx context.Context, commentID string, us
 	return cmt, nil
 }
 
-func (s *commentService) GetPinnedCommentByPostID(ctx context.Context, postID string, userID string) (*model.CommentReply, error) {
+func (s *commentService) GetPinnedCommentByPostID(ctx context.Context, postID string, userID string, key string) (*model.CommentReply, error) {
 	id, err := bson.ObjectIDFromHex(postID)
 	if err != nil {
 		return nil, errors.New("invalid post ID")
 	}
 
-	_, err = s.postRepo.GetPostByIDWithComments(ctx, id, userID)
+	_, err = s.postRepo.GetPostByIDWithComments(ctx, id, userID, key)
 	if err != nil {
 		return nil, errors.New("post not found")
 	}

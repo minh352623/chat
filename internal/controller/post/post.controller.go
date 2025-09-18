@@ -29,6 +29,7 @@ func NewPostController() *PostController {
 // @Produce json
 // @Security bearerToken
 // @Param request body model.CreatePostRequest true "Post creation request"
+// @Param api_key query string true "Api key"
 // @Success 201 {object} model.PostResponse
 // @Failure 400 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
@@ -41,6 +42,11 @@ func (c *PostController) CreatePost(ctx *gin.Context) {
 		return
 	}
 
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
 	var rawRequest map[string]interface{}
 	if err := ctx.ShouldBindJSON(&rawRequest); err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, "Invalid request body")
@@ -63,7 +69,7 @@ func (c *PostController) CreatePost(ctx *gin.Context) {
 		return
 	}
 
-	post, err := post.PostService().CreatePost(ctx, userInfo.Sub.String(), &req)
+	post, err := post.PostService().CreatePost(ctx, userInfo.Sub.String(), &req, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -116,6 +122,7 @@ func (c *PostController) GetPost(ctx *gin.Context) {
 // @Failure 404 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /posts/{id}/post-with-comments [get]
+// @Param api_key query string true "Api key"
 func (c *PostController) GetPostWithComments(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -124,8 +131,13 @@ func (c *PostController) GetPostWithComments(ctx *gin.Context) {
 	}
 
 	postID := ctx.Param("id")
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
 
-	post, err := post.PostService().GetPostByIDWithComments(ctx, postID, userInfo.Sub.String())
+	post, err := post.PostService().GetPostByIDWithComments(ctx, postID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -149,6 +161,7 @@ func (c *PostController) GetPostWithComments(ctx *gin.Context) {
 // @Failure 404 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /posts/{id} [put]
+// @Param api_key query string true "Api key"
 func (c *PostController) UpdatePost(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -157,14 +170,18 @@ func (c *PostController) UpdatePost(ctx *gin.Context) {
 	}
 
 	postID := ctx.Param("id")
-
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
 	var req model.UpdatePostRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, "Invalid request body")
 		return
 	}
 
-	post, err := post.PostService().UpdatePost(ctx, postID, userInfo.Sub.String(), &req)
+	post, err := post.PostService().UpdatePost(ctx, postID, userInfo.Sub.String(), &req, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -187,6 +204,7 @@ func (c *PostController) UpdatePost(ctx *gin.Context) {
 // @Failure 404 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /posts/{id} [delete]
+// @Param api_key query string true "Api key"
 func (c *PostController) DeletePost(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -195,8 +213,12 @@ func (c *PostController) DeletePost(ctx *gin.Context) {
 	}
 
 	postID := ctx.Param("id")
-
-	err = post.PostService().DeletePost(ctx, postID, userInfo.Sub.String())
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	err = post.PostService().DeletePost(ctx, postID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -230,7 +252,7 @@ func (c *PostController) ListPostsByAdmin(ctx *gin.Context) {
 		return
 	}
 
-	posts, err := post.PostService().ListPostsByAdmin(ctx, data, userInfo.Sub.String())
+	posts, err := post.PostService().ListPostsByAdmin(ctx, data, userInfo.Sub.String(), data.ApiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -289,6 +311,7 @@ func (c *PostController) ListPosts(ctx *gin.Context) {
 // @Failure 404 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /posts/{id}/like [post]
+// @Param api_key query string true "Api key"
 func (c *PostController) LikePost(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -297,8 +320,12 @@ func (c *PostController) LikePost(ctx *gin.Context) {
 	}
 
 	postID := ctx.Param("id")
-
-	err = post.PostService().LikePost(ctx, postID, userInfo.Sub.String())
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	err = post.PostService().LikePost(ctx, postID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -321,6 +348,7 @@ func (c *PostController) LikePost(ctx *gin.Context) {
 // @Failure 404 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /posts/{id}/unlike [post]
+// @Param api_key query string true "Api key"
 func (c *PostController) UnlikePost(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -329,8 +357,12 @@ func (c *PostController) UnlikePost(ctx *gin.Context) {
 	}
 
 	postID := ctx.Param("id")
-
-	err = post.PostService().UnlikePost(ctx, postID, userInfo.Sub.String())
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	err = post.PostService().UnlikePost(ctx, postID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -354,6 +386,7 @@ func (c *PostController) UnlikePost(ctx *gin.Context) {
 // @Failure 404 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /posts/{id}/comments [get]
+// @Param api_key query string true "Api key"
 func (c *PostController) GetPostComments(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -363,13 +396,17 @@ func (c *PostController) GetPostComments(ctx *gin.Context) {
 
 	postID := ctx.Param("id")
 	cursor := ctx.Query("cursor")
-
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
 	limit, err := strconv.Atoi(ctx.DefaultQuery("limit", "10"))
 	if err != nil || limit < 1 {
 		limit = 10
 	}
 
-	comments, err := post.PostService().GetPostComments(ctx, postID, cursor, limit, userInfo.Sub.String())
+	comments, err := post.PostService().GetPostComments(ctx, postID, cursor, limit, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return

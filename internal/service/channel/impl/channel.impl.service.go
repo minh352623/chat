@@ -11,13 +11,9 @@ import (
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
 	"encoding/json"
-	"fmt"
-	"math"
 	"sync"
 	"time"
 
-	"github.com/google/uuid"
-	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.uber.org/zap"
 )
 
@@ -49,94 +45,8 @@ func (s *ChannelImplService) SaveChannels(ctx context.Context, channels vo.SaveC
 	return "", nil
 }
 
-func (s *ChannelImplService) GetPaginatedChannels(ctx context.Context, req *vo.ChannelsReq) (*vo.ChannelsRes, error) {
-	// get channel first
-	// default page 1 and limit 10
-	if req.Page == 0 {
-		req.Page = 1
-	}
-	if req.Limit == 0 {
-		req.Limit = 10
-	}
-
-	channelFirst, errChannel := s.channelRepo.GetChanelFirst(ctx)
-	if errChannel != nil && errChannel != mongo.ErrNoDocuments {
-		return nil, errChannel
-	}
-	fmt.Println("channelFirst", channelFirst)
-	if channelFirst == nil || channelFirst.ID == "" {
-		// get all contacts and save to db
-		contacts, errRoles := user.UserService().GetAllRolesIsContact(ctx)
-		if errRoles != nil {
-			return nil, errRoles
-		}
-		channelsInit := []model.Channel{}
-		for _, contact := range *contacts {
-			channel := model.Channel{
-				ID:          uuid.New().String(),
-				ChannelSlug: contact.Slug,
-				Name:        contact.Name,
-				Active:      false,
-				Logo:        contact.Logo,
-				CreatedAt:   time.Now(),
-				UpdatedAt:   time.Now(),
-			}
-			channelsInit = append(channelsInit, channel)
-		}
-		global.Logger.Info("channelsInit", zap.Any("channelsInit", channelsInit))
-		if len(channelsInit) > 0 {
-			_, err := s.channelRepo.SaveChannels(ctx, &channelsInit)
-			if err != nil {
-				return nil, err
-			}
-		}
-	}
-
-	//
-	var (
-		channels   *[]model.Channel
-		totalItems int64
-		err        error
-	)
-	channelsChan := make(chan *[]model.Channel, 1)
-	totalItemsChan := make(chan int64, 1)
-	errChan := make(chan error, 2)
-	go func() {
-		channels, err = s.channelRepo.GetPaginatedChannels(ctx, req.Page, req.Limit, req.Search)
-		if err != nil {
-			errChan <- err
-		} else {
-			channelsChan <- channels
-		}
-	}()
-	go func() {
-		totalItems, err = s.channelRepo.CountChannels(ctx)
-		if err != nil {
-			errChan <- err
-		} else {
-			totalItemsChan <- totalItems
-		}
-	}()
-	for i := 0; i < 2; i++ {
-		select {
-		case err := <-errChan:
-			return nil, err
-		case channels = <-channelsChan:
-		case totalItems = <-totalItemsChan:
-		}
-	}
-	return &vo.ChannelsRes{
-		Channels: *channels,
-		Pagination: vo.Pagination{
-			Page:       req.Page,
-			TotalPages: int(math.Ceil(float64(totalItems) / float64(req.Limit))),
-			TotalItems: int(totalItems),
-		},
-	}, nil
-}
-
-func (s *ChannelImplService) GetAllChannelsActive(ctx context.Context, req *vo.ChannelsActiveReq) (data []model.Channel, err error) {
-	channels, err := s.getListChannel(ctx)
+func (s *ChannelImplService) GetAllChannelsActive(ctx context.Context, req *vo.ChannelsActiveReq, key string) (data []model.Channel, err error) {
+	channels, err := s.getListChannel(ctx, key)
 	if err != nil {
 		return data, err
 	}
@@ -151,14 +61,14 @@ func (s *ChannelImplService) GetAllChannelsActive(ctx context.Context, req *vo.C
 	return channels, nil
 }
 
-func (s *ChannelImplService) getListChannel(ctx context.Context) (data []model.Channel, err error) {
+func (s *ChannelImplService) getListChannel(ctx context.Context, key string) (data []model.Channel, err error) {
 	cacheKey := "channels_active"
 	if cacheValue, err := redis.RedisService().Get(ctx, cacheKey); err == nil && cacheValue != "" {
 		if err := json.Unmarshal([]byte(cacheValue), &data); err == nil {
 			return data, nil
 		}
 	}
-	contacts, errRoles := user.UserService().GetAllRolesIsContact(ctx)
+	contacts, errRoles := user.UserService().GetAllRolesIsContact(ctx, key)
 	if errRoles != nil {
 		return data, errRoles
 	}

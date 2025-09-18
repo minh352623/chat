@@ -8,7 +8,7 @@ import (
 type (
 	IApplicationInfo interface {
 		GetApplicationInfo(ctx context.Context, params *types.GetAcademicYearWithPaginationParams, isCaches ...bool) (int, []types.ApplicationDto, error)
-		GetAcademicYearInfoByKey(ctx context.Context, key string) (int, *types.ApplicationDto, error)
+		GetApplicationByKey(ctx context.Context, key string) (int, *types.ApplicationDto, error)
 	}
 )
 

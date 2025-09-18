@@ -10,6 +10,7 @@ import (
 	"ecom/internal/utils"
 	consts "ecom/pkg/const"
 	"fmt"
+	"time"
 
 	"net/http"
 	"strings"
@@ -47,19 +48,20 @@ func (a *applicationInfoImpl) GetApplicationInfo(ctx context.Context, params *ty
 	return codeResult, academicsDtos, nil
 }
 
-func (c *applicationInfoImpl) GetAcademicYearInfoByKey(ctx context.Context, key string) (int, *types.ApplicationDto, error) {
+func (c *applicationInfoImpl) GetApplicationByKey(ctx context.Context, key string) (int, *types.ApplicationDto, error) {
+	start := time.Now()
 	codeResult, Applications, err := c.GetApplicationInfo(ctx, &types.GetAcademicYearWithPaginationParams{
 		PaginationRequest: model.PaginationRequest{
 			Page:  nil,
 			Limit: nil,
 		},
 		Q: "",
-	})
+	}, true)
 	if err != nil {
 		return codeResult, nil, err
 	}
 	global.Logger.Info("Applications", zap.Any("Applications", Applications))
-
+	global.Logger.Info("GetApplicationByKey", zap.Any("time", time.Since(start)))
 	for _, application := range Applications {
 		if strings.EqualFold(application.ApiKey, key) {
 			return http.StatusOK, &application, nil
