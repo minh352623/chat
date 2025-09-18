@@ -27,6 +27,7 @@ type ActivityItem struct {
 	OwnerID         string           `bson:"owner_id" json:"owner_id" binding:"omitempty"`
 	Content         string           `bson:"content" json:"content" binding:"omitempty"`
 	Sound           string           `json:"sound,omitempty"`
+	NotificationID  string           `json:"notification_id,omitempty"`
 	Likes           int              `bson:"likes" json:"likes" binding:"omitempty"`
 	Tags            []string         `json:"tags" bson:"tags" binding:"omitempty"`
 	Status          model.PostStatus `bson:"status" json:"status" binding:"omitempty"`
@@ -34,6 +35,9 @@ type ActivityItem struct {
 	IsAllowComment  bool             `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty"`
 	MessageNewCount int              `json:"message_new_count" bson:"message_new_count" binding:"omitempty"`
 	LastMessage     *model.Message   `json:"last_message" bson:"last_message" binding:"omitempty"`
+	TotalComments   int              `bson:"total_comments" json:"total_comments" binding:"omitempty"`
+	Liked           bool             `json:"liked" binding:"omitempty"`
+	IsRead          bool             `json:"is_read" binding:"omitempty"`
 }
 
 type ActivitiesResponse struct {

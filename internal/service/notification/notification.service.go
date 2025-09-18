@@ -5,6 +5,9 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/service/notification/types"
 	"ecom/internal/vo"
+	"time"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 type (
@@ -13,13 +16,15 @@ type (
 		SendDataToSocket(data map[string]interface{}) error
 		DashboardSendNotification(data model.DashboardNotificationDto) error
 		GetListUserOnline(ctx context.Context, channel string, isCache bool) (types.UsersOnlineRes, error)
+		GetNotificationByPostID(ctx context.Context, postID bson.ObjectID) (model.Notification, error)
 	}
 
 	INotificationService interface {
 		GetUserNotifications(ctx context.Context, userID string, req vo.ListNotificationReq) (*model.NotificationListResponse, error)
 		MarkNotificationAsRead(ctx context.Context, userID, notificationID string) error
 		MarkAllNotificationsAsRead(ctx context.Context, userID string) error
-		CreatePostNotification(ctx context.Context, post *model.Post, participants []string) error
+		CreatePostNotification(ctx context.Context, post *model.Post, participants []string, scheduledAt *time.Time) error
+		CountNotifications(ctx context.Context, userID string, status model.NotificationStatus) (int, error)
 	}
 )
 

@@ -15,6 +15,10 @@ type notificationServiceImpl struct {
 	notificationRepo repo.INotificationRepository
 }
 
+func (s *notificationServiceImpl) CountNotifications(ctx context.Context, userID string, status model.NotificationStatus) (int, error) {
+	return s.notificationRepo.CountUserNotifications(ctx, userID, status)
+}
+
 func NewNotificationServiceImpl(notificationRepo repo.INotificationRepository) notification.INotificationService {
 	return &notificationServiceImpl{
 		notificationRepo: notificationRepo,
@@ -47,11 +51,15 @@ func (s *notificationServiceImpl) MarkNotificationAsRead(ctx context.Context, us
 	return s.notificationRepo.MarkNotificationAsRead(ctx, userID, notificationID)
 }
 
+func (s *notificationServiceImpl) CountUserNotifications(ctx context.Context, userID string, status model.NotificationStatus) (int, error) {
+	return s.notificationRepo.CountUserNotifications(ctx, userID, status)
+}
+
 func (s *notificationServiceImpl) MarkAllNotificationsAsRead(ctx context.Context, userID string) error {
 	return s.notificationRepo.MarkAllNotificationsAsRead(ctx, userID)
 }
 
-func (s *notificationServiceImpl) CreatePostNotification(ctx context.Context, post *model.Post, participants []string) error {
+func (s *notificationServiceImpl) CreatePostNotification(ctx context.Context, post *model.Post, participants []string, scheduledAt *time.Time) error {
 	// Create the main notification record
 	notification := &model.Notification{
 		ID:        bson.NewObjectID(),
@@ -64,26 +72,31 @@ func (s *notificationServiceImpl) CreatePostNotification(ctx context.Context, po
 		UpdatedAt: time.Now(),
 	}
 
+	if scheduledAt != nil {
+		notification.Status = model.NotificationSendStatusUnsent
+		notification.ScheduledAt = scheduledAt
+	} else {
+		notification.Status = model.NotificationSendStatusSent
+	}
+
 	if err := s.notificationRepo.CreateNotification(ctx, notification); err != nil {
 		return err
 	}
 
 	// Create individual user notification records for each participant
 	userNotifications := make([]model.UserNotification, 0, len(participants))
-	for _, participantID := range participants {
-		// Skip creating notification for the post creator
-		//if participantID == post.OwnerID {
-		//	continue
-		//}
 
-		userNotifications = append(userNotifications, model.UserNotification{
-			ID:             bson.NewObjectID(),
-			NotificationID: notification.ID,
-			UserID:         participantID,
-			Status:         model.NotificationStatusUnread,
-			CreatedAt:      time.Now(),
-			UpdatedAt:      time.Now(),
-		})
+	if scheduledAt == nil {
+		for _, participantID := range participants {
+			userNotifications = append(userNotifications, model.UserNotification{
+				ID:             bson.NewObjectID(),
+				NotificationID: notification.ID,
+				UserID:         participantID,
+				Status:         model.NotificationStatusUnread,
+				CreatedAt:      time.Now(),
+				UpdatedAt:      time.Now(),
+			})
+		}
 	}
 
 	if len(userNotifications) > 0 {

@@ -51,6 +51,31 @@ func (c *NotificationController) GetUserNotifications(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusOK, notifications)
 }
 
+// CountUserNotifications godoc
+// @Summary Count notification with status
+// @Description Count notification with status for the authenticated user
+// @Tags notifications
+// @Accept json
+// @Produce json
+// @Param status path model.NotificationStatus true "Count with notifications status"
+// @Success 200 {object} response.ResponseData
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /notifications/count-notifications/{status} [get]
+// @Security bearerToken
+func (c *NotificationController) CountNotifications(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	status := model.NotificationStatus(ctx.Param("status"))
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	totalNotifications, _ := notification.NotificationService().CountNotifications(ctx, userInfo.Sub.String(), status)
+	response.SuccessResponse(ctx, http.StatusOK, totalNotifications)
+}
+
 // MarkNotificationAsRead godoc
 // @Summary Mark notification as read
 // @Description Mark a specific notification as read for the authenticated user

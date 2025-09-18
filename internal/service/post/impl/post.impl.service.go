@@ -7,6 +7,7 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/notification"
+	notificationTypes "ecom/internal/service/notification/types"
 	"ecom/internal/service/post"
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
@@ -142,8 +143,7 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		UpdatedAt:      time.Now(),
 	}
 
-	conditions := req.Conditions
-	userIds, err := user.UserService().GetUserIdsForNotification(ctx, &conditions)
+	userIds, err := user.UserService().GetUserIdsForNotification(ctx, &req.Conditions)
 	if err != nil {
 		global.Logger.Error("GetUserIdsForNotification", zap.Error(err))
 		return &model.PostResponse{}, err
@@ -151,65 +151,92 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 	if len(userIds) == 0 {
 		return &model.PostResponse{}, err
 	}
+
 	participants := make([]string, len(userIds))
-	for i, id := range userIds {
-		participants[i] = id.String()
+	for i := range userIds {
+		participants[i] = userIds[i].String()
 	}
 
 	post.Participants = participants
 	participants = append(participants, userID)
 
+	if req.ScheduledAt == nil {
+		post.NotificationStatus = model.NotificationSendStatusSent
+	} else {
+		post.NotificationStatus = model.NotificationSendStatusUnsent
+		post.ScheduledAt = req.ScheduledAt
+	}
+
 	if err := s.postRepo.CreatePost(ctx, post); err != nil {
 		return nil, err
 	}
 
-	// Conditions
-	go func() {
-		err = notification.NotificationHandler().DashboardSendNotification(model.DashboardNotificationDto{
-			Title:       req.Title,
-			Icon:        nil,
-			Bell:        &req.Sound,
-			Type:        string(req.Type),
-			ScheduledAt: nil,
-			Recipient: model.NotificationRecipientDto{
-				DepartmentSlugs: []string{},
-				MajorSlugs:      []string{},
-				ClassSlugs:      []string{},
-				StudentIds:      userIds,
-				CohortSlugs:     []string{},
-			},
-			Message: req.Content,
-		})
-		if err != nil {
-			global.Logger.Error("DashboardSendNotification", zap.Error(err))
-			return
-		}
-	}()
+	if req.ScheduledAt == nil {
+		// Conditions
+		go func() {
+			// err = notification.NotificationHandler().DashboardSendNotification(model.DashboardNotificationDto{
+			// 	Title:       req.Title,
+			// 	Icon:        nil,
+			// 	Bell:        &req.Sound,
+			// 	Type:        string(req.Type),
+			// 	ScheduledAt: nil,
+			// 	Recipient: model.NotificationRecipientDto{
+			// 		DepartmentSlugs: []string{},
+			// 		MajorSlugs:      []string{},
+			// 		ClassSlugs:      []string{},
+			// 		StudentIds:      userIds,
+			// 		CohortSlugs:     []string{},
+			// 	},
+			// 	Message: req.Content,
+			// })
+			// if err != nil {
+			// 	global.Logger.Error("DashboardSendNotification", zap.Error(err))
+			// 	return
+			// }
+
+			for _, userId := range userIds {
+				err := notification.NotificationHandler().SendNotification(notificationTypes.NotificationData{
+					ChannelName: userId.String(),
+					EventName:   string(req.Type),
+					Title:       req.Title,
+					Message: notificationTypes.SendNotificationMessage{
+						Data:    nil,
+						Message: req.Content,
+					},
+				})
+				if err != nil {
+					global.Logger.Error("Failed to send notification", zap.Error(err))
+				}
+			}
+		}()
+	}
 
 	go func() {
-		if err := notification.NotificationService().CreatePostNotification(context.Background(), post, participants); err != nil {
+		if err := notification.NotificationService().CreatePostNotification(context.Background(), post, participants, req.ScheduledAt); err != nil {
 			global.Logger.Error("CreatePostNotification", zap.Error(err))
 		}
 	}()
 
 	return &model.PostResponse{
-		ID:             post.ID.Hex(),
-		Title:          post.Title,
-		Type:           post.Type,
-		Info:           post.Info,
-		Value:          post.Value,
-		Description:    post.Description,
-		OwnerID:        post.OwnerID,
-		Content:        post.Content,
-		Media:          post.Media,
-		Likes:          post.Likes,
-		Tags:           post.Tags,
-		Status:         post.Status,
-		Participants:   post.Participants,
-		IsAllowComment: post.IsAllowComment,
-		CreatedAt:      post.CreatedAt,
-		UpdatedAt:      post.UpdatedAt,
-		Liked:          false,
+		ID:                 post.ID.Hex(),
+		Title:              post.Title,
+		Type:               post.Type,
+		Info:               post.Info,
+		Value:              post.Value,
+		Description:        post.Description,
+		OwnerID:            post.OwnerID,
+		Content:            post.Content,
+		Media:              post.Media,
+		Likes:              post.Likes,
+		Tags:               post.Tags,
+		Status:             post.Status,
+		Participants:       post.Participants,
+		IsAllowComment:     post.IsAllowComment,
+		CreatedAt:          post.CreatedAt,
+		UpdatedAt:          post.UpdatedAt,
+		NotificationStatus: post.NotificationStatus,
+		ScheduledAt:        post.ScheduledAt,
+		Liked:              false,
 	}, nil
 
 }
@@ -362,8 +389,9 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 			parseID, _ := bson.ObjectIDFromHex(post.ID)
 			liked, _ = s.postRepo.IsPostLiked(ctx, parseID, userID)
 		}
-
-		postResponses = append(postResponses, model.PostResponse{
+		postID, _ := bson.ObjectIDFromHex(post.ID)
+		totalComments, _ := s.postRepo.GetPostTotalComments(ctx, postID)
+		postResponse := model.PostResponse{
 			ID:             post.ID,
 			Title:          post.Title,
 			Type:           post.Type,
@@ -382,7 +410,20 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 			CreatedAt:      post.CreatedAt,
 			UpdatedAt:      post.UpdatedAt,
 			Liked:          liked,
-		})
+			TotalComments:  int(totalComments),
+		}
+		notification, err := notification.NotificationHandler().GetNotificationByPostID(ctx, postID)
+
+		if err == nil {
+			postResponse.ScheduledAt = notification.ScheduledAt
+			if notification.Status != "" {
+				postResponse.NotificationStatus = model.NotificationSendStatusSent
+			}
+		} else {
+			postResponse.NotificationStatus = model.NotificationSendStatusSent
+		}
+
+		postResponses = append(postResponses, postResponse)
 	}
 
 	return &model.PostListResponse{

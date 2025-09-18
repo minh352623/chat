@@ -3,9 +3,11 @@ package impl
 import (
 	"context"
 	"ecom/global"
+	"ecom/internal/cronjob"
 	"ecom/internal/model"
 	"ecom/internal/service/notification"
 	"ecom/internal/service/notification/types"
+	notificationTypes "ecom/internal/service/notification/types"
 	"ecom/internal/service/redis"
 	"ecom/internal/utils"
 	"ecom/internal/utils/request"
@@ -16,14 +18,128 @@ import (
 
 	"net/http"
 
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.uber.org/zap"
 )
 
 type notificationHandlerImpl struct {
+	cronService cronjob.ICronjobService
+	db          *mongo.Database
 }
 
-func NewNotificationHandlerImpl() notification.INotificationHandler {
-	return &notificationHandlerImpl{}
+func NewNotificationHandlerImpl(cronService cronjob.ICronjobService, db *mongo.Database) notification.INotificationHandler {
+	service := &notificationHandlerImpl{
+		cronService: cronService,
+		db:          db,
+	}
+	if err := service.StartNotificationScheduler(); err != nil {
+		global.Logger.Error("Failed to start notification scheduler", zap.Error(err))
+	}
+	return service
+}
+
+func (n *notificationHandlerImpl) StartNotificationScheduler() error {
+	ctx := context.Background()
+
+	n.cronService.AddInterval("notification_scheduler", 10*1000, func() {
+		if err := n.processDueNotifications(ctx); err != nil {
+			global.Logger.Error("Failed to process due notifications", zap.Error(err))
+		}
+	})
+
+	return nil
+}
+
+func (n *notificationHandlerImpl) GetNotificationByPostID(ctx context.Context, postID bson.ObjectID) (model.Notification, error) {
+	var notification model.Notification
+	err := n.db.Collection("notifications").FindOne(ctx, bson.M{"post_id": postID}).Decode(&notification)
+	if err != nil {
+		return model.Notification{}, err
+	}
+	return notification, nil
+}
+
+func (n *notificationHandlerImpl) ProcessSendNotification(ctx context.Context, userNotifications []model.UserNotification, notiType string, title string, content string, postID bson.ObjectID) (int, error) {
+	var notificationIds []bson.ObjectID
+	for _, userNotification := range userNotifications {
+		err := notification.NotificationHandler().SendNotification(notificationTypes.NotificationData{
+			ChannelName: userNotification.UserID,
+			EventName:   notiType,
+			Title:       title,
+			Message: notificationTypes.SendNotificationMessage{
+				Data:    nil,
+				Message: content,
+			},
+		})
+		if err == nil {
+			n.db.Collection("user_notifications").InsertOne(ctx, userNotification)
+			notificationIds = append(notificationIds, userNotification.NotificationID)
+			fmt.Println("request send message success")
+		}
+	}
+
+	// Sau khi gửi xong hết thì cập nhật trạng thái
+	if len(notificationIds) > 0 {
+		_, err := n.db.Collection("notifications").UpdateMany(ctx, bson.M{"_id": bson.M{"$in": notificationIds}}, bson.M{"$set": bson.M{"status": "sent"}})
+		_, err = n.db.Collection("posts").UpdateOne(ctx, bson.M{"_id": postID}, bson.M{"$set": bson.M{"notification_status": "sent"}})
+		if err != nil {
+			return http.StatusInternalServerError, fmt.Errorf("failed to update notification status: %w", err)
+		}
+	}
+
+	return http.StatusOK, nil
+}
+
+func (n *notificationHandlerImpl) processDueNotifications(ctx context.Context) error {
+	var unsendNotifications []model.Notification
+	unsendNotiCurr, err := n.db.Collection("notifications").Find(ctx, bson.M{"status": "unsent", "scheduled_at": bson.M{"$lte": time.Now()}})
+	if err := unsendNotiCurr.All(ctx, &unsendNotifications); err != nil {
+		return err
+	}
+	if err != nil {
+		global.Logger.Error("Failed to get unsent notifications", zap.Error(err))
+		return fmt.Errorf("failed to get unsent notifications: %w", err)
+	}
+
+	if len(unsendNotifications) == 0 {
+		global.Logger.Info("No unsent notifications found")
+		return nil
+	}
+
+	for _, item := range unsendNotifications {
+		var post model.Post
+		var userNotifications []model.UserNotification
+		// Get post by id from unsent notification
+		err := n.db.Collection("posts").FindOne(ctx, bson.M{"_id": item.PostID}).Decode(&post)
+		if err != nil {
+			global.Logger.Error("Failed to get post from unsent notification", zap.Error(err))
+			return fmt.Errorf("failed to get post from unsent notification: %w", err)
+		}
+		if len(post.Participants) > 0 {
+			for _, participantID := range post.Participants {
+				userNotifications = append(userNotifications, model.UserNotification{
+					ID:             bson.NewObjectID(),
+					NotificationID: item.ID,
+					UserID:         participantID,
+					Status:         model.NotificationStatusUnread,
+					CreatedAt:      time.Now(),
+					UpdatedAt:      time.Now(),
+				})
+			}
+		}
+		codeResult, err := n.ProcessSendNotification(ctx, userNotifications, item.Title, item.Title, item.Content, post.ID)
+		if err != nil {
+			global.Logger.Error(
+				"Failed to send notification",
+				zap.Int("code", codeResult),
+				zap.Error(err),
+				zap.String("notification_id", item.ID.String()),
+			)
+		}
+	}
+
+	return nil
 }
 
 func (n *notificationHandlerImpl) SendNotification(sendNotificationDto types.NotificationData) error {

@@ -23,27 +23,32 @@ const (
 )
 
 type Post struct {
-	ID             bson.ObjectID `bson:"_id,omitempty" json:"id" binding:"omitempty"`
-	Title          string        `json:"title" bson:"title"`
-	Type           PostTypes     `json:"type" bson:"type"`
-	Info           string        `json:"info" bson:"info"`
-	Value          string        `json:"value" bson:"value"`
-	Description    string        `json:"description" bson:"description" binding:"required"`
-	OwnerID        string        `bson:"owner_id" json:"owner_id"`
-	Content        string        `bson:"content" json:"content"`
-	Media          []Media       `bson:"media,omitempty" json:"media,omitempty"`
-	Sound          string        `json:"sound,omitempty"`
-	Likes          int           `bson:"likes" json:"likes"`
-	Tags           []string      `json:"tags" bson:"tags"`
-	Status         PostStatus    `bson:"status" json:"status"`
-	Participants   []string      `json:"participants" bson:"participants" binding:"required"`
-	IsAllowComment bool          `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
-	CreatedAt      time.Time     `bson:"created_at" json:"created_at"`
-	UpdatedAt      time.Time     `bson:"updated_at" json:"updated_at"`
+	ID                 bson.ObjectID          `bson:"_id,omitempty" json:"id" binding:"omitempty"`
+	Title              string                 `json:"title" bson:"title"`
+	Type               PostTypes              `json:"type" bson:"type"`
+	Info               string                 `json:"info" bson:"info"`
+	Value              string                 `json:"value" bson:"value"`
+	Description        string                 `json:"description" bson:"description" binding:"required"`
+	OwnerID            string                 `bson:"owner_id" json:"owner_id"`
+	Content            string                 `bson:"content" json:"content"`
+	Media              []Media                `bson:"media,omitempty" json:"media,omitempty"`
+	Sound              string                 `json:"sound,omitempty"`
+	Likes              int                    `bson:"likes" json:"likes"`
+	Tags               []string               `json:"tags" bson:"tags"`
+	Status             PostStatus             `bson:"status" json:"status"`
+	TotalComments      int                    `bson:"total_comments" json:"total_comments"`
+	Participants       []string               `json:"participants" bson:"participants" binding:"required"`
+	IsAllowComment     bool                   `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
+	CreatedAt          time.Time              `bson:"created_at" json:"created_at"`
+	UpdatedAt          time.Time              `bson:"updated_at" json:"updated_at"`
+	ScheduledAt        *time.Time             `json:"scheduled_at" bson:"scheduled_at" binding:"omitempty"`
+	NotificationStatus NotificationSentStatus `json:"notification_status" bson:"notification_status" default:"sent"`
 }
 
 type PostInfo struct {
 	Post
+	Liked  bool              `json:"liked"`
+	IsRead bool              `json:"is_read"`
 	Author AuthorBaseInfoDto `json:"author"`
 }
 
@@ -90,6 +95,7 @@ type CreatePostRequest struct {
 	Status         PostStatus   `bson:"status" json:"status"`
 	Participants   []string     `json:"participants" bson:"participants"`
 	Conditions     ConditionDto `json:"conditions" bson:"conditions"`
+	ScheduledAt    *time.Time   `json:"scheduled_at" bson:"scheduled_at" binding:"omitempty"`
 	IsAllowComment bool         `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
 }
 
@@ -118,25 +124,27 @@ type UpdatePostRequest struct {
 }
 
 type PostResponse struct {
-	ID             string     `json:"id"`
-	Title          string     `json:"title" bson:"title"`
-	Type           PostTypes  `json:"type" bson:"type"`
-	Info           string     `json:"info" bson:"info"`
-	Value          string     `json:"value" bson:"value"`
-	Description    string     `json:"description" bson:"description" binding:"required"`
-	OwnerID        string     `bson:"owner_id" json:"owner_id"`
-	Content        string     `bson:"content" json:"content"`
-	Media          []Media    `bson:"media,omitempty" json:"media,omitempty"`
-	Sound          string     `json:"sound,omitempty"`
-	Likes          int        `bson:"likes" json:"likes"`
-	TotalComments  int        `json:"total_comments"`
-	Tags           []string   `json:"tags" bson:"tags"`
-	Status         PostStatus `bson:"status" json:"status"`
-	Liked          bool       `json:"liked"`
-	CreatedAt      time.Time  `json:"created_at"`
-	UpdatedAt      time.Time  `json:"updated_at"`
-	Participants   []string   `json:"participants" bson:"participants" binding:"required"`
-	IsAllowComment bool       `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
+	ID                 string                 `json:"id"`
+	Title              string                 `json:"title" bson:"title"`
+	Type               PostTypes              `json:"type" bson:"type"`
+	Info               string                 `json:"info" bson:"info"`
+	Value              string                 `json:"value" bson:"value"`
+	Description        string                 `json:"description" bson:"description" binding:"required"`
+	OwnerID            string                 `bson:"owner_id" json:"owner_id"`
+	Content            string                 `bson:"content" json:"content"`
+	Media              []Media                `bson:"media,omitempty" json:"media,omitempty"`
+	Sound              string                 `json:"sound,omitempty"`
+	Likes              int                    `bson:"likes" json:"likes"`
+	TotalComments      int                    `json:"total_comments"`
+	Tags               []string               `json:"tags" bson:"tags"`
+	Status             PostStatus             `bson:"status" json:"status"`
+	Liked              bool                   `json:"liked"`
+	CreatedAt          time.Time              `json:"created_at"`
+	UpdatedAt          time.Time              `json:"updated_at"`
+	Participants       []string               `json:"participants" bson:"participants" binding:"required"`
+	IsAllowComment     bool                   `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
+	ScheduledAt        *time.Time             `json:"scheduled_at" bson:"scheduled_at" binding:"omitempty"`
+	NotificationStatus NotificationSentStatus `json:"notification_status" bson:"notification_status" default:"sent"`
 }
 
 type PostListResponse struct {

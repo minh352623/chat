@@ -4,6 +4,7 @@ import (
 	"context"
 	"ecom/internal/model"
 	chat2 "ecom/internal/service/chat"
+	_ "ecom/internal/service/notification"
 	"ecom/internal/vo"
 	"ecom/pkg/pagination"
 	"fmt"
@@ -18,11 +19,12 @@ type IActivityRepository interface {
 }
 
 type activityRepository struct {
-	db *mongo.Database
+	db       *mongo.Database
+	postRepo IPostRepository
 }
 
-func NewActivityRepository(db *mongo.Database) IActivityRepository {
-	return &activityRepository{db: db}
+func NewActivityRepository(db *mongo.Database, postRepo IPostRepository) IActivityRepository {
+	return &activityRepository{db: db, postRepo: postRepo}
 }
 
 const (
@@ -40,7 +42,16 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 
 	baseVisibility := bson.M{"$or": []bson.M{
 		{"owner_id": userID},
-		{"participants": bson.M{"$in": []string{userID}}},
+		bson.M{"$and": []bson.M{
+			bson.M{"owner_id": bson.M{"$ne": userID}},
+			bson.M{"participants": bson.M{"$in": []string{userID}}},
+			bson.M{"notification_status": bson.M{"$ne": model.NotificationSendStatusSent}},
+			bson.M{"status": bson.M{"$in": []model.PostStatus{model.PostStatusPublished}}},
+		}},
+		bson.M{"$and": []bson.M{
+			bson.M{"owner_id": userID},
+			bson.M{"notification_status": bson.M{"$ne": model.NotificationSendStatusUnsent}},
+		}},
 	}}
 
 	var postFilter bson.M
@@ -133,7 +144,11 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 		if pickPost && pi < len(postDocs) {
 			p := postDocs[pi]
 			p.Description = p.Content
-			items = append(items, vo.ActivityItem{
+			var userNotification model.UserNotification
+			var notification model.Notification
+			_ = r.db.Collection("notifications").FindOne(ctx, bson.M{"post_id": p.ID}).Decode(&notification)
+			_ = r.db.Collection("user_notifications").FindOne(ctx, bson.M{"notification_id": notification.ID, "user_id": userID}).Decode(&userNotification)
+			item := vo.ActivityItem{
 				Category:       vo.ActivityTypePost,
 				ID:             p.ID.Hex(),
 				UpdatedAt:      p.UpdatedAt,
@@ -151,7 +166,20 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 				Participants:   p.Participants,
 				IsAllowComment: p.IsAllowComment,
 				CreatedAt:      p.CreatedAt,
-			})
+			}
+			if !userNotification.NotificationID.IsZero() {
+				item.IsRead = userNotification.Status == model.NotificationStatusRead
+				item.NotificationID = userNotification.NotificationID.Hex()
+			}
+			liked := false
+			itemID, _ := bson.ObjectIDFromHex(item.ID)
+			if userID != "" {
+				liked, _ = r.postRepo.IsPostLiked(ctx, itemID, userID)
+			}
+			totalComments, _ := r.postRepo.GetPostTotalComments(ctx, itemID)
+			item.TotalComments = int(totalComments)
+			item.Liked = liked
+			items = append(items, item)
 			pi++
 		} else if ci < len(chatDocs) {
 			c := chatDocs[ci]
