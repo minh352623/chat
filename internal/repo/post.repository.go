@@ -27,6 +27,7 @@ type IPostRepository interface {
 	CreatePost(ctx context.Context, post *model.Post) error
 	GetPostByIDWithComments(ctx context.Context, id bson.ObjectID, userID string, key string) (*model.PostWithComments, error)
 	GetPostByID(ctx context.Context, postID bson.ObjectID, userID string) (*model.PostResponse, error)
+	GetPostRawByID(ctx context.Context, postID bson.ObjectID) (*model.Post, error)
 	UpdatePost(ctx context.Context, id bson.ObjectID, update *model.UpdatePostRequest) error
 	DeletePost(ctx context.Context, id bson.ObjectID) error
 	ListPosts(ctx context.Context, req vo.ListPostReq, userID string) ([]*model.PostResponse, int64, error)
@@ -51,6 +52,17 @@ func NewPostRepo(db *mongo.Database, commentRepo ICommentRepository) IPostReposi
 		db:          db,
 		commentRepo: commentRepo,
 	}
+}
+
+func (r *postRepository) GetPostRawByID(ctx context.Context, postID bson.ObjectID) (*model.Post, error) {
+	var post model.Post
+
+	err := r.db.Collection(postCollection).FindOne(ctx, bson.M{"_id": postID}).Decode(&post)
+	if err != nil {
+		return nil, err
+	}
+
+	return &post, nil
 }
 
 func (r *postRepository) ListPostsWithCursor(ctx context.Context, cursor string, limit int, userID string) (*model.PostsCursorResponse, error) {
