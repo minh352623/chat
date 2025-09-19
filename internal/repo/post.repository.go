@@ -234,6 +234,7 @@ func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, user
 		Likes:          rawPost.Likes,
 		Tags:           rawPost.Tags,
 		Status:         rawPost.Status,
+		Participants:   rawPost.Participants,
 		CreatedAt:      rawPost.CreatedAt,
 		UpdatedAt:      rawPost.UpdatedAt,
 		IsAllowComment: rawPost.IsAllowComment,
