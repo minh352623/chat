@@ -304,7 +304,6 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		commentRely.ReplyToComment = replyToComment
 	}
 
-	// Send comment notifications after successful comment creation
 	go func() {
 		defer func() {
 			if r := recover(); r != nil {
