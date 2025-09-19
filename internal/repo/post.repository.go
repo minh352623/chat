@@ -6,6 +6,7 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/vo"
 	"ecom/pkg/pagination"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -328,7 +329,22 @@ func (r *postRepository) UpdatePost(ctx context.Context, id bson.ObjectID, updat
 	}
 
 	if update.Status != "" {
-		updateDoc["status"] = update.Status
+		var postStatus model.PostStatus
+		// Check post status is valid
+		switch update.Status {
+		case model.PostStatusDraft:
+			postStatus = model.PostStatusDraft
+			break
+		case model.PostStatusPublished:
+			postStatus = model.PostStatusPublished
+			break
+		case model.PostStatusArchived:
+			postStatus = model.PostStatusArchived
+			break
+		default:
+			return errors.New("invalid post status")
+		}
+		updateDoc["status"] = postStatus
 	}
 
 	if len(update.Media) > 0 {
