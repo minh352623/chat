@@ -125,12 +125,31 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		}
 	}
 
+	postStatus := model.PostStatusPublished
+
+	// Check post status is valid
+	if req.Status != "" {
+		switch req.Status {
+		case model.PostStatusDraft:
+			postStatus = model.PostStatusDraft
+			break
+		case model.PostStatusPublished:
+			postStatus = model.PostStatusPublished
+			break
+		case model.PostStatusArchived:
+			postStatus = model.PostStatusArchived
+			break
+		default:
+			return &model.PostResponse{}, errors.New("invalid post status")
+		}
+	}
+
 	post := &model.Post{
 		ID:             bson.NewObjectID(),
 		OwnerID:        userID,
 		Content:        req.Content,
 		Media:          media,
-		Status:         req.Status,
+		Status:         postStatus,
 		Title:          req.Title,
 		Type:           req.Type,
 		Info:           req.Info,
