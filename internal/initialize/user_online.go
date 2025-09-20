@@ -45,7 +45,7 @@ func getListUserOnlineForAdmin() error {
 		}
 
 		for _, channel := range channels {
-			data, err := notification.NotificationHandler().GetListUserOnline(context.TODO(), "online:"+channel.ChannelSlug, false)
+			data, err := notification.NotificationHandler().GetListUserOnline(context.TODO(), "online:index", false)
 			if err != nil {
 				return err
 			}
