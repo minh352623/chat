@@ -551,7 +551,12 @@ func (r *postRepository) LikePost(ctx context.Context, postLike *model.PostLike)
 		bson.M{"$inc": bson.M{"likes": 1}},
 	)
 
-	return post.PostCacheService().CacheIsLikedPost(ctx, postLike.PostID.Hex(), postLike.UserID, true)
+	_ = post.PostCacheService().CacheIsLikedPost(ctx, postLike.PostID.Hex(), postLike.UserID, true)
+	postItem, err := r.GetPostByID(ctx, postLike.PostID, postLike.UserID)
+	if err == nil {
+		_ = post.PostCacheService().CachePost(ctx, postLike.PostID.Hex(), postItem)
+	}
+	return err
 }
 
 func (r *postRepository) UnlikePost(ctx context.Context, postID bson.ObjectID, userID string) error {
@@ -586,7 +591,7 @@ func (r *postRepository) UnlikePost(ctx context.Context, postID bson.ObjectID, u
 	err = post.PostCacheService().CacheIsLikedPost(ctx, postID.Hex(), userID, false)
 	if err == nil {
 		postItem, _ := r.GetPostByID(ctx, postID, userID)
-		err = post.PostCacheService().CachePost(ctx, postID.Hex(), postItem)
+		_ = post.PostCacheService().CachePost(ctx, postID.Hex(), postItem)
 	}
 	return err
 }

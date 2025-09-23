@@ -60,15 +60,6 @@ func (c *CommentController) CreateComment(ctx *gin.Context) {
 		return
 	}
 
-	err = post.PostCacheService().InvalidatePostCache(ctx, req.PostID)
-	if err != nil {
-		return
-	}
-	err = post.PostCacheService().InvalidatePostCache(ctx, post.PostCacheService().GeneratePostCacheKey(req.PostID, "with-comments"))
-	if err != nil {
-		return
-	}
-
 	response.SuccessResponse(ctx, http.StatusCreated, commentItem)
 }
 

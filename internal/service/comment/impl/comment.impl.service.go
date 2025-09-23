@@ -323,6 +323,12 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 
 	cachedTotal, err := s.postRepo.GetPostTotalComments(ctx, postID)
 	_ = post.PostCacheService().CacheTotalComments(ctx, req.PostID, cachedTotal+1)
+	postItem, err = s.postRepo.GetPostByID(ctx, postID, userID)
+
+	if err == nil {
+		_ = post.PostCacheService().CachePost(ctx, postItem.ID, postItem)
+	}
+
 	if err != nil {
 		return nil, err
 	}
