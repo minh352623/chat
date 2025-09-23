@@ -71,6 +71,8 @@ func InitServiceInterface() {
 
 	post.InitPostService(postImpl.NewPostServiceImpl(postRepo, commentRepo))
 	post.InitPostCacheService(postImpl.NewPostCacheService(redis.RedisService()))
+	post.InitPostNotificationService(postImpl.NewPostNotificationImpl(postRepo))
+
 	comment.InitCommentService(commentImpl.NewCommentService(commentRepo, postRepo))
 	comment.InitCommentNotificationService(commentImpl.NewCommentNotificationImpl(commentRepo, postRepo))
 

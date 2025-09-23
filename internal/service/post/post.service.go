@@ -3,6 +3,7 @@ package post
 import (
 	"context"
 	"ecom/internal/model"
+	"ecom/internal/service/notification/types"
 	"ecom/internal/vo"
 )
 
@@ -31,9 +32,16 @@ type (
 	}
 )
 
+type IPostNotificationService interface {
+	SendPostNotifications(ctx context.Context, post *model.Post) error
+	GetPostParticipants(ctx context.Context, post *model.Post) ([]string, error)
+	BuildPostNotificationPayload(post *model.Post, recipientID string) types.NotificationData
+}
+
 var (
-	localPostService      IPostService
-	localPostCacheService IPostCacheService
+	localPostService             IPostService
+	localPostCacheService        IPostCacheService
+	localPostNotificationService IPostNotificationService
 )
 
 func InitPostService(postService IPostService) {
@@ -49,6 +57,14 @@ func PostService() IPostService {
 
 func InitPostCacheService(postCacheService IPostCacheService) {
 	localPostCacheService = postCacheService
+}
+
+func InitPostNotificationService(postNotificationService IPostNotificationService) {
+	localPostNotificationService = postNotificationService
+}
+
+func PostNotificationService() IPostNotificationService {
+	return localPostNotificationService
 }
 
 func PostCacheService() IPostCacheService {
