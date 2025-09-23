@@ -36,7 +36,7 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 		return err
 	}
 	var parentComment *model.Comment
-	if (comment.ParentCommentID == nil || comment.ParentCommentID.IsZero()) && comment.ReplyToCommentID != comment.ParentCommentID {
+	if comment.ParentCommentID != nil && !comment.ParentCommentID.IsZero() && comment.ReplyToCommentID != comment.ParentCommentID {
 		parentComment, err = c.commentRepo.GetCommentByID(ctx, *comment.ParentCommentID)
 	}
 
