@@ -100,13 +100,25 @@ func (c *PostController) GetPost(ctx *gin.Context) {
 
 	postID := ctx.Param("id")
 
-	post, err := post.PostService().GetPostByID(ctx, postID, userInfo.Sub.String())
+	var cachedPost model.PostResponse
+	err = post.PostCacheService().GetCachedPost(ctx, postID, &cachedPost)
+	if err == nil {
+		response.SuccessResponse(ctx, http.StatusOK, &cachedPost)
+		return
+	}
+
+	postResponse, err := post.PostService().GetPostByID(ctx, postID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	response.SuccessResponse(ctx, http.StatusOK, post)
+	if cacheErr := post.PostCacheService().CachePost(ctx, postID, postResponse); cacheErr != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, cacheErr.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, postResponse)
 }
 
 // GetPostWithComments godoc
@@ -181,13 +193,21 @@ func (c *PostController) UpdatePost(ctx *gin.Context) {
 		return
 	}
 
-	post, err := post.PostService().UpdatePost(ctx, postID, userInfo.Sub.String(), &req, apiKey)
+	postResponse, err := post.PostService().UpdatePost(ctx, postID, userInfo.Sub.String(), &req, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	response.SuccessResponse(ctx, http.StatusOK, post)
+	err = post.PostCacheService().InvalidatePostCache(ctx, postID)
+	if err != nil {
+		return
+	}
+	err = post.PostCacheService().InvalidatePostCache(ctx, post.PostCacheService().GeneratePostCacheKey(postID, "with-comments"))
+	if err != nil {
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, postResponse)
 }
 
 // DeletePost godoc
@@ -221,6 +241,15 @@ func (c *PostController) DeletePost(ctx *gin.Context) {
 	err = post.PostService().DeletePost(ctx, postID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	err = post.PostCacheService().InvalidatePostCache(ctx, postID)
+	if err != nil {
+		return
+	}
+	err = post.PostCacheService().InvalidatePostCache(ctx, post.PostCacheService().GeneratePostCacheKey(postID, "with-comments"))
+	if err != nil {
 		return
 	}
 
