@@ -69,13 +69,17 @@ func (c *PostController) CreatePost(ctx *gin.Context) {
 		return
 	}
 
-	post, err := post.PostService().CreatePost(ctx, userInfo.Sub.String(), &req, apiKey)
+	postItem, err := post.PostService().CreatePost(ctx, userInfo.Sub.String(), &req, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
+	if cacheErr := post.PostCacheService().CachePost(ctx, postItem.ID, postItem); cacheErr != nil {
+		response.SuccessResponse(ctx, http.StatusCreated, postItem)
+		return
+	}
 
-	response.SuccessResponse(ctx, http.StatusCreated, post)
+	response.SuccessResponse(ctx, http.StatusCreated, postItem)
 }
 
 // GetPost godoc
@@ -106,7 +110,6 @@ func (c *PostController) GetPost(ctx *gin.Context) {
 		response.SuccessResponse(ctx, http.StatusOK, &cachedPost)
 		return
 	}
-
 	postResponse, err := post.PostService().GetPostByID(ctx, postID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
@@ -360,6 +363,15 @@ func (c *PostController) LikePost(ctx *gin.Context) {
 		return
 	}
 
+	err = post.PostCacheService().InvalidatePostCache(ctx, postID)
+	if err != nil {
+		return
+	}
+	err = post.PostCacheService().InvalidatePostCache(ctx, post.PostCacheService().GeneratePostCacheKey(postID, "with-comments"))
+	if err != nil {
+		return
+	}
+
 	response.SuccessResponse(ctx, http.StatusOK, nil)
 }
 
@@ -394,6 +406,14 @@ func (c *PostController) UnlikePost(ctx *gin.Context) {
 	err = post.PostService().UnlikePost(ctx, postID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+	err = post.PostCacheService().InvalidatePostCache(ctx, postID)
+	if err != nil {
+		return
+	}
+	err = post.PostCacheService().InvalidatePostCache(ctx, post.PostCacheService().GeneratePostCacheKey(postID, "with-comments"))
+	if err != nil {
 		return
 	}
 

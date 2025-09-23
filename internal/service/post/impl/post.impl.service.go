@@ -57,15 +57,50 @@ func (s *postServiceImpl) GetPostByID(ctx context.Context, postID string, userID
 		return nil, errors.New("invalid post ID")
 	}
 
-	post, err := s.postRepo.GetPostByID(ctx, id, userID)
-	isPostLiked, _ := s.postRepo.IsPostLiked(ctx, id, userID)
+	postItem, err := s.postRepo.GetPostByID(ctx, id, userID)
 	if err != nil {
 		return nil, errors.New("post not found")
 	}
 
-	post.Liked = isPostLiked
+	liked := false
+	if userID != "" {
+		parseID, _ := bson.ObjectIDFromHex(postItem.ID)
+		liked, _ = s.postRepo.IsPostLiked(ctx, parseID, userID)
+	}
+	totalComments, _ := s.postRepo.GetPostTotalComments(ctx, id)
+	postResponse := model.PostResponse{
+		ID:             postItem.ID,
+		Title:          postItem.Title,
+		Type:           postItem.Type,
+		Info:           postItem.Info,
+		Value:          postItem.Value,
+		Description:    postItem.Description,
+		OwnerID:        postItem.OwnerID,
+		Content:        postItem.Content,
+		Media:          postItem.Media,
+		Sound:          postItem.Sound,
+		Likes:          postItem.Likes,
+		Tags:           postItem.Tags,
+		Status:         postItem.Status,
+		Participants:   postItem.Participants,
+		IsAllowComment: postItem.IsAllowComment,
+		CreatedAt:      postItem.CreatedAt,
+		UpdatedAt:      postItem.UpdatedAt,
+		Liked:          liked,
+		TotalComments:  int(totalComments),
+	}
+	notificationInfo, err := notification.NotificationHandler().GetNotificationByPostID(ctx, id)
 
-	return post, nil
+	if err == nil {
+		postResponse.ScheduledAt = notificationInfo.ScheduledAt
+		if notificationInfo.Status != "" {
+			postResponse.NotificationStatus = model.NotificationSendStatusSent
+		}
+	} else {
+		postResponse.NotificationStatus = model.NotificationSendStatusSent
+	}
+
+	return &postResponse, nil
 }
 
 func (s *postServiceImpl) GetPostByIDWithComments(ctx context.Context, postId string, userID string, key string) (*model.PostWithComments, error) {
