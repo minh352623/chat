@@ -4,6 +4,8 @@ import (
 	"context"
 	"ecom/global"
 	"ecom/internal/model"
+	"ecom/internal/service/notification"
+	"ecom/internal/service/post"
 	"ecom/internal/vo"
 	"ecom/pkg/pagination"
 	"errors"
@@ -45,7 +47,17 @@ type postRepository struct {
 }
 
 func (r *postRepository) GetPostTotalComments(ctx context.Context, postID bson.ObjectID) (int64, error) {
-	return r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"post_id": postID})
+	var cachedTotalComments int64
+	err := post.PostCacheService().GetCachedTotalComments(ctx, postID.Hex(), &cachedTotalComments)
+	if err == nil {
+		return cachedTotalComments, err
+	} else {
+		count, err := r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"post_id": postID})
+		if err == nil {
+			_ = post.PostCacheService().CacheTotalComments(ctx, postID.Hex(), count)
+		}
+		return count, err
+	}
 }
 
 func NewPostRepo(db *mongo.Database, commentRepo ICommentRepository) IPostRepository {
@@ -216,30 +228,44 @@ func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, user
 		return nil, fmt.Errorf("post not found")
 	}
 
-	totalCommentCount, err := r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{
-		"post_id": id,
-	})
-	if err != nil {
-		return nil, err
-	}
+	liked := false
+	liked, _ = r.IsPostLiked(ctx, id, userId)
+	totalComments, _ := r.GetPostTotalComments(ctx, id)
 
-	return &model.PostResponse{
+	postItem := &model.PostResponse{
 		ID:             rawPost.ID.Hex(),
 		Title:          rawPost.Title,
 		Type:           rawPost.Type,
-		TotalComments:  int(totalCommentCount),
+		Info:           rawPost.Info,
+		Value:          rawPost.Value,
 		Description:    rawPost.Description,
 		OwnerID:        rawPost.OwnerID,
 		Content:        rawPost.Content,
 		Media:          rawPost.Media,
+		Sound:          rawPost.Sound,
 		Likes:          rawPost.Likes,
 		Tags:           rawPost.Tags,
 		Status:         rawPost.Status,
 		Participants:   rawPost.Participants,
+		IsAllowComment: rawPost.IsAllowComment,
 		CreatedAt:      rawPost.CreatedAt,
 		UpdatedAt:      rawPost.UpdatedAt,
-		IsAllowComment: rawPost.IsAllowComment,
-	}, nil
+		Liked:          liked,
+		TotalComments:  int(totalComments),
+	}
+
+	notificationItem, err := notification.NotificationHandler().GetNotificationByPostID(ctx, id)
+
+	if err == nil {
+		postItem.ScheduledAt = notificationItem.ScheduledAt
+		if notificationItem.Status == "" {
+			postItem.NotificationStatus = model.NotificationSendStatusSent
+		}
+	} else {
+		postItem.NotificationStatus = model.NotificationSendStatusSent
+	}
+
+	return postItem, nil
 }
 
 func (r *postRepository) GetPostByIDWithComments(ctx context.Context, id bson.ObjectID, userID string, key string) (*model.PostWithComments, error) {
@@ -524,7 +550,8 @@ func (r *postRepository) LikePost(ctx context.Context, postLike *model.PostLike)
 		bson.M{"_id": postLike.PostID},
 		bson.M{"$inc": bson.M{"likes": 1}},
 	)
-	return err
+
+	return post.PostCacheService().CacheIsLikedPost(ctx, postLike.PostID.Hex(), postLike.UserID, true)
 }
 
 func (r *postRepository) UnlikePost(ctx context.Context, postID bson.ObjectID, userID string) error {
@@ -556,10 +583,21 @@ func (r *postRepository) UnlikePost(ctx context.Context, postID bson.ObjectID, u
 		}
 	}
 
-	return nil
+	err = post.PostCacheService().CacheIsLikedPost(ctx, postID.Hex(), userID, false)
+	if err == nil {
+		postItem, _ := r.GetPostByID(ctx, postID, userID)
+		err = post.PostCacheService().CachePost(ctx, postID.Hex(), postItem)
+	}
+	return err
 }
 
 func (r *postRepository) IsPostLiked(ctx context.Context, postID bson.ObjectID, userID string) (bool, error) {
+	var isLiked bool
+	err := post.PostCacheService().CacheIsLikedPost(ctx, postID.Hex(), userID, isLiked)
+	if err == nil {
+		return isLiked, nil
+	}
+
 	count, err := r.db.Collection(postLikeCollection).CountDocuments(
 		ctx,
 		bson.M{
@@ -569,6 +607,14 @@ func (r *postRepository) IsPostLiked(ctx context.Context, postID bson.ObjectID, 
 	)
 	if err != nil {
 		return false, err
+	}
+
+	err = post.PostCacheService().CacheIsLikedPost(ctx, postID.Hex(), userID, count > 0)
+	if err == nil {
+		postItem, err := r.GetPostByID(ctx, postID, userID)
+		if err == nil {
+			err = post.PostCacheService().CachePost(ctx, postID.Hex(), postItem)
+		}
 	}
 
 	return count > 0, nil
