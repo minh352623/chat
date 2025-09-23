@@ -144,7 +144,7 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		}
 	}
 
-	post := &model.Post{
+	postItem := &model.Post{
 		ID:             bson.NewObjectID(),
 		OwnerID:        userID,
 		Content:        req.Content,
@@ -176,17 +176,17 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		participants[i] = userIds[i].String()
 	}
 
-	post.Participants = participants
+	postItem.Participants = participants
 	participants = append(participants, userID)
 
 	if req.ScheduledAt == nil {
-		post.NotificationStatus = model.NotificationSendStatusSent
+		postItem.NotificationStatus = model.NotificationSendStatusSent
 	} else {
-		post.NotificationStatus = model.NotificationSendStatusUnsent
-		post.ScheduledAt = req.ScheduledAt
+		postItem.NotificationStatus = model.NotificationSendStatusUnsent
+		postItem.ScheduledAt = req.ScheduledAt
 	}
 
-	if err := s.postRepo.CreatePost(ctx, post); err != nil {
+	if err := s.postRepo.CreatePost(ctx, postItem); err != nil {
 		return nil, err
 	}
 
@@ -227,34 +227,38 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 					global.Logger.Error("Failed to send notification", zap.Error(err))
 				}
 			}
+			err = post.PostNotificationService().SendPostNotifications(ctx, postItem)
+			if err != nil {
+				global.Logger.Error("Failed to send post notification", zap.Error(err))
+			}
 		}()
 	}
 
 	go func() {
-		if err := notification.NotificationService().CreatePostNotification(context.Background(), post, participants, req.ScheduledAt); err != nil {
+		if err := notification.NotificationService().CreatePostNotification(context.Background(), postItem, participants, req.ScheduledAt); err != nil {
 			global.Logger.Error("CreatePostNotification", zap.Error(err))
 		}
 	}()
 
 	return &model.PostResponse{
-		ID:                 post.ID.Hex(),
-		Title:              post.Title,
-		Type:               post.Type,
-		Info:               post.Info,
-		Value:              post.Value,
-		Description:        post.Description,
-		OwnerID:            post.OwnerID,
-		Content:            post.Content,
-		Media:              post.Media,
-		Likes:              post.Likes,
-		Tags:               post.Tags,
-		Status:             post.Status,
-		Participants:       post.Participants,
-		IsAllowComment:     post.IsAllowComment,
-		CreatedAt:          post.CreatedAt,
-		UpdatedAt:          post.UpdatedAt,
-		NotificationStatus: post.NotificationStatus,
-		ScheduledAt:        post.ScheduledAt,
+		ID:                 postItem.ID.Hex(),
+		Title:              postItem.Title,
+		Type:               postItem.Type,
+		Info:               postItem.Info,
+		Value:              postItem.Value,
+		Description:        postItem.Description,
+		OwnerID:            postItem.OwnerID,
+		Content:            postItem.Content,
+		Media:              postItem.Media,
+		Likes:              postItem.Likes,
+		Tags:               postItem.Tags,
+		Status:             postItem.Status,
+		Participants:       postItem.Participants,
+		IsAllowComment:     postItem.IsAllowComment,
+		CreatedAt:          postItem.CreatedAt,
+		UpdatedAt:          postItem.UpdatedAt,
+		NotificationStatus: postItem.NotificationStatus,
+		ScheduledAt:        postItem.ScheduledAt,
 		Liked:              false,
 	}, nil
 
