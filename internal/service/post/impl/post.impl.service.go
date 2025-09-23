@@ -43,7 +43,7 @@ func (s *postServiceImpl) GetPostComments(ctx context.Context, postID string, cu
 		return nil, errors.New("invalid post ID")
 	}
 
-	_, err = s.postRepo.GetPostByIDWithComments(ctx, id, userID, key)
+	_, err = s.postRepo.GetPostByID(ctx, id, userID)
 	if err != nil {
 		return nil, errors.New("post not found")
 	}
@@ -175,7 +175,8 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 			postStatus = model.PostStatusArchived
 			break
 		default:
-			return &model.PostResponse{}, errors.New("invalid post status")
+			postStatus = model.PostStatusPublished
+			break
 		}
 	}
 
