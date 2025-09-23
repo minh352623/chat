@@ -7,6 +7,7 @@ import (
 	redisService "ecom/internal/service/redis"
 	"encoding/json"
 	"fmt"
+	"strconv"
 
 	"go.uber.org/zap"
 )
@@ -53,6 +54,81 @@ func (p *postCacheServiceImpl) CachePost(ctx context.Context, postID string, dat
 		global.Logger.Error("Failed to cache post", zap.String("postID", postID), zap.Error(err))
 		return fmt.Errorf("failed to cache post: %w", err)
 	}
+
+	return nil
+}
+
+func (p *postCacheServiceImpl) CacheTotalComments(ctx context.Context, postID string, total int64) error {
+	cacheKey := p.GeneratePostCacheKey(postID, "total_comments")
+	serializedData, err := json.Marshal(total)
+	if err != nil {
+		global.Logger.Error("Failed to serialize total_comments post", zap.Error(err))
+		return fmt.Errorf("failed to serialize total_comments post: %w", err)
+	}
+
+	if err := p.redisService.Set(ctx, cacheKey, string(serializedData), 0); err != nil {
+		global.Logger.Error("Failed to cache total_comments post", zap.String("postID", postID), zap.Error(err))
+		return fmt.Errorf("failed to cache total_comments post: %w", err)
+	}
+	global.Logger.Info("Successfully cached total_comments post", zap.String("postID", postID), zap.Int64("total", total))
+
+	return nil
+
+}
+
+func (p *postCacheServiceImpl) GetCachedTotalComments(ctx context.Context, postID string, total *int64) error {
+	cacheKey := p.GeneratePostCacheKey(postID, "total_comments")
+	cachedData, err := p.redisService.Get(ctx, cacheKey)
+	if err != nil {
+		return fmt.Errorf("failed to get cached total_comments post: %w", err)
+	}
+
+	var strValue string
+	if err := json.Unmarshal([]byte(cachedData), &strValue); err == nil {
+		parsedVal, parseErr := strconv.ParseInt(strValue, 10, 64)
+		if parseErr == nil {
+			*total = parsedVal
+			global.Logger.Info("Successfully get cached total_comments post", zap.String("postID", postID), zap.Int64("total", *total))
+			return nil
+		}
+	}
+
+	if err := p.DeserializePostData(cachedData, total); err != nil {
+		return fmt.Errorf("failed to deserialize cached total_comments post: %w", err)
+	}
+
+	global.Logger.Info("Successfully get cached total_comments post", zap.String("postID", postID), zap.Int64("total", *total))
+	return nil
+}
+
+func (p *postCacheServiceImpl) CacheIsLikedPost(ctx context.Context, postID string, userId string, isLiked bool) error {
+	cacheKey := p.GeneratePostCacheKey(postID, fmt.Sprintf("is_liked:%s", userId))
+	serializedData, err := p.SerializePostData(isLiked)
+	if err != nil {
+		return fmt.Errorf("failed to cache is_liked post: %w", err)
+	}
+
+	if err := p.redisService.Set(ctx, cacheKey, serializedData, 0); err != nil {
+		global.Logger.Error("Failed to cache is_liked post", zap.String("postID", postID), zap.Error(err))
+		return fmt.Errorf("failed to cache is_liked post: %w", err)
+	}
+	global.Logger.Info("Successfully cached is_liked post", zap.String("postID", postID))
+
+	return nil
+}
+
+func (p *postCacheServiceImpl) GetCachedIsLikedPost(ctx context.Context, postID string, userId string, result *bool) error {
+	cacheKey := p.GeneratePostCacheKey(postID, fmt.Sprintf("is_liked:%s", userId))
+	cachedData, err := p.redisService.Get(ctx, cacheKey)
+	if err != nil {
+		return fmt.Errorf("failed to get cached is_liked post: %w", err)
+	}
+
+	if err := p.DeserializePostData(cachedData, result); err != nil {
+		return fmt.Errorf("failed to deserialize cached is_liked post: %w", err)
+	}
+
+	global.Logger.Info("Successfully get cached is_liked post", zap.String("postID", postID))
 
 	return nil
 }

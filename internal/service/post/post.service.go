@@ -29,6 +29,10 @@ type (
 		CachePost(ctx context.Context, postID string, data interface{}) error
 		GetCachedPost(ctx context.Context, postID string, result interface{}) error
 		InvalidatePostCache(ctx context.Context, postID string) error
+		CacheIsLikedPost(ctx context.Context, postID string, userId string, isLiked bool) error
+		GetCachedIsLikedPost(ctx context.Context, postID string, userId string, result *bool) error
+		CacheTotalComments(ctx context.Context, postID string, total int64) error
+		GetCachedTotalComments(ctx context.Context, postID string, total *int64) error
 	}
 )
 

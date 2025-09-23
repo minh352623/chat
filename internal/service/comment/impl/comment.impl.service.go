@@ -6,6 +6,7 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/comment"
+	"ecom/internal/service/post"
 	"ecom/internal/service/user"
 	"errors"
 	"fmt"
@@ -132,21 +133,21 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 	postID, err := bson.ObjectIDFromHex(req.PostID)
 	commentId := bson.NewObjectID()
 	if err != nil {
-		return nil, errors.New("invalid post ID")
+		return nil, errors.New("invalid postItem ID")
 	}
 
 	userInfo, err := user.UserService().GetUserByID(ctx, userID, key)
 	if err != nil {
 		return nil, err
 	}
-	post, err := s.postRepo.GetPostByID(ctx, postID, userID)
+	postItem, err := s.postRepo.GetPostByID(ctx, postID, userID)
 
 	if err != nil {
-		return nil, errors.New("post not found")
+		return nil, errors.New("postItem not found")
 	}
 
-	if !post.IsAllowComment {
-		return nil, errors.New("post not allow comment")
+	if !postItem.IsAllowComment {
+		return nil, errors.New("postItem not allow comment")
 	}
 
 	commentArgs := model.Comment{
@@ -310,15 +311,21 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 				global.Logger.Error("Comment notification panic", zap.Any("error", r))
 			}
 		}()
-		post, err := s.postRepo.GetPostRawByID(ctx, commentRely.PostID)
+		postItem, err := s.postRepo.GetPostRawByID(ctx, commentRely.PostID)
 		if err != nil {
-			global.Logger.Error("Failed to get post for notification", zap.Error(err))
+			global.Logger.Error("Failed to get postItem for notification", zap.Error(err))
 			return
 		}
-		if err := comment.CommentNotificationService().SendCommentNotifications(ctx, &commentRely, post); err != nil {
+		if err := comment.CommentNotificationService().SendCommentNotifications(ctx, &commentRely, postItem); err != nil {
 			global.Logger.Error("Failed to send comment notifications", zap.Error(err))
 		}
 	}()
+
+	cachedTotal, err := s.postRepo.GetPostTotalComments(ctx, postID)
+	_ = post.PostCacheService().CacheTotalComments(ctx, req.PostID, cachedTotal+1)
+	if err != nil {
+		return nil, err
+	}
 
 	return &commentRely, nil
 }
@@ -327,12 +334,12 @@ func (s *commentService) GetComment(ctx context.Context, commentID string, userI
 	id, err := bson.ObjectIDFromHex(commentID)
 	if err != nil {
 		fmt.Println(commentID)
-		return nil, errors.New("invalid comment ID")
+		return nil, errors.New("invalid commentItem ID")
 	}
 
-	comment, err := s.commentRepo.GetCommentByID(ctx, id)
+	commentItem, err := s.commentRepo.GetCommentByID(ctx, id)
 	if err != nil {
-		return nil, errors.New("comment not found")
+		return nil, errors.New("commentItem not found")
 	}
 
 	liked := false
@@ -341,19 +348,19 @@ func (s *commentService) GetComment(ctx context.Context, commentID string, userI
 	}
 
 	var timePin *time.Time
-	if comment.TimePin != nil && !comment.TimePin.IsZero() {
-		timePin = comment.TimePin
+	if commentItem.TimePin != nil && !commentItem.TimePin.IsZero() {
+		timePin = commentItem.TimePin
 	}
 
 	return &model.CommentReply{
-		ID:          comment.ID,
-		PostID:      comment.PostID,
-		CommenterID: comment.CommenterID,
-		Content:     comment.Content,
-		Likes:       comment.Likes,
+		ID:          commentItem.ID,
+		PostID:      commentItem.PostID,
+		CommenterID: commentItem.CommenterID,
+		Content:     commentItem.Content,
+		Likes:       commentItem.Likes,
 		TimePin:     timePin,
-		CreatedAt:   comment.CreatedAt,
-		UpdatedAt:   comment.UpdatedAt,
+		CreatedAt:   commentItem.CreatedAt,
+		UpdatedAt:   commentItem.UpdatedAt,
 		Liked:       liked,
 	}, nil
 }
@@ -412,21 +419,25 @@ func (s *commentService) DeleteComment(ctx context.Context, commentID string, us
 	if err != nil {
 		return model.Comment{}, errors.New("comment not found")
 	}
-	post, err := s.postRepo.GetPostByID(ctx, comment.PostID, userID)
+	postItem, err := s.postRepo.GetPostByID(ctx, comment.PostID, userID)
 
-	if err != nil || post == nil {
+	if err != nil || postItem == nil {
 		if comment.CommenterID != userID {
 			return model.Comment{}, errors.New("unauthorized to perform this action")
 		}
 	}
 
-	if comment.CommenterID != userID && (post == nil || post.OwnerID != userID) {
+	if comment.CommenterID != userID && (postItem == nil || postItem.OwnerID != userID) {
 		return model.Comment{}, errors.New("unauthorized to perform this action")
 	}
 
 	_, err = s.commentRepo.DeleteComment(ctx, id)
 	if err != nil {
 		return model.Comment{}, errors.New("comment not found")
+	}
+	cachedTotal, err := s.postRepo.GetPostTotalComments(ctx, comment.PostID)
+	if err == nil {
+		_ = post.PostCacheService().CacheTotalComments(ctx, postItem.ID, cachedTotal-1)
 	}
 	return *comment, nil
 }
