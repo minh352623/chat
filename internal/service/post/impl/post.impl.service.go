@@ -12,6 +12,7 @@ import (
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
 	"errors"
+	"fmt"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -68,6 +69,8 @@ func (s *postServiceImpl) GetPostByID(ctx context.Context, postID string, userID
 		liked, _ = s.postRepo.IsPostLiked(ctx, parseID, userID)
 	}
 	totalComments, _ := s.postRepo.GetPostTotalComments(ctx, id)
+	fmt.Sprintf("cached total comments: %d", totalComments)
+
 	postResponse := model.PostResponse{
 		ID:             postItem.ID,
 		Title:          postItem.Title,
@@ -335,12 +338,12 @@ func (s *postServiceImpl) UpdatePost(ctx context.Context, postID string, userID 
 		return nil, errors.New("invalid post ID")
 	}
 
-	post, err := s.postRepo.GetPostByIDWithComments(ctx, id, userID, key)
+	postItem, err := s.postRepo.GetPostByID(ctx, id, userID)
 	if err != nil {
 		return nil, errors.New("post not found")
 	}
 
-	if post.OwnerID != userID {
+	if postItem.OwnerID != userID {
 		return nil, errors.New("unauthorized to perform this action")
 	}
 
@@ -348,24 +351,16 @@ func (s *postServiceImpl) UpdatePost(ctx context.Context, postID string, userID 
 		return nil, err
 	}
 
-	updatedPost, err := s.postRepo.GetPostByIDWithComments(ctx, id, userID, key)
+	updatedPost, err := s.postRepo.GetPostByID(ctx, id, userID)
 	if err != nil {
 		return nil, err
 	}
 
-	liked, _ := s.postRepo.IsPostLiked(ctx, id, userID)
+	if cacheErr := post.PostCacheService().CachePost(ctx, postID, updatedPost); cacheErr != nil {
+		global.Logger.Error("CachePost", zap.Error(cacheErr))
+	}
 
-	return &model.PostResponse{
-		ID:        updatedPost.ID.Hex(),
-		OwnerID:   updatedPost.OwnerID,
-		Content:   updatedPost.Content,
-		Media:     updatedPost.Media,
-		Likes:     updatedPost.Likes,
-		Status:    updatedPost.Status,
-		CreatedAt: updatedPost.CreatedAt,
-		UpdatedAt: updatedPost.UpdatedAt,
-		Liked:     liked,
-	}, nil
+	return updatedPost, err
 }
 
 func (s *postServiceImpl) DeletePost(ctx context.Context, postID string, userID string, key string) error {

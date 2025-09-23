@@ -202,14 +202,6 @@ func (c *PostController) UpdatePost(ctx *gin.Context) {
 		return
 	}
 
-	err = post.PostCacheService().InvalidatePostCache(ctx, postID)
-	if err != nil {
-		return
-	}
-	err = post.PostCacheService().InvalidatePostCache(ctx, post.PostCacheService().GeneratePostCacheKey(postID, "with-comments"))
-	if err != nil {
-		return
-	}
 	response.SuccessResponse(ctx, http.StatusOK, postResponse)
 }
 
@@ -360,15 +352,6 @@ func (c *PostController) LikePost(ctx *gin.Context) {
 	err = post.PostService().LikePost(ctx, postID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
-		return
-	}
-
-	err = post.PostCacheService().InvalidatePostCache(ctx, postID)
-	if err != nil {
-		return
-	}
-	err = post.PostCacheService().InvalidatePostCache(ctx, post.PostCacheService().GeneratePostCacheKey(postID, "with-comments"))
-	if err != nil {
 		return
 	}
 
