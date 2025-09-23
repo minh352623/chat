@@ -35,11 +35,27 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 		global.Logger.Error("Failed to get post participants", zap.Error(err))
 		return err
 	}
+	var parentComment *model.Comment
+	if (comment.ParentCommentID == nil || comment.ParentCommentID.IsZero()) && comment.ReplyToCommentID != comment.ParentCommentID {
+		parentComment, err = c.commentRepo.GetCommentByID(ctx, *comment.ParentCommentID)
+	}
 
 	filteredParticipants := make([]string, 0)
 	for _, participant := range participants {
 		if participant != comment.CommenterID {
-			filteredParticipants = append(filteredParticipants, participant)
+			if parentComment != nil && parentComment.CommenterID == participant {
+				filteredParticipants = append(filteredParticipants, participant)
+			}
+			switch participant {
+			case post.OwnerID:
+				filteredParticipants = append(filteredParticipants, participant)
+				break
+			case comment.ReplyToComment.Commenter.ID.String():
+				filteredParticipants = append(filteredParticipants, participant)
+				break
+			default:
+				break
+			}
 		}
 	}
 
@@ -56,6 +72,11 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 	}
 
 	batchSize := 100
+	if (len(filteredParticipants) / batchSize) > 100 {
+		batchSize = 100
+	} else {
+		batchSize = len(filteredParticipants)
+	}
 	totalParticipants := len(filteredParticipants)
 	totalBatches := (totalParticipants + batchSize - 1) / batchSize
 
