@@ -12,6 +12,7 @@ import (
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
 	"errors"
+	"fmt"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -43,7 +44,7 @@ func (s *postServiceImpl) GetPostComments(ctx context.Context, postID string, cu
 		return nil, errors.New("invalid post ID")
 	}
 
-	_, err = s.postRepo.GetPostByIDWithComments(ctx, id, userID, key)
+	_, err = s.postRepo.GetPostByID(ctx, id, userID)
 	if err != nil {
 		return nil, errors.New("post not found")
 	}
@@ -57,15 +58,52 @@ func (s *postServiceImpl) GetPostByID(ctx context.Context, postID string, userID
 		return nil, errors.New("invalid post ID")
 	}
 
-	post, err := s.postRepo.GetPostByID(ctx, id, userID)
-	isPostLiked, _ := s.postRepo.IsPostLiked(ctx, id, userID)
+	postItem, err := s.postRepo.GetPostByID(ctx, id, userID)
 	if err != nil {
 		return nil, errors.New("post not found")
 	}
 
-	post.Liked = isPostLiked
+	liked := false
+	if userID != "" {
+		parseID, _ := bson.ObjectIDFromHex(postItem.ID)
+		liked, _ = s.postRepo.IsPostLiked(ctx, parseID, userID)
+	}
+	totalComments, _ := s.postRepo.GetPostTotalComments(ctx, id)
+	fmt.Sprintf("cached total comments: %d", totalComments)
 
-	return post, nil
+	postResponse := model.PostResponse{
+		ID:             postItem.ID,
+		Title:          postItem.Title,
+		Type:           postItem.Type,
+		Info:           postItem.Info,
+		Value:          postItem.Value,
+		Description:    postItem.Description,
+		OwnerID:        postItem.OwnerID,
+		Content:        postItem.Content,
+		Media:          postItem.Media,
+		Sound:          postItem.Sound,
+		Likes:          postItem.Likes,
+		Tags:           postItem.Tags,
+		Status:         postItem.Status,
+		Participants:   postItem.Participants,
+		IsAllowComment: postItem.IsAllowComment,
+		CreatedAt:      postItem.CreatedAt,
+		UpdatedAt:      postItem.UpdatedAt,
+		Liked:          liked,
+		TotalComments:  int(totalComments),
+	}
+	notificationInfo, err := notification.NotificationHandler().GetNotificationByPostID(ctx, id)
+
+	if err == nil {
+		postResponse.ScheduledAt = notificationInfo.ScheduledAt
+		if notificationInfo.Status != "" {
+			postResponse.NotificationStatus = model.NotificationSendStatusSent
+		}
+	} else {
+		postResponse.NotificationStatus = model.NotificationSendStatusSent
+	}
+
+	return &postResponse, nil
 }
 
 func (s *postServiceImpl) GetPostByIDWithComments(ctx context.Context, postId string, userID string, key string) (*model.PostWithComments, error) {
@@ -140,11 +178,12 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 			postStatus = model.PostStatusArchived
 			break
 		default:
-			return &model.PostResponse{}, errors.New("invalid post status")
+			postStatus = model.PostStatusPublished
+			break
 		}
 	}
 
-	post := &model.Post{
+	postItem := &model.Post{
 		ID:             bson.NewObjectID(),
 		OwnerID:        userID,
 		Content:        req.Content,
@@ -176,17 +215,17 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		participants[i] = userIds[i].String()
 	}
 
-	post.Participants = participants
+	postItem.Participants = participants
 	participants = append(participants, userID)
 
 	if req.ScheduledAt == nil {
-		post.NotificationStatus = model.NotificationSendStatusSent
+		postItem.NotificationStatus = model.NotificationSendStatusSent
 	} else {
-		post.NotificationStatus = model.NotificationSendStatusUnsent
-		post.ScheduledAt = req.ScheduledAt
+		postItem.NotificationStatus = model.NotificationSendStatusUnsent
+		postItem.ScheduledAt = req.ScheduledAt
 	}
 
-	if err := s.postRepo.CreatePost(ctx, post); err != nil {
+	if err := s.postRepo.CreatePost(ctx, postItem); err != nil {
 		return nil, err
 	}
 
@@ -227,34 +266,38 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 					global.Logger.Error("Failed to send notification", zap.Error(err))
 				}
 			}
+			err = post.PostNotificationService().SendPostNotifications(ctx, postItem)
+			if err != nil {
+				global.Logger.Error("Failed to send post notification", zap.Error(err))
+			}
 		}()
 	}
 
 	go func() {
-		if err := notification.NotificationService().CreatePostNotification(context.Background(), post, participants, req.ScheduledAt); err != nil {
+		if err := notification.NotificationService().CreatePostNotification(context.Background(), postItem, participants, req.ScheduledAt); err != nil {
 			global.Logger.Error("CreatePostNotification", zap.Error(err))
 		}
 	}()
 
 	return &model.PostResponse{
-		ID:                 post.ID.Hex(),
-		Title:              post.Title,
-		Type:               post.Type,
-		Info:               post.Info,
-		Value:              post.Value,
-		Description:        post.Description,
-		OwnerID:            post.OwnerID,
-		Content:            post.Content,
-		Media:              post.Media,
-		Likes:              post.Likes,
-		Tags:               post.Tags,
-		Status:             post.Status,
-		Participants:       post.Participants,
-		IsAllowComment:     post.IsAllowComment,
-		CreatedAt:          post.CreatedAt,
-		UpdatedAt:          post.UpdatedAt,
-		NotificationStatus: post.NotificationStatus,
-		ScheduledAt:        post.ScheduledAt,
+		ID:                 postItem.ID.Hex(),
+		Title:              postItem.Title,
+		Type:               postItem.Type,
+		Info:               postItem.Info,
+		Value:              postItem.Value,
+		Description:        postItem.Description,
+		OwnerID:            postItem.OwnerID,
+		Content:            postItem.Content,
+		Media:              postItem.Media,
+		Likes:              postItem.Likes,
+		Tags:               postItem.Tags,
+		Status:             postItem.Status,
+		Participants:       postItem.Participants,
+		IsAllowComment:     postItem.IsAllowComment,
+		CreatedAt:          postItem.CreatedAt,
+		UpdatedAt:          postItem.UpdatedAt,
+		NotificationStatus: postItem.NotificationStatus,
+		ScheduledAt:        postItem.ScheduledAt,
 		Liked:              false,
 	}, nil
 
@@ -295,12 +338,12 @@ func (s *postServiceImpl) UpdatePost(ctx context.Context, postID string, userID 
 		return nil, errors.New("invalid post ID")
 	}
 
-	post, err := s.postRepo.GetPostByIDWithComments(ctx, id, userID, key)
+	postItem, err := s.postRepo.GetPostByID(ctx, id, userID)
 	if err != nil {
 		return nil, errors.New("post not found")
 	}
 
-	if post.OwnerID != userID {
+	if postItem.OwnerID != userID {
 		return nil, errors.New("unauthorized to perform this action")
 	}
 
@@ -308,24 +351,16 @@ func (s *postServiceImpl) UpdatePost(ctx context.Context, postID string, userID 
 		return nil, err
 	}
 
-	updatedPost, err := s.postRepo.GetPostByIDWithComments(ctx, id, userID, key)
+	updatedPost, err := s.postRepo.GetPostByID(ctx, id, userID)
 	if err != nil {
 		return nil, err
 	}
 
-	liked, _ := s.postRepo.IsPostLiked(ctx, id, userID)
+	if cacheErr := post.PostCacheService().CachePost(ctx, postID, updatedPost); cacheErr != nil {
+		global.Logger.Error("CachePost", zap.Error(cacheErr))
+	}
 
-	return &model.PostResponse{
-		ID:        updatedPost.ID.Hex(),
-		OwnerID:   updatedPost.OwnerID,
-		Content:   updatedPost.Content,
-		Media:     updatedPost.Media,
-		Likes:     updatedPost.Likes,
-		Status:    updatedPost.Status,
-		CreatedAt: updatedPost.CreatedAt,
-		UpdatedAt: updatedPost.UpdatedAt,
-		Liked:     liked,
-	}, nil
+	return updatedPost, err
 }
 
 func (s *postServiceImpl) DeletePost(ctx context.Context, postID string, userID string, key string) error {
@@ -402,47 +437,58 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 	}
 
 	postResponses := make([]model.PostResponse, 0, len(posts))
-	for _, post := range posts {
-		liked := false
-		if userID != "" {
-			parseID, _ := bson.ObjectIDFromHex(post.ID)
-			liked, _ = s.postRepo.IsPostLiked(ctx, parseID, userID)
-		}
-		postID, _ := bson.ObjectIDFromHex(post.ID)
-		totalComments, _ := s.postRepo.GetPostTotalComments(ctx, postID)
-		postResponse := model.PostResponse{
-			ID:             post.ID,
-			Title:          post.Title,
-			Type:           post.Type,
-			Info:           post.Info,
-			Value:          post.Value,
-			Description:    post.Description,
-			OwnerID:        post.OwnerID,
-			Content:        post.Content,
-			Media:          post.Media,
-			Sound:          post.Sound,
-			Likes:          post.Likes,
-			Tags:           post.Tags,
-			Status:         post.Status,
-			Participants:   post.Participants,
-			IsAllowComment: post.IsAllowComment,
-			CreatedAt:      post.CreatedAt,
-			UpdatedAt:      post.UpdatedAt,
-			Liked:          liked,
-			TotalComments:  int(totalComments),
-		}
-		notification, err := notification.NotificationHandler().GetNotificationByPostID(ctx, postID)
+	for _, postItem := range posts {
+		var postResponse model.PostResponse
 
+		err = post.PostCacheService().GetCachedPost(ctx, postItem.ID, &postResponse)
 		if err == nil {
-			postResponse.ScheduledAt = notification.ScheduledAt
-			if notification.Status != "" {
+			postResponses = append(postResponses, postResponse)
+			continue
+		} else {
+			liked := false
+			if userID != "" {
+				parseID, _ := bson.ObjectIDFromHex(postItem.ID)
+				liked, _ = s.postRepo.IsPostLiked(ctx, parseID, userID)
+			}
+			postID, _ := bson.ObjectIDFromHex(postItem.ID)
+			totalComments, _ := s.postRepo.GetPostTotalComments(ctx, postID)
+			postResponse = model.PostResponse{
+				ID:             postItem.ID,
+				Title:          postItem.Title,
+				Type:           postItem.Type,
+				Info:           postItem.Info,
+				Value:          postItem.Value,
+				Description:    postItem.Description,
+				OwnerID:        postItem.OwnerID,
+				Content:        postItem.Content,
+				Media:          postItem.Media,
+				Sound:          postItem.Sound,
+				Likes:          postItem.Likes,
+				Tags:           postItem.Tags,
+				Status:         postItem.Status,
+				Participants:   postItem.Participants,
+				IsAllowComment: postItem.IsAllowComment,
+				CreatedAt:      postItem.CreatedAt,
+				UpdatedAt:      postItem.UpdatedAt,
+				Liked:          liked,
+				TotalComments:  int(totalComments),
+			}
+			notificationItem, err := notification.NotificationHandler().GetNotificationByPostID(ctx, postID)
+
+			if err == nil {
+				postResponse.ScheduledAt = notificationItem.ScheduledAt
+				if notificationItem.Status != "" {
+					postResponse.NotificationStatus = model.NotificationSendStatusSent
+				}
+			} else {
 				postResponse.NotificationStatus = model.NotificationSendStatusSent
 			}
-		} else {
-			postResponse.NotificationStatus = model.NotificationSendStatusSent
-		}
 
-		postResponses = append(postResponses, postResponse)
+			postResponses = append(postResponses, postResponse)
+			if cacheErr := post.PostCacheService().CachePost(ctx, postID.Hex(), postResponse); cacheErr != nil {
+				global.Logger.Error("CachePost", zap.Error(cacheErr))
+			}
+		}
 	}
 
 	return &model.PostListResponse{

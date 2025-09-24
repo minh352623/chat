@@ -13,14 +13,20 @@ type (
 		Set(ctx context.Context, key string, value interface{}, expiration time.Duration) error
 		Del(ctx context.Context, key string) error
 		WithDistributedLock(ctx context.Context, key string, ttlSeconds int64, fn func(ctx context.Context) error) error
-		Pipeline() redis.Pipeliner
+
+		// Set operations
 		SAdd(ctx context.Context, key string, members ...interface{}) error
 		SRem(ctx context.Context, key string, members ...interface{}) error
 		SMembers(ctx context.Context, key string) ([]string, error)
 		SIsMember(ctx context.Context, key string, member interface{}) (bool, error)
 		SCard(ctx context.Context, key string) (int64, error)
+
+		// Hash operations
 		HIncrBy(ctx context.Context, key string, field string, value int64) (int64, error)
 		HGet(ctx context.Context, key string, field string) (string, error)
+
+		// Pipeline functionality
+		Pipeline() redis.Pipeliner
 	}
 )
 

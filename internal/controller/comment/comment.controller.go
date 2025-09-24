@@ -3,6 +3,7 @@ package comment
 import (
 	"ecom/internal/model"
 	"ecom/internal/service/comment"
+	"ecom/internal/service/post"
 	"ecom/internal/utils/auth"
 	"ecom/pkg/response"
 	"fmt"
@@ -53,13 +54,13 @@ func (c *CommentController) CreateComment(ctx *gin.Context) {
 		return
 	}
 
-	comment, err := comment.CommentService().CreateComment(ctx, userInfo.Sub.String(), &req, apiKey)
+	commentItem, err := comment.CommentService().CreateComment(ctx, userInfo.Sub.String(), &req, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	response.SuccessResponse(ctx, http.StatusCreated, comment)
+	response.SuccessResponse(ctx, http.StatusCreated, commentItem)
 }
 
 // GetComment godoc
@@ -230,6 +231,14 @@ func (c *CommentController) DeleteComment(ctx *gin.Context) {
 	msg, err := comment.CommentService().DeleteComment(ctx, commentID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+	err = post.PostCacheService().InvalidatePostCache(ctx, msg.PostID.Hex())
+	if err != nil {
+		return
+	}
+	err = post.PostCacheService().InvalidatePostCache(ctx, post.PostCacheService().GeneratePostCacheKey(msg.PostID.Hex(), "with-comments"))
+	if err != nil {
 		return
 	}
 

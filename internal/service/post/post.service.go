@@ -3,6 +3,7 @@ package post
 import (
 	"context"
 	"ecom/internal/model"
+	"ecom/internal/service/notification/types"
 	"ecom/internal/vo"
 )
 
@@ -20,10 +21,31 @@ type (
 		UnlikePost(ctx context.Context, postID string, userID string, key string) error
 		GetPostComments(ctx context.Context, postID string, cursor string, limit int, userID string, key string) (*model.CommentCursorResponse, error)
 	}
+
+	IPostCacheService interface {
+		GeneratePostCacheKey(postID string, operation string) string
+		SerializePostData(data interface{}) (string, error)
+		DeserializePostData(data string, result interface{}) error
+		CachePost(ctx context.Context, postID string, data interface{}) error
+		GetCachedPost(ctx context.Context, postID string, result interface{}) error
+		InvalidatePostCache(ctx context.Context, postID string) error
+		CacheIsLikedPost(ctx context.Context, postID string, userId string, isLiked bool) error
+		GetCachedIsLikedPost(ctx context.Context, postID string, userId string, result *bool) error
+		CacheTotalComments(ctx context.Context, postID string, total int64) error
+		GetCachedTotalComments(ctx context.Context, postID string, total *int64) error
+	}
 )
 
+type IPostNotificationService interface {
+	SendPostNotifications(ctx context.Context, post *model.Post) error
+	GetPostParticipants(ctx context.Context, post *model.Post) ([]string, error)
+	BuildPostNotificationPayload(post *model.Post, recipientID string) types.NotificationData
+}
+
 var (
-	localPostService IPostService
+	localPostService             IPostService
+	localPostCacheService        IPostCacheService
+	localPostNotificationService IPostNotificationService
 )
 
 func InitPostService(postService IPostService) {
@@ -35,4 +57,23 @@ func PostService() IPostService {
 		panic("IPostService not initialized")
 	}
 	return localPostService
+}
+
+func InitPostCacheService(postCacheService IPostCacheService) {
+	localPostCacheService = postCacheService
+}
+
+func InitPostNotificationService(postNotificationService IPostNotificationService) {
+	localPostNotificationService = postNotificationService
+}
+
+func PostNotificationService() IPostNotificationService {
+	return localPostNotificationService
+}
+
+func PostCacheService() IPostCacheService {
+	if localPostCacheService == nil {
+		panic("IPostCacheService not initialized")
+	}
+	return localPostCacheService
 }

@@ -15,6 +15,7 @@ var (
 	TransactionTypeClaimInterest       = "claim-interest"
 	TransactionTypeChat                = "chat"
 	TransactionTypeCommentNotification = "comment_notification"
+	TransactionTypePostNotification    = "post_notification"
 )
 
 var (
