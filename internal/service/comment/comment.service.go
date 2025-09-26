@@ -3,6 +3,7 @@ package comment
 import (
 	"context"
 	"ecom/internal/model"
+	"ecom/internal/vo"
 )
 
 type (
@@ -19,6 +20,10 @@ type (
 		PinComment(ctx context.Context, commentID string, userID string, key string) (model.Comment, error)
 		UnpinComment(ctx context.Context, commentID string, userID string, key string) (model.Comment, error)
 		GetPinnedCommentByPostID(ctx context.Context, postID string, userID string, key string) (*model.CommentReply, error)
+
+		// comment tree
+		CreateCommentTree(ctx context.Context, req *vo.CreateCommentTreeRequest) error
+		GetCommentTreeByPostID(ctx context.Context, postID string, parentCommentID string) ([]*model.CommentTree, error)
 	}
 )
 

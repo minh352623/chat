@@ -71,9 +71,11 @@ func (r *redisImpl) WithDistributedLock(ctx context.Context, key string, ttlSeco
 // 3. SMEMBERS: Lấy tất cả phần tử trong set.
 // 4. SISMEMBER: Kiểm tra phần tử có trong set không.
 // 5. SCARD: Đếm số phần tử trong set.
-// 6.HINCRBY: Tăng giá trị của field trong hash.
-// 7.HGET: Lấy giá trị của field trong hash.
-// 8.Pipeline: Thực hiện nhiều lệnh Redis một lúc.
+// 6. SINTER: Lấy phần tử chung giữa các set. // tìm bạn chung trong facebook,
+// 7. SDIFF: Lấy phần tử khác nhau giữa các set.
+// 8.HINCRBY: Tăng giá trị của field trong hash.
+// 9.HGET: Lấy giá trị của field trong hash.
+// 10.Pipeline: Thực hiện nhiều lệnh Redis một lúc.
 
 // implement
 func (r *redisImpl) SAdd(ctx context.Context, key string, members ...interface{}) error {

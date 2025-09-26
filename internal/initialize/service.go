@@ -49,6 +49,7 @@ func InitServiceInterface() {
 	chatRoomUserRepo := repo.NewChatRoomUserRepository(db)
 	logsRepo := repo.NewLogsRepository(db)
 	commentRepo := repo.NewCommentRepo(db)
+	commentTreeRepo := repo.NewCommentTreeRepository(db)
 	postRepo := repo.NewPostRepo(db, commentRepo)
 	activitiesRepo := repo.NewActivityRepository(db, postRepo)
 	notificationRepo := repo.NewNotificationRepositoryImpl(db)
@@ -73,7 +74,7 @@ func InitServiceInterface() {
 	post.InitPostCacheService(postImpl.NewPostCacheService(redis.RedisService()))
 	post.InitPostNotificationService(postImpl.NewPostNotificationImpl(postRepo))
 
-	comment.InitCommentService(commentImpl.NewCommentService(commentRepo, postRepo))
+	comment.InitCommentService(commentImpl.NewCommentService(commentRepo, postRepo, commentTreeRepo))
 	comment.InitCommentNotificationService(commentImpl.NewCommentNotificationImpl(commentRepo, postRepo))
 
 	web3_storage.InitWeb3StorageService(implWeb3Storage.NewWeb3StorageServiceImpl(web3StorageClient))
