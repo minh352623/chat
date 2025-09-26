@@ -16,6 +16,7 @@ const (
 	commentTreeCollection = "comment_trees"
 )
 
+// https://en.wikipedia.org/wiki/Nested_set_model
 type ICommentTreeRepository interface {
 	CreateCommentTree(ctx context.Context, commentTree *model.CreateCommentTreeRequest) error
 	GetCommentTreeByPostID(ctx context.Context, postID bson.ObjectID, parentCommentID bson.ObjectID) ([]*model.CommentTree, error)
