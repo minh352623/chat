@@ -85,6 +85,10 @@ func InitCollection() {
 	if err != nil {
 		log.Fatalf("Failed to create comments collection: %v", err)
 	}
+	err = createCollection(db, "comment_trees")
+	if err != nil {
+		log.Fatalf("Failed to create comment_trees collection: %v", err)
+	}
 
 	// channel
 	err = createCollection(db, "channels")
