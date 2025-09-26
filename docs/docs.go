@@ -708,6 +708,102 @@ const docTemplate = `{
                 }
             }
         },
+        "/comments/tree": {
+            "post": {
+                "description": "Create a comment tree",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "comments"
+                ],
+                "summary": "Create a comment tree",
+                "parameters": [
+                    {
+                        "description": "Comment tree creation request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_model.CreateCommentTreeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_model.CommentTree"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/comments/tree/post/{id}": {
+            "get": {
+                "description": "Get comment tree by post ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "comments"
+                ],
+                "summary": "Get comment tree by post ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Post ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Parent comment ID",
+                        "name": "parent_id",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_model.CommentTree"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/comments/{id}": {
             "get": {
                 "security": [
@@ -2767,6 +2863,44 @@ const docTemplate = `{
                 }
             }
         },
+        "ecom_internal_model.CommentTree": {
+            "type": "object",
+            "properties": {
+                "comment_left": {
+                    "type": "integer"
+                },
+                "comment_right": {
+                    "type": "integer"
+                },
+                "commenter_id": {
+                    "type": "string"
+                },
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "likes": {
+                    "type": "integer"
+                },
+                "parent_comment_id": {
+                    "type": "string"
+                },
+                "post_id": {
+                    "type": "string"
+                },
+                "time_pin": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
         "ecom_internal_model.ConditionDto": {
             "type": "object",
             "required": [
@@ -2805,6 +2939,23 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "reply_to_comment_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "ecom_internal_model.CreateCommentTreeRequest": {
+            "type": "object",
+            "properties": {
+                "commenter_id": {
+                    "type": "string"
+                },
+                "content": {
+                    "type": "string"
+                },
+                "parent_comment_id": {
+                    "type": "string"
+                },
+                "post_id": {
                     "type": "string"
                 }
             }
