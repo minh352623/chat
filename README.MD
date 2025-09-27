@@ -56,6 +56,49 @@ db.createCollection("messages", {
 
 ## 3. Data Model
 
+### 3.1 Comment System với Nested Set Model
+
+Hệ thống comment sử dụng **Nested Set Model** để tối ưu hóa việc truy vấn cây comment phức tạp. Mỗi comment có 2 trường quan trọng:
+- `lft` (left): Giá trị bên trái trong cây
+- `rgt` (right): Giá trị bên phải trong cây
+
+**Ưu điểm của Nested Set Model:**
+- Truy vấn tất cả descendants của một node chỉ cần 1 query
+- Truy vấn ancestors của một node chỉ cần 1 query  
+- Tính toán depth level hiệu quả
+- Phù hợp với cây comment có nhiều level
+
+**Ví dụ cấu trúc cây comment:**
+```
+Post
+├── Comment A (lft:1, rgt:6)
+│   ├── Reply A1 (lft:2, rgt:3)
+│   └── Reply A2 (lft:4, rgt:5)
+└── Comment B (lft:7, rgt:8)
+```
+
+### 3.2 Redis Caching Strategy
+
+**Redis Hash** - Lưu trữ số lượt like/comment:
+```
+Key: post:stats:{post_id}
+Fields: 
+  - likes: "123"
+  - comments: "45"
+  - views: "1000"
+```
+
+**Redis Set** - Lưu trữ danh sách user đã like:
+```
+Key: post:likes:{post_id}
+Members: ["user1", "user2", "user3"]
+```
+
+**Redis Pipeline** - Batch operations để tối ưu performance:
+- Cập nhật multiple counters cùng lúc
+- Giảm network round-trips
+- Đảm bảo atomicity
+
 ```mermaid
 erDiagram
     CHATROOMS {
@@ -89,26 +132,145 @@ erDiagram
         ObjectId post_id FK
         String commenter_id
         String content
-        Array replies
-        Timestamp created_at
-        Timestamp updated_at
-    }
-    
-    REPLY {
-        ObjectId _id PK
-        ObjectId commenter_id FK
-        String content
-        Array replies
+        Number lft
+        Number rgt
+        Number depth
         Timestamp created_at
         Timestamp updated_at
     }
 
     CHATROOMS ||--o{ MESSAGES : contains
     POST ||--o{ COMMENT : has
-    COMMENT ||--o{ REPLY : has
+    COMMENT ||--o{ COMMENT : replies
 ```
 
-## 4. System Architecture Send Message
+## 4. Comment System Architecture
+
+### 4.1 Nested Set Model Operations
+
+**Thêm comment mới:**
+```javascript
+// 1. Tìm parent comment (nếu có)
+// 2. Cập nhật lft, rgt của tất cả nodes bị ảnh hưởng
+// 3. Insert comment mới với lft, rgt phù hợp
+
+// Ví dụ: Thêm reply vào Comment A (lft:1, rgt:6)
+// Cần cập nhật: Comment A (1,8), Comment B (9,10)
+// Insert reply mới: (2,3)
+```
+
+**Truy vấn tất cả replies của một comment:**
+```javascript
+// Lấy tất cả descendants của comment có lft=1, rgt=6
+db.comments.find({
+  post_id: ObjectId("..."),
+  lft: { $gt: 1 },
+  rgt: { $lt: 6 }
+}).sort({ lft: 1 })
+```
+
+**Truy vấn ancestors của một comment:**
+```javascript
+// Lấy tất cả ancestors của comment có lft=2, rgt=3
+db.comments.find({
+  post_id: ObjectId("..."),
+  lft: { $lt: 2 },
+  rgt: { $gt: 3 }
+}).sort({ lft: 1 })
+```
+
+### 4.2 Redis Operations cho Like/Comment Counting
+
+**Cấu trúc Redis Keys:**
+```
+post:stats:{post_id}     # Hash: likes, comments, views
+post:likes:{post_id}     # Set: user_ids đã like
+post:comments:{post_id}  # Set: comment_ids (optional)
+user:likes:{user_id}     # Set: post_ids user đã like
+```
+
+**Like/Unlike Operations:**
+```go
+// Like một post
+func LikePost(userID, postID string) error {
+    pipe := redis.Pipeline()
+    
+    // Kiểm tra user đã like chưa
+    exists := pipe.SIsMember(ctx, "post:likes:"+postID, userID)
+    
+    if !exists.Val() {
+        // Chưa like -> thêm like
+        pipe.HIncrBy(ctx, "post:stats:"+postID, "likes", 1)
+        pipe.SAdd(ctx, "post:likes:"+postID, userID)
+        pipe.SAdd(ctx, "user:likes:"+userID, postID)
+    } else {
+        // Đã like -> unlike
+        pipe.HIncrBy(ctx, "post:stats:"+postID, "likes", -1)
+        pipe.SRem(ctx, "post:likes:"+postID, userID)
+        pipe.SRem(ctx, "user:likes:"+userID, postID)
+    }
+    
+    _, err := pipe.Exec(ctx)
+    return err
+}
+```
+
+**Batch Update Counters:**
+```go
+// Cập nhật multiple counters cùng lúc
+func UpdatePostStats(postID string, stats map[string]int64) error {
+    pipe := redis.Pipeline()
+    
+    for field, increment := range stats {
+        pipe.HIncrBy(ctx, "post:stats:"+postID, field, increment)
+    }
+    
+    // Set TTL cho cache
+    pipe.Expire(ctx, "post:stats:"+postID, 24*time.Hour)
+    
+    _, err := pipe.Exec(ctx)
+    return err
+}
+```
+
+**Lấy thống kê post:**
+```go
+func GetPostStats(postID string) (map[string]string, error) {
+    return redis.HGetAll(ctx, "post:stats:"+postID).Result()
+}
+
+func IsUserLikedPost(userID, postID string) (bool, error) {
+    return redis.SIsMember(ctx, "post:likes:"+postID, userID).Result()
+}
+```
+
+## 5. Performance Benefits & Best Practices
+
+### 5.1 Nested Set Model Benefits
+- **Query Performance**: O(1) để lấy tất cả descendants/ancestors
+- **Memory Efficient**: Không cần recursive queries
+- **Scalable**: Hoạt động tốt với cây comment sâu nhiều level
+- **Consistent**: Dễ dàng maintain data integrity
+
+### 5.2 Redis Caching Benefits  
+- **High Performance**: Sub-millisecond response time cho like/comment counts
+- **Atomic Operations**: Pipeline đảm bảo consistency
+- **Memory Efficient**: Hash và Set structures tối ưu memory usage
+- **Scalable**: Horizontal scaling với Redis Cluster
+
+### 5.3 Best Practices
+1. **Nested Set Model**:
+   - Luôn update lft/rgt trong transaction
+   - Sử dụng batch operations khi có thể
+   - Index trên (post_id, lft, rgt) để tối ưu queries
+
+2. **Redis Operations**:
+   - Sử dụng Pipeline cho batch operations
+   - Set TTL phù hợp cho cache keys
+   - Monitor memory usage và implement eviction policies
+   - Sử dụng Redis Cluster cho high availability
+
+## 6. System Architecture Send Message
 
 ```mermaid
 sequenceDiagram
@@ -138,7 +300,7 @@ sequenceDiagram
     end
 ```
 
-## 5. System Architecture Status Online / Offline
+## 7. System Architecture Status Online / Offline
 
 ```mermaid
 sequenceDiagram
@@ -192,3 +354,107 @@ sequenceDiagram
 
     Note over N: NATS dùng cho nội bộ: metrics, audit, fanout đến services khác
 ```
+
+## 8. Implementation Notes cho Team
+
+### 8.1 Nested Set Model Implementation
+
+**Khi thêm comment mới:**
+```go
+func AddComment(postID, parentID, userID, content string) error {
+    session, err := mongoClient.StartSession()
+    if err != nil {
+        return err
+    }
+    defer session.EndSession(context.Background())
+    
+    return mongo.WithSession(context.Background(), session, func(sc mongo.SessionContext) error {
+        return sc.WithTransaction(sc, func(sc mongo.SessionContext) (interface{}, error) {
+            if parentID == "" {
+                // Root comment - tìm max rgt trong post
+                maxRgt := getMaxRgtForPost(sc, postID)
+                newLft := maxRgt + 1
+                newRgt := maxRgt + 2
+                
+                comment := Comment{
+                    PostID: postID,
+                    UserID: userID,
+                    Content: content,
+                    Lft: newLft,
+                    Rgt: newRgt,
+                    Depth: 0,
+                }
+                return insertComment(sc, comment)
+            } else {
+                // Reply comment - cập nhật parent và siblings
+                return addReplyComment(sc, postID, parentID, userID, content)
+            }
+        })
+    })
+}
+```
+
+**Khi xóa comment:**
+```go
+func DeleteComment(commentID string) error {
+    // 1. Lấy thông tin comment (lft, rgt, post_id)
+    // 2. Xóa tất cả descendants
+    // 3. Cập nhật lft/rgt của các nodes bị ảnh hưởng
+    // 4. Xóa comment chính
+}
+```
+
+### 8.2 Redis Implementation
+
+**Khởi tạo Redis Service:**
+```go
+type RedisService struct {
+    client *redis.Client
+}
+
+func NewRedisService(addr string) *RedisService {
+    rdb := redis.NewClient(&redis.Options{
+        Addr: addr,
+        DB:   0,
+    })
+    return &RedisService{client: rdb}
+}
+```
+
+**Comment Counting với Redis:**
+```go
+func (r *RedisService) IncrementCommentCount(postID string) error {
+    pipe := r.client.Pipeline()
+    pipe.HIncrBy(context.Background(), "post:stats:"+postID, "comments", 1)
+    pipe.Expire(context.Background(), "post:stats:"+postID, 24*time.Hour)
+    _, err := pipe.Exec(context.Background())
+    return err
+}
+```
+
+### 8.3 Database Indexes
+
+**MongoDB Indexes cần thiết:**
+```javascript
+// Comments collection
+db.comments.createIndex({ "post_id": 1, "lft": 1, "rgt": 1 })
+db.comments.createIndex({ "post_id": 1, "created_at": -1 })
+db.comments.createIndex({ "user_id": 1, "created_at": -1 })
+
+// Posts collection  
+db.posts.createIndex({ "user_id": 1, "created_at": -1 })
+db.posts.createIndex({ "status": 1, "created_at": -1 })
+```
+
+### 8.4 Monitoring & Metrics
+
+**Redis Metrics cần monitor:**
+- Memory usage per key pattern
+- Hit/miss ratio cho cache
+- Pipeline execution time
+- Connection pool utilization
+
+**MongoDB Metrics:**
+- Query execution time cho Nested Set operations
+- Index usage statistics
+- Transaction success/failure rates
