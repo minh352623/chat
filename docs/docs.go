@@ -1461,6 +1461,26 @@ const docTemplate = `{
                 "summary": "Get new messages from point",
                 "parameters": [
                     {
+                        "type": "integer",
+                        "default": 10,
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "pre",
+                            "next"
+                        ],
+                        "type": "string",
+                        "default": "pre",
+                        "x-enum-varnames": [
+                            "OrderPre",
+                            "OrderNext"
+                        ],
+                        "name": "order",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "name": "point",
                         "in": "query",
@@ -3562,6 +3582,17 @@ const docTemplate = `{
                     "type": "integer"
                 }
             }
+        },
+        "ecom_internal_vo.Order": {
+            "type": "string",
+            "enum": [
+                "pre",
+                "next"
+            ],
+            "x-enum-varnames": [
+                "OrderPre",
+                "OrderNext"
+            ]
         },
         "ecom_internal_vo.Pagination": {
             "type": "object",
