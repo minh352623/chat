@@ -83,7 +83,16 @@ type CheckLastSeenRoomReq struct {
 	ApiKey     string `form:"api_key" binding:"required"`
 }
 
+type Order string
+
+const (
+	OrderPre  Order = "pre"
+	OrderNext Order = "next"
+)
+
 type GetNewMessagesFromPointReq struct {
 	RoomChatID string    `form:"room_chat_id" binding:"required"`
 	Point      time.Time `form:"point" binding:"required"`
+	Order      Order     `form:"order" binding:"omitempty" default:"pre"`
+	Limit      int       `form:"limit" binding:"omitempty" default:"10"`
 }
