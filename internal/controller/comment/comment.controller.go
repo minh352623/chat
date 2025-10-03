@@ -5,6 +5,7 @@ import (
 	"ecom/internal/service/comment"
 	"ecom/internal/service/post"
 	"ecom/internal/utils/auth"
+	"ecom/internal/vo"
 	"ecom/pkg/response"
 	"fmt"
 	"net/http"
@@ -502,4 +503,55 @@ func (c *CommentController) GetRepliesByParentAndReplyToWithCursor(ctx *gin.Cont
 		return
 	}
 	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
+// CreateCommentTree godoc
+// @Summary Create a comment tree
+// @Description Create a comment tree
+// @Tags comments
+// @Accept json
+// @Produce json
+// @Param request body model.CreateCommentTreeRequest true "Comment tree creation request"
+// @Success 200 {object} model.CommentTree
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /comments/tree [post]
+func (c *CommentController) CreateCommentTree(ctx *gin.Context) {
+	var req vo.CreateCommentTreeRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		fmt.Println("Invalid request body", err)
+		response.ErrorResponse(ctx, response.BadRequest, "Invalid request body")
+		return
+	}
+
+	err := comment.CommentService().CreateCommentTree(ctx, &req)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, nil)
+}
+
+// GetCommentTreeByPostID godoc
+// @Summary Get comment tree by post ID
+// @Description Get comment tree by post ID
+// @Tags comments
+// @Accept json
+// @Produce json
+// @Param id path string true "Post ID"
+// @Param parent_id query string false "Parent comment ID"
+// @Success 200 {object} model.CommentTree
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /comments/tree/post/{id} [get]
+func (c *CommentController) GetCommentTreeByPostID(ctx *gin.Context) {
+	postID := ctx.Param("id")
+	parentCommentID := ctx.Query("parent_id")
+	commentTrees, err := comment.CommentService().GetCommentTreeByPostID(ctx, postID, parentCommentID)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, commentTrees)
 }

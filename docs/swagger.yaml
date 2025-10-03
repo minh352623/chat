@@ -141,6 +141,31 @@ definitions:
       updated_at:
         type: string
     type: object
+  ecom_internal_model.CommentTree:
+    properties:
+      comment_left:
+        type: integer
+      comment_right:
+        type: integer
+      commenter_id:
+        type: string
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      likes:
+        type: integer
+      parent_comment_id:
+        type: string
+      post_id:
+        type: string
+      time_pin:
+        type: string
+      updated_at:
+        type: string
+    type: object
   ecom_internal_model.ConditionDto:
     properties:
       attribute:
@@ -168,6 +193,17 @@ definitions:
         type: string
     required:
     - content
+    type: object
+  ecom_internal_model.CreateCommentTreeRequest:
+    properties:
+      commenter_id:
+        type: string
+      content:
+        type: string
+      parent_comment_id:
+        type: string
+      post_id:
+        type: string
     type: object
   ecom_internal_model.CreatePostRequest:
     properties:
@@ -1369,6 +1405,69 @@ paths:
       security:
       - bearerToken: []
       summary: Get replies by parent_comment_id and reply_to_comment_id
+      tags:
+      - comments
+  /comments/tree:
+    post:
+      consumes:
+      - application/json
+      description: Create a comment tree
+      parameters:
+      - description: Comment tree creation request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/ecom_internal_model.CreateCommentTreeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_internal_model.CommentTree'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+      summary: Create a comment tree
+      tags:
+      - comments
+  /comments/tree/post/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Get comment tree by post ID
+      parameters:
+      - description: Post ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Parent comment ID
+        in: query
+        name: parent_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_internal_model.CommentTree'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+      summary: Get comment tree by post ID
       tags:
       - comments
   /contacts:

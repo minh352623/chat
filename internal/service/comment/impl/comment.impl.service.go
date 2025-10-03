@@ -8,6 +8,7 @@ import (
 	"ecom/internal/service/comment"
 	"ecom/internal/service/post"
 	"ecom/internal/service/user"
+	"ecom/internal/vo"
 	"errors"
 	"fmt"
 	"time"
@@ -17,17 +18,20 @@ import (
 )
 
 type commentService struct {
-	commentRepo repo.ICommentRepository
-	postRepo    repo.IPostRepository
+	commentRepo     repo.ICommentRepository
+	postRepo        repo.IPostRepository
+	commentTreeRepo repo.ICommentTreeRepository
 }
 
 func NewCommentService(
 	commentRepo repo.ICommentRepository,
 	postRepo repo.IPostRepository,
+	commentTreeRepo repo.ICommentTreeRepository,
 ) comment.ICommentService {
 	return &commentService{
-		commentRepo: commentRepo,
-		postRepo:    postRepo,
+		commentRepo:     commentRepo,
+		postRepo:        postRepo,
+		commentTreeRepo: commentTreeRepo,
 	}
 }
 
@@ -584,4 +588,52 @@ func (s *commentService) GetPinnedCommentByPostID(ctx context.Context, postID st
 		UpdatedAt:   comment.UpdatedAt,
 		Liked:       liked,
 	}, nil
+}
+
+func (s *commentService) CreateCommentTree(ctx context.Context, req *vo.CreateCommentTreeRequest) error {
+	id, err := bson.ObjectIDFromHex(req.PostID)
+	if err != nil {
+		return errors.New("invalid post ID")
+	}
+
+	// allow parent comment ID is empty
+	var parentCommentID *bson.ObjectID
+	if req.ParentCommentID != "" {
+		parentCommentIDObj, errParse := bson.ObjectIDFromHex(req.ParentCommentID)
+		if errParse != nil {
+			return errors.New("invalid parent comment ID")
+		}
+		parentCommentID = &parentCommentIDObj
+	} else {
+		parentCommentID = nil
+	}
+	createCommentTreeRequest := model.CreateCommentTreeRequest{
+		PostID:          id,
+		CommenterID:     req.CommenterID,
+		Content:         req.Content,
+		ParentCommentID: parentCommentID,
+	}
+	err = s.commentTreeRepo.CreateCommentTree(ctx, &createCommentTreeRequest)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *commentService) GetCommentTreeByPostID(ctx context.Context, postID string, parentCommentID string) ([]*model.CommentTree, error) {
+	id, err := bson.ObjectIDFromHex(postID)
+	if err != nil {
+		return nil, errors.New("invalid post ID")
+	}
+	var parentCommentIDObj bson.ObjectID
+	if parentCommentID != "" {
+		parentComment, errParse := bson.ObjectIDFromHex(parentCommentID)
+		if errParse != nil {
+			return nil, errors.New("invalid parent comment ID")
+		}
+		parentCommentIDObj = parentComment
+	} else {
+		parentCommentIDObj = bson.ObjectID{}
+	}
+	return s.commentTreeRepo.GetCommentTreeByPostID(ctx, id, parentCommentIDObj)
 }
