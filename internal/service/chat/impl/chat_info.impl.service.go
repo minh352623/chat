@@ -302,7 +302,19 @@ func (s *chatInfoImplService) GetTotalMessageNewForAdmin(ctx context.Context, da
 }
 
 func (s *chatInfoImplService) GetNewMessagesFromPoint(ctx context.Context, req vo.GetNewMessagesFromPointReq) (vo.GetMessagesByRoomChatRes, error) {
-	messages, err := s.messageRepo.GetNewMessagesFromPoint(req.RoomChatID, req.Point)
+	if req.Order == "" {
+		req.Order = vo.OrderPre
+	}
+
+	if req.Limit == 0 {
+		req.Limit = 10
+	}
+
+	if req.Limit > 100 {
+		req.Limit = 100
+	}
+
+	messages, err := s.messageRepo.GetNewMessagesFromPoint(req.RoomChatID, req.Point, string(req.Order), req.Limit)
 	if err != nil {
 		return vo.GetMessagesByRoomChatRes{}, err
 	}
