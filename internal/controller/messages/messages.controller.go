@@ -106,7 +106,7 @@ func (c *MessagesController) SendMessage(ctx *gin.Context) {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return
 	}
-	response.SuccessResponse(ctx, http.StatusOK, "Đang gửi tin nhắn")
+	response.SuccessResponse(ctx, http.StatusOK, map[string]string{"message": "Đang gửi tin nhắn", "key": data.Key})
 }
 
 // @Summary Send message by admin
