@@ -50,6 +50,10 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 			bson.M{"status": bson.M{"$in": []model.PostStatus{model.PostStatusPublished}}},
 		}},
 		bson.M{"$and": []bson.M{
+			bson.M{"participants": bson.M{"$in": []string{userID}}},
+			bson.M{"notification_status": bson.M{"$eq": model.NotificationSendStatusSent}},
+		}},
+		bson.M{"$and": []bson.M{
 			bson.M{"owner_id": userID},
 			bson.M{"notification_status": bson.M{"$ne": model.NotificationSendStatusUnsent}},
 		}},
