@@ -536,6 +536,7 @@ func (r *postRepository) LikePost(ctx context.Context, postLike *model.PostLike)
 	}
 
 	if count > 0 {
+		_ = post.PostCacheService().CacheIsLikedPost(ctx, postLike.PostID.Hex(), postLike.UserID, true)
 		return nil
 	}
 
@@ -598,8 +599,9 @@ func (r *postRepository) UnlikePost(ctx context.Context, postID bson.ObjectID, u
 
 func (r *postRepository) IsPostLiked(ctx context.Context, postID bson.ObjectID, userID string) (bool, error) {
 	var isLiked bool
-	err := post.PostCacheService().CacheIsLikedPost(ctx, postID.Hex(), userID, isLiked)
+	err := post.PostCacheService().GetCachedIsLikedPost(ctx, postID.Hex(), userID, &isLiked)
 	if err == nil {
+		fmt.Println("cache hit", isLiked)
 		return isLiked, nil
 	}
 
