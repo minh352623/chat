@@ -505,7 +505,7 @@ func (s *postServiceImpl) LikePost(ctx context.Context, postID string, userID st
 		return errors.New("invalid post ID")
 	}
 
-	_, err = s.postRepo.GetPostByIDWithComments(ctx, id, userID, key)
+	_, err = s.postRepo.GetPostByID(ctx, id, userID)
 	if err != nil {
 		return errors.New("post not found")
 	}
