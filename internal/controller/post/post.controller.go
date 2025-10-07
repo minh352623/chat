@@ -355,7 +355,7 @@ func (c *PostController) LikePost(ctx *gin.Context) {
 		return
 	}
 
-	response.SuccessResponse(ctx, http.StatusOK, nil)
+	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{"id": postID})
 }
 
 // UnlikePost godoc
@@ -400,7 +400,7 @@ func (c *PostController) UnlikePost(ctx *gin.Context) {
 		return
 	}
 
-	response.SuccessResponse(ctx, http.StatusOK, nil)
+	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{"id": postID})
 }
 
 // GetPostComments godoc

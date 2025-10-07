@@ -5,6 +5,7 @@ import (
 	"ecom/internal/model"
 	chat2 "ecom/internal/service/chat"
 	_ "ecom/internal/service/notification"
+	"ecom/internal/service/post"
 	"ecom/internal/vo"
 	"ecom/pkg/pagination"
 	"fmt"
@@ -174,7 +175,7 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 			liked := false
 			itemID, _ := bson.ObjectIDFromHex(item.ID)
 			if userID != "" {
-				liked, _ = r.postRepo.IsPostLiked(ctx, itemID, userID)
+				err = post.PostCacheService().GetCachedIsLikedPost(ctx, item.ID, userID, &liked)
 			}
 			totalComments, _ := r.postRepo.GetPostTotalComments(ctx, itemID)
 			item.TotalComments = int(totalComments)
