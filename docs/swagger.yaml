@@ -1483,6 +1483,11 @@ paths:
       consumes:
       - application/json
       description: Get all channel active
+      parameters:
+      - in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:

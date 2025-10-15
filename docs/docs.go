@@ -1250,6 +1250,14 @@ const docTemplate = `{
                     "Contacts"
                 ],
                 "summary": "Get all channel active",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
