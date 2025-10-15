@@ -2,6 +2,7 @@ package comment
 
 import (
 	"ecom/internal/controller/comment"
+	"ecom/internal/middlewares"
 
 	"github.com/gin-gonic/gin"
 )
@@ -10,7 +11,7 @@ type CommentRouter struct{}
 
 func (cr *CommentRouter) InitCommentRouter(Router *gin.RouterGroup) {
 	commentRouter := Router.Group("comments")
-	// commentRouter.Use(middlewares.JwtAuthMiddleware())
+	commentRouter.Use(middlewares.JwtAuthMiddleware())
 	{
 		commentRouter.GET("/:id", comment.Comment.GetComment)
 		commentRouter.GET("/replies", comment.Comment.GetRepliesByParentAndReplyToWithCursor)

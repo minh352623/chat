@@ -91,6 +91,7 @@ func (r *postRepository) ListPostsWithCursor(ctx context.Context, cursor string,
 		bson.M{"$or": []bson.M{
 			bson.M{"owner_id": userID},
 			bson.M{"participants": bson.M{"$in": []string{userID}}},
+			bson.M{"status": bson.M{"$eq": model.PostStatusPublished}},
 		}},
 	}}
 	cursorInfo, err := pagination.DecodeCursor(cursor)
@@ -116,7 +117,10 @@ func (r *postRepository) ListPostsWithCursor(ctx context.Context, cursor string,
 		totalPosts, err = r.db.Collection(postCollection).CountDocuments(ctx, bson.M{"$or": []bson.M{
 			bson.M{"owner_id": userID},
 			bson.M{"$and": []bson.M{
-				bson.M{"participants": bson.M{"$in": []string{userID}}},
+				bson.M{"$or": []bson.M{
+					bson.M{"participants": bson.M{"$in": []string{userID}}},
+					bson.M{"status": bson.M{"$eq": model.PostStatusPublished}},
+				}},
 				bson.M{"notification_status": bson.M{"$ne": model.NotificationSendStatusSent}},
 			}},
 			bson.M{"$and": []bson.M{
@@ -364,8 +368,8 @@ func (r *postRepository) UpdatePost(ctx context.Context, id bson.ObjectID, updat
 		case model.PostStatusPublished:
 			postStatus = model.PostStatusPublished
 			break
-		case model.PostStatusArchived:
-			postStatus = model.PostStatusArchived
+		case model.PostStatusPrivate:
+			postStatus = model.PostStatusPrivate
 			break
 		default:
 			return errors.New("invalid post status")

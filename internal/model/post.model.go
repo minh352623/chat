@@ -13,7 +13,7 @@ type PostTypes string
 const (
 	PostStatusDraft     PostStatus = "draft"
 	PostStatusPublished PostStatus = "published"
-	PostStatusArchived  PostStatus = "archived"
+	PostStatusPrivate   PostStatus = "private"
 )
 
 const (
