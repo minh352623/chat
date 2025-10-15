@@ -174,8 +174,8 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		case model.PostStatusPublished:
 			postStatus = model.PostStatusPublished
 			break
-		case model.PostStatusArchived:
-			postStatus = model.PostStatusArchived
+		case model.PostStatusPrivate:
+			postStatus = model.PostStatusPrivate
 			break
 		default:
 			postStatus = model.PostStatusPublished

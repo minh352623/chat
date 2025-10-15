@@ -24,6 +24,7 @@ var Contacts = new(ContactsController)
 // @Success 200 {object} vo.ChannelsRes
 // @Router /contacts [get]
 // @Security bearerToken
+// @Param query query vo.ChannelsActiveReq true "query"
 func (c *ContactsController) GetAllChannelActive(ctx *gin.Context) {
 	var req vo.ChannelsActiveReq
 	if err := ctx.ShouldBindQuery(&req); err != nil {
