@@ -24,5 +24,6 @@ func (ur *MessagesRouter) InitMessagesRouter(Router *gin.RouterGroup) {
 		messagesRouterBearer.GET("/total-message-new", messages.Messages.GetTotalMessageNew)
 		messagesRouterBearer.GET("/total-message-new-admin", messages.Messages.GetTotalMessageNewForAdmin)
 		messagesRouterBearer.GET("/new-messages-from-point", messages.Messages.GetNewMessagesFromPoint)
+		messagesRouterBearer.GET("/:message_id/detail", messages.Messages.GetMessageById)
 	}
 }

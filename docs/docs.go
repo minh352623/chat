@@ -1710,6 +1710,50 @@ const docTemplate = `{
                 }
             }
         },
+        "/messages/{message_id}/detail": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get message by id",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Messages"
+                ],
+                "summary": "Get message by id",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Message ID",
+                        "name": "message_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_vo.GetMessageByIdReq"
+                        }
+                    }
+                }
+            }
+        },
         "/notifications": {
             "get": {
                 "security": [
@@ -3302,12 +3346,12 @@ const docTemplate = `{
             "enum": [
                 "draft",
                 "published",
-                "archived"
+                "private"
             ],
             "x-enum-varnames": [
                 "PostStatusDraft",
                 "PostStatusPublished",
-                "PostStatusArchived"
+                "PostStatusPrivate"
             ]
         },
         "ecom_internal_model.PostTypes": {
@@ -3570,6 +3614,44 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/ecom_internal_vo.Participant"
                     }
+                }
+            }
+        },
+        "ecom_internal_vo.GetMessageByIdReq": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "participants_readed": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "room_id": {
+                    "type": "string"
+                },
+                "sender_id": {
+                    "type": "string"
+                },
+                "sender_info": {
+                    "$ref": "#/definitions/ecom_internal_vo.Participant"
+                },
+                "timestamp": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
                 }
             }
         },

@@ -323,3 +323,51 @@ func (s *chatInfoImplService) GetNewMessagesFromPoint(ctx context.Context, req v
 		Total:    len(messages),
 	}, nil
 }
+func (s *chatInfoImplService) getInfoParticipantMessage(ctx context.Context, participantID string, key string) (vo.Participant, error) {
+	if _, err := uuid.Parse(participantID); err == nil {
+		// get user by id
+		user, err := user.UserService().GetUserByID(ctx, participantID, key)
+		if err != nil {
+			return vo.Participant{}, err
+		}
+		return vo.Participant{
+			UserID: user.ID.String(),
+			Name:   user.FirstName + " " + user.LastName,
+			Avatar: user.Avatar,
+			Role:   user.Role.Name,
+		}, nil
+	} else {
+		role, err := user.UserService().GetRoleBySlug(ctx, participantID, key)
+		if err != nil {
+			return vo.Participant{}, err
+		}
+		return vo.Participant{
+			UserID: role.Slug,
+			Name:   role.Name,
+			Role:   role.Slug,
+			Avatar: role.Logo,
+		}, nil
+	}
+}
+func (s *chatInfoImplService) GetMessageById(ctx context.Context, messageID string, key string) (vo.GetMessageByIdReq, error) {
+	message, err := s.messageRepo.GetMessageById(messageID)
+	if err != nil {
+		return vo.GetMessageByIdReq{}, err
+	}
+	participant, err := s.getInfoParticipantMessage(ctx, message.SenderID, key)
+	if err != nil {
+		return vo.GetMessageByIdReq{}, err
+	}
+	return vo.GetMessageByIdReq{
+		ID:                 message.ID,
+		RoomID:             message.RoomID,
+		SenderID:           message.SenderID,
+		SenderInfo:         &participant,
+		Content:            message.Content,
+		Type:               message.Type,
+		ParticipantsReaded: message.ParticipantsReaded,
+		CreatedAt:          message.CreatedAt,
+		UpdatedAt:          message.UpdatedAt,
+		Timestamp:          message.Timestamp,
+	}, nil
+}

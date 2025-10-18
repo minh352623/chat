@@ -26,6 +26,7 @@ type IMessageRepository interface {
 	CountMessagesByRoomID(roomID string) (int64, error)
 	GetLastMessageByRoomID(roomID string) (*model.Message, error)
 	GetNewMessagesFromPoint(roomID string, point time.Time, order string, limit int) ([]*model.Message, error)
+	GetMessageById(messageID string) (*model.Message, error)
 }
 
 type messageRepository struct {
@@ -34,6 +35,15 @@ type messageRepository struct {
 
 func NewMessageRepository(db *mongo.Database) IMessageRepository {
 	return &messageRepository{db: db}
+}
+
+func (r *messageRepository) GetMessageById(messageID string) (*model.Message, error) {
+	message := &model.Message{}
+	err := r.db.Collection(MessageCollection).FindOne(context.TODO(), bson.M{"_id": messageID}).Decode(message)
+	if err != nil {
+		return nil, err
+	}
+	return message, nil
 }
 
 func (r *messageRepository) CreateMessage(message *model.Message) (*model.Message, error) {

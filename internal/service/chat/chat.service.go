@@ -15,6 +15,7 @@ type (
 		GetMessagesByRoomChat(ctx context.Context, data vo.GetMessagesByRoomChatReq) (vo.GetMessagesByRoomChatRes, error)
 		GetDetailParticipantChatByRoomChat(ctx context.Context, roomChatID string, key string) (vo.GetDetailParticipantChatByRoomChatReq, error)
 		GetNewMessagesFromPoint(ctx context.Context, req vo.GetNewMessagesFromPointReq) (vo.GetMessagesByRoomChatRes, error)
+		GetMessageById(ctx context.Context, messageID string, key string) (vo.GetMessageByIdReq, error)
 	}
 	IChanHandle interface {
 		CheckLastSeenRoom(ctx context.Context, data vo.CheckLastSeenRoomReq) error

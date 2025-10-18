@@ -216,3 +216,28 @@ func (c *MessagesController) GetNewMessagesFromPoint(ctx *gin.Context) {
 	}
 	response.SuccessResponse(ctx, http.StatusOK, messages)
 }
+
+// @Summary Get message by id
+// @Description Get message by id
+// @Tags Messages
+// @Accept json
+// @Produce json
+// @Success 200 {object} vo.GetMessageByIdReq
+// @Param message_id path string true "Message ID"
+// @Router /messages/{message_id}/detail [get]
+// @Param api_key query string true "Api key"
+// @Security bearerToken
+func (c *MessagesController) GetMessageById(ctx *gin.Context) {
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	messageID := ctx.Param("message_id")
+	message, err := chat.ChatInfo().GetMessageById(ctx, messageID, apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, message)
+}
