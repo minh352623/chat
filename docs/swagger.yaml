@@ -413,12 +413,12 @@ definitions:
     enum:
     - draft
     - published
-    - archived
+    - private
     type: string
     x-enum-varnames:
     - PostStatusDraft
     - PostStatusPublished
-    - PostStatusArchived
+    - PostStatusPrivate
   ecom_internal_model.PostTypes:
     enum:
     - alert
@@ -592,6 +592,31 @@ definitions:
         type: array
     required:
     - participants
+    type: object
+  ecom_internal_vo.GetMessageByIdReq:
+    properties:
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      participants_readed:
+        items:
+          type: string
+        type: array
+      room_id:
+        type: string
+      sender_id:
+        type: string
+      sender_info:
+        $ref: '#/definitions/ecom_internal_vo.Participant'
+      timestamp:
+        type: string
+      type:
+        type: string
+      updated_at:
+        type: string
     type: object
   ecom_internal_vo.GetMessagesByRoomChatRes:
     properties:
@@ -1613,6 +1638,34 @@ paths:
           schema:
             $ref: '#/definitions/ecom_internal_model.Message'
       summary: Create a new message
+      tags:
+      - Messages
+  /messages/{message_id}/detail:
+    get:
+      consumes:
+      - application/json
+      description: Get message by id
+      parameters:
+      - description: Message ID
+        in: path
+        name: message_id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_internal_vo.GetMessageByIdReq'
+      security:
+      - bearerToken: []
+      summary: Get message by id
       tags:
       - Messages
   /messages/new-messages-from-point:
