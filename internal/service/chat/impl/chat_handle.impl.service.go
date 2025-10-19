@@ -71,11 +71,19 @@ func (c *chatHandleImpl) SendMessage(ctx context.Context, data vo.SendMessageReq
 		if err != nil {
 			global.Logger.Error("error checking last seen room", zap.Error(err))
 		}
-	}()
-	err = nats.NatsService().Publish(ctx, subject, data)
+
+		go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.Logger.Error("CheckLastSeenRoomAdmin", zap.Any("error", r))
+			}
+		}()
+			err = nats.NatsService().Publish(ctx, subject, data)
 	if err != nil {
-		return err
+		global.Logger.Error("Publish", zap.Any("error", err))
 	}
+				}()
+	
 	fmt.Println("request send message success")
 	return nil
 }
