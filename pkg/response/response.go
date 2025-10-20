@@ -17,11 +17,12 @@ type ResponseData struct {
 // success response
 func SuccessResponse(c *gin.Context, code int, data interface{}) {
 	c.JSON(code, ResponseData{
-		Code:      code,
-		Message:   msg[code],
-		Data:      data,
-		Success:   true,
-		Timestamp: time.Now().Unix(),
+		Code:    code,
+		Message: msg[code],
+		Data:    data,
+		Success: true,
+		// get milliseconds
+		Timestamp: time.Now().UnixMilli(),
 	})
 }
 
