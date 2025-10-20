@@ -352,6 +352,20 @@ func (s *commentService) GetComment(ctx context.Context, commentID string, userI
 		return nil, errors.New("commentItem not found")
 	}
 
+	// Get commenter info
+	commenterInfo, err := user.UserService().GetUserByID(ctx, commentItem.CommenterID, "")
+	if err != nil {
+		return nil, err
+	}
+
+	commenter := model.AuthorBaseInfoDto{
+		ID:        commenterInfo.ID,
+		Email:     commenterInfo.Email,
+		FirstName: commenterInfo.FirstName,
+		LastName:  commenterInfo.LastName,
+		Avatar:    commenterInfo.Avatar,
+	}
+
 	liked := false
 	if userID != "" {
 		liked, _ = s.commentRepo.IsCommentLiked(ctx, id, userID)
@@ -362,16 +376,103 @@ func (s *commentService) GetComment(ctx context.Context, commentID string, userI
 		timePin = commentItem.TimePin
 	}
 
+	// Get reply to comment if exists
+	var replyToComment *model.ReplyToComment
+	if commentItem.ReplyToCommentID != nil && !commentItem.ReplyToCommentID.IsZero() {
+		replyToCommentItem, err := s.commentRepo.GetCommentByID(ctx, *commentItem.ReplyToCommentID)
+		if err == nil && replyToCommentItem != nil {
+			replyToUser, err := user.UserService().GetUserByID(ctx, replyToCommentItem.CommenterID, "")
+			if err == nil {
+				replyToComment = &model.ReplyToComment{
+					ID:               replyToCommentItem.ID,
+					PostID:           replyToCommentItem.PostID,
+					CommenterID:      replyToCommentItem.CommenterID,
+					Content:          replyToCommentItem.Content,
+					Likes:            replyToCommentItem.Likes,
+					ParentCommentID:  replyToCommentItem.ParentCommentID,
+					ReplyToCommentID: replyToCommentItem.ReplyToCommentID,
+					TimePin:          replyToCommentItem.TimePin,
+					CreatedAt:        replyToCommentItem.CreatedAt,
+					UpdatedAt:        replyToCommentItem.UpdatedAt,
+					Commenter: model.AuthorBaseInfoDto{
+						ID:        replyToUser.ID,
+						Email:     replyToUser.Email,
+						FirstName: replyToUser.FirstName,
+						LastName:  replyToUser.LastName,
+						Avatar:    replyToUser.Avatar,
+					},
+				}
+			}
+		}
+	}
+
+	// Get count of direct replies
+	var repliesCount int64 = 0
+	if commentItem.ParentCommentID == nil || commentItem.ParentCommentID.IsZero() {
+		// This is a top-level comment, count its direct replies
+		_, count, err := s.commentRepo.ListRepliesByCommentID(ctx, id, 1, 1)
+		if err == nil {
+			repliesCount = count
+		}
+	}
+
+	// Get direct replies (only those with reply_to_comment_id = null)
+	var repliedComments []model.RepliedComment
+	if commentItem.ParentCommentID == nil || commentItem.ParentCommentID.IsZero() {
+		// This is a top-level comment, get its direct replies
+		replies, _, err := s.commentRepo.ListRepliesByCommentID(ctx, id, 1, 100)
+		if err == nil {
+			for _, reply := range replies {
+				if reply.ReplyToCommentID == nil || reply.ReplyToCommentID.IsZero() {
+					replyUser, err := user.UserService().GetUserByID(ctx, reply.CommenterID, "")
+					if err == nil {
+						repliedComment := model.RepliedComment{
+							ID:               reply.ID,
+							PostID:           reply.PostID,
+							CommenterID:      reply.CommenterID,
+							Content:          reply.Content,
+							Likes:            reply.Likes,
+							ParentCommentID:  reply.ParentCommentID,
+							ReplyToCommentID: reply.ReplyToCommentID,
+							TimePin:          reply.TimePin,
+							CreatedAt:        reply.CreatedAt,
+							UpdatedAt:        reply.UpdatedAt,
+							Commenter: model.AuthorBaseInfoDto{
+								ID:        replyUser.ID,
+								Email:     replyUser.Email,
+								FirstName: replyUser.FirstName,
+								LastName:  replyUser.LastName,
+								Avatar:    replyUser.Avatar,
+							},
+						}
+						isLiked := false
+						if userID != "" {
+							isLiked, _ = s.commentRepo.IsCommentLiked(ctx, reply.ID, userID)
+						}
+						repliedComment.Liked = isLiked
+						repliedComments = append(repliedComments, repliedComment)
+					}
+				}
+			}
+		}
+	}
+
 	return &model.CommentReply{
-		ID:          commentItem.ID,
-		PostID:      commentItem.PostID,
-		CommenterID: commentItem.CommenterID,
-		Content:     commentItem.Content,
-		Likes:       commentItem.Likes,
-		TimePin:     timePin,
-		CreatedAt:   commentItem.CreatedAt,
-		UpdatedAt:   commentItem.UpdatedAt,
-		Liked:       liked,
+		ID:               commentItem.ID,
+		PostID:           commentItem.PostID,
+		CommenterID:      commentItem.CommenterID,
+		Commenter:        commenter,
+		Content:          commentItem.Content,
+		Likes:            commentItem.Likes,
+		Replies:          repliesCount,
+		ParentCommentID:  commentItem.ParentCommentID,
+		ReplyToCommentID: commentItem.ReplyToCommentID,
+		ReplyToComment:   replyToComment,
+		RepliedComments:  repliedComments,
+		TimePin:          timePin,
+		CreatedAt:        commentItem.CreatedAt,
+		UpdatedAt:        commentItem.UpdatedAt,
+		Liked:            liked,
 	}, nil
 }
 
