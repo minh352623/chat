@@ -13,6 +13,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go.uber.org/zap"
 )
 
 type MessagesController struct {
@@ -101,12 +102,22 @@ func (c *MessagesController) SendMessage(ctx *gin.Context) {
 		return
 	}
 	data.UserID = userInfo.Sub.String()
-	err = chat.ChatHandle().SendMessage(ctx, data)
-	if err != nil {
-		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
-		return
-	}
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.Logger.Error("SendMessage", zap.Any("error", r))
+			}
+		}()
+
+		err = chat.ChatHandle().SendMessage(ctx, data)
+		if err != nil {
+			response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+			return
+		}
+	}()
+
 	response.SuccessResponse(ctx, http.StatusOK, map[string]string{"message": "Đang gửi tin nhắn", "key": data.Key})
+
 }
 
 // @Summary Send message by admin
