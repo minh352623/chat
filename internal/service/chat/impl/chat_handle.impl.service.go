@@ -199,6 +199,7 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 							"success":           true,
 							"new_message_count": 0,
 						},
+						"timestamp": time.Now().Unix(),
 					})
 					if errSend != nil {
 						global.Logger.Error("error sending notification", zap.Error(errSend))
@@ -241,6 +242,7 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 								"success":           true,
 								"new_message_count": newMessageCount,
 							},
+							"timestamp": time.Now().Unix(),
 						})
 						if errSend != nil {
 							global.Logger.Error("error sending notification", zap.Error(errSend))
@@ -269,6 +271,7 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 							"success":           true,
 							"new_message_count": newMessageCount,
 						},
+						"timestamp": time.Now().Unix(),
 					})
 					if errSend != nil {
 						global.Logger.Error("error sending notification", zap.Error(errSend))
