@@ -90,8 +90,8 @@ func (c *chatHandleImpl) SendMessage(ctx context.Context, data vo.SendMessageReq
 				global.Logger.Error("CheckLastSeenRoomAdmin", zap.Any("error", r))
 			}
 		}()
-		// sleep 1 second
-		time.Sleep(100 * time.Millisecond)
+		// sleep 100 milliseconds
+		time.Sleep(150 * time.Millisecond)
 		err := nats.NatsService().Publish(ctx, subject, data)
 		if err != nil {
 			global.Logger.Error("Publish", zap.Any("error", err))
