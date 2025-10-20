@@ -61,10 +61,20 @@ func (c *chatHandleImpl) SendMessage(ctx context.Context, data vo.SendMessageReq
 	}
 
 	subject := fmt.Sprintf("chat.room.%s", data.RoomChatID)
+	// errSend := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
+	// 	"channel": "user:" + data.UserID,
+	// 	"data": map[string]interface{}{
+	// 		"transaction_type": consts.TransactionTypeChat,
+	// 		"key":              data.Key,
+	// 		"message":          "Đang gửi tin nhắn",
+	// 		"success":          true,
+	// 	},
+	// 	"timestamp": time.Now().Unix(),
+	// })
 	go func() {
 		defer func() {
 			if r := recover(); r != nil {
-				global.Logger.Error("CheckLastSeenRoomAdmin", zap.Any("error", r))
+				global.Logger.Error("SendMessage", zap.Any("error", r))
 			}
 		}()
 		err = c.CheckLastSeenRoom(ctx, vo.CheckLastSeenRoomReq{RoomChatID: data.RoomChatID, UserID: data.UserID, IsInRoom: true})
@@ -80,6 +90,8 @@ func (c *chatHandleImpl) SendMessage(ctx context.Context, data vo.SendMessageReq
 				global.Logger.Error("CheckLastSeenRoomAdmin", zap.Any("error", r))
 			}
 		}()
+		// sleep 1 second
+		time.Sleep(100 * time.Millisecond)
 		err := nats.NatsService().Publish(ctx, subject, data)
 		if err != nil {
 			global.Logger.Error("Publish", zap.Any("error", err))
