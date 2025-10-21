@@ -14,6 +14,33 @@ var Activities = new(ActivitiesController)
 
 type ActivitiesController struct{}
 
+// GetActivityById godoc
+// @Summary Get activity by ID (post or chat room)
+// @Description Returns an activity item by id if accessible by the user
+// @Tags activities
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Activity ID"
+// @Failure 400 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /activities/{id} [get]
+func (c *ActivitiesController) GetActivityById(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	id := ctx.Param("id")
+	res, err := activities.ActivityService().GetActivityById(ctx, id, userInfo.Sub.String())
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
 // ListActivities godoc
 // @Summary List activities (posts + chat rooms)
 // @Description Cursor-based feed combining posts and chat rooms visible to the user

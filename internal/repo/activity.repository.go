@@ -8,6 +8,7 @@ import (
 	"ecom/internal/service/post"
 	"ecom/internal/vo"
 	"ecom/pkg/pagination"
+	"errors"
 	"fmt"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -17,6 +18,7 @@ import (
 
 type IActivityRepository interface {
 	ListActivities(ctx context.Context, cursor string, limit int, userID string) (*vo.ActivitiesResponse, error)
+	GetActivityById(ctx context.Context, id string, userID string) (*vo.ActivityItem, error)
 }
 
 type activityRepository struct {
@@ -227,4 +229,88 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 	}
 
 	return &vo.ActivitiesResponse{Items: items, HasNext: hasNext, NextCursor: nextCursor}, nil
+}
+
+func (r *activityRepository) GetActivityById(ctx context.Context, id string, userID string) (*vo.ActivityItem, error) {
+	// Try fetch as post first
+	postID, err := bson.ObjectIDFromHex(id)
+	if err != nil {
+		return nil, errors.New("invalid postItem ID")
+	}
+	p, err := r.postRepo.GetPostByID(ctx, postID, userID)
+	if err == nil && p != nil && p.ID != "" {
+		var userNotification model.UserNotification
+		var notification model.Notification
+		_ = r.db.Collection("notifications").FindOne(ctx, bson.M{"post_id": p.ID}).Decode(&notification)
+		_ = r.db.Collection("user_notifications").FindOne(ctx, bson.M{"notification_id": notification.ID, "user_id": userID}).Decode(&userNotification)
+
+		item := &vo.ActivityItem{
+			Category:       vo.ActivityTypePost,
+			ID:             p.ID,
+			UpdatedAt:      p.UpdatedAt,
+			CreatedAt:      p.CreatedAt,
+			Description:    p.Content,
+			Title:          p.Title,
+			Type:           p.Type,
+			Info:           p.Info,
+			Value:          p.Value,
+			OwnerID:        p.OwnerID,
+			Media:          p.Media,
+			Sound:          p.Sound,
+			Likes:          p.Likes,
+			Tags:           p.Tags,
+			Status:         p.Status,
+			IsAllowComment: p.IsAllowComment,
+		}
+		if !userNotification.NotificationID.IsZero() {
+			item.IsRead = userNotification.Status == model.NotificationStatusRead
+			item.NotificationID = userNotification.NotificationID.Hex()
+		}
+		if userID != "" {
+			liked := false
+			_ = post.PostCacheService().GetCachedIsLikedPost(ctx, item.ID, userID, &liked)
+			item.Liked = liked
+		}
+		pid, _ := bson.ObjectIDFromHex(item.ID)
+		totalComments, _ := r.postRepo.GetPostTotalComments(ctx, pid)
+		item.TotalComments = int(totalComments)
+		return item, nil
+	}
+
+	// If not a post, try chat room by string id
+	var chat model.ChatRoom
+	err = r.db.Collection(activityChatRoomCollection).FindOne(ctx, bson.M{"_id": id}).Decode(&chat)
+	if err != nil {
+		if err == mongo.ErrNoDocuments {
+			return nil, fmt.Errorf("activity not found")
+		}
+		return nil, err
+	}
+
+	// Enrich chat room with user-specific data
+	roomChatData, _ := chat2.ChatInfo().GetRoomsChatByUser(ctx, vo.GetRoomsChatByUserReq{UserID: userID, OnlyUnread: false})
+	mapped := make(map[string]vo.GetRoomsChatByUserRes)
+	for _, rc := range roomChatData {
+		mapped[rc.ID] = rc
+	}
+
+	resp := &vo.ActivityItem{
+		Category:     vo.ActivityTypeChat,
+		ID:           chat.ID,
+		UpdatedAt:    chat.UpdatedAt,
+		CreatedAt:    chat.CreatedAt,
+		Name:         chat.Name,
+		Participants: chat.Participants,
+	}
+	if rc, ok := mapped[chat.ID]; ok {
+		resp.MessageNewCount = rc.MessageNewCount
+		resp.LastMessage = rc.LastMessage
+		if rc.LastMessage != nil {
+			resp.Description = rc.LastMessage.Content
+		}
+		if rc.Logo != "" {
+			resp.Media = []model.Media{{Type: "image", URL: rc.Logo}}
+		}
+	}
+	return resp, nil
 }
