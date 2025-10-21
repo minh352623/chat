@@ -72,6 +72,7 @@ func (c *CommentController) CreateComment(ctx *gin.Context) {
 // @Produce json
 // @Security bearerToken
 // @Param id path string true "Comment ID"
+// @Param api_key query string true "Api key"
 // @Success 200 {object} model.CommentReply
 // @Failure 400 {object} response.ResponseData
 // @Failure 404 {object} response.ResponseData
@@ -84,9 +85,15 @@ func (c *CommentController) GetComment(ctx *gin.Context) {
 		return
 	}
 
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
 	commentID := ctx.Param("id")
 
-	comment, err := comment.CommentService().GetComment(ctx, commentID, userInfo.Sub.String())
+	comment, err := comment.CommentService().GetComment(ctx, commentID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
