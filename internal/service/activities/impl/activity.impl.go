@@ -15,6 +15,10 @@ func (a activityService) ListActivities(ctx context.Context, cursor string, limi
 	return a.activityRepo.ListActivities(ctx, cursor, limit, userID)
 }
 
+func (a activityService) GetActivityById(ctx context.Context, id string, userID string) (*vo.ActivityItem, error) {
+	return a.activityRepo.GetActivityById(ctx, id, userID)
+}
+
 func NewActivityService(
 	activityRepo repo.IActivityRepository,
 ) activities.IActivityService {

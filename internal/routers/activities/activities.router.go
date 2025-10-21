@@ -14,5 +14,6 @@ func (ar *ActivitiesRouter) InitActivitiesRouter(Router *gin.RouterGroup) {
 	activities.Use(middlewares.JwtAuthMiddleware())
 	{
 		activities.GET("", acts.Activities.ListActivities)
+		activities.GET(":id", acts.Activities.GetActivityById)
 	}
 }
