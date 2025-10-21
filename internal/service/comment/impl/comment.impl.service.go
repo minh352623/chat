@@ -340,7 +340,7 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 	return &commentRely, nil
 }
 
-func (s *commentService) GetComment(ctx context.Context, commentID string, userID string) (*model.CommentReply, error) {
+func (s *commentService) GetComment(ctx context.Context, commentID string, userID string, apiKey string) (*model.CommentReply, error) {
 	id, err := bson.ObjectIDFromHex(commentID)
 	if err != nil {
 		fmt.Println(commentID)
@@ -353,7 +353,7 @@ func (s *commentService) GetComment(ctx context.Context, commentID string, userI
 	}
 
 	// Get commenter info
-	commenterInfo, err := user.UserService().GetUserByID(ctx, commentItem.CommenterID, "")
+	commenterInfo, err := user.UserService().GetUserByID(ctx, commentItem.CommenterID, apiKey)
 	if err != nil {
 		return nil, err
 	}
@@ -381,7 +381,7 @@ func (s *commentService) GetComment(ctx context.Context, commentID string, userI
 	if commentItem.ReplyToCommentID != nil && !commentItem.ReplyToCommentID.IsZero() {
 		replyToCommentItem, err := s.commentRepo.GetCommentByID(ctx, *commentItem.ReplyToCommentID)
 		if err == nil && replyToCommentItem != nil {
-			replyToUser, err := user.UserService().GetUserByID(ctx, replyToCommentItem.CommenterID, "")
+			replyToUser, err := user.UserService().GetUserByID(ctx, replyToCommentItem.CommenterID, apiKey)
 			if err == nil {
 				replyToComment = &model.ReplyToComment{
 					ID:               replyToCommentItem.ID,
@@ -424,7 +424,7 @@ func (s *commentService) GetComment(ctx context.Context, commentID string, userI
 		if err == nil {
 			for _, reply := range replies {
 				if reply.ReplyToCommentID == nil || reply.ReplyToCommentID.IsZero() {
-					replyUser, err := user.UserService().GetUserByID(ctx, reply.CommenterID, "")
+					replyUser, err := user.UserService().GetUserByID(ctx, reply.CommenterID, apiKey)
 					if err == nil {
 						repliedComment := model.RepliedComment{
 							ID:               reply.ID,
