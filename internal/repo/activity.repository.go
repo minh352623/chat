@@ -8,7 +8,6 @@ import (
 	"ecom/internal/service/post"
 	"ecom/internal/vo"
 	"ecom/pkg/pagination"
-	"errors"
 	"fmt"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -235,7 +234,38 @@ func (r *activityRepository) GetActivityById(ctx context.Context, id string, use
 	// Try fetch as post first
 	postID, err := bson.ObjectIDFromHex(id)
 	if err != nil {
-		return nil, errors.New("invalid postItem ID")
+		// If not a post, try chat room by string id
+		var chat model.ChatRoom
+		err = r.db.Collection(activityChatRoomCollection).FindOne(ctx, bson.M{"_id": id}).Decode(&chat)
+		if err == nil {
+			// Enrich chat room with user-specific data
+			roomChatData, _ := chat2.ChatInfo().GetRoomsChatByUser(ctx, vo.GetRoomsChatByUserReq{UserID: userID, OnlyUnread: false})
+			mapped := make(map[string]vo.GetRoomsChatByUserRes)
+			for _, rc := range roomChatData {
+				mapped[rc.ID] = rc
+			}
+
+			resp := &vo.ActivityItem{
+				Category:     vo.ActivityTypeChat,
+				ID:           chat.ID,
+				UpdatedAt:    chat.UpdatedAt,
+				CreatedAt:    chat.CreatedAt,
+				Name:         chat.Name,
+				Participants: chat.Participants,
+			}
+			if rc, ok := mapped[chat.ID]; ok {
+				resp.MessageNewCount = rc.MessageNewCount
+				resp.LastMessage = rc.LastMessage
+				if rc.LastMessage != nil {
+					resp.Description = rc.LastMessage.Content
+				}
+				if rc.Logo != "" {
+					resp.Media = []model.Media{{Type: "image", URL: rc.Logo}}
+				}
+			}
+
+			return resp, nil
+		}
 	}
 	p, err := r.postRepo.GetPostByID(ctx, postID, userID)
 	if err == nil && p != nil && p.ID != "" {
@@ -277,40 +307,5 @@ func (r *activityRepository) GetActivityById(ctx context.Context, id string, use
 		return item, nil
 	}
 
-	// If not a post, try chat room by string id
-	var chat model.ChatRoom
-	err = r.db.Collection(activityChatRoomCollection).FindOne(ctx, bson.M{"_id": id}).Decode(&chat)
-	if err != nil {
-		if err == mongo.ErrNoDocuments {
-			return nil, fmt.Errorf("activity not found")
-		}
-		return nil, err
-	}
-
-	// Enrich chat room with user-specific data
-	roomChatData, _ := chat2.ChatInfo().GetRoomsChatByUser(ctx, vo.GetRoomsChatByUserReq{UserID: userID, OnlyUnread: false})
-	mapped := make(map[string]vo.GetRoomsChatByUserRes)
-	for _, rc := range roomChatData {
-		mapped[rc.ID] = rc
-	}
-
-	resp := &vo.ActivityItem{
-		Category:     vo.ActivityTypeChat,
-		ID:           chat.ID,
-		UpdatedAt:    chat.UpdatedAt,
-		CreatedAt:    chat.CreatedAt,
-		Name:         chat.Name,
-		Participants: chat.Participants,
-	}
-	if rc, ok := mapped[chat.ID]; ok {
-		resp.MessageNewCount = rc.MessageNewCount
-		resp.LastMessage = rc.LastMessage
-		if rc.LastMessage != nil {
-			resp.Description = rc.LastMessage.Content
-		}
-		if rc.Logo != "" {
-			resp.Media = []model.Media{{Type: "image", URL: rc.Logo}}
-		}
-	}
-	return resp, nil
+	return nil, fmt.Errorf("activity not found")
 }
