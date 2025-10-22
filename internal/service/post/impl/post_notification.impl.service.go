@@ -176,7 +176,7 @@ func (p *postNotificationImpl) BuildPostNotificationPayload(post *model.Post, re
 				"post_type":    post.Type,
 				"owner_id":     post.OwnerID,
 				"content":      post.Content,
-				"description":  post.Description,
+				"description":  post.Content,
 				"tags":         post.Tags,
 				"status":       post.Status,
 				"scheduled_at": post.ScheduledAt,
