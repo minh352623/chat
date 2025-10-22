@@ -193,7 +193,7 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		Type:           req.Type,
 		Info:           req.Info,
 		Value:          req.Value,
-		Description:    req.Content,
+		Description:    req.Description,
 		Tags:           req.Tags,
 		Participants:   req.Participants,
 		IsAllowComment: req.IsAllowComment,
