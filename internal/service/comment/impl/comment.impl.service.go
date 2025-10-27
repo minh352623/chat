@@ -136,6 +136,9 @@ func (s *commentService) UnpinComment(ctx context.Context, commentID string, use
 func (s *commentService) CreateComment(ctx context.Context, userID string, req *model.CreateCommentRequest, key string) (*model.CommentReply, error) {
 	postID, err := bson.ObjectIDFromHex(req.PostID)
 	commentId := bson.NewObjectID()
+	var (
+		parentCommentID bson.ObjectID
+	)
 	if err != nil {
 		return nil, errors.New("invalid postItem ID")
 	}
@@ -217,7 +220,7 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		}
 	}
 	if req.ParentCommentID != "" {
-		parentCommentID, err := bson.ObjectIDFromHex(req.ParentCommentID)
+		parentCommentID, err = bson.ObjectIDFromHex(req.ParentCommentID)
 		if err != nil {
 			return nil, errors.New("invalid parent comment ID")
 		}
@@ -307,6 +310,7 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 	if req.ParentCommentID != "" {
 		commentRely.ReplyToCommentID = &replyToComment.ID
 		commentRely.ReplyToComment = replyToComment
+		commentRely.ParentCommentID = &parentCommentID
 	}
 
 	go func() {
