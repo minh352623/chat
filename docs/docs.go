@@ -63,6 +63,55 @@ const docTemplate = `{
                 }
             }
         },
+        "/activities/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Returns an activity item by id if accessible by the user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "activities"
+                ],
+                "summary": "Get activity by ID (post or chat room)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Activity ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/chat-rooms": {
             "post": {
                 "description": "Create a new chat room with the given participants",
@@ -828,6 +877,13 @@ const docTemplate = `{
                         "description": "Comment ID",
                         "name": "id",
                         "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
                         "required": true
                     }
                 ],
@@ -3801,6 +3857,9 @@ const docTemplate = `{
                 },
                 "success": {
                     "type": "boolean"
+                },
+                "timestamp": {
+                    "type": "integer"
                 }
             }
         }
