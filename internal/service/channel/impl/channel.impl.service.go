@@ -54,7 +54,8 @@ func (s *ChannelImplService) GetAllChannelsActive(ctx context.Context, req *vo.C
 		channelSub := "online:" + channels[i].ChannelSlug
 		users, err := notification.NotificationHandler().GetListUserOnline(ctx, channelSub, false)
 		if err != nil {
-			return data, err
+			channels[i].IsOnline = false
+			continue
 		}
 		channels[i].IsOnline = len(users.Users) > 0
 	}
@@ -62,7 +63,7 @@ func (s *ChannelImplService) GetAllChannelsActive(ctx context.Context, req *vo.C
 }
 
 func (s *ChannelImplService) getListChannel(ctx context.Context, key string) (data []model.Channel, err error) {
-	cacheKey := "channels_active"
+	cacheKey := "channels_active" + key
 	if cacheValue, err := redis.RedisService().Get(ctx, cacheKey); err == nil && cacheValue != "" {
 		if err := json.Unmarshal([]byte(cacheValue), &data); err == nil {
 			return data, nil
@@ -73,13 +74,17 @@ func (s *ChannelImplService) getListChannel(ctx context.Context, key string) (da
 		return data, errRoles
 	}
 	for _, contact := range *contacts {
+		description := ""
+		if contact.Description != nil && *contact.Description != "" {
+			description = *contact.Description
+		}
 		channel := model.Channel{
 			ID:          contact.ID.String(),
 			ChannelSlug: contact.Slug,
 			Name:        contact.Name,
 			Active:      true,
 			Logo:        contact.Logo,
-			Description: *contact.Description,
+			Description: description,
 			CreatedAt:   time.Now(),
 			UpdatedAt:   time.Now(),
 		}

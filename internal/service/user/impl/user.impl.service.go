@@ -136,7 +136,7 @@ func (s *userImplService) GetAllRolesIsContact(ctx context.Context, key string) 
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
 		Method: http.MethodGet,
-	}, global.Config.Service.BasicAuthUser)
+	}, applicationInfo.BasicAuth)
 	if err != nil {
 		global.Logger.Error("GetAllRolesIsContact", zap.Error(err))
 		return nil, err

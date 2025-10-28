@@ -39,6 +39,7 @@ func (a *applicationInfoImpl) GetApplicationInfo(ctx context.Context, params *ty
 	if err != nil {
 		return codeResult, nil, err
 	}
+	global.Logger.Info("Applications", zap.Any("applications", applications))
 	// convert to application dto
 	academicsDtos, err := utils.ConvertTo[[]types.ApplicationDto](applications)
 	if err != nil {

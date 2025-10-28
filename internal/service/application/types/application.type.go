@@ -11,6 +11,7 @@ type ApplicationDto struct {
 	Slug        string     `json:"slug"`
 	Url         string     `json:"url"`
 	ApiKey      string     `json:"api_key"`
+	BasicAuth   string     `json:"basic_auth"`
 	DateCreated time.Time  `json:"date_created"`
 	DateUpdated *time.Time `json:"date_updated"`
 }

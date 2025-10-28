@@ -13,6 +13,8 @@ import (
 
 	"net/http"
 	"time"
+
+	"go.uber.org/zap"
 )
 
 type ICmsClient interface {
@@ -121,6 +123,7 @@ func getAllItemsFromLockDb(ctx context.Context, params *model.GetAllItemsParams,
 			}
 			dataList = []interface{}{dataSingle}
 		}
+		global.Logger.Info("dataList", zap.Any("dataList", dataList))
 
 		// Convert each item to map[string]interface{}
 		var result []map[string]interface{}
