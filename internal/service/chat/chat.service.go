@@ -20,7 +20,7 @@ type (
 	IChanHandle interface {
 		CheckLastSeenRoom(ctx context.Context, data vo.CheckLastSeenRoomReq) error
 		CheckLastSeenRoomAdmin(ctx context.Context, data vo.CheckLastSeenRoomReq, key string) error
-		CreateChatRoom(ctx context.Context, data model.ChatRoom) error
+		CreateChatRoom(ctx context.Context, data model.ChatRoom) (model.ChatRoom, error)
 		SendMessage(ctx context.Context, data vo.SendMessageReq) error
 		HandleMessage(ctx context.Context, data vo.SendMessageReq) error
 		SendMessageByAdmin(ctx context.Context, data vo.SendMessageByAdminReq, key string) error

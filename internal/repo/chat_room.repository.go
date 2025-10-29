@@ -16,7 +16,7 @@ var (
 )
 
 type IChatRoomRepository interface {
-	CreateChatRoomOneToOne(chatRoom *model.ChatRoom) error
+	CreateChatRoomOneToOne(chatRoom *model.ChatRoom) (*model.ChatRoom, error)
 	GetChatRoomByID(id string) (*model.ChatRoom, error)
 	GetChatRoomByParticipants(participants []string) (*[]model.ChatRoom, error)
 	GetChatRoomsByIds(ids []string) (*[]model.ChatRoom, error)
@@ -31,16 +31,19 @@ func NewChatRoomRepository(db *mongo.Database) IChatRoomRepository {
 	return &chatRoomRepository{db: db}
 }
 
-func (r *chatRoomRepository) CreateChatRoomOneToOne(chatRoom *model.ChatRoom) error {
+func (r *chatRoomRepository) CreateChatRoomOneToOne(chatRoom *model.ChatRoom) (*model.ChatRoom, error) {
 	room, err := r.GetChatRoomByParticipants(chatRoom.Participants)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if len(*room) > 0 {
-		return nil
+		return &(*room)[0], nil
 	}
 	_, err = r.db.Collection(ChatRoomCollection).InsertOne(context.TODO(), chatRoom)
-	return err
+	if err != nil {
+		return nil, err
+	}
+	return chatRoom, nil
 }
 
 func (r *chatRoomRepository) GetChatRoomByID(id string) (*model.ChatRoom, error) {
