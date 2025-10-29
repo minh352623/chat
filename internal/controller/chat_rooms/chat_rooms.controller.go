@@ -39,13 +39,13 @@ func (c *ChatRoomsController) CreateChatRoom(ctx *gin.Context) {
 	chatRoom.CreatedAt = time.Now()
 	chatRoom.UpdatedAt = time.Now()
 
-	err := chat.ChatHandle().CreateChatRoom(ctx, chatRoom)
+	room, err := chat.ChatHandle().CreateChatRoom(ctx, chatRoom)
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
-	response.SuccessResponse(ctx, http.StatusOK, chatRoom)
+	response.SuccessResponse(ctx, http.StatusOK, room)
 
 }
 
