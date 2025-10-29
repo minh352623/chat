@@ -332,19 +332,19 @@ func (c *chatHandleImpl) SendMessageByAdmin(ctx context.Context, data vo.SendMes
 	return nil
 }
 
-func (c *chatHandleImpl) CreateChatRoom(ctx context.Context, data model.ChatRoom) error {
-	err := c.roomChatRepo.CreateChatRoomOneToOne(&data)
+func (c *chatHandleImpl) CreateChatRoom(ctx context.Context, data model.ChatRoom) (model.ChatRoom, error) {
+	room, err := c.roomChatRepo.CreateChatRoomOneToOne(&data)
 	if err != nil {
-		return err
+		return model.ChatRoom{}, err
 	}
 	// create chat room user
 	for _, participant := range data.Participants {
 		err = chat.ChatRoomUserService().CreateChatRoomUser(ctx, data.ID, participant)
 		if err != nil {
-			return err
+			return model.ChatRoom{}, err
 		}
 	}
-	return nil
+	return *room, nil
 }
 
 func (c *chatHandleImpl) CheckLastSeenRoom(ctx context.Context, data vo.CheckLastSeenRoomReq) error {
