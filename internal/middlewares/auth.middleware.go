@@ -89,7 +89,7 @@ func TokenVerification(req *vo.TokenValidationRequest) (int, *vo.TokenValidation
 		"Content-Type": "application/json",
 		"X-Api-Key":    global.Config.Sso.ApiKey,
 	}
-
+	global.Logger.Info("Token verification", zap.Any("url", url), zap.Any("reqBody", reqBody), zap.Any("headers", headers))
 	codeResult, body, requestErr := utils.Request("POST", url, reqBody, headers)
 
 	var response *vo.SsoResponse
@@ -99,6 +99,7 @@ func TokenVerification(req *vo.TokenValidationRequest) (int, *vo.TokenValidation
 	}
 
 	if requestErr != nil {
+		global.Logger.Error("Token verification failed", zap.Error(requestErr))
 		return codeResult, nil, errors.New(response.Message)
 	}
 
