@@ -46,6 +46,7 @@ func (s *ChannelImplService) SaveChannels(ctx context.Context, channels vo.SaveC
 }
 
 func (s *ChannelImplService) GetAllChannelsActive(ctx context.Context, req *vo.ChannelsActiveReq, key string) (data []model.Channel, err error) {
+	global.Logger.Info("GetAllChannelsActive", zap.Any("req", req))
 	channels, err := s.getListChannel(ctx, key)
 	if err != nil {
 		return data, err
