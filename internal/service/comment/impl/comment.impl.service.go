@@ -35,6 +35,171 @@ func NewCommentService(
 	}
 }
 
+func (s *commentService) CreateNewCommentTree(ctx context.Context, userID string, req *model.CreateCommentRequest, key string) (*model.CommentReply, error) {
+	postID, err := bson.ObjectIDFromHex(req.PostID)
+	commentId := bson.NewObjectID()
+	if err != nil {
+		return nil, errors.New("invalid postItem ID")
+	}
+
+	userInfo, err := user.UserService().GetUserByID(ctx, userID, key)
+	if err != nil {
+		return nil, err
+	}
+	postItem, err := s.postRepo.GetPostByID(ctx, postID, userID)
+
+	if err != nil {
+		return nil, errors.New("postItem not found")
+	}
+
+	if !postItem.IsAllowComment {
+		return nil, errors.New("postItem not allow comment")
+	}
+
+	commentArgs := model.CommentTree{
+		ID:          commentId,
+		PostID:      postID,
+		CommenterID: userID,
+		Content:     req.Content,
+		CreatedAt:   time.Now(),
+		UpdatedAt:   time.Now(),
+	}
+	commentReply := model.CommentReply{
+		ID:          commentId,
+		PostID:      postID,
+		CommenterID: userID,
+		Content:     req.Content,
+		CreatedAt:   time.Now(),
+		UpdatedAt:   time.Now(),
+	}
+	var (
+		repliedCommenter model.AuthorBaseInfoDto
+	)
+
+	replyToComment := &model.ReplyToComment{}
+
+	if req.ParentCommentID != "" {
+		parentCommentID, err := bson.ObjectIDFromHex(req.ParentCommentID)
+		if err != nil {
+			return nil, errors.New("invalid parent comment ID")
+		}
+		parentComment, err := s.commentRepo.GetCommentByID(ctx, parentCommentID)
+		if err != nil {
+			return nil, errors.New("parent comment not found")
+		}
+		if parentComment.PostID != postID {
+			return nil, errors.New("parent comment not found")
+		}
+
+		if req.ReplyToCommentID != "" {
+			if replyToComment.ReplyToCommentID != nil && *replyToComment.ParentCommentID != parentComment.ID {
+				return nil, errors.New("parent comment is not reply to comment")
+			}
+			commentReply.ReplyToCommentID = &replyToComment.ID
+		} else {
+			replyToCommentId, err := bson.ObjectIDFromHex(req.ParentCommentID)
+			if err != nil {
+				return nil, errors.New("invalid reply to comment ID")
+			}
+
+			reply, err := s.commentRepo.GetCommentByID(ctx, replyToCommentId)
+			user, err := user.UserService().GetUserByID(ctx, reply.CommenterID, key)
+			if err != nil {
+				return nil, err
+			}
+			repliedCommenter.ID = user.ID
+			repliedCommenter.Email = user.Email
+			repliedCommenter.FirstName = user.FirstName
+			repliedCommenter.LastName = user.LastName
+			repliedCommenter.Avatar = user.Avatar
+
+			replyToComment = &model.ReplyToComment{
+				ID:               reply.ID,
+				PostID:           reply.PostID,
+				CommenterID:      reply.CommenterID,
+				Content:          reply.Content,
+				Likes:            reply.Likes,
+				Commenter:        repliedCommenter,
+				ParentCommentID:  reply.ParentCommentID,
+				ReplyToCommentID: reply.ReplyToCommentID,
+				TimePin:          reply.TimePin,
+				CreatedAt:        reply.CreatedAt,
+				UpdatedAt:        reply.UpdatedAt,
+			}
+
+			commentReply.ReplyToCommentID = &replyToComment.ID
+			commentReply.ReplyToComment = replyToComment
+		}
+
+		commentArgs.ParentCommentID = &parentCommentID
+		commentReply.ParentCommentID = &parentCommentID
+	}
+
+	if err := s.commentRepo.CreateNewCommentTree(ctx, &commentArgs); err != nil {
+		return nil, err
+	}
+
+	var timePin *time.Time
+
+	commentRely := model.CommentReply{
+		ID:          commentReply.ID,
+		PostID:      postID,
+		CommenterID: commentReply.CommenterID,
+		Commenter: model.AuthorBaseInfoDto{
+			ID:        userInfo.ID,
+			Email:     userInfo.Email,
+			FirstName: userInfo.FirstName,
+			LastName:  userInfo.LastName,
+			Avatar:    userInfo.Avatar,
+		},
+		Content:   commentReply.Content,
+		Likes:     commentReply.Likes,
+		TimePin:   timePin,
+		CreatedAt: commentReply.CreatedAt,
+		UpdatedAt: commentReply.UpdatedAt,
+		Liked:     false,
+	}
+
+	if commentReply.TimePin != nil && !commentReply.TimePin.IsZero() {
+		commentRely.TimePin = commentReply.TimePin
+	}
+
+	if req.ParentCommentID != "" {
+		commentRely.ReplyToCommentID = &replyToComment.ID
+		commentRely.ReplyToComment = replyToComment
+	}
+
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.Logger.Error("Comment notification panic", zap.Any("error", r))
+			}
+		}()
+		postItem, err := s.postRepo.GetPostRawByID(ctx, commentRely.PostID)
+		if err != nil {
+			global.Logger.Error("Failed to get postItem for notification", zap.Error(err))
+			return
+		}
+		if err := comment.CommentNotificationService().SendCommentNotifications(ctx, &commentRely, postItem); err != nil {
+			global.Logger.Error("Failed to send comment notifications", zap.Error(err))
+		}
+	}()
+
+	cachedTotal, err := s.postRepo.GetPostTotalComments(ctx, postID)
+	_ = post.PostCacheService().CacheTotalComments(ctx, req.PostID, cachedTotal+1)
+	postItem, err = s.postRepo.GetPostByID(ctx, postID, userID)
+
+	if err == nil {
+		_ = post.PostCacheService().CachePost(ctx, postItem.ID, postItem)
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &commentRely, nil
+}
+
 func (s *commentService) ListCommentsByIDsWithCursor(ctx context.Context, ids []string, cursor string, limit int, userID string, key string) (*model.CommentCursorResponse, error) {
 	var parsedIds []bson.ObjectID
 

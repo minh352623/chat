@@ -446,3 +446,47 @@ func (c *PostController) GetPostComments(ctx *gin.Context) {
 
 	response.SuccessResponse(ctx, http.StatusOK, comments)
 }
+
+// GetPostCommentsByTreeNodes godoc
+// @Summary Get comments for a post with cursor pagination
+// @Description Get comments for a post using cursor-based pagination
+// @Tags posts
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Post ID"
+// @Param cursor query string false "Cursor for pagination"
+// @Param limit query int false "Number of comments to fetch (default: 10, max: 50)"
+// @Success 200 {object} model.CommentCursorResponse
+// @Failure 400 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /posts/{id}/tree-nodes/comments [get]
+// @Param api_key query string true "Api key"
+func (c *PostController) GetPostCommentsByTreeNodes(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	postID := ctx.Param("id")
+	cursor := ctx.Query("cursor")
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	limit, err := strconv.Atoi(ctx.DefaultQuery("limit", "10"))
+	if err != nil || limit < 1 {
+		limit = 10
+	}
+
+	comments, err := post.PostService().GetPostCommentsByTreeNodes(ctx, postID, cursor, limit, userInfo.Sub.String(), apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, comments)
+}

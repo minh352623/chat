@@ -27,5 +27,6 @@ func (cr *CommentRouter) InitCommentRouter(Router *gin.RouterGroup) {
 		commentRouter.POST("/:id/unpin-comment", comment.Comment.UnpinComment)
 		commentRouter.POST("/tree", comment.Comment.CreateCommentTree)
 		commentRouter.GET("/tree/post/:id", comment.Comment.GetCommentTreeByPostID)
+		commentRouter.POST("/tree-nodes", comment.Comment.CreateCommentWithTreeNodes)
 	}
 }
