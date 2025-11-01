@@ -38,6 +38,20 @@ func NewPostServiceImpl(
 	}
 }
 
+func (s *postServiceImpl) GetPostCommentsByTreeNodes(ctx context.Context, postID string, cursor string, limit int, userID string, key string) (*model.CommentCursorResponse, error) {
+	id, err := bson.ObjectIDFromHex(postID)
+	if err != nil {
+		return nil, errors.New("invalid post ID")
+	}
+
+	_, err = s.postRepo.GetPostByID(ctx, id, userID)
+	if err != nil {
+		return nil, errors.New("post not found")
+	}
+
+	return s.commentRepo.ListCommentsByTreeNodes(ctx, id, cursor, limit, userID, key)
+}
+
 func (s *postServiceImpl) GetPostComments(ctx context.Context, postID string, cursor string, limit int, userID string, key string) (*model.CommentCursorResponse, error) {
 	id, err := bson.ObjectIDFromHex(postID)
 	if err != nil {

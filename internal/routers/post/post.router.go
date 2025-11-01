@@ -23,5 +23,6 @@ func (pr *PostRouter) InitPostRouter(Router *gin.RouterGroup) {
 		postRouter.POST("/:id/unlike", post.Post.UnlikePost)
 		postRouter.GET("/:id/comments", post.Post.GetPostComments)
 		postRouter.GET("/admin", post.Post.ListPostsByAdmin)
+		postRouter.GET("/:id/tree-nodes/comments", post.Post.GetPostCommentsByTreeNodes)
 	}
 }

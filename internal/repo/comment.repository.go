@@ -42,6 +42,10 @@ type ICommentRepository interface {
 	PinComment(ctx context.Context, commentID bson.ObjectID) (*time.Time, error)
 	UnpinComment(ctx context.Context, commentID bson.ObjectID) error
 	GetPinnedCommentByPostID(ctx context.Context, postID bson.ObjectID) (*model.CommentReply, error)
+	ListCommentsByTreeNodes(ctx context.Context, postID bson.ObjectID, cursor string, limit int, userID string, key string) (*model.CommentCursorResponse, error)
+	GetRootCommentByID(ctx context.Context, commentID bson.ObjectID) (*model.CommentTree, error)
+	CreateNewCommentTree(ctx context.Context, comment *model.CommentTree) error
+	FindDescendantComments(ctx context.Context, comments []model.CommentTree, parentID bson.ObjectID, userID string) []model.RepliedComment
 }
 
 type commentRepository struct {
@@ -57,6 +61,476 @@ func NewCommentRepo(db *mongo.Database) ICommentRepository {
 	return &commentRepository{
 		db: db,
 	}
+}
+
+func filterAndMapRootComments(comments []model.CommentTree) map[bson.ObjectID]model.CommentTree {
+	rootComments := make(map[bson.ObjectID]model.CommentTree)
+
+	for i := range comments {
+		// A comment is a root if it has no parent or its parent ID is zero
+		if comments[i].ParentCommentID == nil || comments[i].ParentCommentID.IsZero() {
+			rootComments[comments[i].ID] = comments[i]
+		}
+	}
+
+	return rootComments
+}
+
+func (r *commentRepository) FindDescendantComments(ctx context.Context, comments []model.CommentTree, parentID bson.ObjectID, userID string) []model.RepliedComment {
+	// Find the parent comment
+	var parent *model.CommentTree
+	for i := range comments {
+		if comments[i].ID == parentID {
+			parent = &comments[i]
+			break
+		}
+	}
+	if parent == nil {
+		return nil
+	}
+
+	// Find all descendants
+	var descendants []model.RepliedComment
+	for i := range comments {
+		if comments[i].CommentLeft > parent.CommentLeft &&
+			comments[i].CommentRight < parent.CommentRight {
+
+			isLiked, _ := r.IsCommentLiked(ctx, comments[i].ID, userID)
+
+			descendants = append(descendants, model.RepliedComment{
+				ID:               comments[i].ID,
+				PostID:           comments[i].PostID,
+				CommenterID:      comments[i].CommenterID,
+				Content:          comments[i].Content,
+				Likes:            comments[i].Likes,
+				ParentCommentID:  comments[i].ParentCommentID,
+				ReplyToCommentID: comments[i].ParentCommentID,
+				TimePin:          comments[i].TimePin,
+				CreatedAt:        comments[i].CreatedAt,
+				UpdatedAt:        comments[i].UpdatedAt,
+				Liked:            isLiked,
+				CommentLeft:      comments[i].CommentLeft,
+				CommentRight:     comments[i].CommentRight,
+			})
+		}
+	}
+	return descendants
+}
+
+func (r *commentRepository) GetRootCommentByID(ctx context.Context, commentID bson.ObjectID) (*model.CommentTree, error) {
+	pipeline := mongo.Pipeline{
+		// Step 1: Match the target comment
+		bson.D{{Key: "$match", Value: bson.M{"_id": commentID}}},
+
+		// Step 2: Lookup ancestors using Nested Set Model
+		bson.D{{Key: "$lookup", Value: bson.M{
+			"from": commentTreeCollection,
+			"let": bson.M{
+				"target_post_id": "$post_id",
+				"target_left":    "$comment_left",
+				"target_right":   "$comment_right",
+			},
+			"pipeline": mongo.Pipeline{
+				bson.D{{Key: "$match", Value: bson.M{
+					"$expr": bson.M{
+						"$and": []bson.M{
+							{"$eq": []interface{}{"$post_id", "$$target_post_id"}},
+							{"$lt": []interface{}{"$comment_left", "$$target_left"}},
+							{"$gt": []interface{}{"$comment_right", "$$target_right"}},
+							{"$not": bson.M{"$ifNull": []interface{}{"$parent_comment_id", false}}},
+						},
+					},
+				}}},
+				bson.D{{Key: "$sort", Value: bson.M{"comment_left": 1}}},
+				bson.D{{Key: "$limit", Value: 1}},
+			},
+			"as": "ancestors",
+		}}},
+
+		// Step 3: Project the result
+		bson.D{{Key: "$project", Value: bson.M{
+			"root": bson.M{
+				"$cond": bson.M{
+					"if":   bson.M{"$gt": []interface{}{bson.M{"$size": "$ancestors"}, 0}},
+					"then": bson.M{"$arrayElemAt": []interface{}{"$ancestors", 0}},
+					"else": "$$ROOT", // If no ancestor, return self as root
+				},
+			},
+		}}},
+	}
+
+	cursor, err := r.db.Collection(commentTreeCollection).Aggregate(ctx, pipeline)
+	if err != nil {
+		return nil, fmt.Errorf("failed to execute aggregation: %w", err)
+	}
+	defer cursor.Close(ctx)
+
+	var result struct {
+		Root model.CommentTree `bson:"root"`
+	}
+
+	if cursor.Next(ctx) {
+		if err := cursor.Decode(&result); err != nil {
+			return nil, fmt.Errorf("failed to decode result: %w", err)
+		}
+		return &result.Root, nil
+	}
+
+	return nil, fmt.Errorf("comment not found")
+}
+
+func (r *commentRepository) CreateNewCommentTree(ctx context.Context, comment *model.CommentTree) error {
+	if comment.ID.IsZero() {
+		comment.ID = bson.NewObjectID()
+	}
+	comment.Likes = 0
+
+	// Calculate lft and rgt values using Nested Set Model
+	var rightValue int
+
+	if comment.ParentCommentID != nil && !comment.ParentCommentID.IsZero() {
+		// Inserting as a child of an existing comment
+		var parentComment model.CommentTree
+		err := r.db.Collection(commentTreeCollection).FindOne(ctx, bson.M{
+			"_id":     comment.ParentCommentID,
+			"post_id": comment.PostID,
+		}).Decode(&parentComment)
+		if err != nil {
+			return fmt.Errorf("parent comment not found: %w", err)
+		}
+
+		rightValue = parentComment.CommentRight
+
+		// Make space for the new node by updating existing nodes
+		// Update all nodes with CommentRight >= rightValue
+		_, err = r.db.Collection(commentTreeCollection).UpdateMany(ctx,
+			bson.M{
+				"post_id":       comment.PostID,
+				"comment_right": bson.M{"$gte": rightValue},
+			},
+			bson.M{"$inc": bson.M{"comment_right": 2}},
+		)
+		if err != nil {
+			return fmt.Errorf("failed to update rgt values: %w", err)
+		}
+
+		// Update all nodes with lft > rightValue
+		_, err = r.db.Collection(commentTreeCollection).UpdateMany(ctx,
+			bson.M{
+				"post_id":      comment.PostID,
+				"comment_left": bson.M{"$gt": rightValue},
+			},
+			bson.M{"$inc": bson.M{"comment_left": 2}},
+		)
+		if err != nil {
+			return fmt.Errorf("failed to update lft values: %w", err)
+		}
+	} else {
+		// Inserting as a root-level comment
+		var maxRightComment model.CommentTree
+		err := r.db.Collection(commentTreeCollection).FindOne(ctx,
+			bson.M{"post_id": comment.PostID},
+			options.FindOne().SetSort(bson.M{"comment_right": -1}),
+		).Decode(&maxRightComment)
+
+		if err != nil {
+			if errors.Is(err, mongo.ErrNoDocuments) {
+				rightValue = 1
+			} else {
+				return fmt.Errorf("failed to find max comment_right: %w", err)
+			}
+		} else {
+			rightValue = maxRightComment.CommentRight + 1
+		}
+	}
+
+	comment.CommentLeft = rightValue
+	comment.CommentRight = rightValue + 1
+
+	_, err := r.db.Collection(commentTreeCollection).InsertOne(ctx, comment)
+	return err
+}
+
+// Returns only root-level comments and their immediate children, optimized with hierarchical ordering
+func (r *commentRepository) ListCommentsByTreeNodes(ctx context.Context, postID bson.ObjectID, cursor string, limit int, userID string, key string) (*model.CommentCursorResponse, error) {
+	var (
+		wg                    sync.WaitGroup
+		comments              []model.CommentTree
+		mappedAllComments     map[bson.ObjectID]model.CommentTree
+		mappedAllRootComments map[bson.ObjectID]model.CommentTree
+		commentReplies        []model.CommentReply
+		commenterIds          []string
+		commenters            []*model.AuthorBaseInfoDto
+		totalCommentCount     int64
+		err                   error
+		cursorDb              *mongo.Cursor
+	)
+
+	// Apply cursor pagination
+	cursorInfo, err := pagination.DecodeCursor(cursor)
+	if err != nil {
+		return nil, fmt.Errorf("invalid cursor: %w", err)
+	}
+
+	// Get all comments with cursor pagination by post_id
+	filter := pagination.BuildCursorFilter(cursorInfo, bson.M{
+		"post_id": postID,
+	})
+
+	// Sort by comment_left for hierarchical ordering (Nested Set Model benefit)
+	opts := options.Find().
+		SetSort(bson.D{{"comment_left", 1}, {"_id", 1}}).
+		SetLimit(int64(limit + 1))
+
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		cursorDb, err = r.db.Collection(commentTreeCollection).Find(ctx, filter, opts)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer func(cursorDb *mongo.Cursor, ctx context.Context) {
+		err := cursorDb.Close(ctx)
+		if err != nil {
+			global.Logger.Error("Failed to close cursor", zap.Error(err))
+		}
+	}(cursorDb, ctx)
+
+	if err = cursorDb.All(ctx, &comments); err != nil {
+		return nil, err
+	}
+
+	hasNext := len(comments) > limit
+	if hasNext {
+		comments = comments[:limit]
+	}
+
+	totalCommentCount += int64(len(comments))
+
+	// Collect unique commenter IDs and comment IDs
+	mappedCommenterIds := make(map[string]bool)
+	commentIDs := make([]bson.ObjectID, 0, len(comments))
+	mappedAllComments = make(map[bson.ObjectID]model.CommentTree)
+	mappedAllRootComments = filterAndMapRootComments(comments)
+
+	// Map commenter IDs to comments
+	for _, comment := range comments {
+		var timePin *time.Time
+		if comment.TimePin == nil || comment.TimePin.IsZero() {
+			comment.TimePin = timePin
+		}
+
+		mappedAllComments[comment.ID] = comment
+		if !mappedCommenterIds[comment.CommenterID] {
+			mappedCommenterIds[comment.CommenterID] = true
+			commenterIds = append(commenterIds, comment.CommenterID)
+		}
+		commentIDs = append(commentIDs, comment.ID)
+	}
+
+	// Batch count replies for each comment using Nested Set Model
+	// Count = (rgt - lft - 1) / 2 for each comment
+	repliesByParent := make(map[bson.ObjectID][]model.RepliedComment)
+	if len(commentIDs) > 0 {
+		var allReplied []model.RepliedComment
+
+		replyToIDs := make([]bson.ObjectID, 0, len(allReplied))
+		replyToIDSeen := make(map[bson.ObjectID]bool)
+
+		for _, commentId := range commentIDs {
+			if _, ok := mappedAllRootComments[commentId]; ok {
+				childComments := r.FindDescendantComments(ctx, comments, commentId, userID)
+				if len(childComments) > 0 {
+					for _, rc := range childComments {
+						if rc.ParentCommentID != nil && !rc.ParentCommentID.IsZero() && !replyToIDSeen[*rc.ParentCommentID] {
+							replyToIDSeen[*rc.ParentCommentID] = true
+							replyToIDs = append(replyToIDs, *rc.ParentCommentID)
+
+						}
+
+						rc.ReplyToComment = model.ReplyToComment{
+							ID:               mappedAllComments[*rc.ParentCommentID].ID,
+							PostID:           mappedAllComments[*rc.ParentCommentID].PostID,
+							CommenterID:      mappedAllComments[*rc.ParentCommentID].CommenterID,
+							Content:          mappedAllComments[*rc.ParentCommentID].Content,
+							Likes:            mappedAllComments[*rc.ParentCommentID].Likes,
+							ParentCommentID:  mappedAllComments[*rc.ParentCommentID].ParentCommentID,
+							ReplyToCommentID: mappedAllComments[*rc.ParentCommentID].ParentCommentID,
+							TimePin:          mappedAllComments[*rc.ParentCommentID].TimePin,
+							CreatedAt:        mappedAllComments[*rc.ParentCommentID].CreatedAt,
+							UpdatedAt:        mappedAllComments[*rc.ParentCommentID].UpdatedAt,
+						}
+						fmt.Println(rc.Content, rc.ReplyToComment.Content, *rc.ParentCommentID)
+
+						repliesByParent[commentId] = append(repliesByParent[commentId], rc)
+					}
+					fmt.Println(len(childComments), "Number of child")
+					allReplied = append(allReplied, childComments...)
+				}
+			}
+		}
+	}
+
+	// Batch fetch liked status for main comments
+	likedMap := make(map[bson.ObjectID]bool)
+	if userID != "" && len(commentIDs) > 0 {
+		type likeDoc struct {
+			CommentID bson.ObjectID `bson:"comment_id"`
+		}
+		lcur, lerr := r.db.Collection(commentLikeCollection).Find(
+			ctx,
+			bson.M{
+				"user_id":    userID,
+				"comment_id": bson.M{"$in": commentIDs},
+			},
+			options.Find().SetProjection(bson.M{"comment_id": 1}),
+		)
+		if lerr == nil {
+			defer lcur.Close(ctx)
+			for lcur.Next(ctx) {
+				var ld likeDoc
+				if err = lcur.Decode(&ld); err != nil {
+					return nil, err
+				}
+				likedMap[ld.CommentID] = true
+			}
+			if err = lcur.Err(); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	// Build comment replies with all nested data
+	for _, comment := range comments {
+		replies := repliesByParent[comment.ID]
+
+		commentReply := model.CommentReply{
+			ID:              comment.ID,
+			PostID:          comment.PostID,
+			CommenterID:     comment.CommenterID,
+			Content:         comment.Content,
+			Likes:           comment.Likes,
+			Replies:         int64((comment.CommentRight - comment.CommentLeft - 1) / 2),
+			RepliedComments: replies,
+			CreatedAt:       comment.CreatedAt,
+			UpdatedAt:       comment.UpdatedAt,
+			Liked:           likedMap[comment.ID],
+		}
+
+		if comment.TimePin != nil && !comment.TimePin.IsZero() {
+			commentReply.TimePin = comment.TimePin
+		}
+		if comment.ParentCommentID != nil && !comment.ParentCommentID.IsZero() {
+			commentReply.ParentCommentID = comment.ParentCommentID
+			replyTo := mappedAllComments[*commentReply.ParentCommentID]
+			commentReply.ReplyToComment = &model.ReplyToComment{
+				ID:               replyTo.ID,
+				PostID:           replyTo.PostID,
+				CommenterID:      replyTo.CommenterID,
+				Content:          replyTo.Content,
+				Likes:            replyTo.Likes,
+				ParentCommentID:  replyTo.ParentCommentID,
+				ReplyToCommentID: replyTo.ParentCommentID,
+				TimePin:          replyTo.TimePin,
+				CreatedAt:        replyTo.CreatedAt,
+				UpdatedAt:        replyTo.UpdatedAt,
+			}
+		}
+
+		if commentReply.ParentCommentID == nil {
+			commentReplies = append(commentReplies, commentReply)
+		}
+	}
+
+	// Batch fetch user data
+	if len(commenterIds) > 0 {
+		users, err := user.UserService().ListUserByIds(ctx, commenterIds, key)
+		if err != nil {
+			return nil, err
+		}
+		dataBytes, err := json.Marshal(users)
+		if err != nil {
+			global.Logger.Error("GetUserByIDs", zap.Error(err))
+			return nil, err
+		}
+		err = json.Unmarshal(dataBytes, &commenters)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	// Map commenters to comments
+	mappedCommenters := make(map[string]model.AuthorBaseInfoDto)
+	if len(commenters) > 0 {
+		for _, commenter := range commenters {
+			mappedCommenters[commenter.ID.String()] = *commenter
+		}
+
+		// Assign commenters to main comments and replied comments
+		for i := range commentReplies {
+			if commenter, ok := mappedCommenters[commentReplies[i].CommenterID]; ok {
+				commentReplies[i].Commenter = commenter
+
+				// Assign commenters to replied comments
+				if commentReplies[i].RepliedComments != nil {
+					for j := range commentReplies[i].RepliedComments {
+						if rcCommenter, rcOk := mappedCommenters[commentReplies[i].RepliedComments[j].CommenterID]; rcOk {
+							commentReplies[i].RepliedComments[j].Commenter = rcCommenter
+
+							// Assign commenter to reply_to_comment
+							replyToComment := commentReplies[i].RepliedComments[j].ReplyToComment
+							if rtcCommenter, rtcOk := mappedCommenters[replyToComment.CommenterID]; rtcOk {
+								commentReplies[i].RepliedComments[j].ReplyToComment.Commenter = rtcCommenter
+							}
+						}
+					}
+				}
+
+				if commentReplies[i].ReplyToComment != nil {
+					if rtcCommenter, rtcOk := mappedCommenters[commentReplies[i].ReplyToComment.CommenterID]; rtcOk {
+						commentReplies[i].ReplyToComment.Commenter = rtcCommenter
+					}
+				}
+			}
+		}
+
+		// Sort comments: pinned first, then by comment_left (hierarchical order)
+		sort.Slice(commentReplies, func(i, j int) bool {
+			if commentReplies[i].TimePin != nil && commentReplies[j].TimePin != nil {
+				return commentReplies[i].TimePin.Before(*commentReplies[j].TimePin)
+			} else if commentReplies[i].TimePin != nil {
+				return true
+			} else if commentReplies[j].TimePin != nil {
+				return false
+			}
+			return commentReplies[i].CreatedAt.After(commentReplies[j].CreatedAt)
+		})
+	}
+
+	// Generate next cursor
+	var nextCursor string
+	if hasNext && len(commentReplies) > 0 {
+		lastComment := commentReplies[len(commentReplies)-1]
+		cursorInfo := pagination.CursorInfo{
+			ID:        lastComment.ID,
+			CreatedAt: lastComment.CreatedAt,
+		}
+		nextCursor, _ = pagination.EncodeCursor(cursorInfo)
+	}
+
+	return &model.CommentCursorResponse{
+		Comments:   commentReplies,
+		TotalCount: totalCommentCount,
+		HasNext:    hasNext,
+		NextCursor: nextCursor,
+	}, nil
 }
 
 func (r *commentRepository) CreateComment(ctx context.Context, comment *model.Comment) error {
