@@ -33,7 +33,7 @@ func (s *userImplService) GetUserByID(ctx context.Context, id string, key string
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
 		Method: http.MethodGet,
-	}, global.Config.Service.BasicAuthUser)
+	}, applicationInfo.BasicAuth)
 	if err != nil {
 		global.Logger.Error("GetUserByID", zap.Error(err))
 		return nil, err
@@ -70,7 +70,7 @@ func (s *userImplService) ListUserByIds(ctx context.Context, ids []string, key s
 		Data: map[string]interface{}{
 			"ids": ids,
 		},
-	}, global.Config.Service.BasicAuthUser)
+	}, applicationInfo.BasicAuth)
 	if err != nil {
 		global.Logger.Error("GetUserByIDs", zap.Error(err))
 		return nil, err
@@ -103,7 +103,7 @@ func (s *userImplService) GetRoleBySlug(ctx context.Context, slug string, key st
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
 		Method: http.MethodGet,
-	}, global.Config.Service.BasicAuthUser)
+	}, applicationInfo.BasicAuth)
 	if err != nil {
 		global.Logger.Error("GetRoleBySlug", zap.Error(err))
 		return nil, err
@@ -171,7 +171,7 @@ func (s *userImplService) GetComboFilter(ctx context.Context, key string) ([]vo.
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
 		Method: http.MethodGet,
-	}, global.Config.Service.BasicAuthUser)
+	}, applicationInfo.BasicAuth)
 	if err != nil {
 		global.Logger.Error("GetAllRolesIsContact", zap.Error(err))
 		return nil, err
@@ -204,7 +204,7 @@ func (s *userImplService) GetUserIdsForNotification(ctx context.Context, req *mo
 		Url:    url,
 		Data:   req,
 		Method: http.MethodPost,
-	}, global.Config.Service.BasicAuthUser)
+	}, applicationInfo.BasicAuth)
 	if err != nil {
 		global.Logger.Error("GetUserIdsForNotification", zap.Error(err))
 		return nil, err
@@ -245,7 +245,7 @@ func (s *userImplService) GetUserFromComboFilter(ctx context.Context, req *model
 		Url:    url,
 		Data:   req,
 		Method: http.MethodPost,
-	}, global.Config.Service.BasicAuthUser)
+	}, applicationInfo.BasicAuth)
 	if err != nil {
 		global.Logger.Error("GetUserFromComboFilter", zap.Error(err))
 		return nil, err
