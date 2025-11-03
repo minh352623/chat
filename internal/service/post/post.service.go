@@ -20,6 +20,7 @@ type (
 		LikePost(ctx context.Context, postID string, userID string, key string) error
 		UnlikePost(ctx context.Context, postID string, userID string, key string) error
 		GetPostComments(ctx context.Context, postID string, cursor string, limit int, userID string, key string) (*model.CommentCursorResponse, error)
+		GetPostCommentsByTreeNodes(ctx context.Context, postID string, cursor string, limit int, userID string, key string) (*model.CommentCursorResponse, error)
 	}
 
 	IPostCacheService interface {

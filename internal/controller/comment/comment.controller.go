@@ -23,6 +23,47 @@ func NewCommentController() *CommentController {
 	return &CommentController{}
 }
 
+// CreateCommentWithTreeNodes godoc
+// @Summary Create a new comment or reply
+// @Description When parent_comment_id is provided, a reply will be created; otherwise a top-level comment on a post.
+// @Tags comments
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param request body model.CreateCommentRequest true "Comment creation request"
+// @Param api_key query string true "Api key"
+// @Success 201 {object} model.CommentReply
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /comments/tree-nodes [post]
+func (c *CommentController) CreateCommentWithTreeNodes(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	var req model.CreateCommentRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, "Invalid request body")
+		return
+	}
+
+	commentItem, err := comment.CommentService().CreateNewCommentTree(ctx, userInfo.Sub.String(), &req, apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusCreated, commentItem)
+}
+
 // CreateComment godoc
 // @Summary Create a new comment or reply
 // @Description When parent_comment_id is provided, a reply will be created; otherwise a top-level comment on a post.

@@ -70,7 +70,9 @@ type RepliedComment struct {
 	TimePin          *time.Time        `json:"time_pin,omitempty" bson:"time_pin,omitempty"`
 	CreatedAt        time.Time         `json:"created_at" bson:"created_at"`
 	UpdatedAt        time.Time         `json:"updated_at" bson:"updated_at"`
-	Liked            bool              `json:"liked"` // Whether the requesting user has liked this comment
+	Liked            bool              `json:"liked"`                                                  // Whether the requesting user has liked this comment
+	CommentLeft      int               `bson:"comment_left" json:"comment_left" binding:"omitempty"`   // For tree nodes
+	CommentRight     int               `bson:"comment_right" json:"comment_right" binding:"omitempty"` // For tree nodes
 }
 
 // CommentReply represents the response for a comment or reply
