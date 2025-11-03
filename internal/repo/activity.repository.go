@@ -234,6 +234,7 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 func (r *activityRepository) GetActivityById(ctx context.Context, id string, userID string) (*vo.ActivityItem, error) {
 	// Try fetch as post first
 	postID, err := bson.ObjectIDFromHex(id)
+	media := make([]model.Media, 0)
 	if err != nil {
 		// If not a post, try chat room by string id
 		var chat model.ChatRoom
@@ -246,6 +247,11 @@ func (r *activityRepository) GetActivityById(ctx context.Context, id string, use
 				mapped[rc.ID] = rc
 			}
 
+			media = append(media, model.Media{
+				Type: "image",
+				URL:  chat.Logo,
+			})
+
 			resp := &vo.ActivityItem{
 				Category:     vo.ActivityTypeChat,
 				ID:           chat.ID,
@@ -253,6 +259,7 @@ func (r *activityRepository) GetActivityById(ctx context.Context, id string, use
 				CreatedAt:    chat.CreatedAt,
 				Name:         chat.Name,
 				Participants: chat.Participants,
+				Media:        media,
 			}
 			if rc, ok := mapped[chat.ID]; ok {
 				resp.MessageNewCount = rc.MessageNewCount
@@ -270,6 +277,10 @@ func (r *activityRepository) GetActivityById(ctx context.Context, id string, use
 	}
 	p, err := r.postRepo.GetPostByID(ctx, postID, userID)
 	if err == nil && p != nil && p.ID != "" {
+		if p.Media != nil {
+			media = p.Media
+		}
+
 		var userNotification model.UserNotification
 		var notification model.Notification
 		_ = r.db.Collection("notifications").FindOne(ctx, bson.M{"post_id": p.ID}).Decode(&notification)
@@ -287,7 +298,7 @@ func (r *activityRepository) GetActivityById(ctx context.Context, id string, use
 			Info:           p.Info,
 			Value:          p.Value,
 			OwnerID:        p.OwnerID,
-			Media:          p.Media,
+			Media:          media,
 			Sound:          p.Sound,
 			Likes:          p.Likes,
 			Tags:           p.Tags,
