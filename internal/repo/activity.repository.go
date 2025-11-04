@@ -10,7 +10,9 @@ import (
 	"ecom/internal/vo"
 	"ecom/pkg/pagination"
 	"fmt"
+	"sync"
 
+	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
@@ -36,6 +38,18 @@ const (
 )
 
 func (r *activityRepository) ListActivities(ctx context.Context, cursor string, limit int, userID string, apiKey string) (*vo.ActivitiesResponse, error) {
+	var (
+		allMembers        *[]vo.RoleDto
+		wg                sync.WaitGroup
+		postDocs          []model.Post
+		chatDocs          []vo.ChatRoomResponse
+		err               error
+		mappedChatMembers = make(map[string]*vo.RoleDto)
+		rawDocs           []model.ChatRoom
+		roomChatData      []vo.GetRoomsChatByUserRes
+		totalComments     int64
+	)
+
 	limit = pagination.GetDefaultLimit(limit, 20, 50)
 
 	cursorAct, err := pagination.DecodeActivitiesCursor(cursor)
@@ -83,32 +97,61 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 
 	opts := options.Find().SetSort(bson.D{{"updated_at", -1}, {"_id", -1}}).SetLimit(int64(limit + 1))
 
-	postCur, err := r.db.Collection(activityPostCollection).Find(ctx, postFilter, opts)
-	if err != nil {
-		return nil, err
-	}
-	defer postCur.Close(ctx)
-	var postDocs []model.Post
-	if err := postCur.All(ctx, &postDocs); err != nil {
-		return nil, err
-	}
-
-	chatCur, err := r.db.Collection(activityChatRoomCollection).Find(ctx, chatFilter, opts)
-	if err != nil {
-		return nil, err
-	}
-	defer chatCur.Close(ctx)
-	var rawDocs []model.ChatRoom
-	var chatDocs []vo.ChatRoomResponse
-	if err := chatCur.All(ctx, &rawDocs); err != nil {
-		return nil, err
-	}
-
-	if len(rawDocs) > 0 {
-		roomChatData, _ := chat2.ChatInfo().GetRoomsChatByUser(ctx, vo.GetRoomsChatByUserReq{
+	wg.Add(4)
+	go func() {
+		defer wg.Done()
+		allMembers, err = user.UserService().GetAllRolesIsContact(ctx, apiKey)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		postCur, err := r.db.Collection(activityPostCollection).Find(ctx, postFilter, opts)
+		if err != nil {
+			return
+		}
+		defer postCur.Close(ctx)
+		if err := postCur.All(ctx, &postDocs); err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		chatCur, err := r.db.Collection(activityChatRoomCollection).Find(ctx, chatFilter, opts)
+		if err != nil {
+			return
+		}
+		defer chatCur.Close(ctx)
+		if err := chatCur.All(ctx, &rawDocs); err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		roomChatData, _ = chat2.ChatInfo().GetRoomsChatByUser(ctx, vo.GetRoomsChatByUserReq{
 			UserID:     userID,
 			OnlyUnread: true,
 		})
+	}()
+	wg.Wait()
+
+	if err != nil {
+		return nil, err
+	}
+
+	if allMembers != nil {
+		for _, member := range *allMembers {
+			if _, ok := mappedChatMembers[member.ID.String()]; ok {
+				continue
+			}
+			if member.ID != uuid.Nil {
+				mappedChatMembers[member.Slug] = &member
+			}
+		}
+	}
+
+	if len(rawDocs) > 0 {
 		mappedRoomChat := make(map[string]vo.GetRoomsChatByUserRes)
 		for _, roomChat := range roomChatData {
 			mappedRoomChat[roomChat.ID] = roomChat
@@ -154,8 +197,7 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 			p.Description = p.Content
 			var userNotification model.UserNotification
 			var notification model.Notification
-			_ = r.db.Collection("notifications").FindOne(ctx, bson.M{"post_id": p.ID}).Decode(&notification)
-			_ = r.db.Collection("user_notifications").FindOne(ctx, bson.M{"notification_id": notification.ID, "user_id": userID}).Decode(&userNotification)
+
 			item := vo.ActivityItem{
 				Category:    vo.ActivityTypePost,
 				ID:          p.ID.Hex(),
@@ -176,16 +218,37 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 				IsAllowComment: p.IsAllowComment,
 				CreatedAt:      p.CreatedAt,
 			}
+
+			liked := false
+			itemID, _ := bson.ObjectIDFromHex(item.ID)
+
+			wg.Add(4)
+			go func() {
+				defer wg.Done()
+				err = post.PostCacheService().GetCachedIsLikedPost(ctx, item.ID, userID, &liked)
+				if err != nil {
+					return
+				}
+			}()
+			go func() {
+				defer wg.Done()
+				_ = r.db.Collection("notifications").FindOne(ctx, bson.M{"post_id": p.ID}).Decode(&notification)
+			}()
+			go func() {
+				defer wg.Done()
+				_ = r.db.Collection("user_notifications").FindOne(ctx, bson.M{"notification_id": notification.ID, "user_id": userID}).Decode(&userNotification)
+			}()
+			go func() {
+				defer wg.Done()
+				totalComments, _ = r.postRepo.GetPostTotalComments(ctx, itemID)
+			}()
+			wg.Wait()
+
 			if !userNotification.NotificationID.IsZero() {
 				item.IsRead = userNotification.Status == model.NotificationStatusRead
 				item.NotificationID = userNotification.NotificationID.Hex()
 			}
-			liked := false
-			itemID, _ := bson.ObjectIDFromHex(item.ID)
-			if userID != "" {
-				err = post.PostCacheService().GetCachedIsLikedPost(ctx, item.ID, userID, &liked)
-			}
-			totalComments, _ := r.postRepo.GetPostTotalComments(ctx, itemID)
+
 			item.TotalComments = int(totalComments)
 			item.Liked = liked
 			items = append(items, item)
@@ -199,9 +262,8 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 			})
 			members := make([]*vo.RoleDto, 0)
 			for _, member := range c.Participants {
-				exists, err := user.UserService().GetRoleBySlug(ctx, member, apiKey)
-				if err == nil {
-					members = append(members, exists)
+				if _, ok := mappedChatMembers[member]; ok {
+					members = append(members, mappedChatMembers[member])
 				}
 			}
 			items = append(items, vo.ActivityItem{
