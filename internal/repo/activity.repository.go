@@ -6,6 +6,7 @@ import (
 	chat2 "ecom/internal/service/chat"
 	_ "ecom/internal/service/notification"
 	"ecom/internal/service/post"
+	"ecom/internal/service/user"
 	"ecom/internal/vo"
 	"ecom/pkg/pagination"
 	"fmt"
@@ -16,8 +17,8 @@ import (
 )
 
 type IActivityRepository interface {
-	ListActivities(ctx context.Context, cursor string, limit int, userID string) (*vo.ActivitiesResponse, error)
-	GetActivityById(ctx context.Context, id string, userID string) (*vo.ActivityItem, error)
+	ListActivities(ctx context.Context, cursor string, limit int, userID string, apiKey string) (*vo.ActivitiesResponse, error)
+	GetActivityById(ctx context.Context, id string, userID string, apiKey string) (*vo.ActivityItem, error)
 }
 
 type activityRepository struct {
@@ -34,7 +35,7 @@ const (
 	activityChatRoomCollection = "chat_rooms"
 )
 
-func (r *activityRepository) ListActivities(ctx context.Context, cursor string, limit int, userID string) (*vo.ActivitiesResponse, error) {
+func (r *activityRepository) ListActivities(ctx context.Context, cursor string, limit int, userID string, apiKey string) (*vo.ActivitiesResponse, error) {
 	limit = pagination.GetDefaultLimit(limit, 20, 50)
 
 	cursorAct, err := pagination.DecodeActivitiesCursor(cursor)
@@ -196,6 +197,13 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 				Type: "image",
 				URL:  c.Logo,
 			})
+			members := make([]*vo.RoleDto, 0)
+			for _, member := range c.Participants {
+				exists, err := user.UserService().GetRoleBySlug(ctx, member, apiKey)
+				if err == nil {
+					members = append(members, exists)
+				}
+			}
 			items = append(items, vo.ActivityItem{
 				Category:        vo.ActivityTypeChat,
 				ID:              c.ID,
@@ -207,6 +215,7 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 				MessageNewCount: c.MessageNewCount,
 				LastMessage:     c.LastMessage,
 				Description:     c.Description,
+				Members:         members,
 			})
 			ci++
 		}
@@ -231,7 +240,7 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 	return &vo.ActivitiesResponse{Items: items, HasNext: hasNext, NextCursor: nextCursor}, nil
 }
 
-func (r *activityRepository) GetActivityById(ctx context.Context, id string, userID string) (*vo.ActivityItem, error) {
+func (r *activityRepository) GetActivityById(ctx context.Context, id string, userID string, apiKey string) (*vo.ActivityItem, error) {
 	// Try fetch as post first
 	postID, err := bson.ObjectIDFromHex(id)
 	media := make([]model.Media, 0)
@@ -252,6 +261,14 @@ func (r *activityRepository) GetActivityById(ctx context.Context, id string, use
 				URL:  chat.Logo,
 			})
 
+			members := make([]*vo.RoleDto, 0)
+			for _, member := range chat.Participants {
+				exists, err := user.UserService().GetRoleBySlug(ctx, member, apiKey)
+				if err == nil {
+					members = append(members, exists)
+				}
+			}
+
 			resp := &vo.ActivityItem{
 				Category:     vo.ActivityTypeChat,
 				ID:           chat.ID,
@@ -260,6 +277,7 @@ func (r *activityRepository) GetActivityById(ctx context.Context, id string, use
 				Name:         chat.Name,
 				Participants: chat.Participants,
 				Media:        media,
+				Members:      members,
 			}
 			if rc, ok := mapped[chat.ID]; ok {
 				resp.MessageNewCount = rc.MessageNewCount

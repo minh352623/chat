@@ -11,12 +11,12 @@ type activityService struct {
 	activityRepo repo.IActivityRepository
 }
 
-func (a activityService) ListActivities(ctx context.Context, cursor string, limit int, userID string) (*vo.ActivitiesResponse, error) {
-	return a.activityRepo.ListActivities(ctx, cursor, limit, userID)
+func (a activityService) ListActivities(ctx context.Context, cursor string, limit int, userID string, apiKey string) (*vo.ActivitiesResponse, error) {
+	return a.activityRepo.ListActivities(ctx, cursor, limit, userID, apiKey)
 }
 
-func (a activityService) GetActivityById(ctx context.Context, id string, userID string) (*vo.ActivityItem, error) {
-	return a.activityRepo.GetActivityById(ctx, id, userID)
+func (a activityService) GetActivityById(ctx context.Context, id string, userID string, apiKey string) (*vo.ActivityItem, error) {
+	return a.activityRepo.GetActivityById(ctx, id, userID, apiKey)
 }
 
 func NewActivityService(
