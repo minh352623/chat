@@ -7,6 +7,16 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
+type MarkNotificationsReadRequest struct {
+	NotificationIDs []string `json:"notification_ids" binding:"required,min=1,dive,required"`
+}
+
+type ListCommentsByPostIDWithCursorRequest struct {
+	FromCommentID *string `json:"from_comment_id" bson:"from_comment_id,omitempty"`
+	NumberOfStart *int    `json:"number_of_start" bson:"number_of_start,omitempty"`
+	NumberOfEnd   *int    `json:"number_of_end" bson:"number_of_end,omitempty"`
+}
+
 // Comment represents a comment on a post
 type Comment struct {
 	ID               bson.ObjectID  `bson:"_id,omitempty" json:"id"`
