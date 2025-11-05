@@ -453,9 +453,12 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 	postResponses := make([]model.PostResponse, 0, len(posts))
 	for _, postItem := range posts {
 		var postResponse model.PostResponse
+		totalUnreadComments, oldestUnreadCommentID, _ := s.commentRepo.CountUnreadComments(ctx, postItem.ID, userID)
 
 		err = post.PostCacheService().GetCachedPost(ctx, postItem.ID, &postResponse)
 		if err == nil {
+			postResponse.TotalUnreadComments = int(totalUnreadComments)
+			postResponse.OldestUnreadComment = &oldestUnreadCommentID
 			postResponses = append(postResponses, postResponse)
 			continue
 		} else {
@@ -467,25 +470,27 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 			postID, _ := bson.ObjectIDFromHex(postItem.ID)
 			totalComments, _ := s.postRepo.GetPostTotalComments(ctx, postID)
 			postResponse = model.PostResponse{
-				ID:             postItem.ID,
-				Title:          postItem.Title,
-				Type:           postItem.Type,
-				Info:           postItem.Info,
-				Value:          postItem.Value,
-				Description:    postItem.Description,
-				OwnerID:        postItem.OwnerID,
-				Content:        postItem.Content,
-				Media:          postItem.Media,
-				Sound:          postItem.Sound,
-				Likes:          postItem.Likes,
-				Tags:           postItem.Tags,
-				Status:         postItem.Status,
-				Participants:   postItem.Participants,
-				IsAllowComment: postItem.IsAllowComment,
-				CreatedAt:      postItem.CreatedAt,
-				UpdatedAt:      postItem.UpdatedAt,
-				Liked:          liked,
-				TotalComments:  int(totalComments),
+				ID:                  postItem.ID,
+				Title:               postItem.Title,
+				Type:                postItem.Type,
+				TotalUnreadComments: int(totalUnreadComments),
+				OldestUnreadComment: &oldestUnreadCommentID,
+				Info:                postItem.Info,
+				Value:               postItem.Value,
+				Description:         postItem.Description,
+				OwnerID:             postItem.OwnerID,
+				Content:             postItem.Content,
+				Media:               postItem.Media,
+				Sound:               postItem.Sound,
+				Likes:               postItem.Likes,
+				Tags:                postItem.Tags,
+				Status:              postItem.Status,
+				Participants:        postItem.Participants,
+				IsAllowComment:      postItem.IsAllowComment,
+				CreatedAt:           postItem.CreatedAt,
+				UpdatedAt:           postItem.UpdatedAt,
+				Liked:               liked,
+				TotalComments:       int(totalComments),
 			}
 			notificationItem, err := notification.NotificationHandler().GetNotificationByPostID(ctx, postID)
 
