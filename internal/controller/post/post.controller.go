@@ -412,6 +412,9 @@ func (c *PostController) UnlikePost(ctx *gin.Context) {
 // @Security bearerToken
 // @Param id path string true "Post ID"
 // @Param cursor query string false "Cursor for pagination"
+// @Param from_comment_id query string false "From comment ID"
+// @Param number_of_top query int false "Number of start comments"
+// @Param number_of_bottom query int false "Number of end comments"
 // @Param limit query int false "Number of comments to fetch (default: 10, max: 50)"
 // @Success 200 {object} model.CommentCursorResponse
 // @Failure 400 {object} response.ResponseData
@@ -429,6 +432,10 @@ func (c *PostController) GetPostComments(ctx *gin.Context) {
 	postID := ctx.Param("id")
 	cursor := ctx.Query("cursor")
 	apiKey := ctx.Query("api_key")
+	fromCommentID := ctx.Query("from_comment_id")
+	numberOfStart := ctx.Query("number_of_top")
+	numberOfEnd := ctx.Query("number_of_bottom")
+
 	if apiKey == "" {
 		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
 		return
@@ -437,6 +444,10 @@ func (c *PostController) GetPostComments(ctx *gin.Context) {
 	if err != nil || limit < 1 {
 		limit = 10
 	}
+
+	ctx.Set("from_comment_id", fromCommentID)
+	ctx.Set("number_of_start", numberOfStart)
+	ctx.Set("number_of_end", numberOfEnd)
 
 	comments, err := post.PostService().GetPostComments(ctx, postID, cursor, limit, userInfo.Sub.String(), apiKey)
 	if err != nil {

@@ -41,23 +41,29 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 	}
 
 	filteredParticipants := make([]string, 0)
+
+	mappedParticipant := make(map[string]bool)
 	for _, participant := range participants {
-		if participant != comment.CommenterID {
-			if parentComment != nil && parentComment.CommenterID == participant {
-				filteredParticipants = append(filteredParticipants, participant)
-			}
-			switch participant {
-			case post.OwnerID:
-				filteredParticipants = append(filteredParticipants, participant)
-				break
-			case comment.ReplyToComment.Commenter.ID.String():
-				filteredParticipants = append(filteredParticipants, participant)
-				break
-			default:
-				break
+		mappedParticipant[participant] = true
+	}
+
+	if comment.ParentCommentID != nil {
+		if mappedParticipant[parentComment.CommenterID] {
+			filteredParticipants = append(filteredParticipants, parentComment.CommenterID)
+		}
+		if comment.ReplyToCommentID != nil {
+			if mappedParticipant[comment.ReplyToComment.CommenterID] {
+				filteredParticipants = append(filteredParticipants, comment.ReplyToComment.CommenterID)
 			}
 		}
+	} else {
+		// Send to owner when comment reply to post
+		if mappedParticipant[post.OwnerID] {
+			filteredParticipants = append(filteredParticipants, post.OwnerID)
+		}
 	}
+
+	fmt.Println(filteredParticipants, "filteredParticipants")
 
 	if len(filteredParticipants) == 0 {
 		global.Logger.Info("No participants to notify")
@@ -95,6 +101,23 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 		wg.Wait()
 	}
 
+	go func() {
+		if err := notification.NotificationService().CreateCommentNotification(context.Background(), &model.Comment{
+			ID:               comment.ID,
+			PostID:           comment.PostID,
+			CommenterID:      comment.CommenterID,
+			Content:          comment.Content,
+			Likes:            comment.Likes,
+			ParentCommentID:  comment.ParentCommentID,
+			ReplyToCommentID: comment.ReplyToCommentID,
+			TimePin:          comment.TimePin,
+			CreatedAt:        comment.CreatedAt,
+			UpdatedAt:        comment.UpdatedAt,
+		}, filteredParticipants); err != nil {
+			global.Logger.Error("CreatePostNotification", zap.Error(err))
+		}
+	}()
+
 	global.Logger.Info("Comment notifications sent successfully", zap.Int("recipients", len(filteredParticipants)))
 	return nil
 }
@@ -109,6 +132,11 @@ func (c *commentNotificationImpl) sendNotificationToParticipant(ctx context.Cont
 			"data": map[string]interface{}{
 				"transaction_type": consts.TransactionTypeCommentNotification,
 				"detail":           comment,
+				"commenter":        comment.Commenter,
+				"reply_to_comment": comment.ReplyToComment,
+				"replies":          comment.Replies,
+				"parent_comment":   comment.ParentCommentID,
+				"content":          comment.Content,
 				"post_id":          post.ID.Hex(),
 				"post_title":       post.Title,
 				"message":          fmt.Sprintf("New comment on \"%s\"", post.Title),
@@ -187,12 +215,14 @@ func (c *commentNotificationImpl) BuildCommentNotificationPayload(comment *model
 		Title:       title,
 		Message: types.SendNotificationMessage{
 			Data: map[string]interface{}{
-				"comment_id":   comment.ID.Hex(),
-				"post_id":      post.ID.Hex(),
-				"post_title":   post.Title,
-				"commenter_id": comment.CommenterID,
-				"content":      comment.Content,
-				"is_reply":     comment.ParentCommentID != nil && !comment.ParentCommentID.IsZero(),
+				"comment_id":       comment.ID.Hex(),
+				"post_id":          post.ID.Hex(),
+				"post_title":       post.Title,
+				"commenter":        comment.Commenter,
+				"reply_to_comment": comment.ReplyToComment,
+				"replies":          comment.Replies,
+				"parent_comment":   comment.ParentCommentID,
+				"content":          comment.Content,
 			},
 			Message: message,
 		},

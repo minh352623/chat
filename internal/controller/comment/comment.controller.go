@@ -3,6 +3,7 @@ package comment
 import (
 	"ecom/internal/model"
 	"ecom/internal/service/comment"
+	"ecom/internal/service/notification"
 	"ecom/internal/service/post"
 	"ecom/internal/utils/auth"
 	"ecom/internal/vo"
@@ -21,6 +22,96 @@ type CommentController struct{}
 
 func NewCommentController() *CommentController {
 	return &CommentController{}
+}
+
+// MarkCommentNotificationAsRead marks specific comment notifications as read
+// @Summary Mark comment notifications as read
+// @Description Mark specific comment notifications as read for the authenticated user
+// @Tags comments
+// @Accept json
+// @Produce json
+// @Param api_key query string true "Api key"
+// @Param request body model.MarkNotificationsReadRequest true "Mark notifications read request"
+// @Success 200 {object} response.ResponseData
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /comments/notifications/read [post]
+// @Security bearerToken
+func (c *CommentController) MarkCommentNotificationAsRead(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	var req model.MarkNotificationsReadRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	if len(req.NotificationIDs) == 0 {
+		response.ErrorResponse(ctx, http.StatusBadRequest, "at least one notification ID is required")
+		return
+	}
+
+	// Mark each notification as read
+	for _, notificationID := range req.NotificationIDs {
+		// Get the comment to verify it exists
+		_, err := comment.CommentService().GetComment(ctx, notificationID, userInfo.Sub.String(), apiKey)
+		if err != nil {
+			response.ErrorResponse(ctx, http.StatusNotFound, fmt.Sprintf("comment not found: %s", notificationID))
+			return
+		}
+
+		err = notification.NotificationService().MarkNotificationAsRead(ctx, userInfo.Sub.String(), notificationID)
+		if err != nil {
+			fmt.Println(err)
+
+			response.ErrorResponse(ctx, http.StatusBadRequest, fmt.Sprintf("failed to mark notification as read: %s", notificationID))
+			return
+		}
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, "notifications marked as read")
+}
+
+// MarkAllCommentNotificationsAsRead marks all comment notifications as read
+// @Summary Mark all comment notifications as read
+// @Description Mark all unread comment notifications as read for the authenticated user
+// @Tags comments
+// @Accept json
+// @Produce json
+// @Param api_key query string true "Api key"
+// @Success 200 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /comments/notifications/read-all [post]
+// @Security bearerToken
+func (c *CommentController) MarkAllCommentNotificationsAsRead(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	err = notification.NotificationService().MarkAllNotificationsAsRead(ctx, userInfo.Sub.String())
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, "failed to mark all notifications as read")
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, "all comment notifications marked as read")
 }
 
 // CreateCommentWithTreeNodes godoc

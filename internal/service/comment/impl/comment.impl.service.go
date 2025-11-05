@@ -478,21 +478,12 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 		commentRely.ParentCommentID = &parentCommentID
 	}
 
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				global.Logger.Error("Comment notification panic", zap.Any("error", r))
-			}
-		}()
-		postItem, err := s.postRepo.GetPostRawByID(ctx, commentRely.PostID)
-		if err != nil {
-			global.Logger.Error("Failed to get postItem for notification", zap.Error(err))
-			return
-		}
-		if err := comment.CommentNotificationService().SendCommentNotifications(ctx, &commentRely, postItem); err != nil {
+	rawPost, err := s.postRepo.GetPostRawByID(ctx, commentRely.PostID)
+	if err == nil {
+		if err := comment.CommentNotificationService().SendCommentNotifications(ctx, &commentRely, rawPost); err != nil {
 			global.Logger.Error("Failed to send comment notifications", zap.Error(err))
 		}
-	}()
+	}
 
 	cachedTotal, err := s.postRepo.GetPostTotalComments(ctx, postID)
 	_ = post.PostCacheService().CacheTotalComments(ctx, req.PostID, cachedTotal+1)
