@@ -50,6 +50,7 @@ type ICommentRepository interface {
 	ListRepliesByParentWithCursorByTreeNodes(ctx context.Context, parentID bson.ObjectID, cursor string, limit int, userID string, key string) (*model.CommentCursorResponse, error)
 	GetCommentByIDTreeNodes(ctx context.Context, id bson.ObjectID) (*model.CommentTree, error)
 	GetDescendantComments(ctx context.Context, commentID bson.ObjectID, cursor *string, limit *int) ([]*model.CommentTree, *int64, *string, error)
+	CountUnreadComments(ctx context.Context, postID string, userID string) (int64, string, error)
 }
 
 type commentRepository struct {
@@ -65,6 +66,53 @@ func NewCommentRepo(db *mongo.Database) ICommentRepository {
 	return &commentRepository{
 		db: db,
 	}
+}
+
+func (r *commentRepository) CountUnreadComments(ctx context.Context, postID string, userID string) (int64, string, error) {
+	totalUnreadComments := 0
+	oldestUnreadCommentID := ""
+	var notifications []model.UserNotification
+
+	filterUnreadComments := bson.M{
+		"$and": []bson.M{
+			bson.M{
+				"notification_id": bson.M{
+					"$ne": postID,
+				},
+			},
+			bson.M{
+				"user_id": bson.M{
+					"$eq": userID,
+				},
+			},
+			bson.M{
+				"status": bson.M{
+					"$eq": "unread",
+				},
+			},
+		},
+	}
+
+	opts := options.Find().
+		SetSort(bson.M{"created_at": -1}).
+		SetLimit(1)
+
+	cursor, err := r.db.Collection(userNotificationsCollection).Find(ctx, filterUnreadComments, opts)
+	if err != nil {
+		return 0, "", err
+	}
+	defer cursor.Close(ctx)
+
+	if err = cursor.All(ctx, &notifications); err != nil {
+		return 0, "", err
+	}
+
+	totalUnreadComments += len(notifications)
+	if len(notifications) > 0 {
+		oldestUnreadCommentID = notifications[0].ID.Hex()
+	}
+
+	return int64(totalUnreadComments), oldestUnreadCommentID, nil
 }
 
 func (r *commentRepository) GetCommentByIDTreeNodes(ctx context.Context, id bson.ObjectID) (*model.CommentTree, error) {
