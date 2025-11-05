@@ -23,6 +23,7 @@ type INotificationRepository interface {
 	GetUserNotifications(ctx context.Context, userID string, req vo.ListNotificationReq) ([]model.NotificationResponse, int64, error)
 	MarkNotificationAsRead(ctx context.Context, userID, notificationID string) error
 	MarkAllNotificationsAsRead(ctx context.Context, userID string) error
+	MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string) error
 	CountUserNotifications(ctx context.Context, userID string, status model.NotificationStatus) (int, error)
 }
 
@@ -199,5 +200,34 @@ func (r *notificationRepositoryImpl) MarkAllNotificationsAsRead(ctx context.Cont
 	}
 
 	_, err := r.db.Collection(userNotificationsCollection).UpdateMany(ctx, filter, update)
+	return err
+}
+
+func (r *notificationRepositoryImpl) MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string) error {
+	var fromCommentNotification model.UserNotification
+	parseID, err := bson.ObjectIDFromHex(commentID)
+	if err != nil {
+		return err
+	}
+	err = r.db.Collection(userNotificationsCollection).FindOne(ctx, bson.M{"notification_id": parseID}).Decode(&fromCommentNotification)
+	if err != nil {
+		return err
+	}
+
+	filter := bson.D{
+		{Key: "user_id", Value: userID},
+		{Key: "status", Value: model.NotificationStatusUnread},
+		{Key: "created_at", Value: bson.D{{Key: "$lt", Value: fromCommentNotification.CreatedAt}}},
+	}
+
+	update := bson.D{
+		{Key: "$set", Value: bson.D{
+			{Key: "status", Value: model.NotificationStatusRead},
+			{Key: "read_at", Value: time.Now()},
+			{Key: "updated_at", Value: time.Now()},
+		}},
+	}
+
+	_, err = r.db.Collection(userNotificationsCollection).UpdateMany(ctx, filter, update)
 	return err
 }

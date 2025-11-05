@@ -89,6 +89,7 @@ func (c *CommentController) MarkCommentNotificationAsRead(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Param api_key query string true "Api key"
+// @Param comment_id query string true "Mark as read for all comments after this comment"
 // @Success 200 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
@@ -105,7 +106,12 @@ func (c *CommentController) MarkAllCommentNotificationsAsRead(ctx *gin.Context) 
 		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
 		return
 	}
-	err = notification.NotificationService().MarkAllNotificationsAsRead(ctx, userInfo.Sub.String())
+	commentID := ctx.Query("comment_id")
+	if commentID == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	err = notification.NotificationService().MarkAllCommentNotificationsAsRead(ctx, userInfo.Sub.String(), commentID)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, "failed to mark all notifications as read")
 		return
