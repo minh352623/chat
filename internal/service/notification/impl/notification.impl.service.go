@@ -80,6 +80,10 @@ func (s *notificationServiceImpl) MarkAllNotificationsAsRead(ctx context.Context
 	return s.notificationRepo.MarkAllNotificationsAsRead(ctx, userID)
 }
 
+func (s *notificationServiceImpl) MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string) error {
+	return s.notificationRepo.MarkAllCommentNotificationsAsRead(ctx, userID, commentID)
+}
+
 func (s *notificationServiceImpl) CreatePostNotification(ctx context.Context, post *model.Post, participants []string, scheduledAt *time.Time) error {
 	// Create the main notification record
 	notification := &model.Notification{
