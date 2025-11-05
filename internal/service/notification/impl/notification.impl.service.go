@@ -25,6 +25,27 @@ func NewNotificationServiceImpl(notificationRepo repo.INotificationRepository) n
 	}
 }
 
+func (s *notificationServiceImpl) CreateCommentNotification(ctx context.Context, comment *model.Comment, participants []string) error {
+	userNotifications := make([]model.UserNotification, 0, len(participants))
+
+	for _, participantID := range participants {
+		userNotifications = append(userNotifications, model.UserNotification{
+			ID:             bson.NewObjectID(),
+			NotificationID: comment.ID,
+			UserID:         participantID,
+			Status:         model.NotificationStatusUnread,
+			CreatedAt:      time.Now(),
+			UpdatedAt:      time.Now(),
+		})
+	}
+
+	if len(userNotifications) > 0 {
+		return s.notificationRepo.CreateUserNotifications(ctx, userNotifications)
+	}
+
+	return nil
+}
+
 func (s *notificationServiceImpl) GetUserNotifications(ctx context.Context, userID string, req vo.ListNotificationReq) (*model.NotificationListResponse, error) {
 	// Set default values
 	if req.Page <= 0 {

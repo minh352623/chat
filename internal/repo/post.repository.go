@@ -312,7 +312,7 @@ func (r *postRepository) GetPostByIDWithComments(ctx context.Context, id bson.Ob
 	}()
 	go func() {
 		defer wg.Done()
-		commentsResponse, err := r.commentRepo.ListCommentsByPostIDWithCursor(ctx, id, "", 3, userID, key)
+		commentsResponse, err := r.commentRepo.ListCommentsByPostIDWithCursor(ctx, id, "", 50, userID, key)
 		if err != nil {
 			post.Comments = []model.CommentReply{}
 		} else {

@@ -5,6 +5,7 @@ import (
 	"ecom/global"
 	"ecom/internal/model"
 	"ecom/internal/service/user"
+	"ecom/internal/utils"
 	"ecom/pkg/pagination"
 	"encoding/json"
 	"errors"
@@ -827,66 +828,159 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 		totalCommentCount int64
 		err               error
 		cursorDb          *mongo.Cursor
+		start             int
+		end               int
 	)
 
-	filterComments := bson.M{"$or": []bson.M{
-		bson.M{
-			"post_id": postID, "parent_comment_id": bson.M{"$exists": false}},
-		bson.M{"$and": []bson.M{
-			bson.M{"post_id": postID, "parent_comment_id": bson.M{"$exists": true}},
-			bson.M{"post_id": postID, "reply_to_comment_id": bson.M{"$exists": false}},
-		}},
-	}}
+	filterComments := bson.M{
+		"$or": []bson.M{
+			{
+				"post_id":           postID,
+				"parent_comment_id": bson.M{"$exists": false},
+			},
+			{
+				"$and": []bson.M{
+					{"post_id": postID, "parent_comment_id": bson.M{"$exists": true}},
+					{"reply_to_comment_id": bson.M{"$exists": false}},
+				},
+			},
+		},
+	}
 
+	// Decode cursor if present
 	cursorInfo, err := pagination.DecodeCursor(cursor)
 	if err != nil {
 		return nil, fmt.Errorf("invalid cursor: %w", err)
 	}
 
-	filter := pagination.BuildCursorFilter(cursorInfo, filterComments)
+	fromCommentID := ctx.Value("from_comment_id").(string)
+	numberOfStart := ctx.Value("number_of_start").(string)
+	numberOfEnd := ctx.Value("number_of_end").(string)
 
-	opts := options.Find().
-		SetSort(bson.D{{"updated_at", -1}, {"_id", -1}}).
-		SetLimit(int64(limit + 1))
-
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
-		cursorDb, err = r.db.Collection(commentCollection).Find(ctx, bson.M{"$and": []bson.M{
-			filter,
-			bson.M{"post_id": postID},
-		}}, opts)
-		if err != nil {
-			return
-		}
-	}()
-	go func() {
-		defer wg.Done()
-		totalCommentCount, err = r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{
-			"post_id":           postID,
-			"parent_comment_id": bson.M{"$exists": false},
-		})
-		if err != nil {
-			return
-		}
-	}()
-	wg.Wait()
-
-	defer func(cursorDb *mongo.Cursor, ctx context.Context) {
-		err := cursorDb.Close(ctx)
-		if err != nil {
-			return
-		}
-	}(cursorDb, ctx)
-
-	if err != nil {
-		fmt.Println(err)
-		return nil, err
+	if numberOfStart != "" {
+		parseToIn64, _ := utils.StringToInt64(numberOfStart)
+		start = int(parseToIn64)
 	}
 
-	if err = cursorDb.All(ctx, &comments); err != nil {
-		return nil, err
+	if numberOfEnd != "" {
+		parseToIn64, _ := utils.StringToInt64(numberOfEnd)
+		end = int(parseToIn64)
 	}
+
+	req := &model.ListCommentsByPostIDWithCursorRequest{
+		NumberOfStart: &start,
+		NumberOfEnd:   &end,
+	}
+
+	if fromCommentID != "" {
+		req.FromCommentID = &fromCommentID
+	}
+
+	if req.FromCommentID != nil {
+		var allComment []model.Comment
+		fromCommentId, err := bson.ObjectIDFromHex(*req.FromCommentID)
+		if err != nil {
+			return nil, fmt.Errorf("invalid from_comment_id: %w", err)
+		}
+
+		fromComment, err := r.GetCommentByID(ctx, fromCommentId)
+		if err != nil {
+			return nil, fmt.Errorf("failed to find from_comment: %w", err)
+		}
+
+		if req.NumberOfStart != nil && *req.NumberOfStart > 0 {
+			startFilter := bson.M{
+				"$and": []bson.M{
+					filterComments,
+					{"created_at": bson.M{"$gt": fromComment.CreatedAt}},
+					{"_id": bson.M{"$ne": fromComment.ID}},
+				},
+			}
+
+			startOpts := options.Find().
+				SetSort(bson.D{{"created_at", 1}, {"_id", 1}}).
+				SetLimit(int64(*req.NumberOfStart))
+
+			startCursor, err := r.db.Collection(commentCollection).Find(ctx, startFilter, startOpts)
+			if err != nil {
+				return nil, fmt.Errorf("failed to fetch start comments: %w", err)
+			}
+			defer startCursor.Close(ctx)
+
+			var startComments []model.Comment
+			if err = startCursor.All(ctx, &startComments); err != nil {
+				return nil, fmt.Errorf("failed to decode start comments: %w", err)
+			}
+			allComment = append(allComment, startComments...)
+		}
+
+		allComment = append(allComment, *fromComment)
+
+		if req.NumberOfEnd != nil && *req.NumberOfEnd > 0 {
+			endFilter := bson.M{
+				"$and": []bson.M{
+					filterComments,
+					{"created_at": bson.M{"$lt": fromComment.CreatedAt}},
+					{"_id": bson.M{"$ne": fromComment.ID}},
+				},
+			}
+
+			endOpts := options.Find().
+				SetSort(bson.D{{"created_at", -1}, {"_id", -1}}).
+				SetLimit(int64(*req.NumberOfEnd))
+
+			endCursor, err := r.db.Collection(commentCollection).Find(ctx, endFilter, endOpts)
+			if err != nil {
+				return nil, fmt.Errorf("failed to fetch end comments: %w", err)
+			}
+			defer endCursor.Close(ctx)
+
+			var endComments []model.Comment
+			if err = endCursor.All(ctx, &endComments); err != nil {
+				return nil, fmt.Errorf("failed to decode end comments: %w", err)
+			}
+			allComment = append(allComment, endComments...)
+		}
+
+		totalCommentCount = int64(len(allComment))
+		comments = allComment
+	} else {
+		filter := pagination.BuildCursorFilter(cursorInfo, filterComments)
+
+		opts := options.Find().
+			SetSort(bson.D{{"updated_at", -1}, {"_id", -1}}).
+			SetLimit(int64(limit + 1))
+
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			cursorDb, err = r.db.Collection(commentCollection).Find(ctx, bson.M{"$and": []bson.M{
+				filter,
+				bson.M{"post_id": postID},
+			}}, opts)
+			if err != nil {
+				return
+			}
+			defer cursorDb.Close(ctx)
+
+			if err = cursorDb.All(ctx, &comments); err != nil {
+				return
+			}
+		}()
+		go func() {
+			defer wg.Done()
+			totalCommentCount, err = r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{
+				"post_id":           postID,
+				"parent_comment_id": bson.M{"$exists": false},
+			})
+			if err != nil {
+				return
+			}
+		}()
+		wg.Wait()
+	}
+
+	fmt.Println(filterComments)
 
 	hasNext := len(comments) > limit
 	if hasNext {
