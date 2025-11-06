@@ -40,7 +40,7 @@ type IPostRepository interface {
 	IsPostLiked(ctx context.Context, postID bson.ObjectID, userID string, apiKey string) (bool, error)
 	GetPostLikes(ctx context.Context, postID primitive.ObjectID) (int64, error)
 	GetPostTotalComments(ctx context.Context, postID bson.ObjectID) (int64, error)
-	UserReactToPost(ctx context.Context, cursor string, limit int, postID string, apiKey string) (*model.UserReactToPostCursorResponse, error)
+	UserReactToPost(ctx context.Context, cursor string, limit int, postID string, apiKey string, userID string) (*model.UserReactToPostCursorResponse, error)
 }
 
 type postRepository struct {
@@ -69,51 +69,79 @@ func NewPostRepo(db *mongo.Database, commentRepo ICommentRepository) IPostReposi
 	}
 }
 
-func (r *postRepository) UserReactToPost(ctx context.Context, cursor string, limit int, postID string, apiKey string) (*model.UserReactToPostCursorResponse, error) {
+func (r *postRepository) UserReactToPost(ctx context.Context, cursor string, limit int, postID string, apiKey string, userID string) (*model.UserReactToPostCursorResponse, error) {
 	var (
-		res       *model.UserReactToPostCursorResponse
-		postLikes []model.PostLike
-		err       error
+		res          *model.UserReactToPostCursorResponse
+		reactedUsers []model.UserReactToPost
+		postLikes    []model.PostLike
+		err          error
 		//wg          sync.WaitGroup
 		cursorDb *mongo.Cursor
 		//userReacts  []model.AuthorBaseInfoDto
 		//totalReacts int64
 	)
 	limit = pagination.GetDefaultLimit(limit, 50, 50)
-	filterPostReacts := bson.M{"post_id": bson.M{"$eq": postID}}
+	parsePostID, err := bson.ObjectIDFromHex(postID)
+	filterPostReacts := bson.M{"post_id": bson.M{"$eq": parsePostID}}
 	cursorInfo, err := pagination.DecodeCursor(cursor)
 	if err != nil {
 		return nil, fmt.Errorf("invalid cursor: %w", err)
 	}
 	filter := pagination.BuildCursorFilter(cursorInfo, filterPostReacts)
+
 	opts := options.Find().
 		SetSort(bson.D{{"created_at", -1}, {"_id", -1}}).
 		SetLimit(int64(limit + 1))
 
-	cursorDb, err = r.db.Collection(postLikeCollection).Find(ctx, bson.M{"$and": []bson.M{
-		filter,
-	}}, opts)
+	cursorDb, err = r.db.Collection(postLikeCollection).Find(ctx, filter, opts)
+
 	if err != nil {
 		return nil, err
 	}
 
-	defer func(cursorDb *mongo.Cursor, ctx context.Context) {
-		err = cursorDb.Close(ctx)
-		if err != nil {
-			return
-		}
-	}(cursorDb, ctx)
-
-	if err != nil {
-		fmt.Println(err)
-		return nil, err
-	}
+	defer cursorDb.Close(ctx)
 
 	if err = cursorDb.All(ctx, &postLikes); err != nil {
 		return nil, err
 	}
 
-	fmt.Println(len(postLikes))
+	hasNext := len(postLikes) > limit
+	if hasNext {
+		postLikes = postLikes[:limit]
+	}
+
+	var nextCursor string
+	if hasNext && len(postLikes) > 0 {
+		lastReacted := postLikes[len(postLikes)-1]
+		cursorInfo := pagination.CursorInfo{
+			ID:        lastReacted.ID,
+			CreatedAt: lastReacted.CreatedAt,
+		}
+		nextCursor, _ = pagination.EncodeCursor(cursorInfo)
+	}
+
+	for _, react := range postLikes {
+		userReact, err := user.UserService().GetUserByID(ctx, react.UserID, apiKey)
+		if err == nil {
+			reactedUsers = append(reactedUsers, model.UserReactToPost{
+				ReactedAtTime: react.CreatedAt,
+				AuthorBaseInfoDto: model.AuthorBaseInfoDto{
+					ID:        userReact.ID,
+					Email:     userReact.Email,
+					FirstName: userReact.FirstName,
+					LastName:  userReact.LastName,
+					Avatar:    userReact.Avatar,
+				},
+			})
+		}
+	}
+
+	res = &model.UserReactToPostCursorResponse{
+		Users:      reactedUsers,
+		TotalCount: int64(len(reactedUsers)),
+		HasNext:    hasNext,
+		NextCursor: nextCursor,
+	}
 
 	return res, nil
 }

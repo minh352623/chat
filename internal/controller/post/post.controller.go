@@ -38,11 +38,11 @@ func NewPostController() *PostController {
 // @Router /posts/{id}/reacts [get]
 // @Param api_key query string true "Api key"
 func (c *PostController) GetUserReactsToPost(ctx *gin.Context) {
-	//userInfo, err := auth.BindUserInfo(ctx)
-	//if err != nil {
-	//	response.ErrorResponse(ctx, response.BadRequest, err.Error())
-	//	return
-	//}
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
 
 	postID := ctx.Param("id")
 	cursor := ctx.Query("cursor")
@@ -56,7 +56,7 @@ func (c *PostController) GetUserReactsToPost(ctx *gin.Context) {
 		limit = 10
 	}
 
-	comments, err := post.PostService().UserReactToPost(ctx, cursor, limit, postID, apiKey)
+	comments, err := post.PostService().UserReactToPost(ctx, cursor, limit, postID, apiKey, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return

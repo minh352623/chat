@@ -79,7 +79,7 @@ func (c *ActivitiesController) ListActivities(ctx *gin.Context) {
 		limit = 20
 	}
 
-	res, err := activities.ActivityService().ListActivities(ctx, cursor, limit, userInfo.Sub.String(), apiKey)
+	res, err := activities.ActivityService().ListActivities(ctx, cursor, limit, userInfo.Sub.String(), apiKey, userInfo.Email)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
