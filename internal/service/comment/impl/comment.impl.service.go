@@ -46,7 +46,7 @@ func (s *commentService) CreateNewCommentTree(ctx context.Context, userID string
 	if err != nil {
 		return nil, err
 	}
-	postItem, err := s.postRepo.GetPostByID(ctx, postID, userID)
+	postItem, err := s.postRepo.GetPostByID(ctx, postID, userID, key)
 
 	if err != nil {
 		return nil, errors.New("postItem not found")
@@ -180,14 +180,14 @@ func (s *commentService) CreateNewCommentTree(ctx context.Context, userID string
 			global.Logger.Error("Failed to get postItem for notification", zap.Error(err))
 			return
 		}
-		if err := comment.CommentNotificationService().SendCommentNotifications(ctx, &commentRely, postItem); err != nil {
+		if err := comment.CommentNotificationService().SendCommentNotifications(ctx, &commentRely, postItem, key); err != nil {
 			global.Logger.Error("Failed to send comment notifications", zap.Error(err))
 		}
 	}()
 
 	cachedTotal, err := s.postRepo.GetPostTotalComments(ctx, postID)
 	_ = post.PostCacheService().CacheTotalComments(ctx, req.PostID, cachedTotal+1)
-	postItem, err = s.postRepo.GetPostByID(ctx, postID, userID)
+	postItem, err = s.postRepo.GetPostByID(ctx, postID, userID, key)
 
 	if err == nil {
 		_ = post.PostCacheService().CachePost(ctx, postItem.ID, postItem)
@@ -312,7 +312,7 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 	if err != nil {
 		return nil, err
 	}
-	postItem, err := s.postRepo.GetPostByID(ctx, postID, userID)
+	postItem, err := s.postRepo.GetPostByID(ctx, postID, userID, key)
 
 	if err != nil {
 		return nil, errors.New("postItem not found")
@@ -480,14 +480,14 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 
 	rawPost, err := s.postRepo.GetPostRawByID(ctx, commentRely.PostID)
 	if err == nil {
-		if err := comment.CommentNotificationService().SendCommentNotifications(ctx, &commentRely, rawPost); err != nil {
+		if err := comment.CommentNotificationService().SendCommentNotifications(ctx, &commentRely, rawPost, key); err != nil {
 			global.Logger.Error("Failed to send comment notifications", zap.Error(err))
 		}
 	}
 
 	cachedTotal, err := s.postRepo.GetPostTotalComments(ctx, postID)
 	_ = post.PostCacheService().CacheTotalComments(ctx, req.PostID, cachedTotal+1)
-	postItem, err = s.postRepo.GetPostByID(ctx, postID, userID)
+	postItem, err = s.postRepo.GetPostByID(ctx, postID, userID, key)
 
 	if err == nil {
 		_ = post.PostCacheService().CachePost(ctx, postItem.ID, postItem)
@@ -636,7 +636,7 @@ func (s *commentService) GetComment(ctx context.Context, commentID string, userI
 	}, nil
 }
 
-func (s *commentService) UpdateComment(ctx context.Context, commentID string, userID string, req *model.UpdateCommentRequest) (*model.CommentReply, error) {
+func (s *commentService) UpdateComment(ctx context.Context, commentID string, userID string, req *model.UpdateCommentRequest, apiKey string) (*model.CommentReply, error) {
 	id, err := bson.ObjectIDFromHex(commentID)
 	if err != nil {
 		return nil, errors.New("invalid comment ID")
@@ -680,7 +680,7 @@ func (s *commentService) UpdateComment(ctx context.Context, commentID string, us
 	}, nil
 }
 
-func (s *commentService) DeleteComment(ctx context.Context, commentID string, userID string) (model.Comment, error) {
+func (s *commentService) DeleteComment(ctx context.Context, commentID string, userID string, key string) (model.Comment, error) {
 	id, err := bson.ObjectIDFromHex(commentID)
 	if err != nil {
 		return model.Comment{}, errors.New("invalid comment ID")
@@ -690,7 +690,7 @@ func (s *commentService) DeleteComment(ctx context.Context, commentID string, us
 	if err != nil {
 		return model.Comment{}, errors.New("comment not found")
 	}
-	postItem, err := s.postRepo.GetPostByID(ctx, comment.PostID, userID)
+	postItem, err := s.postRepo.GetPostByID(ctx, comment.PostID, userID, key)
 
 	if err != nil || postItem == nil {
 		if comment.CommenterID != userID {
