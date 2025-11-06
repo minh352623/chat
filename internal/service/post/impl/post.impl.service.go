@@ -441,6 +441,7 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 		Search:       req.Search,
 		Participants: []string{user.Role.Slug},
 		Types:        req.Types,
+		Status:       req.Status,
 		FromDate:     req.FromDate,
 		ToDate:       req.ToDate,
 		IsAll:        req.IsAll,
