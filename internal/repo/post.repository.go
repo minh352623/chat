@@ -552,7 +552,7 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 	if len(rulers) == 0 {
 		rulers = append(rulers, bson.M{"$or": append([]bson.M{}, []bson.M{{"owner_id": bson.M{"$eq": userID}}, bson.M{"participants": bson.M{"$in": []string{userID}}}}...)})
 	}
-	if (len(req.Types) == 0 || req.Types[0] == "all" || req.Types[0] == "") && len(req.Status) == 0 || req.Status[0] == "" {
+	if (len(req.Types) == 0 || req.Types[0] == "all" || req.Types[0] == "") && len(req.Status) == 0 {
 		filter = bson.M{"$or": append(rulers, bson.M{"owner_id": bson.M{"$eq": userID}})}
 	} else {
 		filter = bson.M{"$and": append([]bson.M{}, rulers...)}
