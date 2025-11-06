@@ -13,8 +13,10 @@ import (
 	"ecom/internal/vo"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.uber.org/zap"
 )
@@ -137,7 +139,11 @@ func (s *postServiceImpl) GetPostByIDWithComments(ctx context.Context, postId st
 
 func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *model.CreatePostRequest, key string) (*model.PostResponse, error) {
 	var (
-		media []model.Media
+		media    []model.Media
+		wg       sync.WaitGroup
+		userInfo *vo.UserDto
+		userIds  []uuid.UUID
+		err      error
 	)
 	//owner, err := user.UserService().GetUserByID(ctx, userID)
 	//if err != nil {
@@ -215,7 +221,17 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		UpdatedAt:      time.Now(),
 	}
 
-	userIds, err := user.UserService().GetUserIdsForNotification(ctx, &req.Conditions, key)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		userInfo, _ = user.UserService().GetUserByID(ctx, userID, key)
+	}()
+	go func() {
+		defer wg.Done()
+		userIds, err = user.UserService().GetUserIdsForNotification(ctx, &req.Conditions, key)
+	}()
+	wg.Wait()
+
 	if err != nil {
 		global.Logger.Error("GetUserIdsForNotification", zap.Error(err))
 		return &model.PostResponse{}, err
@@ -224,9 +240,9 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		return &model.PostResponse{}, err
 	}
 
-	participants := make([]string, len(userIds))
+	var participants []string
 	for i := range userIds {
-		participants[i] = userIds[i].String()
+		participants = append(participants, userIds[i].String())
 	}
 
 	postItem.Participants = participants
@@ -238,6 +254,8 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		postItem.NotificationStatus = model.NotificationSendStatusUnsent
 		postItem.ScheduledAt = req.ScheduledAt
 	}
+
+	postItem.Participants = append(postItem.Participants, userInfo.Role.Slug)
 
 	if err := s.postRepo.CreatePost(ctx, postItem); err != nil {
 		return nil, err
