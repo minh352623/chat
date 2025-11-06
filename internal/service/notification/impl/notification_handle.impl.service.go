@@ -200,7 +200,7 @@ func (n *notificationHandlerImpl) SendNotification(sendNotificationDto types.Not
 
 func (n *notificationHandlerImpl) SendDataToSocket(message map[string]interface{}) error {
 	url := fmt.Sprintf("%s/centrifugal/publish", global.Config.Service.GatewayUrl)
-	res, err := request.CallHttpWithInternal(request.RequestInternal{
+	_, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
 		Data:   message,
 		Method: http.MethodPost,
@@ -209,12 +209,12 @@ func (n *notificationHandlerImpl) SendDataToSocket(message map[string]interface{
 		global.Logger.Error("SendNotification", zap.Error(err))
 		return err
 	}
-	data, err := request.FormatResponse(res, "data")
-	if err != nil {
-		global.Logger.Error("SendNotification", zap.Error(err))
-		return err
-	}
-	global.Logger.Info("SendDataToSocket sent", zap.Any("data", data))
+	//_, err := request.FormatResponse(res, "data")
+	//if err != nil {
+	//	global.Logger.Error("SendNotification", zap.Error(err))
+	//	return err
+	//}
+	//global.Logger.Info("SendDataToSocket sent", zap.Any("data", data))
 	return nil
 }
 
@@ -269,7 +269,7 @@ func (n *notificationHandlerImpl) GetListUserOnline(ctx context.Context, channel
 		return types.UsersOnlineRes{}, err
 	}
 
-	global.Logger.Info("SendDataToSocket sent", zap.Any("data", data))
+	//global.Logger.Info("SendDataToSocket sent", zap.Any("data", data))
 	// convert to map[string]interface{}
 	dataMap, err := utils.ConvertTo[map[string]map[string]interface{}](data)
 	if err != nil {

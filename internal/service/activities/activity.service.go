@@ -6,7 +6,7 @@ import (
 )
 
 type IActivityService interface {
-	ListActivities(ctx context.Context, cursor string, limit int, userID string, apiKey string) (*vo.ActivitiesResponse, error)
+	ListActivities(ctx context.Context, cursor string, limit int, userID string, apiKey string, email string) (*vo.ActivitiesResponse, error)
 	GetActivityById(ctx context.Context, id string, userID string, apiKey string) (*vo.ActivityItem, error)
 }
 

@@ -45,9 +45,9 @@ func (s *ChannelImplService) SaveChannels(ctx context.Context, channels vo.SaveC
 	return "", nil
 }
 
-func (s *ChannelImplService) GetAllChannelsActive(ctx context.Context, req *vo.ChannelsActiveReq, key string) (data []model.Channel, err error) {
+func (s *ChannelImplService) GetAllChannelsActive(ctx context.Context, req *vo.ChannelsActiveReq, key string, email string) (data []model.Channel, err error) {
 	global.Logger.Info("GetAllChannelsActive", zap.Any("req", req))
-	channels, err := s.getListChannel(ctx, key)
+	channels, err := s.getListChannel(ctx, key, email)
 	if err != nil {
 		return data, err
 	}
@@ -63,14 +63,14 @@ func (s *ChannelImplService) GetAllChannelsActive(ctx context.Context, req *vo.C
 	return channels, nil
 }
 
-func (s *ChannelImplService) getListChannel(ctx context.Context, key string) (data []model.Channel, err error) {
+func (s *ChannelImplService) getListChannel(ctx context.Context, key string, email string) (data []model.Channel, err error) {
 	cacheKey := "channels_active" + key
 	if cacheValue, err := redis.RedisService().Get(ctx, cacheKey); err == nil && cacheValue != "" {
 		if err := json.Unmarshal([]byte(cacheValue), &data); err == nil {
 			return data, nil
 		}
 	}
-	contacts, errRoles := user.UserService().GetAllRolesIsContact(ctx, key)
+	contacts, errRoles := user.UserService().GetAllRolesIsContact(ctx, key, email)
 	if errRoles != nil {
 		return data, errRoles
 	}

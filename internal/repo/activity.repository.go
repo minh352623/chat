@@ -19,7 +19,7 @@ import (
 )
 
 type IActivityRepository interface {
-	ListActivities(ctx context.Context, cursor string, limit int, userID string, apiKey string) (*vo.ActivitiesResponse, error)
+	ListActivities(ctx context.Context, cursor string, limit int, userID string, apiKey string, email string) (*vo.ActivitiesResponse, error)
 	GetActivityById(ctx context.Context, id string, userID string, apiKey string) (*vo.ActivityItem, error)
 }
 
@@ -37,7 +37,7 @@ const (
 	activityChatRoomCollection = "chat_rooms"
 )
 
-func (r *activityRepository) ListActivities(ctx context.Context, cursor string, limit int, userID string, apiKey string) (*vo.ActivitiesResponse, error) {
+func (r *activityRepository) ListActivities(ctx context.Context, cursor string, limit int, userID string, apiKey string, email string) (*vo.ActivitiesResponse, error) {
 	var (
 		allMembers        *[]vo.RoleDto
 		wg                sync.WaitGroup
@@ -100,7 +100,7 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 	wg.Add(4)
 	go func() {
 		defer wg.Done()
-		allMembers, err = user.UserService().GetAllRolesIsContact(ctx, apiKey)
+		allMembers, err = user.UserService().GetAllRolesIsContact(ctx, apiKey, email)
 		if err != nil {
 			return
 		}
