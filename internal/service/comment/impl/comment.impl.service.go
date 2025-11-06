@@ -238,7 +238,7 @@ func (s *commentService) PinComment(ctx context.Context, commentID string, userI
 		return model.Comment{}, errors.New("comment not found")
 	}
 
-	post, err := s.postRepo.GetPostByIDWithComments(ctx, comment.PostID, userID, key)
+	post, err := s.postRepo.GetPostRawByID(ctx, comment.PostID)
 
 	if err != nil {
 		return model.Comment{}, errors.New("post not found")
