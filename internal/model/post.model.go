@@ -59,6 +59,13 @@ type PostsCursorResponse struct {
 	NextCursor string     `json:"next_cursor,omitempty"`
 }
 
+type UserReactToPostCursorResponse struct {
+	Users      []AuthorBaseInfoDto `json:"users"`
+	TotalCount int64               `json:"total_count"`
+	HasNext    bool                `json:"has_next"`
+	NextCursor string              `json:"next_cursor,omitempty"`
+}
+
 type PostWithComments struct {
 	Post
 	Comments []CommentReply `json:"comments"`

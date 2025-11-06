@@ -355,7 +355,7 @@ func (r *activityRepository) GetActivityById(ctx context.Context, id string, use
 			return resp, nil
 		}
 	}
-	p, err := r.postRepo.GetPostByID(ctx, postID, userID)
+	p, err := r.postRepo.GetPostByID(ctx, postID, userID, apiKey)
 	if err == nil && p != nil && p.ID != "" {
 		if p.Media != nil {
 			media = p.Media

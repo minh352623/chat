@@ -9,13 +9,14 @@ import (
 
 type (
 	IPostService interface {
-		ListPostsWithCursor(ctx context.Context, cursor string, limit int, userID string) (*model.PostsCursorResponse, error)
-		GetPostByID(ctx context.Context, postID string, userID string) (*model.PostResponse, error)
+		ListPostsWithCursor(ctx context.Context, cursor string, limit int, userID string, apiKey string) (*model.PostsCursorResponse, error)
+		UserReactToPost(ctx context.Context, cursor string, limit int, postID string, apiKey string) (*model.UserReactToPostCursorResponse, error)
+		GetPostByID(ctx context.Context, postID string, userID string, apiKey string) (*model.PostResponse, error)
 		CreatePost(ctx context.Context, userID string, req *model.CreatePostRequest, key string) (*model.PostResponse, error)
 		GetPostByIDWithComments(ctx context.Context, postID string, userID string, key string) (*model.PostWithComments, error)
 		UpdatePost(ctx context.Context, postID string, userID string, req *model.UpdatePostRequest, key string) (*model.PostResponse, error)
 		DeletePost(ctx context.Context, postID string, userID string, key string) error
-		ListPosts(ctx context.Context, req vo.ListPostReq, userID string) (*model.PostListResponse, error)
+		ListPosts(ctx context.Context, req vo.ListPostReq, userID string, apiKey string) (*model.PostListResponse, error)
 		ListPostsByAdmin(ctx context.Context, req vo.ListPostReq, userID string, key string) (*model.PostListResponse, error)
 		LikePost(ctx context.Context, postID string, userID string, key string) error
 		UnlikePost(ctx context.Context, postID string, userID string, key string) error
@@ -38,8 +39,8 @@ type (
 )
 
 type IPostNotificationService interface {
-	SendPostNotifications(ctx context.Context, post *model.Post) error
-	GetPostParticipants(ctx context.Context, post *model.Post) ([]string, error)
+	SendPostNotifications(ctx context.Context, post *model.Post, key string) error
+	GetPostParticipants(ctx context.Context, post *model.Post, key string) ([]string, error)
 	BuildPostNotificationPayload(post *model.Post, recipientID string) types.NotificationData
 }
 
