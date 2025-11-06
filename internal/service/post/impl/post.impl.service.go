@@ -40,8 +40,8 @@ func NewPostServiceImpl(
 	}
 }
 
-func (s *postServiceImpl) UserReactToPost(ctx context.Context, cursor string, limit int, postID string, apiKey string) (*model.UserReactToPostCursorResponse, error) {
-	return s.postRepo.UserReactToPost(ctx, cursor, limit, postID, apiKey)
+func (s *postServiceImpl) UserReactToPost(ctx context.Context, cursor string, limit int, postID string, apiKey string, userID string) (*model.UserReactToPostCursorResponse, error) {
+	return s.postRepo.UserReactToPost(ctx, cursor, limit, postID, apiKey, userID)
 }
 
 func (s *postServiceImpl) GetPostCommentsByTreeNodes(ctx context.Context, postID string, cursor string, limit int, userID string, key string) (*model.CommentCursorResponse, error) {

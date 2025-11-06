@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -127,12 +128,19 @@ func (s *userImplService) GetRoleBySlug(ctx context.Context, slug string, key st
 	return roleDto, nil
 }
 
-func (s *userImplService) GetAllRolesIsContact(ctx context.Context, key string) (*[]vo.RoleDto, error) {
+func (s *userImplService) GetAllRolesIsContact(ctx context.Context, key string, email string) (*[]vo.RoleDto, error) {
 	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, key)
 	if err != nil {
 		return nil, err
 	}
-	url := fmt.Sprintf("%s/internal/roles?is_contact=true", applicationInfo.Url)
+	url := ""
+
+	if strings.Contains(email, "@") {
+		url = fmt.Sprintf("%s/internal/roles?is_contact=true&email=%s", applicationInfo.Url, email)
+	} else {
+		url = fmt.Sprintf("%s/internal/roles?is_contact=true&institution_slug=%s", applicationInfo.Url, email)
+	}
+
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
 		Method: http.MethodGet,

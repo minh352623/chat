@@ -39,7 +39,7 @@ func getListUserOnlineForAdmin() error {
 	}
 
 	for _, application := range applications {
-		channels, err := channel.ChannelService().GetAllChannelsActive(context.TODO(), nil, application.ApiKey)
+		channels, err := channel.ChannelService().GetAllChannelsActive(context.TODO(), nil, application.ApiKey, "ctu")
 		if err != nil {
 			return err
 		}
@@ -74,7 +74,7 @@ func getListUserOnlineForUser() error {
 	}
 
 	for _, application := range applications {
-		channels, err := channel.ChannelService().GetAllChannelsActive(context.TODO(), nil, application.ApiKey)
+		channels, err := channel.ChannelService().GetAllChannelsActive(context.TODO(), nil, application.ApiKey, "ctu")
 		if err != nil {
 			return err
 		}
