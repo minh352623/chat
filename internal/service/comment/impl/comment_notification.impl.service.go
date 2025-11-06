@@ -13,6 +13,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.uber.org/zap"
 )
@@ -29,8 +30,8 @@ func NewCommentNotificationImpl(commentRepo repo.ICommentRepository, postRepo re
 	}
 }
 
-func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, comment *model.CommentReply, post *model.Post) error {
-	participants, err := c.GetPostParticipants(ctx, post.ID.Hex(), comment.CommenterID)
+func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, comment *model.CommentReply, post *model.Post, key string) error {
+	participants, err := c.GetPostParticipants(ctx, post.ID.Hex(), comment.CommenterID, key)
 	if err != nil {
 		global.Logger.Error("Failed to get post participants", zap.Error(err))
 		return err
@@ -123,51 +124,54 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 }
 
 func (c *commentNotificationImpl) sendNotificationToParticipant(ctx context.Context, comment *model.CommentReply, post *model.Post, participantID string, onlineUsers []string) {
-	notificationPayload := c.BuildCommentNotificationPayload(comment, post, participantID)
+	_, err := uuid.Parse(participantID)
+	if err == nil {
+		notificationPayload := c.BuildCommentNotificationPayload(comment, post, participantID)
 
-	if slices.Contains(onlineUsers, participantID) {
-		// User is online - send real-time WebSocket notification
-		err := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
-			"channel": "user:" + participantID,
-			"data": map[string]interface{}{
-				"transaction_type": consts.TransactionTypeCommentNotification,
-				"detail":           comment,
-				"commenter":        comment.Commenter,
-				"reply_to_comment": comment.ReplyToComment,
-				"replies":          comment.Replies,
-				"parent_comment":   comment.ParentCommentID,
-				"content":          comment.Content,
-				"post_id":          post.ID.Hex(),
-				"post_title":       post.Title,
-				"message":          fmt.Sprintf("New comment on \"%s\"", post.Title),
-				"success":          true,
-			},
-		})
-		if err != nil {
-			global.Logger.Error("Failed to send WebSocket notification",
-				zap.Error(err),
-				zap.String("participant_id", participantID),
-				zap.String("comment_id", comment.ID.Hex()))
-		}
-	} else {
-		// User is offline - send push notification
-		err := notification.NotificationHandler().SendNotification(notificationPayload)
-		if err != nil {
-			global.Logger.Error("Failed to send push notification",
-				zap.Error(err),
-				zap.String("participant_id", participantID),
-				zap.String("comment_id", comment.ID.Hex()))
+		if slices.Contains(onlineUsers, participantID) {
+			// User is online - send real-time WebSocket notification
+			err := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
+				"channel": "user:" + participantID,
+				"data": map[string]interface{}{
+					"transaction_type": consts.TransactionTypeCommentNotification,
+					"detail":           comment,
+					"commenter":        comment.Commenter,
+					"reply_to_comment": comment.ReplyToComment,
+					"replies":          comment.Replies,
+					"parent_comment":   comment.ParentCommentID,
+					"content":          comment.Content,
+					"post_id":          post.ID.Hex(),
+					"post_title":       post.Title,
+					"message":          fmt.Sprintf("New comment on \"%s\"", post.Title),
+					"success":          true,
+				},
+			})
+			if err != nil {
+				global.Logger.Error("Failed to send WebSocket notification",
+					zap.Error(err),
+					zap.String("participant_id", participantID),
+					zap.String("comment_id", comment.ID.Hex()))
+			}
+		} else {
+			// User is offline - send push notification
+			err := notification.NotificationHandler().SendNotification(notificationPayload)
+			if err != nil {
+				global.Logger.Error("Failed to send push notification",
+					zap.Error(err),
+					zap.String("participant_id", participantID),
+					zap.String("comment_id", comment.ID.Hex()))
+			}
 		}
 	}
 }
 
-func (c *commentNotificationImpl) GetPostParticipants(ctx context.Context, postID string, userID string) ([]string, error) {
+func (c *commentNotificationImpl) GetPostParticipants(ctx context.Context, postID string, userID string, key string) ([]string, error) {
 	postObjectID, err := bson.ObjectIDFromHex(postID)
 	if err != nil {
 		return nil, fmt.Errorf("invalid post ID: %w", err)
 	}
 
-	post, err := c.postRepo.GetPostByID(ctx, postObjectID, userID)
+	post, err := c.postRepo.GetPostByID(ctx, postObjectID, userID, key)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get post: %w", err)
 	}
