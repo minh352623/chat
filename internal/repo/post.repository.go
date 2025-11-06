@@ -424,6 +424,20 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 		rulers = append(rulers, bson.M{"$and": []bson.M{{"type": bson.M{"$in": req.Types}, "owner_id": bson.M{"$eq": userID}}}})
 	}
 
+	if len(req.Status) > 0 {
+		filterByStatus := []bson.M{
+			bson.M{"status": bson.M{"$in": req.Status}},
+		}
+
+		for _, postStatus := range req.Status {
+			if postStatus == model.PostStatusDraft || postStatus == model.PostStatusPrivate {
+				filterByStatus = append(filterByStatus, bson.M{"owner_id": bson.M{"$eq": userID}})
+				break
+			}
+		}
+		rulers = append(rulers, bson.M{"$and": filterByStatus})
+	}
+
 	if len(req.Participants) > 0 {
 		rulers = append(rulers, bson.M{"participants": bson.M{"$in": req.Participants}})
 	}
@@ -465,10 +479,10 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 	if len(rulers) == 0 {
 		rulers = append(rulers, bson.M{"$or": append([]bson.M{}, []bson.M{{"owner_id": bson.M{"$eq": userID}}, bson.M{"participants": bson.M{"$in": []string{userID}}}}...)})
 	}
-	if len(req.Types) == 0 || req.Types[0] == "all" || req.Types[0] == "" {
+	if (len(req.Types) == 0 || req.Types[0] == "all" || req.Types[0] == "") && len(req.Status) == 0 || req.Status[0] == "" {
 		filter = bson.M{"$or": append(rulers, bson.M{"owner_id": bson.M{"$eq": userID}})}
 	} else {
-		filter = bson.M{"$or": append([]bson.M{}, rulers...)}
+		filter = bson.M{"$and": append([]bson.M{}, rulers...)}
 	}
 
 	global.Logger.Info("filter", zap.Any("filter", filter))
