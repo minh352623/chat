@@ -278,13 +278,13 @@ func (s *commentService) UnpinComment(ctx context.Context, commentID string, use
 		return model.Comment{}, errors.New("comment not found")
 	}
 
-	post, err := s.postRepo.GetPostByIDWithComments(ctx, comment.PostID, userID, key)
+	postItem, err := s.postRepo.GetPostRawByID(ctx, comment.PostID)
 
 	if err != nil {
 		return model.Comment{}, errors.New("post not found")
 	}
 
-	if post.OwnerID != userID {
+	if postItem.OwnerID != userID {
 		return model.Comment{}, errors.New("unauthorized to perform this action")
 	}
 
