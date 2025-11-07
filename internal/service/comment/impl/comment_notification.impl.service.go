@@ -50,13 +50,10 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 	}()
 	go func() {
 		defer wg.Done()
-		go func() {
-			defer wg.Done()
-			owner, err = user.UserService().GetUserByID(ctx, post.OwnerID, key)
-			if err != nil {
-				return
-			}
-		}()
+		owner, err = user.UserService().GetUserByID(ctx, post.OwnerID, key)
+		if err != nil {
+			return
+		}
 	}()
 	wg.Wait()
 
