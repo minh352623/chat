@@ -127,7 +127,7 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 			go func(p string) {
 				defer wg.Done()
 				if p == owner.Role.Slug {
-					countUnreadMessage, oldestUnreadMessage, _ := c.commentRepo.CountUnreadComments(ctx, comment.PostID.Hex(), comment.CommenterID, p)
+					countUnreadMessage, oldestUnreadMessage, _ := c.commentRepo.CountUnreadComments(ctx, comment.PostID.Hex(), p, p)
 					c.sendNotificationByRole(comment, post, p, countUnreadMessage, oldestUnreadMessage)
 				} else {
 					c.sendNotificationToParticipant(ctx, comment, post, p, dataOnline.Users)
@@ -206,10 +206,8 @@ func (c *commentNotificationImpl) sendNotificationByRole(comment *model.CommentR
 	err := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
 		"channel": "comment:" + roleSlug,
 		"data": map[string]interface{}{
-			"transaction_type": consts.TransactionTypeCommentNotification,
-			"detail": map[string]interface{}{
-				"comment": comment,
-			},
+			"transaction_type":         consts.TransactionTypeCommentNotification,
+			"detail":                   comment,
 			"new_comment_count":        countUnreadMessage,
 			"oldest_unread_message_id": oldestUnreadMessage,
 			"message":                  fmt.Sprintf("New comment on \"%s\"", post.Title),
