@@ -166,6 +166,6 @@ type PostResponse struct {
 type PostListResponse struct {
 	Posts      []PostResponse `json:"posts"`
 	TotalCount int64          `json:"total_count"`
-	Page       int            `json:"page"`
-	PageSize   int            `json:"page_size"`
+	HasNext    bool           `json:"has_next"`
+	NextCursor string         `json:"next_cursor,omitempty"`
 }
