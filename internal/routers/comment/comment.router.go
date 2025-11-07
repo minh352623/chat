@@ -29,6 +29,6 @@ func (cr *CommentRouter) InitCommentRouter(Router *gin.RouterGroup) {
 		commentRouter.GET("/tree/post/:id", comment.Comment.GetCommentTreeByPostID)
 		commentRouter.POST("/tree-nodes", comment.Comment.CreateCommentWithTreeNodes)
 		commentRouter.POST("/notifications/read", comment.Comment.MarkCommentNotificationAsRead)
-		commentRouter.POST("/notifications/read-all", comment.Comment.MarkAllCommentNotificationsAsRead)
+		commentRouter.POST("/notifications/read-all/:id", comment.Comment.MarkAllCommentNotificationsAsRead)
 	}
 }
