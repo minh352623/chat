@@ -34,13 +34,15 @@ func NewCommentNotificationImpl(commentRepo repo.ICommentRepository, postRepo re
 
 func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, comment *model.CommentReply, post *model.Post, key string) error {
 	var (
-		wg           sync.WaitGroup
-		err          error
-		participants []string
-		owner        *vo.UserDto
+		wg                sync.WaitGroup
+		err               error
+		participants      []string
+		sentToUser        []string
+		owner             *vo.UserDto
+		commenterUserRole *vo.UserDto
 	)
 
-	wg.Add(2)
+	wg.Add(3)
 	go func() {
 		defer wg.Done()
 		participants, err = c.GetPostParticipants(ctx, post.ID.Hex(), comment.CommenterID, key)
@@ -51,6 +53,13 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 	go func() {
 		defer wg.Done()
 		owner, err = user.UserService().GetUserByID(ctx, post.OwnerID, key)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		commenterUserRole, err = user.UserService().GetUserByID(ctx, post.OwnerID, key)
 		if err != nil {
 			return
 		}
@@ -84,12 +93,14 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 			}
 		}
 	} else {
-		// Send to owner when comment reply to post
-		if mappedParticipant[post.OwnerID] {
-			filteredParticipants = append(filteredParticipants, post.OwnerID)
-		}
-		if mappedParticipant[owner.Role.Slug] {
-			filteredParticipants = append(filteredParticipants, owner.Role.Slug)
+		if commenterUserRole.Role.Slug != owner.Role.Slug {
+			// Send to owner when comment reply to post
+			if mappedParticipant[post.OwnerID] {
+				filteredParticipants = append(filteredParticipants, post.OwnerID)
+			}
+			if mappedParticipant[owner.Role.Slug] {
+				filteredParticipants = append(filteredParticipants, owner.Role.Slug)
+			}
 		}
 	}
 
@@ -128,6 +139,7 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 				} else {
 					c.sendNotificationToParticipant(ctx, comment, post, p, dataOnline.Users)
 				}
+				sentToUser = append(sentToUser, p)
 			}(participant)
 		}
 		wg.Wait()
@@ -145,7 +157,7 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 			TimePin:          comment.TimePin,
 			CreatedAt:        comment.CreatedAt,
 			UpdatedAt:        comment.UpdatedAt,
-		}, filteredParticipants); err != nil {
+		}, sentToUser); err != nil {
 			global.Logger.Error("CreatePostNotification", zap.Error(err))
 		}
 	}()
