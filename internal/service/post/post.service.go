@@ -39,7 +39,7 @@ type (
 )
 
 type IPostNotificationService interface {
-	SendPostNotifications(ctx context.Context, post *model.Post, key string) error
+	SendPostNotifications(ctx context.Context, post *model.Post, key string, notificationID string) error
 	GetPostParticipants(ctx context.Context, post *model.Post, key string) ([]string, error)
 	BuildPostNotificationPayload(post *model.Post, recipientID string) types.NotificationData
 }

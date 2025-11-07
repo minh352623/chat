@@ -42,6 +42,8 @@ type Post struct {
 	CreatedAt          time.Time              `bson:"created_at" json:"created_at"`
 	UpdatedAt          time.Time              `bson:"updated_at" json:"updated_at"`
 	ScheduledAt        *time.Time             `json:"scheduled_at" bson:"scheduled_at" binding:"omitempty"`
+	NotificationID     *string                `json:"notification_id" bson:"notification_id" binding:"omitempty"`
+	IsRead             *bool                  `json:"is_read" bson:"is_read" binding:"omitempty"`
 	NotificationStatus NotificationSentStatus `json:"notification_status" bson:"notification_status" default:"sent"`
 }
 

@@ -27,7 +27,7 @@ func NewPostNotificationImpl(postRepo repo.IPostRepository) post.IPostNotificati
 	}
 }
 
-func (p *postNotificationImpl) SendPostNotifications(ctx context.Context, post *model.Post, key string) error {
+func (p *postNotificationImpl) SendPostNotifications(ctx context.Context, post *model.Post, key string, notificationID string) error {
 	participants, err := p.GetPostParticipants(ctx, post, key)
 	if err != nil {
 		global.Logger.Error("Failed to get post participants", zap.Error(err))
@@ -72,7 +72,7 @@ func (p *postNotificationImpl) SendPostNotifications(ctx context.Context, post *
 		for _, participant := range batchParticipants {
 			go func(participantID string) {
 				defer wg.Done()
-				p.sendNotificationToParticipant(ctx, post, participantID, dataOnline.Users)
+				p.sendNotificationToParticipant(ctx, post, participantID, dataOnline.Users, notificationID)
 			}(participant)
 		}
 		wg.Wait()
@@ -82,12 +82,15 @@ func (p *postNotificationImpl) SendPostNotifications(ctx context.Context, post *
 	return nil
 }
 
-func (p *postNotificationImpl) sendNotificationToParticipant(ctx context.Context, post *model.Post, participantID string, onlineUsers []string) {
+func (p *postNotificationImpl) sendNotificationToParticipant(ctx context.Context, post *model.Post, participantID string, onlineUsers []string, notificationID string) {
 	_, err := uuid.Parse(participantID)
 	if err == nil {
 		notificationPayload := p.BuildPostNotificationPayload(post, participantID)
 
 		if slices.Contains(onlineUsers, participantID) {
+			isRead := false
+			post.NotificationID = &notificationID
+			post.IsRead = &isRead
 			// User is online - send real-time WebSocket notification
 			err := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
 				"channel": "user:" + participantID,
