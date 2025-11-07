@@ -45,6 +45,7 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 		chatDocs          []vo.ChatRoomResponse
 		err               error
 		mappedChatMembers = make(map[string]*vo.RoleDto)
+		mappedPostOwners  = make(map[string]*vo.UserDto)
 		rawDocs           []model.ChatRoom
 		roomChatData      []vo.GetRoomsChatByUserRes
 		totalComments     int64
@@ -195,25 +196,30 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 		if pickPost && pi < len(postDocs) {
 			p := postDocs[pi]
 			p.Description = p.Content
-			var userNotification model.UserNotification
-			var notification model.Notification
+			var (
+				userNotification model.UserNotification
+				notification     model.Notification
+				owner            *vo.UserDto
+			)
 
 			item := vo.ActivityItem{
-				Category:    vo.ActivityTypePost,
-				ID:          p.ID.Hex(),
-				UpdatedAt:   p.UpdatedAt,
-				Content:     p.Content,
-				Description: p.Content,
-				Title:       p.Title,
-				Type:        p.Type,
-				Info:        p.Info,
-				Value:       p.Value,
-				OwnerID:     p.OwnerID,
-				Media:       p.Media,
-				Sound:       p.Sound,
-				Likes:       p.Likes,
-				Tags:        p.Tags,
-				Status:      p.Status,
+				Owner:          &model.AuthorBaseInfoDto{},
+				Category:       vo.ActivityTypePost,
+				ID:             p.ID.Hex(),
+				UpdatedAt:      p.UpdatedAt,
+				Content:        p.Content,
+				Description:    p.Content,
+				Title:          p.Title,
+				Type:           p.Type,
+				Info:           p.Info,
+				Value:          p.Value,
+				OwnerID:        p.OwnerID,
+				Media:          p.Media,
+				Sound:          p.Sound,
+				Likes:          p.Likes,
+				Tags:           p.Tags,
+				Status:         p.Status,
+				NotificationID: "",
 				//Participants:   p.Participants,
 				IsAllowComment: p.IsAllowComment,
 				CreatedAt:      p.CreatedAt,
@@ -223,6 +229,27 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 			itemID, _ := bson.ObjectIDFromHex(item.ID)
 
 			wg.Add(4)
+			go func() {
+				defer wg.Done()
+				if _, ok := mappedPostOwners[item.OwnerID]; ok {
+					owner = mappedPostOwners[item.OwnerID]
+				} else {
+					owner, err = user.UserService().GetUserByID(ctx, item.OwnerID, apiKey)
+					if err == nil {
+						mappedPostOwners[item.OwnerID] = owner
+					}
+				}
+
+				if owner != nil {
+					item.Owner = &model.AuthorBaseInfoDto{
+						ID:        owner.ID,
+						Email:     owner.Email,
+						FirstName: owner.FirstName,
+						LastName:  owner.LastName,
+						Avatar:    owner.Avatar,
+					}
+				}
+			}()
 			go func() {
 				defer wg.Done()
 				err = post.PostCacheService().GetCachedIsLikedPost(ctx, item.ID, userID, &liked)
@@ -236,13 +263,11 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 			}()
 			go func() {
 				defer wg.Done()
-				_ = r.db.Collection("user_notifications").FindOne(ctx, bson.M{"notification_id": notification.ID, "user_id": userID}).Decode(&userNotification)
-			}()
-			go func() {
-				defer wg.Done()
 				totalComments, _ = r.postRepo.GetPostTotalComments(ctx, itemID)
 			}()
 			wg.Wait()
+
+			_ = r.db.Collection("user_notifications").FindOne(ctx, bson.M{"notification_id": notification.ID, "user_id": userID}).Decode(&userNotification)
 
 			if !userNotification.NotificationID.IsZero() {
 				item.IsRead = userNotification.Status == model.NotificationStatusRead

@@ -50,7 +50,7 @@ type ICommentRepository interface {
 	ListRepliesByParentWithCursorByTreeNodes(ctx context.Context, parentID bson.ObjectID, cursor string, limit int, userID string, key string) (*model.CommentCursorResponse, error)
 	GetCommentByIDTreeNodes(ctx context.Context, id bson.ObjectID) (*model.CommentTree, error)
 	GetDescendantComments(ctx context.Context, commentID bson.ObjectID, cursor *string, limit *int) ([]*model.CommentTree, *int64, *string, error)
-	CountUnreadComments(ctx context.Context, postID string, userID string) (int64, string, error)
+	CountUnreadComments(ctx context.Context, postID string, userID string, roleSlug string) (int64, string, error)
 }
 
 type commentRepository struct {
@@ -68,7 +68,7 @@ func NewCommentRepo(db *mongo.Database) ICommentRepository {
 	}
 }
 
-func (r *commentRepository) CountUnreadComments(ctx context.Context, postID string, userID string) (int64, string, error) {
+func (r *commentRepository) CountUnreadComments(ctx context.Context, postID string, userID string, roleSlug string) (int64, string, error) {
 	totalUnreadComments := 0
 	oldestUnreadCommentID := ""
 	var notifications []model.UserNotification
@@ -81,8 +81,17 @@ func (r *commentRepository) CountUnreadComments(ctx context.Context, postID stri
 				},
 			},
 			bson.M{
-				"user_id": bson.M{
-					"$eq": userID,
+				"$or": []bson.M{
+					bson.M{
+						"user_id": bson.M{
+							"$eq": userID,
+						},
+					},
+					bson.M{
+						"user_id": bson.M{
+							"$eq": roleSlug,
+						},
+					},
 				},
 			},
 			bson.M{
