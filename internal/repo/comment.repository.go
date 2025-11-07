@@ -131,8 +131,7 @@ func (r *commentRepository) CountUnreadComments(ctx context.Context, postID stri
 	}
 
 	opts := options.Find().
-		SetSort(bson.M{"created_at": -1}).
-		SetLimit(1)
+		SetSort(bson.M{"created_at": -1})
 
 	cursor, err := r.db.Collection(userNotificationsCollection).Find(ctx, filterUnreadComments, opts)
 	if err != nil {
