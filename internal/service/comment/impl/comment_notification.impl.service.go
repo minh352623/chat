@@ -34,16 +34,14 @@ func NewCommentNotificationImpl(commentRepo repo.ICommentRepository, postRepo re
 
 func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, comment *model.CommentReply, post *model.Post, key string) error {
 	var (
-		wg                  sync.WaitGroup
-		err                 error
-		participants        []string
-		sentToUser          []string
-		owner               *vo.UserDto
-		countUnreadMessage  int64
-		oldestUnreadMessage string
+		wg           sync.WaitGroup
+		err          error
+		participants []string
+		sentToUser   []string
+		owner        *vo.UserDto
 	)
 
-	wg.Add(3)
+	wg.Add(2)
 	go func() {
 		defer wg.Done()
 		participants, err = c.GetPostParticipants(ctx, post.ID.Hex(), comment.CommenterID, key)
@@ -57,10 +55,6 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 		if err != nil {
 			return
 		}
-	}()
-	go func() {
-		defer wg.Done()
-		countUnreadMessage, oldestUnreadMessage, err = c.commentRepo.CountUnreadComments(ctx, comment.PostID.Hex(), comment.CommenterID, "")
 	}()
 	wg.Wait()
 
@@ -133,6 +127,7 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 			go func(p string) {
 				defer wg.Done()
 				if p == owner.Role.Slug {
+					countUnreadMessage, oldestUnreadMessage, _ := c.commentRepo.CountUnreadComments(ctx, comment.PostID.Hex(), comment.CommenterID, p)
 					c.sendNotificationByRole(comment, post, p, countUnreadMessage, oldestUnreadMessage)
 				} else {
 					c.sendNotificationToParticipant(ctx, comment, post, p, dataOnline.Users)
@@ -215,10 +210,10 @@ func (c *commentNotificationImpl) sendNotificationByRole(comment *model.CommentR
 			"detail": map[string]interface{}{
 				"comment": comment,
 			},
-			"new_message_count":     countUnreadMessage,
-			"oldest_unread_message": oldestUnreadMessage,
-			"message":               fmt.Sprintf("New comment on \"%s\"", post.Title),
-			"success":               true,
+			"new_comment_count":        countUnreadMessage,
+			"oldest_unread_message_id": oldestUnreadMessage,
+			"message":                  fmt.Sprintf("New comment on \"%s\"", post.Title),
+			"success":                  true,
 		},
 	})
 	if err != nil {
