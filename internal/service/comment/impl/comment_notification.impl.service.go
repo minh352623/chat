@@ -126,8 +126,24 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 			go func(p string) {
 				defer wg.Done()
 				if p == owner.Role.Slug {
-					countUnreadMessage, oldestUnreadMessage, _ := c.commentRepo.CountUnreadComments(ctx, comment.PostID.Hex(), p, p)
-					c.sendNotificationByRole(comment, post, p, countUnreadMessage, oldestUnreadMessage)
+					var (
+						countUnreadMessage  int64
+						oldestUnreadMessage string
+						totalComment        int64
+					)
+					wg.Add(2)
+					go func() {
+						defer wg.Done()
+						countUnreadMessage, oldestUnreadMessage, _ = c.commentRepo.CountUnreadComments(ctx, comment.PostID.Hex(), p, p)
+
+					}()
+					go func() {
+						defer wg.Done()
+						totalComment, _ = c.postRepo.GetPostTotalComments(ctx, comment.PostID)
+
+					}()
+					wg.Wait()
+					c.sendNotificationByRole(comment, post, p, countUnreadMessage, oldestUnreadMessage, totalComment)
 				} else {
 					c.sendNotificationToParticipant(ctx, comment, post, p, dataOnline.Users)
 				}
@@ -199,7 +215,7 @@ func (c *commentNotificationImpl) sendNotificationToParticipant(ctx context.Cont
 	}
 }
 
-func (c *commentNotificationImpl) sendNotificationByRole(comment *model.CommentReply, post *model.Post, roleSlug string, countUnreadMessage int64, oldestUnreadMessage string) {
+func (c *commentNotificationImpl) sendNotificationByRole(comment *model.CommentReply, post *model.Post, roleSlug string, countUnreadMessage int64, oldestUnreadMessage string, totalComment int64) {
 	// User is online - send real-time WebSocket notification
 	err := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
 		"channel": "comment:" + roleSlug,
@@ -208,6 +224,7 @@ func (c *commentNotificationImpl) sendNotificationByRole(comment *model.CommentR
 			"detail":                   comment,
 			"new_comment_count":        countUnreadMessage,
 			"oldest_unread_message_id": oldestUnreadMessage,
+			"total_comment":            totalComment,
 			"message":                  fmt.Sprintf("New comment on \"%s\"", post.Title),
 			"success":                  true,
 		},

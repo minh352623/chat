@@ -418,38 +418,13 @@ func (s *postServiceImpl) DeletePost(ctx context.Context, postID string, userID 
 }
 
 func (s *postServiceImpl) ListPosts(ctx context.Context, req vo.ListPostReq, userID string, apiKey string) (*model.PostListResponse, error) {
-	posts, totalCount, err := s.postRepo.ListPosts(ctx, req, userID, apiKey)
+	listPosts, err := s.postRepo.ListPosts(ctx, req, userID, apiKey)
+
 	if err != nil {
 		return nil, err
 	}
 
-	postResponses := make([]model.PostResponse, 0, len(posts))
-	for _, post := range posts {
-		liked := false
-		if userID != "" {
-			parseID, _ := bson.ObjectIDFromHex(post.ID)
-			liked, _ = s.postRepo.IsPostLiked(ctx, parseID, userID, apiKey)
-		}
-
-		postResponses = append(postResponses, model.PostResponse{
-			ID:        post.ID,
-			OwnerID:   post.OwnerID,
-			Content:   post.Content,
-			Media:     post.Media,
-			Likes:     post.Likes,
-			Status:    post.Status,
-			CreatedAt: post.CreatedAt,
-			UpdatedAt: post.UpdatedAt,
-			Liked:     liked,
-		})
-	}
-
-	return &model.PostListResponse{
-		Posts:      postResponses,
-		TotalCount: totalCount,
-		Page:       req.Page,
-		PageSize:   req.Limit,
-	}, nil
+	return &listPosts, nil
 }
 
 func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostReq, userID string, key string) (*model.PostListResponse, error) {
@@ -458,7 +433,7 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 		return nil, errors.New("userInfo not found")
 	}
 	listPostReq := vo.ListPostReq{
-		Page:         req.Page,
+		Cursor:       req.Cursor,
 		Limit:        req.Limit,
 		Search:       req.Search,
 		Participants: []string{userInfo.Role.Slug},
@@ -468,13 +443,13 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 		ToDate:       req.ToDate,
 		IsAll:        req.IsAll,
 	}
-	posts, totalCount, err := s.postRepo.ListPosts(ctx, listPostReq, userID, key)
+	listPosts, err := s.postRepo.ListPosts(ctx, listPostReq, userID, key)
 	if err != nil {
 		return nil, err
 	}
 
-	postResponses := make([]model.PostResponse, 0, len(posts))
-	for _, postItem := range posts {
+	postResponses := make([]model.PostResponse, 0, len(listPosts.Posts))
+	for _, postItem := range listPosts.Posts {
 		var (
 			postResponse  model.PostResponse
 			totalComments int64
@@ -545,9 +520,9 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 
 	return &model.PostListResponse{
 		Posts:      postResponses,
-		TotalCount: totalCount,
-		Page:       req.Page,
-		PageSize:   req.Limit,
+		TotalCount: int64(len(postResponses)),
+		NextCursor: listPosts.NextCursor,
+		HasNext:    listPosts.HasNext,
 	}, nil
 }
 
