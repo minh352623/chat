@@ -127,7 +127,8 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 			go func(p string) {
 				defer wg.Done()
 				if p == owner.Role.Slug {
-					c.sendNotificationByRole(comment, post, p)
+					countUnreadMessage, oldestUnreadMessage, _ := c.commentRepo.CountUnreadComments(ctx, comment.PostID.Hex(), comment.CommenterID, p)
+					c.sendNotificationByRole(comment, post, p, countUnreadMessage, oldestUnreadMessage)
 				} else {
 					c.sendNotificationToParticipant(ctx, comment, post, p, dataOnline.Users)
 				}
@@ -200,22 +201,19 @@ func (c *commentNotificationImpl) sendNotificationToParticipant(ctx context.Cont
 	}
 }
 
-func (c *commentNotificationImpl) sendNotificationByRole(comment *model.CommentReply, post *model.Post, roleSlug string) {
+func (c *commentNotificationImpl) sendNotificationByRole(comment *model.CommentReply, post *model.Post, roleSlug string, countUnreadMessage int64, oldestUnreadMessage string) {
 	// User is online - send real-time WebSocket notification
 	err := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
 		"channel": "comment:" + roleSlug,
 		"data": map[string]interface{}{
 			"transaction_type": consts.TransactionTypeCommentNotification,
-			"detail":           comment,
-			"commenter":        comment.Commenter,
-			"reply_to_comment": comment.ReplyToComment,
-			"replies":          comment.Replies,
-			"parent_comment":   comment.ParentCommentID,
-			"content":          comment.Content,
-			"post_id":          post.ID.Hex(),
-			"post_title":       post.Title,
-			"message":          fmt.Sprintf("New comment on \"%s\"", post.Title),
-			"success":          true,
+			"detail": map[string]interface{}{
+				"comment": comment,
+			},
+			"new_comment_count":        countUnreadMessage,
+			"oldest_unread_message_id": oldestUnreadMessage,
+			"message":                  fmt.Sprintf("New comment on \"%s\"", post.Title),
+			"success":                  true,
 		},
 	})
 	if err != nil {
