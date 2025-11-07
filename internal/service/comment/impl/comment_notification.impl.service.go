@@ -37,7 +37,6 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 		wg           sync.WaitGroup
 		err          error
 		participants []string
-		sentToUser   []string
 		owner        *vo.UserDto
 	)
 
@@ -132,7 +131,6 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 				} else {
 					c.sendNotificationToParticipant(ctx, comment, post, p, dataOnline.Users)
 				}
-				sentToUser = append(sentToUser, p)
 			}(participant)
 		}
 		wg.Wait()
@@ -150,7 +148,7 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 			TimePin:          comment.TimePin,
 			CreatedAt:        comment.CreatedAt,
 			UpdatedAt:        comment.UpdatedAt,
-		}, sentToUser); err != nil {
+		}, filteredParticipants); err != nil {
 			global.Logger.Error("CreatePostNotification", zap.Error(err))
 		}
 	}()

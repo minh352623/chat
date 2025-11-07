@@ -71,32 +71,60 @@ func NewCommentRepo(db *mongo.Database) ICommentRepository {
 func (r *commentRepository) CountUnreadComments(ctx context.Context, postID string, userID string, roleSlug string) (int64, string, error) {
 	totalUnreadComments := 0
 	oldestUnreadCommentID := ""
-	var notifications []model.UserNotification
+	var (
+		notifications []model.UserNotification
+		userComments  []model.Comment
+	)
+
+	parsePostID, _ := bson.ObjectIDFromHex(postID)
+
+	currUserComments, err := r.db.Collection(commentCollection).Find(ctx, bson.M{"$and": []bson.M{
+		bson.M{"commenter_id": bson.M{
+			"$ne": userID,
+		}},
+		bson.M{"post_id": bson.M{
+			"$eq": parsePostID,
+		}},
+	}})
+
+	if err != nil {
+		return 0, "", err
+	}
+	defer currUserComments.Close(ctx)
+
+	if err = currUserComments.All(ctx, &userComments); err != nil {
+		return 0, "", err
+	}
+
+	commentIds := make([]bson.ObjectID, 0, len(userComments))
+	for _, comment := range userComments {
+		commentIds = append(commentIds, comment.ID)
+	}
 
 	filterUnreadComments := bson.M{
-		"$and": []bson.M{
+		"$or": []bson.M{
 			bson.M{
-				"notification_id": bson.M{
-					"$ne": postID,
-				},
-			},
-			bson.M{
-				"$or": []bson.M{
+				"$and": []bson.M{
 					bson.M{
-						"user_id": bson.M{
-							"$eq": userID,
+						"notification_id": bson.M{
+							"$in": commentIds,
 						},
 					},
 					bson.M{
 						"user_id": bson.M{
-							"$eq": roleSlug,
+							"$ne": userID,
 						},
 					},
-				},
-			},
-			bson.M{
-				"status": bson.M{
-					"$eq": "unread",
+					bson.M{
+						"user_id": bson.M{
+							"$ne": roleSlug,
+						},
+					},
+					bson.M{
+						"status": bson.M{
+							"$eq": "unread",
+						},
+					},
 				},
 			},
 		},
