@@ -144,7 +144,7 @@ func (p *postCacheServiceImpl) GetCachedPost(ctx context.Context, postID string,
 		return fmt.Errorf("failed to deserialize cached post: %w", err)
 	}
 
-	global.Logger.Info("Successfully get cached post", zap.String("postID", postID))
+	//global.Logger.Info("Successfully get cached post", zap.String("postID", postID))
 
 	return nil
 }
