@@ -89,11 +89,11 @@ func (c *CommentController) MarkCommentNotificationAsRead(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Param api_key query string true "Api key"
-// @Param id query string true "Mark as read for all comments after this comment"
+// @Param id path string true "Mark as read for all comments after this comment"
 // @Success 200 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /comments/notifications/read-all [post]
+// @Router /comments/notifications/read-all/{id} [post]
 // @Security bearerToken
 func (c *CommentController) MarkAllCommentNotificationsAsRead(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
