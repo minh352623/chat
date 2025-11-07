@@ -202,7 +202,7 @@ func (c *commentNotificationImpl) sendNotificationToParticipant(ctx context.Cont
 func (c *commentNotificationImpl) sendNotificationByRole(comment *model.CommentReply, post *model.Post, roleSlug string) {
 	// User is online - send real-time WebSocket notification
 	err := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
-		"channel": "comment:online:" + roleSlug,
+		"channel": "comment:" + roleSlug,
 		"data": map[string]interface{}{
 			"transaction_type": consts.TransactionTypeCommentNotification,
 			"detail":           comment,
