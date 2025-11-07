@@ -93,7 +93,7 @@ func (c *CommentController) MarkCommentNotificationAsRead(ctx *gin.Context) {
 // @Success 200 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /comments/notifications/read-all/{id} [post]
+// @Router /comments/{id}/notifications/read-all [post]
 // @Security bearerToken
 func (c *CommentController) MarkAllCommentNotificationsAsRead(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
