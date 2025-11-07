@@ -34,15 +34,14 @@ func NewCommentNotificationImpl(commentRepo repo.ICommentRepository, postRepo re
 
 func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, comment *model.CommentReply, post *model.Post, key string) error {
 	var (
-		wg                sync.WaitGroup
-		err               error
-		participants      []string
-		sentToUser        []string
-		owner             *vo.UserDto
-		commenterUserRole *vo.UserDto
+		wg           sync.WaitGroup
+		err          error
+		participants []string
+		sentToUser   []string
+		owner        *vo.UserDto
 	)
 
-	wg.Add(3)
+	wg.Add(2)
 	go func() {
 		defer wg.Done()
 		participants, err = c.GetPostParticipants(ctx, post.ID.Hex(), comment.CommenterID, key)
@@ -53,13 +52,6 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 	go func() {
 		defer wg.Done()
 		owner, err = user.UserService().GetUserByID(ctx, post.OwnerID, key)
-		if err != nil {
-			return
-		}
-	}()
-	go func() {
-		defer wg.Done()
-		commenterUserRole, err = user.UserService().GetUserByID(ctx, post.OwnerID, key)
 		if err != nil {
 			return
 		}
@@ -93,12 +85,12 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 			}
 		}
 	} else {
-		if commenterUserRole.Role.Slug != owner.Role.Slug {
-			// Send to owner when comment reply to post
-			if mappedParticipant[post.OwnerID] {
-				filteredParticipants = append(filteredParticipants, post.OwnerID)
-			}
-			if mappedParticipant[owner.Role.Slug] {
+		// Send to owner when comment reply to post
+		if mappedParticipant[post.OwnerID] {
+			filteredParticipants = append(filteredParticipants, post.OwnerID)
+		}
+		if mappedParticipant[owner.Role.Slug] {
+			if comment.Commenter.ID != owner.ID {
 				filteredParticipants = append(filteredParticipants, owner.Role.Slug)
 			}
 		}
