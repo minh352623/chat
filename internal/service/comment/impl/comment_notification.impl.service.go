@@ -165,7 +165,7 @@ func (c *commentNotificationImpl) sendNotificationToParticipant(ctx context.Cont
 		if slices.Contains(onlineUsers, participantID) {
 			// User is online - send real-time WebSocket notification
 			err := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
-				"channel": "comment:online:" + participantID,
+				"channel": "user:" + participantID,
 				"data": map[string]interface{}{
 					"transaction_type": consts.TransactionTypeCommentNotification,
 					"detail":           comment,
