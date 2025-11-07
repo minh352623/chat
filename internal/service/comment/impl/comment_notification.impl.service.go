@@ -34,14 +34,16 @@ func NewCommentNotificationImpl(commentRepo repo.ICommentRepository, postRepo re
 
 func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, comment *model.CommentReply, post *model.Post, key string) error {
 	var (
-		wg           sync.WaitGroup
-		err          error
-		participants []string
-		sentToUser   []string
-		owner        *vo.UserDto
+		wg                  sync.WaitGroup
+		err                 error
+		participants        []string
+		sentToUser          []string
+		owner               *vo.UserDto
+		countUnreadMessage  int64
+		oldestUnreadMessage string
 	)
 
-	wg.Add(2)
+	wg.Add(3)
 	go func() {
 		defer wg.Done()
 		participants, err = c.GetPostParticipants(ctx, post.ID.Hex(), comment.CommenterID, key)
@@ -55,6 +57,10 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 		if err != nil {
 			return
 		}
+	}()
+	go func() {
+		defer wg.Done()
+		countUnreadMessage, oldestUnreadMessage, err = c.commentRepo.CountUnreadComments(ctx, comment.PostID.Hex(), comment.CommenterID, "")
 	}()
 	wg.Wait()
 
@@ -127,7 +133,7 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 			go func(p string) {
 				defer wg.Done()
 				if p == owner.Role.Slug {
-					c.sendNotificationByRole(comment, post, p)
+					c.sendNotificationByRole(comment, post, p, countUnreadMessage, oldestUnreadMessage)
 				} else {
 					c.sendNotificationToParticipant(ctx, comment, post, p, dataOnline.Users)
 				}
@@ -200,22 +206,19 @@ func (c *commentNotificationImpl) sendNotificationToParticipant(ctx context.Cont
 	}
 }
 
-func (c *commentNotificationImpl) sendNotificationByRole(comment *model.CommentReply, post *model.Post, roleSlug string) {
+func (c *commentNotificationImpl) sendNotificationByRole(comment *model.CommentReply, post *model.Post, roleSlug string, countUnreadMessage int64, oldestUnreadMessage string) {
 	// User is online - send real-time WebSocket notification
 	err := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
 		"channel": "comment:" + roleSlug,
 		"data": map[string]interface{}{
 			"transaction_type": consts.TransactionTypeCommentNotification,
-			"detail":           comment,
-			"commenter":        comment.Commenter,
-			"reply_to_comment": comment.ReplyToComment,
-			"replies":          comment.Replies,
-			"parent_comment":   comment.ParentCommentID,
-			"content":          comment.Content,
-			"post_id":          post.ID.Hex(),
-			"post_title":       post.Title,
-			"message":          fmt.Sprintf("New comment on \"%s\"", post.Title),
-			"success":          true,
+			"detail": map[string]interface{}{
+				"comment": comment,
+			},
+			"new_message_count":     countUnreadMessage,
+			"oldest_unread_message": oldestUnreadMessage,
+			"message":               fmt.Sprintf("New comment on \"%s\"", post.Title),
+			"success":               true,
 		},
 	})
 	if err != nil {
