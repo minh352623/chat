@@ -8,6 +8,8 @@ import (
 	"ecom/internal/service/comment"
 	"ecom/internal/service/notification"
 	"ecom/internal/service/notification/types"
+	"ecom/internal/service/user"
+	"ecom/internal/vo"
 	consts "ecom/pkg/const"
 	"fmt"
 	"slices"
@@ -31,11 +33,38 @@ func NewCommentNotificationImpl(commentRepo repo.ICommentRepository, postRepo re
 }
 
 func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, comment *model.CommentReply, post *model.Post, key string) error {
-	participants, err := c.GetPostParticipants(ctx, post.ID.Hex(), comment.CommenterID, key)
+	var (
+		wg           sync.WaitGroup
+		err          error
+		participants []string
+		owner        *vo.UserDto
+	)
+
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		participants, err = c.GetPostParticipants(ctx, post.ID.Hex(), comment.CommenterID, key)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		go func() {
+			defer wg.Done()
+			owner, err = user.UserService().GetUserByID(ctx, post.OwnerID, key)
+			if err != nil {
+				return
+			}
+		}()
+	}()
+	wg.Wait()
+
 	if err != nil {
 		global.Logger.Error("Failed to get post participants", zap.Error(err))
 		return err
 	}
+
 	var parentComment *model.Comment
 	if comment.ParentCommentID != nil && !comment.ParentCommentID.IsZero() && comment.ReplyToCommentID != comment.ParentCommentID {
 		parentComment, err = c.commentRepo.GetCommentByID(ctx, *comment.ParentCommentID)
@@ -62,6 +91,9 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 		if mappedParticipant[post.OwnerID] {
 			filteredParticipants = append(filteredParticipants, post.OwnerID)
 		}
+		if mappedParticipant[owner.Role.Slug] {
+			filteredParticipants = append(filteredParticipants, owner.Role.Slug)
+		}
 	}
 
 	fmt.Println(filteredParticipants, "filteredParticipants")
@@ -87,8 +119,6 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 	totalParticipants := len(filteredParticipants)
 	totalBatches := (totalParticipants + batchSize - 1) / batchSize
 
-	var wg sync.WaitGroup
-
 	for batch := range totalBatches {
 		batchParticipants := filteredParticipants[batch*batchSize : min((batch+1)*batchSize, totalParticipants)]
 
@@ -96,7 +126,11 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 		for _, participant := range batchParticipants {
 			go func(p string) {
 				defer wg.Done()
-				c.sendNotificationToParticipant(ctx, comment, post, p, dataOnline.Users)
+				if p == owner.Role.Slug {
+					c.sendNotificationByRole(comment, post, p)
+				} else {
+					c.sendNotificationToParticipant(ctx, comment, post, p, dataOnline.Users)
+				}
 			}(participant)
 		}
 		wg.Wait()
@@ -131,7 +165,7 @@ func (c *commentNotificationImpl) sendNotificationToParticipant(ctx context.Cont
 		if slices.Contains(onlineUsers, participantID) {
 			// User is online - send real-time WebSocket notification
 			err := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
-				"channel": "user:" + participantID,
+				"channel": "comment:online:" + participantID,
 				"data": map[string]interface{}{
 					"transaction_type": consts.TransactionTypeCommentNotification,
 					"detail":           comment,
@@ -162,6 +196,32 @@ func (c *commentNotificationImpl) sendNotificationToParticipant(ctx context.Cont
 					zap.String("comment_id", comment.ID.Hex()))
 			}
 		}
+	}
+}
+
+func (c *commentNotificationImpl) sendNotificationByRole(comment *model.CommentReply, post *model.Post, roleSlug string) {
+	// User is online - send real-time WebSocket notification
+	err := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
+		"channel": "comment:online:" + roleSlug,
+		"data": map[string]interface{}{
+			"transaction_type": consts.TransactionTypeCommentNotification,
+			"detail":           comment,
+			"commenter":        comment.Commenter,
+			"reply_to_comment": comment.ReplyToComment,
+			"replies":          comment.Replies,
+			"parent_comment":   comment.ParentCommentID,
+			"content":          comment.Content,
+			"post_id":          post.ID.Hex(),
+			"post_title":       post.Title,
+			"message":          fmt.Sprintf("New comment on \"%s\"", post.Title),
+			"success":          true,
+		},
+	})
+	if err != nil {
+		global.Logger.Error("Failed to send WebSocket notification",
+			zap.Error(err),
+			zap.String("participant_id", roleSlug),
+			zap.String("comment_id", comment.ID.Hex()))
 	}
 }
 
