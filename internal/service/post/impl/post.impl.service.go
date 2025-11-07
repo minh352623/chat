@@ -453,15 +453,15 @@ func (s *postServiceImpl) ListPosts(ctx context.Context, req vo.ListPostReq, use
 }
 
 func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostReq, userID string, key string) (*model.PostListResponse, error) {
-	user, err := user.UserService().GetUserByID(ctx, userID, key)
+	userInfo, err := user.UserService().GetUserByID(ctx, userID, key)
 	if err != nil {
-		return nil, errors.New("user not found")
+		return nil, errors.New("userInfo not found")
 	}
 	listPostReq := vo.ListPostReq{
 		Page:         req.Page,
 		Limit:        req.Limit,
 		Search:       req.Search,
-		Participants: []string{user.Role.Slug},
+		Participants: []string{userInfo.Role.Slug},
 		Types:        req.Types,
 		Status:       req.Status,
 		FromDate:     req.FromDate,
@@ -475,11 +475,21 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 
 	postResponses := make([]model.PostResponse, 0, len(posts))
 	for _, postItem := range posts {
-		var postResponse model.PostResponse
-		totalUnreadComments, oldestUnreadCommentID, _ := s.commentRepo.CountUnreadComments(ctx, postItem.ID, userID)
+		var (
+			postResponse  model.PostResponse
+			totalComments int64
+		)
+		totalUnreadComments, oldestUnreadCommentID, _ := s.commentRepo.CountUnreadComments(ctx, postItem.ID, userID, userInfo.Role.Slug)
 
 		err = post.PostCacheService().GetCachedPost(ctx, postItem.ID, &postResponse)
+
 		if err == nil {
+			err = post.PostCacheService().GetCachedTotalComments(ctx, postItem.ID, &totalComments)
+			if err != nil {
+				parseId, _ := bson.ObjectIDFromHex(postItem.ID)
+				totalComments, _ = s.postRepo.GetPostTotalComments(ctx, parseId)
+			}
+			postResponse.TotalComments = int(totalComments)
 			postResponse.TotalUnreadComments = int(totalUnreadComments)
 			postResponse.OldestUnreadComment = &oldestUnreadCommentID
 			postResponses = append(postResponses, postResponse)
@@ -491,7 +501,7 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 				liked, _ = s.postRepo.IsPostLiked(ctx, parseID, userID, key)
 			}
 			postID, _ := bson.ObjectIDFromHex(postItem.ID)
-			totalComments, _ := s.postRepo.GetPostTotalComments(ctx, postID)
+			totalComments, _ = s.postRepo.GetPostTotalComments(ctx, postID)
 			postResponse = model.PostResponse{
 				ID:                  postItem.ID,
 				Title:               postItem.Title,
