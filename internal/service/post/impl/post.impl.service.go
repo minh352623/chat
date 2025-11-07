@@ -265,6 +265,12 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		return nil, err
 	}
 
+	notificationID, err := notification.NotificationService().CreatePostNotification(context.Background(), postItem, participants, req.ScheduledAt)
+
+	if err != nil {
+		global.Logger.Error("CreatePostNotification", zap.Error(err))
+	}
+
 	if req.ScheduledAt == nil {
 		// Conditions
 		go func() {
@@ -302,18 +308,12 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 					global.Logger.Error("Failed to send notification", zap.Error(err))
 				}
 			}
-			err = post.PostNotificationService().SendPostNotifications(ctx, postItem, key)
+			err = post.PostNotificationService().SendPostNotifications(ctx, postItem, key, notificationID)
 			if err != nil {
 				global.Logger.Error("Failed to send post notification", zap.Error(err))
 			}
 		}()
 	}
-
-	go func() {
-		if err := notification.NotificationService().CreatePostNotification(context.Background(), postItem, participants, req.ScheduledAt); err != nil {
-			global.Logger.Error("CreatePostNotification", zap.Error(err))
-		}
-	}()
 
 	return &model.PostResponse{
 		ID:                 postItem.ID.Hex(),

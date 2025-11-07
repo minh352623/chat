@@ -84,7 +84,7 @@ func (s *notificationServiceImpl) MarkAllCommentNotificationsAsRead(ctx context.
 	return s.notificationRepo.MarkAllCommentNotificationsAsRead(ctx, userID, commentID)
 }
 
-func (s *notificationServiceImpl) CreatePostNotification(ctx context.Context, post *model.Post, participants []string, scheduledAt *time.Time) error {
+func (s *notificationServiceImpl) CreatePostNotification(ctx context.Context, post *model.Post, participants []string, scheduledAt *time.Time) (string, error) {
 	// Create the main notification record
 	notification := &model.Notification{
 		ID:        bson.NewObjectID(),
@@ -105,7 +105,7 @@ func (s *notificationServiceImpl) CreatePostNotification(ctx context.Context, po
 	}
 
 	if err := s.notificationRepo.CreateNotification(ctx, notification); err != nil {
-		return err
+		return "", err
 	}
 
 	// Create individual user notification records for each participant
@@ -125,8 +125,11 @@ func (s *notificationServiceImpl) CreatePostNotification(ctx context.Context, po
 	}
 
 	if len(userNotifications) > 0 {
-		return s.notificationRepo.CreateUserNotifications(ctx, userNotifications)
+		err := s.notificationRepo.CreateUserNotifications(ctx, userNotifications)
+		if err == nil {
+			return notification.ID.Hex(), nil
+		}
 	}
 
-	return nil
+	return "", nil
 }

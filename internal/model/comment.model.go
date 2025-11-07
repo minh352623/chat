@@ -94,6 +94,7 @@ type CommentReply struct {
 	Content          string            `json:"content"`
 	Likes            int               `json:"likes"`
 	Replies          int64             `json:"replies"`
+	IsRead           *bool             `json:"is_read"`
 	ParentCommentID  *bson.ObjectID    `json:"parent_comment_id,omitempty" bson:"parent_comment_id,omitempty" binding:"omitempty"`
 	ReplyToCommentID *bson.ObjectID    `json:"reply_to_comment_id,omitempty" bson:"reply_to_comment_id,omitempty" binding:"omitempty"`
 	ReplyToComment   *ReplyToComment   `json:"reply_to_comment" binding:"omitempty"`
