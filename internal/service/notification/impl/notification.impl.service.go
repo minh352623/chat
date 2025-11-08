@@ -6,6 +6,7 @@ import (
 	"ecom/internal/repo"
 	"ecom/internal/service/notification"
 	"ecom/internal/vo"
+	"fmt"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -111,6 +112,8 @@ func (s *notificationServiceImpl) CreatePostNotification(ctx context.Context, po
 	// Create individual user notification records for each participant
 	userNotifications := make([]model.UserNotification, 0, len(participants))
 
+	fmt.Println(scheduledAt, "PostSchedule")
+
 	if scheduledAt == nil {
 		for _, participantID := range participants {
 			userNotifications = append(userNotifications, model.UserNotification{
@@ -124,7 +127,7 @@ func (s *notificationServiceImpl) CreatePostNotification(ctx context.Context, po
 		}
 	}
 
-	if len(userNotifications) > 0 {
+	if len(userNotifications) > 0 && scheduledAt != nil {
 		err := s.notificationRepo.CreateUserNotifications(ctx, userNotifications)
 		if err == nil {
 			return notification.ID.Hex(), nil
