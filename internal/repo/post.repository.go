@@ -49,17 +49,18 @@ type postRepository struct {
 }
 
 func (r *postRepository) GetPostTotalComments(ctx context.Context, postID bson.ObjectID) (int64, error) {
-	var cachedTotalComments int64
-	err := post.PostCacheService().GetCachedTotalComments(ctx, postID.Hex(), &cachedTotalComments)
+	//var cachedTotalComments int64
+	//err := post.PostCacheService().GetCachedTotalComments(ctx, postID.Hex(), &cachedTotalComments)
+	//if err == nil {
+	//	return cachedTotalComments, err
+	//} else {
+	//	return count, err
+	//}
+	count, err := r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"post_id": postID})
 	if err == nil {
-		return cachedTotalComments, err
-	} else {
-		count, err := r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"post_id": postID})
-		if err == nil {
-			_ = post.PostCacheService().CacheTotalComments(ctx, postID.Hex(), count)
-		}
-		return count, err
+		_ = post.PostCacheService().CacheTotalComments(ctx, postID.Hex(), count)
 	}
+	return count, nil
 }
 
 func NewPostRepo(db *mongo.Database, commentRepo ICommentRepository) IPostRepository {
