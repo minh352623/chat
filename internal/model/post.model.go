@@ -132,9 +132,10 @@ type DashboardNotificationDto struct {
 }
 
 type UpdatePostRequest struct {
-	Content string     `json:"content,omitempty"`
-	Media   []Media    `json:"media,omitempty"`
-	Status  PostStatus `json:"status,omitempty"`
+	Content     string     `json:"content,omitempty"`
+	Media       []Media    `json:"media,omitempty"`
+	Status      PostStatus `json:"status,omitempty"`
+	ScheduledAt *time.Time `json:"scheduledAt,omitempty"`
 }
 
 type PostResponse struct {

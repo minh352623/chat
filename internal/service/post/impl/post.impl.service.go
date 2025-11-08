@@ -379,6 +379,39 @@ func (s *postServiceImpl) UpdatePost(ctx context.Context, postID string, userID 
 	if err != nil {
 		return nil, errors.New("post not found")
 	}
+	if req.ScheduledAt != nil {
+		// Check time must be in the future
+		if req.ScheduledAt.Before(time.Now()) {
+			return nil, errors.New("scheduled time must be in the future")
+		}
+		// Check if post is sent
+		if postItem.NotificationStatus == model.NotificationSendStatusSent {
+			return nil, errors.New("post is sent")
+		}
+		postItem.ScheduledAt = req.ScheduledAt
+	}
+
+	// Check post status is valid
+	if req.Status != "" {
+		switch req.Status {
+		case model.PostStatusDraft:
+			postItem.Status = model.PostStatusDraft
+			// Check if post is sent
+			if postItem.NotificationStatus == model.NotificationSendStatusSent {
+				return nil, errors.New("post is sent")
+			}
+			break
+		case model.PostStatusPublished:
+			postItem.Status = model.PostStatusPublished
+			break
+		case model.PostStatusPrivate:
+			postItem.Status = model.PostStatusPrivate
+			break
+		default:
+			postItem.Status = model.PostStatusPublished
+			break
+		}
+	}
 
 	if postItem.OwnerID != userID {
 		return nil, errors.New("unauthorized to perform this action")
