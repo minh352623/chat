@@ -9,7 +9,7 @@ import (
 type (
 	IChannelService interface {
 		SaveChannels(ctx context.Context, channels vo.SaveChannelsReq) (string, error)
-		GetAllChannelsActive(ctx context.Context, req *vo.ChannelsActiveReq, key string) ([]model.Channel, error)
+		GetAllChannelsActive(ctx context.Context, req *vo.ChannelsActiveReq, key string, email string) ([]model.Channel, error)
 	}
 )
 

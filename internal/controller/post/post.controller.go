@@ -21,6 +21,50 @@ func NewPostController() *PostController {
 	return &PostController{}
 }
 
+// GetUserReactsToPost godoc
+// @Summary Get reacts of user to a post with cursor pagination
+// @Description Get reacts of user to a post using cursor-based pagination
+// @Tags posts
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Post ID"
+// @Param cursor query string false "Cursor for pagination"
+// @Param limit query int false "Number of comments to fetch (default: 10, max: 50)"
+// @Success 200 {object} model.UserReactToPostCursorResponse
+// @Failure 400 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /posts/{id}/reacts [get]
+// @Param api_key query string true "Api key"
+func (c *PostController) GetUserReactsToPost(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	postID := ctx.Param("id")
+	cursor := ctx.Query("cursor")
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	limit, err := strconv.Atoi(ctx.DefaultQuery("limit", "10"))
+	if err != nil || limit < 1 {
+		limit = 10
+	}
+
+	comments, err := post.PostService().UserReactToPost(ctx, cursor, limit, postID, apiKey, userInfo.Sub.String())
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, comments)
+}
+
 // CreatePost godoc
 // @Summary Create a new post
 // @Description Create a new post with the provided content
@@ -94,8 +138,15 @@ func (c *PostController) CreatePost(ctx *gin.Context) {
 // @Failure 400 {object} response.ResponseData
 // @Failure 404 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
+// @Param api_key query string true "Api key"
 // @Router /posts/{id} [get]
 func (c *PostController) GetPost(ctx *gin.Context) {
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
@@ -110,7 +161,7 @@ func (c *PostController) GetPost(ctx *gin.Context) {
 		response.SuccessResponse(ctx, http.StatusOK, &cachedPost)
 		return
 	}
-	postResponse, err := post.PostService().GetPostByID(ctx, postID, userInfo.Sub.String())
+	postResponse, err := post.PostService().GetPostByID(ctx, postID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -297,8 +348,14 @@ func (c *PostController) ListPostsByAdmin(ctx *gin.Context) {
 // @Success 200 {object} model.CommentCursorResponse
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
+// @Param api_key query string true "Api key"
 // @Router /posts [get]
 func (c *PostController) ListPosts(ctx *gin.Context) {
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
@@ -312,7 +369,7 @@ func (c *PostController) ListPosts(ctx *gin.Context) {
 		limit = 10
 	}
 
-	comments, err := post.PostService().ListPostsWithCursor(ctx, cursor, limit, userInfo.Sub.String())
+	comments, err := post.PostService().ListPostsWithCursor(ctx, cursor, limit, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -412,6 +469,9 @@ func (c *PostController) UnlikePost(ctx *gin.Context) {
 // @Security bearerToken
 // @Param id path string true "Post ID"
 // @Param cursor query string false "Cursor for pagination"
+// @Param from_comment_id query string false "From comment ID"
+// @Param number_of_top query int false "Number of start comments"
+// @Param number_of_bottom query int false "Number of end comments"
 // @Param limit query int false "Number of comments to fetch (default: 10, max: 50)"
 // @Success 200 {object} model.CommentCursorResponse
 // @Failure 400 {object} response.ResponseData
@@ -420,6 +480,58 @@ func (c *PostController) UnlikePost(ctx *gin.Context) {
 // @Router /posts/{id}/comments [get]
 // @Param api_key query string true "Api key"
 func (c *PostController) GetPostComments(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	postID := ctx.Param("id")
+	cursor := ctx.Query("cursor")
+	apiKey := ctx.Query("api_key")
+	fromCommentID := ctx.Query("from_comment_id")
+	numberOfStart := ctx.Query("number_of_top")
+	numberOfEnd := ctx.Query("number_of_bottom")
+
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	limit, err := strconv.Atoi(ctx.DefaultQuery("limit", "10"))
+	if err != nil || limit < 1 {
+		limit = 10
+	}
+
+	ctx.Set("from_comment_id", fromCommentID)
+	ctx.Set("number_of_start", numberOfStart)
+	ctx.Set("number_of_end", numberOfEnd)
+
+	comments, err := post.PostService().GetPostComments(ctx, postID, cursor, limit, userInfo.Sub.String(), apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, comments)
+}
+
+// GetPostCommentsByTreeNodes godoc
+// @Summary Get comments for a post with cursor pagination
+// @Description Get comments for a post using cursor-based pagination
+// @Tags posts
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Post ID"
+// @Param cursor query string false "Cursor for pagination"
+// @Param limit query int false "Number of comments to fetch (default: 10, max: 50)"
+// @Success 200 {object} model.CommentCursorResponse
+// @Failure 400 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /posts/{id}/tree-nodes/comments [get]
+// @Param api_key query string true "Api key"
+func (c *PostController) GetPostCommentsByTreeNodes(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
@@ -438,7 +550,7 @@ func (c *PostController) GetPostComments(ctx *gin.Context) {
 		limit = 10
 	}
 
-	comments, err := post.PostService().GetPostComments(ctx, postID, cursor, limit, userInfo.Sub.String(), apiKey)
+	comments, err := post.PostService().GetPostCommentsByTreeNodes(ctx, postID, cursor, limit, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return

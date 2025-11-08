@@ -10,8 +10,8 @@ type (
 	ICommentService interface {
 		CreateComment(ctx context.Context, userID string, req *model.CreateCommentRequest, key string) (*model.CommentReply, error)
 		GetComment(ctx context.Context, commentID string, userID string, apiKey string) (*model.CommentReply, error)
-		UpdateComment(ctx context.Context, commentID string, userID string, req *model.UpdateCommentRequest) (*model.CommentReply, error)
-		DeleteComment(ctx context.Context, commentID string, userID string) (model.Comment, error)
+		UpdateComment(ctx context.Context, commentID string, userID string, req *model.UpdateCommentRequest, apiKey string) (*model.CommentReply, error)
+		DeleteComment(ctx context.Context, commentID string, userID string, apiKey string) (model.Comment, error)
 		ListCommentsByIDsWithCursor(ctx context.Context, ids []string, cursor string, limit int, userID string, key string) (*model.CommentCursorResponse, error)
 		ListRepliesByParentAndReplyToWithCursor(ctx context.Context, parentID string, replyToID string, cursor string, limit int, userID string, key string) (*model.CommentCursorResponse, error)
 		ListCommentsByPostID(ctx context.Context, postID string, page, pageSize int, userID string, key string) (*model.CommentListResponse, error)
@@ -20,6 +20,7 @@ type (
 		PinComment(ctx context.Context, commentID string, userID string, key string) (model.Comment, error)
 		UnpinComment(ctx context.Context, commentID string, userID string, key string) (model.Comment, error)
 		GetPinnedCommentByPostID(ctx context.Context, postID string, userID string, key string) (*model.CommentReply, error)
+		CreateNewCommentTree(ctx context.Context, userID string, req *model.CreateCommentRequest, key string) (*model.CommentReply, error)
 
 		// comment tree
 		CreateCommentTree(ctx context.Context, req *vo.CreateCommentTreeRequest) error

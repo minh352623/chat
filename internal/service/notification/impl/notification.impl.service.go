@@ -6,6 +6,7 @@ import (
 	"ecom/internal/repo"
 	"ecom/internal/service/notification"
 	"ecom/internal/vo"
+	"fmt"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -23,6 +24,27 @@ func NewNotificationServiceImpl(notificationRepo repo.INotificationRepository) n
 	return &notificationServiceImpl{
 		notificationRepo: notificationRepo,
 	}
+}
+
+func (s *notificationServiceImpl) CreateCommentNotification(ctx context.Context, comment *model.Comment, participants []string) error {
+	userNotifications := make([]model.UserNotification, 0, len(participants))
+
+	for _, participantID := range participants {
+		userNotifications = append(userNotifications, model.UserNotification{
+			ID:             bson.NewObjectID(),
+			NotificationID: comment.ID,
+			UserID:         participantID,
+			Status:         model.NotificationStatusUnread,
+			CreatedAt:      time.Now(),
+			UpdatedAt:      time.Now(),
+		})
+	}
+
+	if len(userNotifications) > 0 {
+		return s.notificationRepo.CreateUserNotifications(ctx, userNotifications)
+	}
+
+	return nil
 }
 
 func (s *notificationServiceImpl) GetUserNotifications(ctx context.Context, userID string, req vo.ListNotificationReq) (*model.NotificationListResponse, error) {
@@ -59,7 +81,11 @@ func (s *notificationServiceImpl) MarkAllNotificationsAsRead(ctx context.Context
 	return s.notificationRepo.MarkAllNotificationsAsRead(ctx, userID)
 }
 
-func (s *notificationServiceImpl) CreatePostNotification(ctx context.Context, post *model.Post, participants []string, scheduledAt *time.Time) error {
+func (s *notificationServiceImpl) MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string) error {
+	return s.notificationRepo.MarkAllCommentNotificationsAsRead(ctx, userID, commentID)
+}
+
+func (s *notificationServiceImpl) CreatePostNotification(ctx context.Context, post *model.Post, participants []string, scheduledAt *time.Time) (string, error) {
 	// Create the main notification record
 	notification := &model.Notification{
 		ID:        bson.NewObjectID(),
@@ -80,11 +106,13 @@ func (s *notificationServiceImpl) CreatePostNotification(ctx context.Context, po
 	}
 
 	if err := s.notificationRepo.CreateNotification(ctx, notification); err != nil {
-		return err
+		return "", err
 	}
 
 	// Create individual user notification records for each participant
 	userNotifications := make([]model.UserNotification, 0, len(participants))
+
+	fmt.Println(scheduledAt, "PostSchedule")
 
 	if scheduledAt == nil {
 		for _, participantID := range participants {
@@ -99,9 +127,12 @@ func (s *notificationServiceImpl) CreatePostNotification(ctx context.Context, po
 		}
 	}
 
-	if len(userNotifications) > 0 {
-		return s.notificationRepo.CreateUserNotifications(ctx, userNotifications)
+	if len(userNotifications) > 0 && scheduledAt != nil {
+		err := s.notificationRepo.CreateUserNotifications(ctx, userNotifications)
+		if err == nil {
+			return notification.ID.Hex(), nil
+		}
 	}
 
-	return nil
+	return "", nil
 }

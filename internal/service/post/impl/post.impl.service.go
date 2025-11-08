@@ -13,8 +13,10 @@ import (
 	"ecom/internal/vo"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.uber.org/zap"
 )
@@ -24,8 +26,8 @@ type postServiceImpl struct {
 	commentRepo repo.ICommentRepository
 }
 
-func (s *postServiceImpl) ListPostsWithCursor(ctx context.Context, cursor string, limit int, userID string) (*model.PostsCursorResponse, error) {
-	return s.postRepo.ListPostsWithCursor(ctx, cursor, limit, userID)
+func (s *postServiceImpl) ListPostsWithCursor(ctx context.Context, cursor string, limit int, userID string, apiKey string) (*model.PostsCursorResponse, error) {
+	return s.postRepo.ListPostsWithCursor(ctx, cursor, limit, userID, apiKey)
 }
 
 func NewPostServiceImpl(
@@ -38,13 +40,31 @@ func NewPostServiceImpl(
 	}
 }
 
+func (s *postServiceImpl) UserReactToPost(ctx context.Context, cursor string, limit int, postID string, apiKey string, userID string) (*model.UserReactToPostCursorResponse, error) {
+	return s.postRepo.UserReactToPost(ctx, cursor, limit, postID, apiKey, userID)
+}
+
+func (s *postServiceImpl) GetPostCommentsByTreeNodes(ctx context.Context, postID string, cursor string, limit int, userID string, key string) (*model.CommentCursorResponse, error) {
+	id, err := bson.ObjectIDFromHex(postID)
+	if err != nil {
+		return nil, errors.New("invalid post ID")
+	}
+
+	_, err = s.postRepo.GetPostByID(ctx, id, userID, key)
+	if err != nil {
+		return nil, errors.New("post not found")
+	}
+
+	return s.commentRepo.ListCommentsByTreeNodes(ctx, id, cursor, limit, userID, key)
+}
+
 func (s *postServiceImpl) GetPostComments(ctx context.Context, postID string, cursor string, limit int, userID string, key string) (*model.CommentCursorResponse, error) {
 	id, err := bson.ObjectIDFromHex(postID)
 	if err != nil {
 		return nil, errors.New("invalid post ID")
 	}
 
-	_, err = s.postRepo.GetPostByID(ctx, id, userID)
+	_, err = s.postRepo.GetPostByID(ctx, id, userID, key)
 	if err != nil {
 		return nil, errors.New("post not found")
 	}
@@ -52,13 +72,13 @@ func (s *postServiceImpl) GetPostComments(ctx context.Context, postID string, cu
 	return s.commentRepo.ListCommentsByPostIDWithCursor(ctx, id, cursor, limit, userID, key)
 }
 
-func (s *postServiceImpl) GetPostByID(ctx context.Context, postID string, userID string) (*model.PostResponse, error) {
+func (s *postServiceImpl) GetPostByID(ctx context.Context, postID string, userID string, apiKey string) (*model.PostResponse, error) {
 	id, err := bson.ObjectIDFromHex(postID)
 	if err != nil {
 		return nil, errors.New("invalid post ID")
 	}
 
-	postItem, err := s.postRepo.GetPostByID(ctx, id, userID)
+	postItem, err := s.postRepo.GetPostByID(ctx, id, userID, apiKey)
 	if err != nil {
 		return nil, errors.New("post not found")
 	}
@@ -66,7 +86,7 @@ func (s *postServiceImpl) GetPostByID(ctx context.Context, postID string, userID
 	liked := false
 	if userID != "" {
 		parseID, _ := bson.ObjectIDFromHex(postItem.ID)
-		liked, _ = s.postRepo.IsPostLiked(ctx, parseID, userID)
+		liked, _ = s.postRepo.IsPostLiked(ctx, parseID, userID, apiKey)
 	}
 	totalComments, _ := s.postRepo.GetPostTotalComments(ctx, id)
 	fmt.Sprintf("cached total comments: %d", totalComments)
@@ -123,7 +143,11 @@ func (s *postServiceImpl) GetPostByIDWithComments(ctx context.Context, postId st
 
 func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *model.CreatePostRequest, key string) (*model.PostResponse, error) {
 	var (
-		media []model.Media
+		media    []model.Media
+		wg       sync.WaitGroup
+		userInfo *vo.UserDto
+		userIds  []uuid.UUID
+		err      error
 	)
 	//owner, err := user.UserService().GetUserByID(ctx, userID)
 	//if err != nil {
@@ -201,7 +225,17 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		UpdatedAt:      time.Now(),
 	}
 
-	userIds, err := user.UserService().GetUserIdsForNotification(ctx, &req.Conditions, key)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		userInfo, _ = user.UserService().GetUserByID(ctx, userID, key)
+	}()
+	go func() {
+		defer wg.Done()
+		userIds, err = user.UserService().GetUserIdsForNotification(ctx, &req.Conditions, key)
+	}()
+	wg.Wait()
+
 	if err != nil {
 		global.Logger.Error("GetUserIdsForNotification", zap.Error(err))
 		return &model.PostResponse{}, err
@@ -210,9 +244,9 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		return &model.PostResponse{}, err
 	}
 
-	participants := make([]string, len(userIds))
+	var participants []string
 	for i := range userIds {
-		participants[i] = userIds[i].String()
+		participants = append(participants, userIds[i].String())
 	}
 
 	postItem.Participants = participants
@@ -223,10 +257,19 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 	} else {
 		postItem.NotificationStatus = model.NotificationSendStatusUnsent
 		postItem.ScheduledAt = req.ScheduledAt
+		postItem.Status = model.PostStatusDraft
 	}
+
+	postItem.Participants = append(postItem.Participants, userInfo.Role.Slug)
 
 	if err := s.postRepo.CreatePost(ctx, postItem); err != nil {
 		return nil, err
+	}
+
+	notificationID, err := notification.NotificationService().CreatePostNotification(context.Background(), postItem, participants, req.ScheduledAt)
+
+	if err != nil {
+		global.Logger.Error("CreatePostNotification", zap.Error(err))
 	}
 
 	if req.ScheduledAt == nil {
@@ -266,18 +309,12 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 					global.Logger.Error("Failed to send notification", zap.Error(err))
 				}
 			}
-			err = post.PostNotificationService().SendPostNotifications(ctx, postItem)
+			err = post.PostNotificationService().SendPostNotifications(ctx, postItem, key, notificationID)
 			if err != nil {
 				global.Logger.Error("Failed to send post notification", zap.Error(err))
 			}
 		}()
 	}
-
-	go func() {
-		if err := notification.NotificationService().CreatePostNotification(context.Background(), postItem, participants, req.ScheduledAt); err != nil {
-			global.Logger.Error("CreatePostNotification", zap.Error(err))
-		}
-	}()
 
 	return &model.PostResponse{
 		ID:                 postItem.ID.Hex(),
@@ -316,7 +353,7 @@ func (s *postServiceImpl) GetPost(ctx context.Context, postID string, userID str
 
 	liked := false
 	if userID != "" {
-		liked, _ = s.postRepo.IsPostLiked(ctx, id, userID)
+		liked, _ = s.postRepo.IsPostLiked(ctx, id, userID, key)
 	}
 
 	return &model.PostResponse{
@@ -338,9 +375,42 @@ func (s *postServiceImpl) UpdatePost(ctx context.Context, postID string, userID 
 		return nil, errors.New("invalid post ID")
 	}
 
-	postItem, err := s.postRepo.GetPostByID(ctx, id, userID)
+	postItem, err := s.postRepo.GetPostByID(ctx, id, userID, key)
 	if err != nil {
 		return nil, errors.New("post not found")
+	}
+	if req.ScheduledAt != nil {
+		// Check time must be in the future
+		if req.ScheduledAt.Before(time.Now()) {
+			return nil, errors.New("scheduled time must be in the future")
+		}
+		// Check if post is sent
+		if postItem.NotificationStatus == model.NotificationSendStatusSent {
+			return nil, errors.New("post is sent")
+		}
+		postItem.ScheduledAt = req.ScheduledAt
+	}
+
+	// Check post status is valid
+	if req.Status != "" {
+		switch req.Status {
+		case model.PostStatusDraft:
+			postItem.Status = model.PostStatusDraft
+			// Check if post is sent
+			if postItem.NotificationStatus == model.NotificationSendStatusSent {
+				return nil, errors.New("post is sent")
+			}
+			break
+		case model.PostStatusPublished:
+			postItem.Status = model.PostStatusPublished
+			break
+		case model.PostStatusPrivate:
+			postItem.Status = model.PostStatusPrivate
+			break
+		default:
+			postItem.Status = model.PostStatusPublished
+			break
+		}
 	}
 
 	if postItem.OwnerID != userID {
@@ -351,7 +421,7 @@ func (s *postServiceImpl) UpdatePost(ctx context.Context, postID string, userID 
 		return nil, err
 	}
 
-	updatedPost, err := s.postRepo.GetPostByID(ctx, id, userID)
+	updatedPost, err := s.postRepo.GetPostByID(ctx, id, userID, key)
 	if err != nil {
 		return nil, err
 	}
@@ -381,97 +451,88 @@ func (s *postServiceImpl) DeletePost(ctx context.Context, postID string, userID 
 	return s.postRepo.DeletePost(ctx, id)
 }
 
-func (s *postServiceImpl) ListPosts(ctx context.Context, req vo.ListPostReq, userID string) (*model.PostListResponse, error) {
-	posts, totalCount, err := s.postRepo.ListPosts(ctx, req, userID)
+func (s *postServiceImpl) ListPosts(ctx context.Context, req vo.ListPostReq, userID string, apiKey string) (*model.PostListResponse, error) {
+	listPosts, err := s.postRepo.ListPosts(ctx, req, userID, apiKey)
+
 	if err != nil {
 		return nil, err
 	}
 
-	postResponses := make([]model.PostResponse, 0, len(posts))
-	for _, post := range posts {
-		liked := false
-		if userID != "" {
-			parseID, _ := bson.ObjectIDFromHex(post.ID)
-			liked, _ = s.postRepo.IsPostLiked(ctx, parseID, userID)
-		}
-
-		postResponses = append(postResponses, model.PostResponse{
-			ID:        post.ID,
-			OwnerID:   post.OwnerID,
-			Content:   post.Content,
-			Media:     post.Media,
-			Likes:     post.Likes,
-			Status:    post.Status,
-			CreatedAt: post.CreatedAt,
-			UpdatedAt: post.UpdatedAt,
-			Liked:     liked,
-		})
-	}
-
-	return &model.PostListResponse{
-		Posts:      postResponses,
-		TotalCount: totalCount,
-		Page:       req.Page,
-		PageSize:   req.Limit,
-	}, nil
+	return &listPosts, nil
 }
 
 func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostReq, userID string, key string) (*model.PostListResponse, error) {
-	user, err := user.UserService().GetUserByID(ctx, userID, key)
+	userInfo, err := user.UserService().GetUserByID(ctx, userID, key)
 	if err != nil {
-		return nil, errors.New("user not found")
+		return nil, errors.New("userInfo not found")
 	}
 	listPostReq := vo.ListPostReq{
-		Page:         req.Page,
+		Cursor:       req.Cursor,
 		Limit:        req.Limit,
 		Search:       req.Search,
-		Participants: []string{user.Role.Slug},
+		Participants: []string{userInfo.Role.Slug},
 		Types:        req.Types,
+		Status:       req.Status,
 		FromDate:     req.FromDate,
 		ToDate:       req.ToDate,
 		IsAll:        req.IsAll,
 	}
-	posts, totalCount, err := s.postRepo.ListPosts(ctx, listPostReq, userID)
+	listPosts, err := s.postRepo.ListPosts(ctx, listPostReq, userID, key)
 	if err != nil {
 		return nil, err
 	}
 
-	postResponses := make([]model.PostResponse, 0, len(posts))
-	for _, postItem := range posts {
-		var postResponse model.PostResponse
+	postResponses := make([]model.PostResponse, 0, len(listPosts.Posts))
+	for _, postItem := range listPosts.Posts {
+		var (
+			postResponse  model.PostResponse
+			totalComments int64
+		)
+		totalUnreadComments, oldestUnreadCommentID, _ := s.commentRepo.CountUnreadComments(ctx, postItem.ID, userID, userInfo.Role.Slug)
 
 		err = post.PostCacheService().GetCachedPost(ctx, postItem.ID, &postResponse)
+
 		if err == nil {
+			err = post.PostCacheService().GetCachedTotalComments(ctx, postItem.ID, &totalComments)
+			if err != nil {
+				parseId, _ := bson.ObjectIDFromHex(postItem.ID)
+				totalComments, _ = s.postRepo.GetPostTotalComments(ctx, parseId)
+			}
+			postResponse.TotalComments = int(totalComments)
+			postResponse.TotalUnreadComments = int(totalUnreadComments)
+			postResponse.OldestUnreadComment = &oldestUnreadCommentID
 			postResponses = append(postResponses, postResponse)
 			continue
 		} else {
 			liked := false
 			if userID != "" {
 				parseID, _ := bson.ObjectIDFromHex(postItem.ID)
-				liked, _ = s.postRepo.IsPostLiked(ctx, parseID, userID)
+				liked, _ = s.postRepo.IsPostLiked(ctx, parseID, userID, key)
 			}
 			postID, _ := bson.ObjectIDFromHex(postItem.ID)
-			totalComments, _ := s.postRepo.GetPostTotalComments(ctx, postID)
+			totalComments, _ = s.postRepo.GetPostTotalComments(ctx, postID)
 			postResponse = model.PostResponse{
-				ID:             postItem.ID,
-				Title:          postItem.Title,
-				Type:           postItem.Type,
-				Info:           postItem.Info,
-				Value:          postItem.Value,
-				Description:    postItem.Description,
-				OwnerID:        postItem.OwnerID,
-				Content:        postItem.Content,
-				Media:          postItem.Media,
-				Sound:          postItem.Sound,
-				Likes:          postItem.Likes,
-				Tags:           postItem.Tags,
-				Status:         postItem.Status,
-				Participants:   postItem.Participants,
-				IsAllowComment: postItem.IsAllowComment,
-				CreatedAt:      postItem.CreatedAt,
-				UpdatedAt:      postItem.UpdatedAt,
-				Liked:          liked,
-				TotalComments:  int(totalComments),
+				ID:                  postItem.ID,
+				Title:               postItem.Title,
+				Type:                postItem.Type,
+				TotalUnreadComments: int(totalUnreadComments),
+				OldestUnreadComment: &oldestUnreadCommentID,
+				Info:                postItem.Info,
+				Value:               postItem.Value,
+				Description:         postItem.Description,
+				OwnerID:             postItem.OwnerID,
+				Content:             postItem.Content,
+				Media:               postItem.Media,
+				Sound:               postItem.Sound,
+				Likes:               postItem.Likes,
+				Tags:                postItem.Tags,
+				Status:              postItem.Status,
+				Participants:        postItem.Participants,
+				IsAllowComment:      postItem.IsAllowComment,
+				CreatedAt:           postItem.CreatedAt,
+				UpdatedAt:           postItem.UpdatedAt,
+				Liked:               liked,
+				TotalComments:       int(totalComments),
 			}
 			notificationItem, err := notification.NotificationHandler().GetNotificationByPostID(ctx, postID)
 
@@ -493,9 +554,9 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 
 	return &model.PostListResponse{
 		Posts:      postResponses,
-		TotalCount: totalCount,
-		Page:       req.Page,
-		PageSize:   req.Limit,
+		TotalCount: int64(len(postResponses)),
+		NextCursor: listPosts.NextCursor,
+		HasNext:    listPosts.HasNext,
 	}, nil
 }
 
@@ -505,7 +566,7 @@ func (s *postServiceImpl) LikePost(ctx context.Context, postID string, userID st
 		return errors.New("invalid post ID")
 	}
 
-	_, err = s.postRepo.GetPostByID(ctx, id, userID)
+	_, err = s.postRepo.GetPostByID(ctx, id, userID, key)
 	if err != nil {
 		return errors.New("post not found")
 	}
@@ -515,7 +576,7 @@ func (s *postServiceImpl) LikePost(ctx context.Context, postID string, userID st
 		UserID: userID,
 	}
 
-	return s.postRepo.LikePost(ctx, postLike)
+	return s.postRepo.LikePost(ctx, postLike, key)
 }
 
 func (s *postServiceImpl) UnlikePost(ctx context.Context, postID string, userID string, key string) error {
@@ -524,10 +585,10 @@ func (s *postServiceImpl) UnlikePost(ctx context.Context, postID string, userID 
 		return errors.New("invalid post ID")
 	}
 
-	_, err = s.postRepo.GetPostByIDWithComments(ctx, id, userID, key)
+	_, err = s.postRepo.GetPostRawByID(ctx, id)
 	if err != nil {
 		return errors.New("post not found")
 	}
 
-	return s.postRepo.UnlikePost(ctx, id, userID)
+	return s.postRepo.UnlikePost(ctx, id, userID, key)
 }

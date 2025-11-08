@@ -3,6 +3,7 @@ package comment
 import (
 	"ecom/internal/model"
 	"ecom/internal/service/comment"
+	"ecom/internal/service/notification"
 	"ecom/internal/service/post"
 	"ecom/internal/utils/auth"
 	"ecom/internal/vo"
@@ -21,6 +22,144 @@ type CommentController struct{}
 
 func NewCommentController() *CommentController {
 	return &CommentController{}
+}
+
+// MarkCommentNotificationAsRead marks specific comment notifications as read
+// @Summary Mark comment notifications as read
+// @Description Mark specific comment notifications as read for the authenticated user
+// @Tags comments
+// @Accept json
+// @Produce json
+// @Param api_key query string true "Api key"
+// @Param request body model.MarkNotificationsReadRequest true "Mark notifications read request"
+// @Success 200 {object} response.ResponseData
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /comments/notifications/read [post]
+// @Security bearerToken
+func (c *CommentController) MarkCommentNotificationAsRead(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	var req model.MarkNotificationsReadRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	if len(req.NotificationIDs) == 0 {
+		response.ErrorResponse(ctx, http.StatusBadRequest, "at least one notification ID is required")
+		return
+	}
+
+	// Mark each notification as read
+	for _, notificationID := range req.NotificationIDs {
+		// Get the comment to verify it exists
+		_, err := comment.CommentService().GetComment(ctx, notificationID, userInfo.Sub.String(), apiKey)
+		if err != nil {
+			response.ErrorResponse(ctx, http.StatusNotFound, fmt.Sprintf("comment not found: %s", notificationID))
+			return
+		}
+
+		err = notification.NotificationService().MarkNotificationAsRead(ctx, userInfo.Sub.String(), notificationID)
+		if err != nil {
+			fmt.Println(err)
+
+			response.ErrorResponse(ctx, http.StatusBadRequest, fmt.Sprintf("failed to mark notification as read: %s", notificationID))
+			return
+		}
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, "notifications marked as read")
+}
+
+// MarkAllCommentNotificationsAsRead marks all comment notifications as read
+// @Summary Mark all comment notifications as read
+// @Description Mark all unread comment notifications as read for the authenticated user
+// @Tags comments
+// @Accept json
+// @Produce json
+// @Param api_key query string true "Api key"
+// @Param id path string true "Mark as read for all comments after this comment"
+// @Success 200 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /comments/{id}/notifications/read-all [post]
+// @Security bearerToken
+func (c *CommentController) MarkAllCommentNotificationsAsRead(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	commentID := ctx.Param("id")
+	if commentID == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Id of comment is required")
+		return
+	}
+	err = notification.NotificationService().MarkAllCommentNotificationsAsRead(ctx, userInfo.Sub.String(), commentID)
+	if err != nil {
+		fmt.Println(err)
+		response.ErrorResponse(ctx, http.StatusInternalServerError, "failed to mark all notifications as read")
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, "all comment notifications marked as read")
+}
+
+// CreateCommentWithTreeNodes godoc
+// @Summary Create a new comment or reply
+// @Description When parent_comment_id is provided, a reply will be created; otherwise a top-level comment on a post.
+// @Tags comments
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param request body model.CreateCommentRequest true "Comment creation request"
+// @Param api_key query string true "Api key"
+// @Success 201 {object} model.CommentReply
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /comments/tree-nodes [post]
+func (c *CommentController) CreateCommentWithTreeNodes(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	var req model.CreateCommentRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, "Invalid request body")
+		return
+	}
+
+	commentItem, err := comment.CommentService().CreateNewCommentTree(ctx, userInfo.Sub.String(), &req, apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusCreated, commentItem)
 }
 
 // CreateComment godoc
@@ -188,8 +327,14 @@ func (c *CommentController) PinComment(ctx *gin.Context) {
 // @Failure 401 {object} response.ResponseData
 // @Failure 404 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
+// @Param api_key query string true "Api key"
 // @Router /comments/{id} [put]
 func (c *CommentController) UpdateComment(ctx *gin.Context) {
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
@@ -204,13 +349,13 @@ func (c *CommentController) UpdateComment(ctx *gin.Context) {
 		return
 	}
 
-	comment, err := comment.CommentService().UpdateComment(ctx, commentID, userInfo.Sub.String(), &req)
+	commentInfo, err := comment.CommentService().UpdateComment(ctx, commentID, userInfo.Sub.String(), &req, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	response.SuccessResponse(ctx, http.StatusOK, comment)
+	response.SuccessResponse(ctx, http.StatusOK, commentInfo)
 }
 
 // DeleteComment godoc
@@ -226,8 +371,14 @@ func (c *CommentController) UpdateComment(ctx *gin.Context) {
 // @Failure 401 {object} response.ResponseData
 // @Failure 404 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
+// @Param api_key query string true "Api key"
 // @Router /comments/{id} [delete]
 func (c *CommentController) DeleteComment(ctx *gin.Context) {
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
@@ -236,7 +387,7 @@ func (c *CommentController) DeleteComment(ctx *gin.Context) {
 
 	commentID := ctx.Param("id")
 
-	msg, err := comment.CommentService().DeleteComment(ctx, commentID, userInfo.Sub.String())
+	msg, err := comment.CommentService().DeleteComment(ctx, commentID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -317,8 +468,14 @@ func (c *CommentController) ListCommentsByPostID(ctx *gin.Context) {
 // @Failure 401 {object} response.ResponseData
 // @Failure 404 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
+// @Param api_key query string true "Api key"
 // @Router /comments/{id}/like [post]
 func (c *CommentController) LikeComment(ctx *gin.Context) {
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
@@ -349,8 +506,14 @@ func (c *CommentController) LikeComment(ctx *gin.Context) {
 // @Failure 401 {object} response.ResponseData
 // @Failure 404 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
+// @Param api_key query string true "Api key"
 // @Router /comments/{id}/unlike [post]
 func (c *CommentController) UnlikeComment(ctx *gin.Context) {
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())

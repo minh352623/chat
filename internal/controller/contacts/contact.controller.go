@@ -3,6 +3,7 @@ package contacts
 import (
 	"ecom/internal/service/channel"
 	"ecom/internal/service/notification"
+	"ecom/internal/utils/auth"
 	"ecom/internal/vo"
 	consts "ecom/pkg/const"
 	"ecom/pkg/response"
@@ -26,12 +27,18 @@ var Contacts = new(ContactsController)
 // @Security bearerToken
 // @Param query query vo.ChannelsActiveReq true "query"
 func (c *ContactsController) GetAllChannelActive(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
 	var req vo.ChannelsActiveReq
 	if err := ctx.ShouldBindQuery(&req); err != nil {
 		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
 		return
 	}
-	contacts, err := channel.ChannelService().GetAllChannelsActive(ctx, &req, req.ApiKey)
+	contacts, err := channel.ChannelService().GetAllChannelsActive(ctx, &req, req.ApiKey, userInfo.Email)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return

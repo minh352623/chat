@@ -7,6 +7,16 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
+type MarkNotificationsReadRequest struct {
+	NotificationIDs []string `json:"notification_ids" binding:"required,min=1,dive,required"`
+}
+
+type ListCommentsByPostIDWithCursorRequest struct {
+	FromCommentID *string `json:"from_comment_id" bson:"from_comment_id,omitempty"`
+	NumberOfStart *int    `json:"number_of_start" bson:"number_of_start,omitempty"`
+	NumberOfEnd   *int    `json:"number_of_end" bson:"number_of_end,omitempty"`
+}
+
 // Comment represents a comment on a post
 type Comment struct {
 	ID               bson.ObjectID  `bson:"_id,omitempty" json:"id"`
@@ -70,7 +80,9 @@ type RepliedComment struct {
 	TimePin          *time.Time        `json:"time_pin,omitempty" bson:"time_pin,omitempty"`
 	CreatedAt        time.Time         `json:"created_at" bson:"created_at"`
 	UpdatedAt        time.Time         `json:"updated_at" bson:"updated_at"`
-	Liked            bool              `json:"liked"` // Whether the requesting user has liked this comment
+	Liked            bool              `json:"liked"`                                                  // Whether the requesting user has liked this comment
+	CommentLeft      int               `bson:"comment_left" json:"comment_left" binding:"omitempty"`   // For tree nodes
+	CommentRight     int               `bson:"comment_right" json:"comment_right" binding:"omitempty"` // For tree nodes
 }
 
 // CommentReply represents the response for a comment or reply
@@ -82,6 +94,7 @@ type CommentReply struct {
 	Content          string            `json:"content"`
 	Likes            int               `json:"likes"`
 	Replies          int64             `json:"replies"`
+	IsRead           *bool             `json:"is_read"`
 	ParentCommentID  *bson.ObjectID    `json:"parent_comment_id,omitempty" bson:"parent_comment_id,omitempty" binding:"omitempty"`
 	ReplyToCommentID *bson.ObjectID    `json:"reply_to_comment_id,omitempty" bson:"reply_to_comment_id,omitempty" binding:"omitempty"`
 	ReplyToComment   *ReplyToComment   `json:"reply_to_comment" binding:"omitempty"`

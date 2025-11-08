@@ -13,6 +13,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -26,8 +27,8 @@ func NewPostNotificationImpl(postRepo repo.IPostRepository) post.IPostNotificati
 	}
 }
 
-func (p *postNotificationImpl) SendPostNotifications(ctx context.Context, post *model.Post) error {
-	participants, err := p.GetPostParticipants(ctx, post)
+func (p *postNotificationImpl) SendPostNotifications(ctx context.Context, post *model.Post, key string, notificationID string) error {
+	participants, err := p.GetPostParticipants(ctx, post, key)
 	if err != nil {
 		global.Logger.Error("Failed to get post participants", zap.Error(err))
 		return err
@@ -71,7 +72,7 @@ func (p *postNotificationImpl) SendPostNotifications(ctx context.Context, post *
 		for _, participant := range batchParticipants {
 			go func(participantID string) {
 				defer wg.Done()
-				p.sendNotificationToParticipant(ctx, post, participantID, dataOnline.Users)
+				p.sendNotificationToParticipant(ctx, post, participantID, dataOnline.Users, notificationID)
 			}(participant)
 		}
 		wg.Wait()
@@ -81,42 +82,48 @@ func (p *postNotificationImpl) SendPostNotifications(ctx context.Context, post *
 	return nil
 }
 
-func (p *postNotificationImpl) sendNotificationToParticipant(ctx context.Context, post *model.Post, participantID string, onlineUsers []string) {
-	notificationPayload := p.BuildPostNotificationPayload(post, participantID)
+func (p *postNotificationImpl) sendNotificationToParticipant(ctx context.Context, post *model.Post, participantID string, onlineUsers []string, notificationID string) {
+	_, err := uuid.Parse(participantID)
+	if err == nil {
+		notificationPayload := p.BuildPostNotificationPayload(post, participantID)
 
-	if slices.Contains(onlineUsers, participantID) {
-		// User is online - send real-time WebSocket notification
-		err := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
-			"channel": "user:" + participantID,
-			"data": map[string]interface{}{
-				"transaction_type": consts.TransactionTypePostNotification,
-				"detail":           post,
-				"post_id":          post.ID.Hex(),
-				"post_title":       post.Title,
-				"post_type":        post.Type,
-				"message":          p.buildNotificationMessage(post),
-				"success":          true,
-			},
-		})
-		if err != nil {
-			global.Logger.Error("Failed to send WebSocket notification",
-				zap.Error(err),
-				zap.String("participant_id", participantID),
-				zap.String("post_id", post.ID.Hex()))
-		}
-	} else {
-		// User is offline - send push notification
-		err := notification.NotificationHandler().SendNotification(notificationPayload)
-		if err != nil {
-			global.Logger.Error("Failed to send push notification",
-				zap.Error(err),
-				zap.String("participant_id", participantID),
-				zap.String("post_id", post.ID.Hex()))
+		if slices.Contains(onlineUsers, participantID) {
+			isRead := false
+			post.NotificationID = &notificationID
+			post.IsRead = &isRead
+			// User is online - send real-time WebSocket notification
+			err := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
+				"channel": "user:" + participantID,
+				"data": map[string]interface{}{
+					"transaction_type": consts.TransactionTypePostNotification,
+					"detail":           post,
+					"post_id":          post.ID.Hex(),
+					"post_title":       post.Title,
+					"post_type":        post.Type,
+					"message":          p.buildNotificationMessage(post),
+					"success":          true,
+				},
+			})
+			if err != nil {
+				global.Logger.Error("Failed to send WebSocket notification",
+					zap.Error(err),
+					zap.String("participant_id", participantID),
+					zap.String("post_id", post.ID.Hex()))
+			}
+		} else {
+			// User is offline - send push notification
+			err := notification.NotificationHandler().SendNotification(notificationPayload)
+			if err != nil {
+				global.Logger.Error("Failed to send push notification",
+					zap.Error(err),
+					zap.String("participant_id", participantID),
+					zap.String("post_id", post.ID.Hex()))
+			}
 		}
 	}
 }
 
-func (p *postNotificationImpl) GetPostParticipants(ctx context.Context, post *model.Post) ([]string, error) {
+func (p *postNotificationImpl) GetPostParticipants(ctx context.Context, post *model.Post, key string) ([]string, error) {
 	participants := make([]string, 0)
 	participantSet := make(map[string]bool)
 

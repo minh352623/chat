@@ -42,6 +42,8 @@ type Post struct {
 	CreatedAt          time.Time              `bson:"created_at" json:"created_at"`
 	UpdatedAt          time.Time              `bson:"updated_at" json:"updated_at"`
 	ScheduledAt        *time.Time             `json:"scheduled_at" bson:"scheduled_at" binding:"omitempty"`
+	NotificationID     *string                `json:"notification_id" bson:"notification_id" binding:"omitempty"`
+	IsRead             *bool                  `json:"is_read" bson:"is_read" binding:"omitempty"`
 	NotificationStatus NotificationSentStatus `json:"notification_status" bson:"notification_status" default:"sent"`
 }
 
@@ -57,6 +59,18 @@ type PostsCursorResponse struct {
 	TotalCount int64      `json:"total_count"`
 	HasNext    bool       `json:"has_next"`
 	NextCursor string     `json:"next_cursor,omitempty"`
+}
+
+type UserReactToPost struct {
+	AuthorBaseInfoDto
+	ReactedAtTime time.Time `json:"reacted_at_time"`
+}
+
+type UserReactToPostCursorResponse struct {
+	Users      []UserReactToPost `json:"users"`
+	TotalCount int64             `json:"total_count"`
+	HasNext    bool              `json:"has_next"`
+	NextCursor string            `json:"next_cursor,omitempty"`
 }
 
 type PostWithComments struct {
@@ -118,38 +132,41 @@ type DashboardNotificationDto struct {
 }
 
 type UpdatePostRequest struct {
-	Content string     `json:"content,omitempty"`
-	Media   []Media    `json:"media,omitempty"`
-	Status  PostStatus `json:"status,omitempty"`
+	Content     string     `json:"content,omitempty"`
+	Media       []Media    `json:"media,omitempty"`
+	Status      PostStatus `json:"status,omitempty"`
+	ScheduledAt *time.Time `json:"scheduledAt,omitempty"`
 }
 
 type PostResponse struct {
-	ID                 string                 `json:"id"`
-	Title              string                 `json:"title" bson:"title"`
-	Type               PostTypes              `json:"type" bson:"type"`
-	Info               string                 `json:"info" bson:"info"`
-	Value              string                 `json:"value" bson:"value"`
-	Description        string                 `json:"description" bson:"description" binding:"required"`
-	OwnerID            string                 `bson:"owner_id" json:"owner_id"`
-	Content            string                 `bson:"content" json:"content"`
-	Media              []Media                `bson:"media,omitempty" json:"media,omitempty"`
-	Sound              string                 `json:"sound,omitempty"`
-	Likes              int                    `bson:"likes" json:"likes"`
-	TotalComments      int                    `json:"total_comments"`
-	Tags               []string               `json:"tags" bson:"tags"`
-	Status             PostStatus             `bson:"status" json:"status"`
-	Liked              bool                   `json:"liked"`
-	CreatedAt          time.Time              `json:"created_at"`
-	UpdatedAt          time.Time              `json:"updated_at"`
-	Participants       []string               `json:"participants" bson:"participants" binding:"required"`
-	IsAllowComment     bool                   `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
-	ScheduledAt        *time.Time             `json:"scheduled_at" bson:"scheduled_at" binding:"omitempty"`
-	NotificationStatus NotificationSentStatus `json:"notification_status" bson:"notification_status" default:"sent"`
+	ID                  string                 `json:"id"`
+	Title               string                 `json:"title" bson:"title"`
+	Type                PostTypes              `json:"type" bson:"type"`
+	Info                string                 `json:"info" bson:"info"`
+	Value               string                 `json:"value" bson:"value"`
+	Description         string                 `json:"description" bson:"description" binding:"required"`
+	OwnerID             string                 `bson:"owner_id" json:"owner_id"`
+	Content             string                 `bson:"content" json:"content"`
+	Media               []Media                `bson:"media,omitempty" json:"media,omitempty"`
+	Sound               string                 `json:"sound,omitempty"`
+	Likes               int                    `bson:"likes" json:"likes"`
+	TotalUnreadComments int                    `bson:"total_unread_comments" json:"total_unread_comments" binding:"omitempty"`
+	TotalComments       int                    `json:"total_comments"`
+	OldestUnreadComment *string                `json:"oldest_unread_comment" bson:"oldest_unread_comment" binding:"omitempty"`
+	Tags                []string               `json:"tags" bson:"tags"`
+	Status              PostStatus             `bson:"status" json:"status"`
+	Liked               bool                   `json:"liked"`
+	CreatedAt           time.Time              `json:"created_at"`
+	UpdatedAt           time.Time              `json:"updated_at"`
+	Participants        []string               `json:"participants" bson:"participants" binding:"required"`
+	IsAllowComment      bool                   `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
+	ScheduledAt         *time.Time             `json:"scheduled_at" bson:"scheduled_at" binding:"omitempty"`
+	NotificationStatus  NotificationSentStatus `json:"notification_status" bson:"notification_status" default:"sent"`
 }
 
 type PostListResponse struct {
 	Posts      []PostResponse `json:"posts"`
 	TotalCount int64          `json:"total_count"`
-	Page       int            `json:"page"`
-	PageSize   int            `json:"page_size"`
+	HasNext    bool           `json:"has_next"`
+	NextCursor string         `json:"next_cursor,omitempty"`
 }

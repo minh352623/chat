@@ -70,7 +70,7 @@ func (p *postCacheServiceImpl) CacheTotalComments(ctx context.Context, postID st
 		global.Logger.Error("Failed to cache total_comments post", zap.String("postID", postID), zap.Error(err))
 		return fmt.Errorf("failed to cache total_comments post: %w", err)
 	}
-	global.Logger.Info("Successfully cached total_comments post", zap.String("postID", postID), zap.Int64("total", total))
+	//global.Logger.Info("Successfully cached total_comments post", zap.String("postID", postID), zap.Int64("total", total))
 
 	return nil
 
@@ -88,7 +88,7 @@ func (p *postCacheServiceImpl) GetCachedTotalComments(ctx context.Context, postI
 		parsedVal, parseErr := strconv.ParseInt(strValue, 10, 64)
 		if parseErr == nil {
 			*total = parsedVal
-			global.Logger.Info("Successfully get cached total_comments post", zap.String("postID", postID), zap.Int64("total", *total))
+			//global.Logger.Info("Successfully get cached total_comments post", zap.String("postID", postID), zap.Int64("total", *total))
 			return nil
 		}
 	}
@@ -97,7 +97,7 @@ func (p *postCacheServiceImpl) GetCachedTotalComments(ctx context.Context, postI
 		return fmt.Errorf("failed to deserialize cached total_comments post: %w", err)
 	}
 
-	global.Logger.Info("Successfully get cached total_comments post", zap.String("postID", postID), zap.Int64("total", *total))
+	//global.Logger.Info("Successfully get cached total_comments post", zap.String("postID", postID), zap.Int64("total", *total))
 	return nil
 }
 
@@ -128,7 +128,7 @@ func (p *postCacheServiceImpl) GetCachedIsLikedPost(ctx context.Context, postID 
 		return fmt.Errorf("failed to deserialize cached is_liked post: %w", err)
 	}
 
-	global.Logger.Info("Successfully get cached is_liked post", zap.String("postID", postID))
+	//global.Logger.Info("Successfully get cached is_liked post", zap.String("postID", postID))
 
 	return nil
 }
@@ -144,7 +144,7 @@ func (p *postCacheServiceImpl) GetCachedPost(ctx context.Context, postID string,
 		return fmt.Errorf("failed to deserialize cached post: %w", err)
 	}
 
-	global.Logger.Info("Successfully get cached post", zap.String("postID", postID))
+	//global.Logger.Info("Successfully get cached post", zap.String("postID", postID))
 
 	return nil
 }

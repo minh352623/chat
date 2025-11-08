@@ -6,6 +6,7 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/service/notification"
 	"ecom/internal/service/post"
+	"ecom/internal/service/user"
 	"ecom/internal/vo"
 	"ecom/pkg/pagination"
 	"errors"
@@ -26,19 +27,20 @@ const (
 )
 
 type IPostRepository interface {
-	ListPostsWithCursor(ctx context.Context, cursor string, limit int, userID string) (*model.PostsCursorResponse, error)
+	ListPostsWithCursor(ctx context.Context, cursor string, limit int, userID string, apiKey string) (*model.PostsCursorResponse, error)
 	CreatePost(ctx context.Context, post *model.Post) error
 	GetPostByIDWithComments(ctx context.Context, id bson.ObjectID, userID string, key string) (*model.PostWithComments, error)
-	GetPostByID(ctx context.Context, postID bson.ObjectID, userID string) (*model.PostResponse, error)
+	GetPostByID(ctx context.Context, postID bson.ObjectID, userID string, apiKey string) (*model.PostResponse, error)
 	GetPostRawByID(ctx context.Context, postID bson.ObjectID) (*model.Post, error)
 	UpdatePost(ctx context.Context, id bson.ObjectID, update *model.UpdatePostRequest) error
 	DeletePost(ctx context.Context, id bson.ObjectID) error
-	ListPosts(ctx context.Context, req vo.ListPostReq, userID string) ([]*model.PostResponse, int64, error)
-	LikePost(ctx context.Context, postLike *model.PostLike) error
-	UnlikePost(ctx context.Context, postID bson.ObjectID, userID string) error
-	IsPostLiked(ctx context.Context, postID bson.ObjectID, userID string) (bool, error)
+	ListPosts(ctx context.Context, req vo.ListPostReq, userID string, apiKey string) (model.PostListResponse, error)
+	LikePost(ctx context.Context, postLike *model.PostLike, apiKey string) error
+	UnlikePost(ctx context.Context, postID bson.ObjectID, userID string, key string) error
+	IsPostLiked(ctx context.Context, postID bson.ObjectID, userID string, apiKey string) (bool, error)
 	GetPostLikes(ctx context.Context, postID primitive.ObjectID) (int64, error)
 	GetPostTotalComments(ctx context.Context, postID bson.ObjectID) (int64, error)
+	UserReactToPost(ctx context.Context, cursor string, limit int, postID string, apiKey string, userID string) (*model.UserReactToPostCursorResponse, error)
 }
 
 type postRepository struct {
@@ -47,17 +49,18 @@ type postRepository struct {
 }
 
 func (r *postRepository) GetPostTotalComments(ctx context.Context, postID bson.ObjectID) (int64, error) {
-	var cachedTotalComments int64
-	err := post.PostCacheService().GetCachedTotalComments(ctx, postID.Hex(), &cachedTotalComments)
+	//var cachedTotalComments int64
+	//err := post.PostCacheService().GetCachedTotalComments(ctx, postID.Hex(), &cachedTotalComments)
+	//if err == nil {
+	//	return cachedTotalComments, err
+	//} else {
+	//	return count, err
+	//}
+	count, err := r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"post_id": postID})
 	if err == nil {
-		return cachedTotalComments, err
-	} else {
-		count, err := r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"post_id": postID})
-		if err == nil {
-			_ = post.PostCacheService().CacheTotalComments(ctx, postID.Hex(), count)
-		}
-		return count, err
+		_ = post.PostCacheService().CacheTotalComments(ctx, postID.Hex(), count)
 	}
+	return count, nil
 }
 
 func NewPostRepo(db *mongo.Database, commentRepo ICommentRepository) IPostRepository {
@@ -65,6 +68,83 @@ func NewPostRepo(db *mongo.Database, commentRepo ICommentRepository) IPostReposi
 		db:          db,
 		commentRepo: commentRepo,
 	}
+}
+
+func (r *postRepository) UserReactToPost(ctx context.Context, cursor string, limit int, postID string, apiKey string, userID string) (*model.UserReactToPostCursorResponse, error) {
+	var (
+		res          *model.UserReactToPostCursorResponse
+		reactedUsers []model.UserReactToPost
+		postLikes    []model.PostLike
+		err          error
+		//wg          sync.WaitGroup
+		cursorDb *mongo.Cursor
+		//userReacts  []model.AuthorBaseInfoDto
+		//totalReacts int64
+	)
+	limit = pagination.GetDefaultLimit(limit, 50, 50)
+	parsePostID, err := bson.ObjectIDFromHex(postID)
+	filterPostReacts := bson.M{"post_id": bson.M{"$eq": parsePostID}}
+	cursorInfo, err := pagination.DecodeCursor(cursor)
+	if err != nil {
+		return nil, fmt.Errorf("invalid cursor: %w", err)
+	}
+	filter := pagination.BuildCursorFilter(cursorInfo, filterPostReacts)
+
+	opts := options.Find().
+		SetSort(bson.D{{"created_at", -1}, {"_id", -1}}).
+		SetLimit(int64(limit + 1))
+
+	cursorDb, err = r.db.Collection(postLikeCollection).Find(ctx, filter, opts)
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer cursorDb.Close(ctx)
+
+	if err = cursorDb.All(ctx, &postLikes); err != nil {
+		return nil, err
+	}
+
+	hasNext := len(postLikes) > limit
+	if hasNext {
+		postLikes = postLikes[:limit]
+	}
+
+	var nextCursor string
+	if hasNext && len(postLikes) > 0 {
+		lastReacted := postLikes[len(postLikes)-1]
+		cursorInfo := pagination.CursorInfo{
+			ID:        lastReacted.ID,
+			CreatedAt: lastReacted.CreatedAt,
+		}
+		nextCursor, _ = pagination.EncodeCursor(cursorInfo)
+	}
+
+	for _, react := range postLikes {
+		userReact, err := user.UserService().GetUserByID(ctx, react.UserID, apiKey)
+		if err == nil {
+			reactedUsers = append(reactedUsers, model.UserReactToPost{
+				ReactedAtTime: react.CreatedAt,
+				AuthorBaseInfoDto: model.AuthorBaseInfoDto{
+					ID:        userReact.ID,
+					Email:     userReact.Email,
+					FirstName: userReact.FirstName,
+					LastName:  userReact.LastName,
+					Avatar:    userReact.Avatar,
+				},
+			})
+		}
+	}
+
+	res = &model.UserReactToPostCursorResponse{
+		Users:      reactedUsers,
+		TotalCount: int64(len(reactedUsers)),
+		HasNext:    hasNext,
+		NextCursor: nextCursor,
+	}
+
+	return res, nil
 }
 
 func (r *postRepository) GetPostRawByID(ctx context.Context, postID bson.ObjectID) (*model.Post, error) {
@@ -78,7 +158,7 @@ func (r *postRepository) GetPostRawByID(ctx context.Context, postID bson.ObjectI
 	return &post, nil
 }
 
-func (r *postRepository) ListPostsWithCursor(ctx context.Context, cursor string, limit int, userID string) (*model.PostsCursorResponse, error) {
+func (r *postRepository) ListPostsWithCursor(ctx context.Context, cursor string, limit int, userID string, key string) (*model.PostsCursorResponse, error) {
 	limit = pagination.GetDefaultLimit(limit, 50, 50)
 	var (
 		wg         sync.WaitGroup
@@ -152,7 +232,7 @@ func (r *postRepository) ListPostsWithCursor(ctx context.Context, cursor string,
 	for _, post := range posts {
 		liked := false
 		if userID != "" {
-			liked, _ = r.IsPostLiked(ctx, post.ID, userID)
+			liked, _ = r.IsPostLiked(ctx, post.ID, userID, key)
 		}
 		totalComments, _ := r.GetPostTotalComments(ctx, post.ID)
 		post.TotalComments = int(totalComments)
@@ -196,10 +276,6 @@ func (r *postRepository) CreatePost(ctx context.Context, post *model.Post) error
 	}
 	post.Likes = 0
 
-	if post.Status == "" {
-		post.Status = model.PostStatusPublished
-	}
-
 	if post.Media == nil {
 		post.Media = []model.Media{}
 	}
@@ -211,15 +287,37 @@ func (r *postRepository) CreatePost(ctx context.Context, post *model.Post) error
 	return err
 }
 
-func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, userId string) (*model.PostResponse, error) {
-	var rawPost model.Post
-	err := r.db.Collection(postCollection).FindOne(ctx, bson.M{"_id": id}).Decode(&rawPost)
+func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, userId string, apiKey string) (*model.PostResponse, error) {
+	var (
+		rawPost  model.Post
+		userInfo *vo.UserDto
+		wg       sync.WaitGroup
+		err      error
+	)
+
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		userInfo, err = user.UserService().GetUserByID(ctx, userId, apiKey)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		err = r.db.Collection(postCollection).FindOne(ctx, bson.M{"_id": id}).Decode(&rawPost)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
 	if err != nil {
 		return nil, err
 	}
 	isView := false
 	for _, participant := range rawPost.Participants {
-		if participant == userId {
+		if participant == userId || participant == userInfo.Role.Slug {
 			isView = true
 			break
 		}
@@ -233,7 +331,7 @@ func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, user
 	}
 
 	liked := false
-	liked, _ = r.IsPostLiked(ctx, id, userId)
+	liked, _ = r.IsPostLiked(ctx, id, userId, apiKey)
 	totalComments, _ := r.GetPostTotalComments(ctx, id)
 
 	postItem := &model.PostResponse{
@@ -283,7 +381,7 @@ func (r *postRepository) GetPostByIDWithComments(ctx context.Context, id bson.Ob
 	wg.Add(3)
 	go func() {
 		defer wg.Done()
-		rawPost, err := r.GetPostByID(ctx, id, userID)
+		rawPost, err := r.GetPostByID(ctx, id, userID, key)
 		if err != nil {
 			return
 		}
@@ -312,7 +410,7 @@ func (r *postRepository) GetPostByIDWithComments(ctx context.Context, id bson.Ob
 	}()
 	go func() {
 		defer wg.Done()
-		commentsResponse, err := r.commentRepo.ListCommentsByPostIDWithCursor(ctx, id, "", 3, userID, key)
+		commentsResponse, err := r.commentRepo.ListCommentsByPostIDWithCursor(ctx, id, "", 50, userID, key)
 		if err != nil {
 			post.Comments = []model.CommentReply{}
 		} else {
@@ -401,27 +499,40 @@ func (r *postRepository) DeletePost(ctx context.Context, id bson.ObjectID) error
 	return err
 }
 
-func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, userID string) ([]*model.PostResponse, int64, error) {
-	if req.Page < 1 {
-		req.Page = 1
-	}
-	if req.Limit < 1 {
-		req.Limit = 10
-	}
+func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, userID string, key string) (model.PostListResponse, error) {
+	var (
+		err           error
+		filter        bson.M
+		fromDate      time.Time
+		toDate        time.Time
+		posts         []model.Post
+		postsResponse []model.PostResponse
+		nextCursor    string
+	)
 
-	var err error
-	global.Logger.Info("req", zap.Any("req", req))
-	skip := (req.Page - 1) * req.Limit
-
-	opts := options.Find().
-		SetSort(bson.M{"created_at": -1}).
-		SetSkip(int64(skip)).
-		SetLimit(int64(req.Limit))
+	cursorInfo, err := pagination.DecodeCursor(req.Cursor)
+	if err != nil {
+		return model.PostListResponse{}, fmt.Errorf("invalid cursor: %w", err)
+	}
 
 	rulers := []bson.M{}
 
 	if len(req.Types) > 0 {
 		rulers = append(rulers, bson.M{"$and": []bson.M{{"type": bson.M{"$in": req.Types}, "owner_id": bson.M{"$eq": userID}}}})
+	}
+
+	if len(req.Status) > 0 {
+		filterByStatus := []bson.M{
+			bson.M{"status": bson.M{"$in": req.Status}},
+		}
+
+		for _, postStatus := range req.Status {
+			if postStatus == model.PostStatusDraft || postStatus == model.PostStatusPrivate {
+				filterByStatus = append(filterByStatus, bson.M{"owner_id": bson.M{"$eq": userID}})
+				break
+			}
+		}
+		rulers = append(rulers, bson.M{"$and": filterByStatus})
 	}
 
 	if len(req.Participants) > 0 {
@@ -432,14 +543,10 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 		rulers = append(rulers, bson.M{"$text": bson.M{"$search": req.Search}})
 	}
 
-	var (
-		fromDate time.Time
-		toDate   time.Time
-	)
 	if req.FromDate != "" {
 		fromDate, err = time.Parse("2006-01-02", req.FromDate)
 		if err != nil {
-			return nil, 0, fmt.Errorf("invalid from_date format, expected YYYY-MM-DD")
+			return model.PostListResponse{}, fmt.Errorf("invalid from_date format, expected YYYY-MM-DD")
 		}
 	} else {
 		fromDate = time.Now()
@@ -448,7 +555,7 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 	if req.ToDate != "" {
 		toDate, err = time.Parse("2006-01-02", req.ToDate)
 		if err != nil {
-			return nil, 0, fmt.Errorf("invalid to_date format, expected YYYY-MM-DD")
+			return model.PostListResponse{}, fmt.Errorf("invalid to_date format, expected YYYY-MM-DD")
 		}
 	} else {
 		toDate = time.Now()
@@ -456,71 +563,92 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 
 	if req.FromDate != "" || req.ToDate != "" {
 		if toDate.Before(fromDate) {
-			return nil, 0, fmt.Errorf("to_date must be greater than or equal to from_date")
+			return model.PostListResponse{}, fmt.Errorf("to_date must be greater than or equal to from_date")
 		}
 		rulers = append(rulers, bson.M{"created_at": bson.M{"$gte": fromDate, "$lte": toDate}})
 	}
-	var filter bson.M
 
-	if len(req.Types) == 0 || req.Types[0] == "all" || req.Types[0] == "" {
+	opts := options.Find().
+		SetSort(bson.D{{"updated_at", -1}, {"_id", -1}}).
+		SetLimit(int64(req.Limit + 1))
+
+	if len(rulers) == 0 {
+		rulers = append(rulers, bson.M{"$or": append([]bson.M{}, []bson.M{{"owner_id": bson.M{"$eq": userID}}, bson.M{"participants": bson.M{"$in": []string{userID}}}}...)})
+	}
+	if (len(req.Types) == 0 || req.Types[0] == "all" || req.Types[0] == "") && len(req.Status) == 0 {
 		filter = bson.M{"$or": append(rulers, bson.M{"owner_id": bson.M{"$eq": userID}})}
 	} else {
-		filter = bson.M{"$or": append([]bson.M{}, rulers...)}
+		filter = bson.M{"$and": append([]bson.M{}, rulers...)}
 	}
+
+	filter = pagination.BuildCursorFilter(cursorInfo, filter)
 
 	global.Logger.Info("filter", zap.Any("filter", filter))
 
 	cursor, err := r.db.Collection(postCollection).Find(ctx, filter, opts)
 	if err != nil {
-		return nil, 0, err
+		return model.PostListResponse{}, err
 	}
-	defer cursor.Close(ctx)
 
-	var posts []*model.PostResponse
-	for cursor.Next(ctx) {
-		var post model.Post
-		if err = cursor.Decode(&post); err != nil {
-			fmt.Println(err)
-			continue
+	defer func(cursor *mongo.Cursor, ctx context.Context) {
+		err := cursor.Close(ctx)
+		if err != nil {
+			return
 		}
-		totalComment, _ := r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"post_id": post.ID})
-		isLike, _ := r.IsPostLiked(ctx, post.ID, userID)
-		posts = append(posts, &model.PostResponse{
-			ID:             post.ID.Hex(),
-			Title:          post.Title,
-			Type:           post.Type,
-			Info:           post.Info,
-			Value:          post.Value,
-			Description:    post.Description,
-			OwnerID:        post.OwnerID,
-			Content:        post.Content,
-			Media:          post.Media,
-			Sound:          post.Sound,
-			Likes:          post.Likes,
+	}(cursor, ctx)
+
+	if err = cursor.All(ctx, &posts); err != nil {
+		return model.PostListResponse{}, err
+	}
+
+	hasNext := len(posts) > req.Limit
+	if hasNext {
+		posts = posts[:req.Limit]
+	}
+
+	if hasNext && len(posts) > 0 {
+		lastPost := posts[len(posts)-1]
+		cursorInfo := pagination.CursorInfo{
+			ID:        lastPost.ID,
+			CreatedAt: lastPost.UpdatedAt,
+		}
+		nextCursor, _ = pagination.EncodeCursor(cursorInfo)
+	}
+
+	for _, postItem := range posts {
+		totalComment, _ := r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"post_id": postItem.ID})
+		isLike, _ := r.IsPostLiked(ctx, postItem.ID, userID, key)
+		postsResponse = append(postsResponse, model.PostResponse{
+			ID:             postItem.ID.Hex(),
+			Title:          postItem.Title,
+			Type:           postItem.Type,
+			Info:           postItem.Info,
+			Value:          postItem.Value,
+			Description:    postItem.Description,
+			OwnerID:        postItem.OwnerID,
+			Content:        postItem.Content,
+			Media:          postItem.Media,
+			Sound:          postItem.Sound,
+			Likes:          postItem.Likes,
 			TotalComments:  int(totalComment),
-			Tags:           post.Tags,
-			Status:         post.Status,
+			Tags:           postItem.Tags,
+			Status:         postItem.Status,
 			Liked:          isLike,
-			CreatedAt:      post.CreatedAt,
-			UpdatedAt:      post.UpdatedAt,
-			Participants:   post.Participants,
-			IsAllowComment: post.IsAllowComment,
+			CreatedAt:      postItem.CreatedAt,
+			UpdatedAt:      postItem.UpdatedAt,
+			Participants:   postItem.Participants,
+			IsAllowComment: postItem.IsAllowComment,
 		})
 	}
 
-	if err = cursor.Err(); err != nil {
-		return nil, 0, err
-	}
-
-	count, err := r.db.Collection(postCollection).CountDocuments(ctx, filter)
-	if err != nil {
-		return nil, 0, err
-	}
-
-	return posts, count, nil
+	return model.PostListResponse{
+		Posts:      postsResponse,
+		HasNext:    hasNext,
+		NextCursor: nextCursor,
+	}, nil
 }
 
-func (r *postRepository) LikePost(ctx context.Context, postLike *model.PostLike) error {
+func (r *postRepository) LikePost(ctx context.Context, postLike *model.PostLike, key string) error {
 	session, err := r.db.Client().StartSession()
 	if err != nil {
 		return err
@@ -557,14 +685,14 @@ func (r *postRepository) LikePost(ctx context.Context, postLike *model.PostLike)
 	)
 
 	_ = post.PostCacheService().CacheIsLikedPost(ctx, postLike.PostID.Hex(), postLike.UserID, true)
-	postItem, err := r.GetPostByID(ctx, postLike.PostID, postLike.UserID)
+	postItem, err := r.GetPostByID(ctx, postLike.PostID, postLike.UserID, key)
 	if err == nil {
 		_ = post.PostCacheService().CachePost(ctx, postLike.PostID.Hex(), postItem)
 	}
 	return err
 }
 
-func (r *postRepository) UnlikePost(ctx context.Context, postID bson.ObjectID, userID string) error {
+func (r *postRepository) UnlikePost(ctx context.Context, postID bson.ObjectID, userID string, key string) error {
 	session, err := r.db.Client().StartSession()
 	if err != nil {
 		return err
@@ -595,13 +723,13 @@ func (r *postRepository) UnlikePost(ctx context.Context, postID bson.ObjectID, u
 
 	err = post.PostCacheService().CacheIsLikedPost(ctx, postID.Hex(), userID, false)
 	if err == nil {
-		postItem, _ := r.GetPostByID(ctx, postID, userID)
+		postItem, _ := r.GetPostByID(ctx, postID, userID, key)
 		_ = post.PostCacheService().CachePost(ctx, postID.Hex(), postItem)
 	}
 	return err
 }
 
-func (r *postRepository) IsPostLiked(ctx context.Context, postID bson.ObjectID, userID string) (bool, error) {
+func (r *postRepository) IsPostLiked(ctx context.Context, postID bson.ObjectID, userID string, key string) (bool, error) {
 	var isLiked bool
 	err := post.PostCacheService().GetCachedIsLikedPost(ctx, postID.Hex(), userID, &isLiked)
 	if err == nil {
@@ -622,7 +750,7 @@ func (r *postRepository) IsPostLiked(ctx context.Context, postID bson.ObjectID, 
 
 	err = post.PostCacheService().CacheIsLikedPost(ctx, postID.Hex(), userID, count > 0)
 	if err == nil {
-		postItem, err := r.GetPostByID(ctx, postID, userID)
+		postItem, err := r.GetPostByID(ctx, postID, userID, key)
 		if err == nil {
 			err = post.PostCacheService().CachePost(ctx, postID.Hex(), postItem)
 		}

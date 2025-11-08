@@ -1,4 +1,17 @@
 definitions:
+  model.AuthorBaseInfoDto:
+    properties:
+      avatar:
+        type: string
+      email:
+        type: string
+      first_name:
+        type: string
+      id:
+        type: string
+      last_name:
+        type: string
+    type: object
   model.Channel:
     properties:
       active:
@@ -11,6 +24,8 @@ definitions:
         type: string
       id:
         type: string
+      is_online:
+        type: boolean
       logo:
         type: string
       name:
@@ -41,6 +56,29 @@ definitions:
     - name
     - participants
     type: object
+  model.Comment:
+    properties:
+      commenter_id:
+        type: string
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      likes:
+        type: integer
+      parent_comment_id:
+        type: string
+      post_id:
+        type: string
+      reply_to_comment_id:
+        type: string
+      time_pin:
+        type: string
+      updated_at:
+        type: string
+    type: object
   model.CommentCursorResponse:
     properties:
       comments:
@@ -51,6 +89,8 @@ definitions:
         type: boolean
       next_cursor:
         type: string
+      total_count:
+        type: integer
     type: object
   model.CommentListResponse:
     properties:
@@ -67,6 +107,8 @@ definitions:
     type: object
   model.CommentReply:
     properties:
+      commenter:
+        $ref: '#/definitions/model.AuthorBaseInfoDto'
       commenter_id:
         type: string
       content:
@@ -84,10 +126,60 @@ definitions:
         type: string
       post_id:
         type: string
+      replied_comments:
+        items:
+          $ref: '#/definitions/model.RepliedComment'
+        type: array
+      replies:
+        type: integer
+      reply_to_comment:
+        $ref: '#/definitions/model.ReplyToComment'
+      reply_to_comment_id:
+        type: string
       time_pin:
         type: string
       updated_at:
         type: string
+    type: object
+  model.CommentTree:
+    properties:
+      comment_left:
+        type: integer
+      comment_right:
+        type: integer
+      commenter_id:
+        type: string
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      likes:
+        type: integer
+      parent_comment_id:
+        type: string
+      post_id:
+        type: string
+      time_pin:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  model.ConditionDto:
+    properties:
+      attribute:
+        type: string
+      condition:
+        type: string
+      value:
+        items:
+          type: string
+        type: array
+    required:
+    - attribute
+    - condition
+    - value
     type: object
   model.CreateCommentRequest:
     properties:
@@ -97,13 +189,26 @@ definitions:
         type: string
       post_id:
         type: string
+      reply_to_comment_id:
+        type: string
     required:
     - content
+    type: object
+  model.CreateCommentTreeRequest:
+    properties:
+      commenter_id:
+        type: string
+      content:
+        type: string
+      parent_comment_id:
+        type: string
+      post_id:
+        type: string
     type: object
   model.CreatePostRequest:
     properties:
       conditions:
-        $ref: '#/definitions/model.NotificationRecipientDto'
+        $ref: '#/definitions/model.ConditionDto'
       content:
         type: string
       description:
@@ -121,6 +226,8 @@ definitions:
         items:
           type: string
         type: array
+      scheduled_at:
+        type: string
       sound:
         type: string
       status:
@@ -149,6 +256,13 @@ definitions:
         type: string
       updated_at:
         type: string
+    type: object
+  model.MarkNotificationReadRequest:
+    properties:
+      notification_id:
+        type: string
+    required:
+    - notification_id
     type: object
   model.Media:
     properties:
@@ -181,29 +295,50 @@ definitions:
       updated_at:
         type: string
     type: object
-  model.NotificationRecipientDto:
+  model.NotificationListResponse:
     properties:
-      classSlugs:
+      notifications:
         items:
-          type: string
+          $ref: '#/definitions/model.NotificationResponse'
         type: array
-      cohortSlugs:
-        items:
-          type: string
-        type: array
-      departmentSlugs:
-        items:
-          type: string
-        type: array
-      majorSlugs:
-        items:
-          type: string
-        type: array
-      studentIds:
-        items:
-          type: string
-        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total_count:
+        type: integer
     type: object
+  model.NotificationResponse:
+    properties:
+      content:
+        type: string
+      created_at:
+        type: string
+      created_by:
+        type: string
+      id:
+        type: string
+      notification_id:
+        type: string
+      post_id:
+        type: string
+      read_at:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+      type:
+        type: string
+    type: object
+  model.NotificationSentStatus:
+    enum:
+    - unsent
+    - sent
+    type: string
+    x-enum-varnames:
+    - NotificationSendStatusUnsent
+    - NotificationSendStatusSent
   model.PostListResponse:
     properties:
       page:
@@ -240,12 +375,18 @@ definitions:
         items:
           $ref: '#/definitions/model.Media'
         type: array
+      notification_status:
+        allOf:
+        - $ref: '#/definitions/model.NotificationSentStatus'
+        default: sent
       owner_id:
         type: string
       participants:
         items:
           type: string
         type: array
+      scheduled_at:
+        type: string
       sound:
         type: string
       status:
@@ -256,6 +397,8 @@ definitions:
         type: array
       title:
         type: string
+      total_comments:
+        type: integer
       type:
         $ref: '#/definitions/model.PostTypes'
       updated_at:
@@ -270,12 +413,12 @@ definitions:
     enum:
     - draft
     - published
-    - archived
+    - private
     type: string
     x-enum-varnames:
     - PostStatusDraft
     - PostStatusPublished
-    - PostStatusArchived
+    - PostStatusPrivate
   model.PostTypes:
     enum:
     - alert
@@ -311,12 +454,18 @@ definitions:
         items:
           $ref: '#/definitions/model.Media'
         type: array
+      notification_status:
+        allOf:
+        - $ref: '#/definitions/model.NotificationSentStatus'
+        default: sent
       owner_id:
         type: string
       participants:
         items:
           type: string
         type: array
+      scheduled_at:
+        type: string
       sound:
         type: string
       status:
@@ -327,6 +476,8 @@ definitions:
         type: array
       title:
         type: string
+      total_comments:
+        type: integer
       type:
         $ref: '#/definitions/model.PostTypes'
       updated_at:
@@ -336,6 +487,69 @@ definitions:
     required:
     - description
     - participants
+    type: object
+  model.RepliedComment:
+    properties:
+      comment_left:
+        description: For tree nodes
+        type: integer
+      comment_right:
+        description: For tree nodes
+        type: integer
+      commenter:
+        $ref: '#/definitions/model.AuthorBaseInfoDto'
+      commenter_id:
+        type: string
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      liked:
+        description: Whether the requesting user has liked this comment
+        type: boolean
+      likes:
+        type: integer
+      parent_comment_id:
+        type: string
+      post_id:
+        type: string
+      replies:
+        type: integer
+      reply_to_comment:
+        $ref: '#/definitions/model.ReplyToComment'
+      reply_to_comment_id:
+        type: string
+      time_pin:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  model.ReplyToComment:
+    properties:
+      commenter:
+        $ref: '#/definitions/model.AuthorBaseInfoDto'
+      commenter_id:
+        type: string
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      likes:
+        type: integer
+      parent_comment_id:
+        type: string
+      post_id:
+        type: string
+      reply_to_comment_id:
+        type: string
+      time_pin:
+        type: string
+      updated_at:
+        type: string
     type: object
   model.UpdateCommentRequest:
     properties:
@@ -364,6 +578,8 @@ definitions:
         type: string
       success:
         type: boolean
+      timestamp:
+        type: integer
     type: object
   vo.ChannelsRes:
     properties:
@@ -376,11 +592,14 @@ definitions:
     type: object
   vo.CheckLastSeenRoomReq:
     properties:
+      api_key:
+        type: string
       is_in_room:
         type: boolean
       room_chat_id:
         type: string
     required:
+    - api_key
     - room_chat_id
     type: object
   vo.GetDetailParticipantChatByRoomChatReq:
@@ -391,6 +610,31 @@ definitions:
         type: array
     required:
     - participants
+    type: object
+  vo.GetMessageByIdReq:
+    properties:
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      participants_readed:
+        items:
+          type: string
+        type: array
+      room_id:
+        type: string
+      sender_id:
+        type: string
+      sender_info:
+        $ref: '#/definitions/vo.Participant'
+      timestamp:
+        type: string
+      type:
+        type: string
+      updated_at:
+        type: string
     type: object
   vo.GetMessagesByRoomChatRes:
     properties:
@@ -404,6 +648,14 @@ definitions:
     - messages
     - total
     type: object
+  vo.Order:
+    enum:
+    - pre
+    - next
+    type: string
+    x-enum-varnames:
+    - OrderPre
+    - OrderNext
   vo.Pagination:
     properties:
       page:
@@ -468,9 +720,76 @@ definitions:
     - room_chat_id
     - type_message
     type: object
+  vo.TriggerCacheRefreshRequest:
+    properties:
+      collection:
+        type: string
+    type: object
 info:
   contact: {}
 paths:
+  /activities:
+    get:
+      consumes:
+      - application/json
+      description: Cursor-based feed combining posts and chat rooms visible to the
+        user
+      parameters:
+      - description: Cursor for pagination
+        in: query
+        name: cursor
+        type: string
+      - description: 'Page size (default: 20, max: 50)'
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: List activities (posts + chat rooms)
+      tags:
+      - activities
+  /activities/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Returns an activity item by id if accessible by the user
+      parameters:
+      - description: Activity ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get activity by ID (post or chat room)
+      tags:
+      - activities
   /chat-rooms:
     post:
       consumes:
@@ -521,6 +840,10 @@ paths:
       description: Get chat rooms by admin
       parameters:
       - in: query
+        name: api_key
+        required: true
+        type: string
+      - in: query
         name: only_unread
         type: boolean
       produces:
@@ -543,6 +866,10 @@ paths:
       - application/json
       description: Check last seen room
       parameters:
+      - in: query
+        name: api_key
+        required: true
+        type: string
       - in: query
         name: is_in_room
         type: boolean
@@ -568,6 +895,10 @@ paths:
       - application/json
       description: Check last seen room admin
       parameters:
+      - in: query
+        name: api_key
+        required: true
+        type: string
       - in: query
         name: is_in_room
         type: boolean
@@ -598,6 +929,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -616,6 +952,10 @@ paths:
       - application/json
       description: Get a chat room by participants
       parameters:
+      - in: query
+        name: api_key
+        required: true
+        type: string
       - in: query
         name: only_unread
         type: boolean
@@ -646,6 +986,11 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/model.CreateCommentRequest'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -688,8 +1033,10 @@ paths:
       produces:
       - application/json
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Comment'
         "400":
           description: Bad Request
           schema:
@@ -719,6 +1066,11 @@ paths:
       - description: Comment ID
         in: path
         name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
         required: true
         type: string
       produces:
@@ -803,8 +1155,10 @@ paths:
       produces:
       - application/json
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Comment'
         "400":
           description: Bad Request
           schema:
@@ -826,6 +1180,46 @@ paths:
       summary: Like a comment or reply
       tags:
       - comments
+  /comments/{id}/pin-comment:
+    post:
+      consumes:
+      - application/json
+      description: Pin a comment by its ID
+      parameters:
+      - description: Comment ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Comment'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Pin a comment
+      tags:
+      - comments
   /comments/{id}/unlike:
     post:
       consumes:
@@ -840,8 +1234,10 @@ paths:
       produces:
       - application/json
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Comment'
         "400":
           description: Bad Request
           schema:
@@ -863,15 +1259,20 @@ paths:
       summary: Unlike a comment or reply
       tags:
       - comments
-  /comments/pin-comment/{id}:
-    put:
+  /comments/{id}/unpin-comment:
+    post:
       consumes:
       - application/json
-      description: Get a comment by its ID
+      description: Unpin a comment by its ID
       parameters:
       - description: Comment ID
         in: path
         name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
         required: true
         type: string
       produces:
@@ -880,7 +1281,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/model.CommentReply'
+            $ref: '#/definitions/model.Comment'
         "400":
           description: Bad Request
           schema:
@@ -895,7 +1296,55 @@ paths:
             $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
-      summary: Get a comment by ID
+      summary: Unpin a comment
+      tags:
+      - comments
+  /comments/by-ids:
+    get:
+      consumes:
+      - application/json
+      description: Return detail comments and list comments with parent_comment_id
+        in IDs and reply_to_comment_id is null
+      parameters:
+      - collectionFormat: csv
+        description: List of comment IDs
+        in: query
+        items:
+          type: string
+        name: ids
+        required: true
+        type: array
+      - description: Pagination cursor
+        in: query
+        name: cursor
+        type: string
+      - description: 'Limit (default: 50, max: 50)'
+        in: query
+        name: limit
+        type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.CommentCursorResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get comments by IDs and their direct child comments
       tags:
       - comments
   /comments/post/{id}:
@@ -917,6 +1366,11 @@ paths:
         in: query
         name: page_size
         type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -952,15 +1406,18 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/model.CommentReply'
-        "204":
-          description: No pinned comment found
+            $ref: '#/definitions/model.Comment'
         "400":
           description: Bad Request
           schema:
@@ -978,15 +1435,33 @@ paths:
       summary: Get pinned comment for a post
       tags:
       - comments
-  /comments/unpin-comment/{id}/unpin-comment:
-    put:
+  /comments/replies:
+    get:
       consumes:
       - application/json
-      description: Get a comment by its ID
+      description: Return the list of replies filtered by parent_comment_id and reply_to_comment_id
       parameters:
-      - description: Comment ID
-        in: path
-        name: id
+      - description: Parent comment ID
+        in: query
+        name: parent_id
+        required: true
+        type: string
+      - description: Reply to comment ID
+        in: query
+        name: reply_to_id
+        required: true
+        type: string
+      - description: Pagination cursor
+        in: query
+        name: cursor
+        type: string
+      - description: 'Limit (default: 50, max: 50)'
+        in: query
+        name: limit
+        type: integer
+      - description: Api key
+        in: query
+        name: api_key
         required: true
         type: string
       produces:
@@ -995,9 +1470,81 @@ paths:
         "200":
           description: OK
           schema:
+            $ref: '#/definitions/model.CommentCursorResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get replies by parent_comment_id and reply_to_comment_id
+      tags:
+      - comments
+  /comments/tree:
+    post:
+      consumes:
+      - application/json
+      description: Create a comment tree
+      parameters:
+      - description: Comment tree creation request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreateCommentTreeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.CommentTree'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      summary: Create a comment tree
+      tags:
+      - comments
+  /comments/tree-nodes:
+    post:
+      consumes:
+      - application/json
+      description: When parent_comment_id is provided, a reply will be created; otherwise
+        a top-level comment on a post.
+      parameters:
+      - description: Comment creation request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreateCommentRequest'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
             $ref: '#/definitions/model.CommentReply'
         "400":
           description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
           schema:
             $ref: '#/definitions/response.ResponseData'
         "404":
@@ -1010,7 +1557,40 @@ paths:
             $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
-      summary: Get a comment by ID
+      summary: Create a new comment or reply
+      tags:
+      - comments
+  /comments/tree/post/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Get comment tree by post ID
+      parameters:
+      - description: Post ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Parent comment ID
+        in: query
+        name: parent_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.CommentTree'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      summary: Get comment tree by post ID
       tags:
       - comments
   /contacts:
@@ -1018,6 +1598,11 @@ paths:
       consumes:
       - application/json
       description: Get all channel active
+      parameters:
+      - in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1030,21 +1615,11 @@ paths:
       summary: Get all channel active
       tags:
       - Contacts
-  /contacts/paginated:
+  /contacts/online:
     get:
       consumes:
       - application/json
-      description: Get channel paginated
-      parameters:
-      - in: query
-        name: limit
-        type: integer
-      - in: query
-        name: page
-        type: integer
-      - in: query
-        name: search
-        type: string
+      description: Get list user online
       produces:
       - application/json
       responses:
@@ -1054,7 +1629,7 @@ paths:
             $ref: '#/definitions/vo.ChannelsRes'
       security:
       - bearerToken: []
-      summary: Get channel paginated
+      summary: Get list user online
       tags:
       - Contacts
   /contacts/save:
@@ -1155,6 +1730,74 @@ paths:
       summary: Create a new message
       tags:
       - Messages
+  /messages/{message_id}/detail:
+    get:
+      consumes:
+      - application/json
+      description: Get message by id
+      parameters:
+      - description: Message ID
+        in: path
+        name: message_id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/vo.GetMessageByIdReq'
+      security:
+      - bearerToken: []
+      summary: Get message by id
+      tags:
+      - Messages
+  /messages/new-messages-from-point:
+    get:
+      consumes:
+      - application/json
+      description: Get new messages from point
+      parameters:
+      - default: 10
+        in: query
+        name: limit
+        type: integer
+      - default: pre
+        enum:
+        - pre
+        - next
+        in: query
+        name: order
+        type: string
+        x-enum-varnames:
+        - OrderPre
+        - OrderNext
+      - in: query
+        name: point
+        required: true
+        type: string
+      - in: query
+        name: room_chat_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/vo.GetMessagesByRoomChatRes'
+      security:
+      - bearerToken: []
+      summary: Get new messages from point
+      tags:
+      - Messages
   /messages/room/{room_id}:
     get:
       consumes:
@@ -1222,6 +1865,11 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/vo.SendMessageByAdminReq'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1256,6 +1904,12 @@ paths:
       consumes:
       - application/json
       description: Get total message new for admin
+      parameters:
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1268,58 +1922,174 @@ paths:
       summary: Get total message new for admin
       tags:
       - Messages
-  /posts:
+  /notifications:
     get:
       consumes:
       - application/json
-      description: Get a paginated list of posts
+      description: Get paginated list of notifications for the authenticated user
       parameters:
-      - in: query
-        name: from_date
-        type: string
-      - in: query
-        name: is_all
-        type: boolean
-      - default: 10
-        in: query
-        maximum: 100
-        minimum: 1
-        name: limit
-        type: integer
       - default: 1
+        description: Page number
         in: query
-        minimum: 1
         name: page
         type: integer
-      - collectionFormat: csv
+      - default: 20
+        description: Items per page
         in: query
-        items:
-          type: string
-        name: participants
-        type: array
-      - in: query
-        name: search
-        type: string
-      - in: query
-        name: to_date
-        type: string
-      - collectionFormat: csv
-        in: query
-        items:
-          enum:
-          - alert
-          - warning
-          - danger
-          type: string
-        name: types
-        type: array
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/model.PostListResponse'
+            $ref: '#/definitions/model.NotificationListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get user notifications
+      tags:
+      - notifications
+  /notifications/count-notifications/{status}:
+    get:
+      consumes:
+      - application/json
+      description: Count notification with status for the authenticated user
+      parameters:
+      - description: Count with notifications status
+        enum:
+        - unread
+        - read
+        in: path
+        name: status
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Count notification with status
+      tags:
+      - notifications
+  /notifications/read:
+    post:
+      consumes:
+      - application/json
+      description: Mark a specific notification as read for the authenticated user
+      parameters:
+      - description: Mark notification read request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.MarkNotificationReadRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Mark notification as read
+      tags:
+      - notifications
+  /notifications/read-all:
+    post:
+      consumes:
+      - application/json
+      description: Mark all unread notifications as read for the authenticated user
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Mark all notifications as read
+      tags:
+      - notifications
+  /posts:
+    get:
+      consumes:
+      - application/json
+      description: Get a paginated list of posts
+      parameters:
+      - description: Cursor for pagination
+        in: query
+        name: cursor
+        type: string
+      - description: 'Number of comments to fetch (default: 10, max: 50)'
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.CommentCursorResponse'
         "400":
           description: Bad Request
           schema:
@@ -1344,6 +2114,11 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/model.CreatePostRequest'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1377,6 +2152,11 @@ paths:
       - description: Post ID
         in: path
         name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
         required: true
         type: string
       produces:
@@ -1455,6 +2235,11 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/model.UpdatePostRequest'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1502,6 +2287,11 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1535,6 +2325,11 @@ paths:
       - description: Post ID
         in: path
         name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
         required: true
         type: string
       produces:
@@ -1574,6 +2369,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1598,6 +2398,54 @@ paths:
       summary: Get a post by ID
       tags:
       - posts
+  /posts/{id}/tree-nodes/comments:
+    get:
+      consumes:
+      - application/json
+      description: Get comments for a post using cursor-based pagination
+      parameters:
+      - description: Post ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Cursor for pagination
+        in: query
+        name: cursor
+        type: string
+      - description: 'Number of comments to fetch (default: 10, max: 50)'
+        in: query
+        name: limit
+        type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.CommentCursorResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get comments for a post with cursor pagination
+      tags:
+      - posts
   /posts/{id}/unlike:
     post:
       consumes:
@@ -1607,6 +2455,11 @@ paths:
       - description: Post ID
         in: path
         name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
         required: true
         type: string
       produces:
@@ -1642,9 +2495,14 @@ paths:
       description: Get a paginated list of posts by admin
       parameters:
       - in: query
-        name: from_date
+        name: api_key
+        required: true
         type: string
       - in: query
+        name: from_date
+        type: string
+      - default: true
+        in: query
         name: is_all
         type: boolean
       - default: 10
@@ -1700,6 +2558,41 @@ paths:
       summary: List posts by admin
       tags:
       - posts
+  /settings/application-by-key:
+    get:
+      consumes:
+      - application/json
+      description: Get application info
+      parameters:
+      - description: Key
+        in: query
+        name: key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses: {}
+      summary: Get application info
+      tags:
+      - Setting
+  /settings/cache-refresh-trigger:
+    post:
+      consumes:
+      - application/json
+      description: Trigger cache refresh
+      parameters:
+      - description: Trigger cache refresh request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/vo.TriggerCacheRefreshRequest'
+      produces:
+      - application/json
+      responses: {}
+      summary: Trigger cache refresh
+      tags:
+      - Setting
 securityDefinitions:
   bearerToken:
     description: Enter the token with the `Bearer ` prefix, e.g. "Bearer abcde12345"
