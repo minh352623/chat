@@ -13,7 +13,7 @@ import (
 func SendUserOnlineToChannel() error {
 	// loop every 15 seconds
 	for {
-		time.Sleep(15 * time.Second)
+		time.Sleep(60 * time.Second)
 		go getListUserOnlineForAdmin()
 		go getListUserOnlineForUser()
 	}
