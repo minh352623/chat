@@ -272,6 +272,7 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 	}
 
 	if req.ScheduledAt == nil {
+		fmt.Println(req.ScheduledAt)
 		// Conditions
 		go func() {
 			// err = notification.NotificationHandler().DashboardSendNotification(model.DashboardNotificationDto{
@@ -551,7 +552,7 @@ func (s *postServiceImpl) UnlikePost(ctx context.Context, postID string, userID 
 		return errors.New("invalid post ID")
 	}
 
-	_, err = s.postRepo.GetPostByIDWithComments(ctx, id, userID, key)
+	_, err = s.postRepo.GetPostRawByID(ctx, id)
 	if err != nil {
 		return errors.New("post not found")
 	}
