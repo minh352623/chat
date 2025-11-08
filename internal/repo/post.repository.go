@@ -276,7 +276,11 @@ func (r *postRepository) CreatePost(ctx context.Context, post *model.Post) error
 	post.Likes = 0
 
 	if post.Status == "" {
-		post.Status = model.PostStatusPublished
+		if post.ScheduledAt != nil {
+			post.Status = model.PostStatusDraft
+		} else {
+			post.Status = model.PostStatusPublished
+		}
 	}
 
 	if post.Media == nil {
