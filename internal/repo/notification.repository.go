@@ -214,16 +214,24 @@ func (r *notificationRepositoryImpl) MarkAllCommentNotificationsAsRead(ctx conte
 		return err
 	}
 
-	filter := bson.D{
-		{Key: "user_id", Value: userID},
-		{Key: "status", Value: model.NotificationStatusUnread},
-		{Key: "created_at", Value: bson.D{{Key: "$lt", Value: fromCommentNotification.CreatedAt}}},
+	filter := bson.M{
+		"$or": []bson.M{
+			bson.M{"notification_id": parseID},
+			bson.M{
+				"$and": []bson.M{
+					bson.M{"user_id": userID},
+					bson.M{"status": model.NotificationStatusUnread},
+					bson.M{"created_at": bson.M{"$lt": fromCommentNotification.CreatedAt}},
+				},
+			},
+		},
 	}
+
+	fmt.Println(fromCommentNotification)
 
 	update := bson.D{
 		{Key: "$set", Value: bson.D{
 			{Key: "status", Value: model.NotificationStatusRead},
-			{Key: "read_at", Value: time.Now()},
 			{Key: "updated_at", Value: time.Now()},
 		}},
 	}
