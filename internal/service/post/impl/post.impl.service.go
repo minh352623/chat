@@ -488,8 +488,9 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 			postResponse  model.PostResponse
 			totalComments int64
 		)
-		totalUnreadComments, oldestUnreadCommentID, _ := s.commentRepo.CountUnreadComments(ctx, postItem.ID, userID, userInfo.Role.Slug)
-
+		//totalUnreadComments, oldestUnreadCommentID, _ := s.commentRepo.CountUnreadComments(ctx, postItem.ID, userID, userInfo.Role.Slug)
+		totalUnreadComments, oldestUnreadCommentID, _ := s.commentRepo.CountUnreadComments(ctx, postItem.ID, userInfo.Role.Slug, userInfo.Role.Slug)
+		fmt.Println("totalUnreadComments", totalUnreadComments)
 		err = post.PostCacheService().GetCachedPost(ctx, postItem.ID, &postResponse)
 
 		if err == nil {

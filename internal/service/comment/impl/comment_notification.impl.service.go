@@ -142,7 +142,8 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 						totalComment, _ = c.postRepo.GetPostTotalComments(ctx, comment.PostID)
 					}()
 					innerWg.Wait()
-					c.sendNotificationByRole(comment, post, p, countUnreadMessage, oldestUnreadMessage, totalComment)
+					fmt.Println(countUnreadMessage+1, "countUnreadMessage")
+					c.sendNotificationByRole(comment, post, p, countUnreadMessage+1, oldestUnreadMessage, totalComment)
 				} else {
 					c.sendNotificationToParticipant(ctx, comment, post, p, dataOnline.Users)
 				}
