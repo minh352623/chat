@@ -106,7 +106,7 @@ func (c *CommentController) MarkAllCommentNotificationsAsRead(ctx *gin.Context) 
 		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
 		return
 	}
-	commentID := ctx.Query("id")
+	commentID := ctx.Param("id")
 	if commentID == "" {
 		response.ErrorResponse(ctx, response.BadRequest, "Id of comment is required")
 		return
