@@ -257,6 +257,7 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 	} else {
 		postItem.NotificationStatus = model.NotificationSendStatusUnsent
 		postItem.ScheduledAt = req.ScheduledAt
+		postItem.Status = model.PostStatusDraft
 	}
 
 	postItem.Participants = append(postItem.Participants, userInfo.Role.Slug)
@@ -272,7 +273,6 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 	}
 
 	if req.ScheduledAt == nil {
-		fmt.Println(req.ScheduledAt)
 		// Conditions
 		go func() {
 			// err = notification.NotificationHandler().DashboardSendNotification(model.DashboardNotificationDto{
