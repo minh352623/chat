@@ -113,6 +113,7 @@ func (c *CommentController) MarkAllCommentNotificationsAsRead(ctx *gin.Context) 
 	}
 	err = notification.NotificationService().MarkAllCommentNotificationsAsRead(ctx, userInfo.Sub.String(), commentID)
 	if err != nil {
+		fmt.Println(err)
 		response.ErrorResponse(ctx, http.StatusInternalServerError, "failed to mark all notifications as read")
 		return
 	}
