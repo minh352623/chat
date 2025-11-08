@@ -1287,6 +1287,13 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 		if comment.ParentCommentID != nil && !comment.ParentCommentID.IsZero() {
 			commentReply.ParentCommentID = comment.ParentCommentID
 		}
+
+		var userNoti model.UserNotification
+		err = r.db.Collection(userNotificationsCollection).FindOne(ctx, bson.M{"notification_id": comment.ID, "user_id": userID}).Decode(&userNoti)
+		if err == nil {
+			isRead := userNoti.Status == model.NotificationStatusRead
+			commentReply.IsRead = &isRead
+		}
 		commentReplies = append(commentReplies, commentReply)
 	}
 

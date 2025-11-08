@@ -317,7 +317,7 @@ func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, user
 	}
 	isView := false
 	for _, participant := range rawPost.Participants {
-		if participant == userId || participant == userInfo.Role.Slug {
+		if participant == userId || (userInfo != nil && participant == userInfo.Role.Slug) {
 			isView = true
 			break
 		}
