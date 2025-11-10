@@ -33,7 +33,7 @@ type IPostRepository interface {
 	GetPostByID(ctx context.Context, postID bson.ObjectID, userID string, apiKey string) (*model.PostResponse, error)
 	GetPostRawByID(ctx context.Context, postID bson.ObjectID) (*model.Post, error)
 	UpdatePost(ctx context.Context, id bson.ObjectID, update *model.UpdatePostRequest) error
-	DeletePost(ctx context.Context, id bson.ObjectID) error
+	DeletePost(ctx context.Context, postResponse model.PostResponse) error
 	ListPosts(ctx context.Context, req vo.ListPostReq, userID string, apiKey string) (model.PostListResponse, error)
 	LikePost(ctx context.Context, postLike *model.PostLike, apiKey string) error
 	UnlikePost(ctx context.Context, postID bson.ObjectID, userID string, key string) error
@@ -153,6 +153,10 @@ func (r *postRepository) GetPostRawByID(ctx context.Context, postID bson.ObjectI
 	err := r.db.Collection(postCollection).FindOne(ctx, bson.M{"_id": postID}).Decode(&post)
 	if err != nil {
 		return nil, err
+	}
+
+	if post.Status == model.PostStatusDeleted {
+		return nil, errors.New("post was deleted")
 	}
 
 	return &post, nil
@@ -305,7 +309,7 @@ func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, user
 	}()
 	go func() {
 		defer wg.Done()
-		err = r.db.Collection(postCollection).FindOne(ctx, bson.M{"_id": id}).Decode(&rawPost)
+		err = r.db.Collection(postCollection).FindOne(ctx, bson.M{"_id": id, "status": bson.M{"$ne": model.PostStatusDeleted}}).Decode(&rawPost)
 		if err != nil {
 			return
 		}
@@ -487,16 +491,49 @@ func (r *postRepository) UpdatePost(ctx context.Context, id bson.ObjectID, updat
 	return err
 }
 
-func (r *postRepository) DeletePost(ctx context.Context, id bson.ObjectID) error {
-	_, err := r.db.Collection(postCollection).DeleteOne(ctx, bson.M{"_id": id})
+func (r *postRepository) DeletePost(ctx context.Context, postResponse model.PostResponse) error {
+	id := postResponse.ID
+	objectId, err := bson.ObjectIDFromHex(id)
+
 	if err != nil {
 		return err
 	}
-	_, err = r.db.Collection(postLikeCollection).DeleteMany(ctx, bson.M{"post_id": id})
+
+	var (
+		wg       sync.WaitGroup
+		postNoti *model.Notification
+	)
+
+	_ = r.db.Collection(notificationsCollection).FindOne(ctx, bson.M{"post_id": objectId}).Decode(&postNoti)
+
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		_, err = r.db.Collection(postCollection).UpdateOne(ctx, bson.M{"_id": objectId}, bson.M{"$set": bson.M{"status": model.PostStatusDeleted}})
+		if err != nil {
+			return
+		}
+		postResponse.Status = model.PostStatusDeleted
+
+		if cacheErr := post.PostCacheService().CachePost(ctx, id, postResponse); cacheErr != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		_, err = r.db.Collection(notificationsCollection).UpdateOne(ctx, bson.M{"post_id": objectId}, bson.M{"$set": bson.M{"status": model.NotificationSendStatusDeleted}})
+
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
 	if err != nil {
 		return err
 	}
-	return err
+
+	return nil
 }
 
 func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, userID string, key string) (model.PostListResponse, error) {
@@ -580,6 +617,8 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 	} else {
 		filter = bson.M{"$and": append([]bson.M{}, rulers...)}
 	}
+
+	filter = bson.M{"$and": append([]bson.M{}, filter, bson.M{"status": bson.M{"$ne": model.PostStatusDeleted}})}
 
 	filter = pagination.BuildCursorFilter(cursorInfo, filter)
 

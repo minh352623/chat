@@ -14,6 +14,7 @@ const (
 	PostStatusDraft     PostStatus = "draft"
 	PostStatusPublished PostStatus = "published"
 	PostStatusPrivate   PostStatus = "private"
+	PostStatusDeleted   PostStatus = "deleted"
 )
 
 const (

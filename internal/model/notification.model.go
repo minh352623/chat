@@ -16,8 +16,9 @@ const (
 type NotificationSentStatus string
 
 const (
-	NotificationSendStatusUnsent NotificationSentStatus = "unsent"
-	NotificationSendStatusSent   NotificationSentStatus = "sent"
+	NotificationSendStatusUnsent  NotificationSentStatus = "unsent"
+	NotificationSendStatusSent    NotificationSentStatus = "sent"
+	NotificationSendStatusDeleted NotificationSentStatus = "deleted"
 )
 
 type Notification struct {

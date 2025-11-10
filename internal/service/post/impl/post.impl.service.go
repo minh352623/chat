@@ -434,21 +434,20 @@ func (s *postServiceImpl) UpdatePost(ctx context.Context, postID string, userID 
 }
 
 func (s *postServiceImpl) DeletePost(ctx context.Context, postID string, userID string, key string) error {
-	id, err := bson.ObjectIDFromHex(postID)
-	if err != nil {
-		return errors.New("invalid post ID")
-	}
-
-	post, err := s.postRepo.GetPostByIDWithComments(ctx, id, userID, key)
+	postResponse, err := post.PostService().GetPostByID(ctx, postID, userID, key)
 	if err != nil {
 		return errors.New("post not found")
 	}
 
-	if post.OwnerID != userID {
+	if postResponse.OwnerID != userID {
 		return errors.New("unauthorized to perform this action")
 	}
 
-	return s.postRepo.DeletePost(ctx, id)
+	//if postResponse.NotificationStatus == model.NotificationSendStatusSent || postResponse.ScheduledAt == nil {
+	//	return errors.New("post is sent")
+	//}
+
+	return s.postRepo.DeletePost(ctx, *postResponse)
 }
 
 func (s *postServiceImpl) ListPosts(ctx context.Context, req vo.ListPostReq, userID string, apiKey string) (*model.PostListResponse, error) {
