@@ -146,7 +146,7 @@ func (r *commentRepository) CountUnreadComments(ctx context.Context, postID stri
 
 	totalUnreadComments = len(notifications)
 	if len(notifications) > 0 {
-		oldestUnreadCommentID = notifications[0].ID.Hex()
+		oldestUnreadCommentID = notifications[0].NotificationID.Hex()
 	}
 	return int64(totalUnreadComments), oldestUnreadCommentID, nil
 }

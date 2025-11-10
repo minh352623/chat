@@ -23,7 +23,7 @@ type INotificationRepository interface {
 	GetUserNotifications(ctx context.Context, userID string, req vo.ListNotificationReq) ([]model.NotificationResponse, int64, error)
 	MarkNotificationAsRead(ctx context.Context, userID, notificationID string) (*int64, error)
 	MarkAllNotificationsAsRead(ctx context.Context, userID string) error
-	MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string) (*int64, error)
+	MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string, roleSlug string) (*int64, error)
 	CountUserNotifications(ctx context.Context, userID string, status model.NotificationStatus) (int, error)
 }
 
@@ -203,7 +203,7 @@ func (r *notificationRepositoryImpl) MarkAllNotificationsAsRead(ctx context.Cont
 	return err
 }
 
-func (r *notificationRepositoryImpl) MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string) (*int64, error) {
+func (r *notificationRepositoryImpl) MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string, roleSlug string) (*int64, error) {
 	var fromCommentNotification model.UserNotification
 	parseID, err := bson.ObjectIDFromHex(commentID)
 	if err != nil {
@@ -219,13 +219,18 @@ func (r *notificationRepositoryImpl) MarkAllCommentNotificationsAsRead(ctx conte
 			bson.M{"notification_id": parseID},
 			bson.M{
 				"$and": []bson.M{
-					bson.M{"user_id": userID},
 					bson.M{"status": model.NotificationStatusUnread},
 					bson.M{"created_at": bson.M{"$lte": fromCommentNotification.CreatedAt}},
+				},
+				"$or": []bson.M{
+					bson.M{"user_id": userID},
+					bson.M{"user_id": roleSlug},
 				},
 			},
 		},
 	}
+
+	fmt.Println(roleSlug)
 
 	fmt.Println(fromCommentNotification)
 

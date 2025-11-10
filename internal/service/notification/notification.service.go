@@ -23,7 +23,7 @@ type (
 		GetUserNotifications(ctx context.Context, userID string, req vo.ListNotificationReq) (*model.NotificationListResponse, error)
 		MarkNotificationAsRead(ctx context.Context, userID, notificationID string) (*int64, error)
 		MarkAllNotificationsAsRead(ctx context.Context, userID string) error
-		MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string) (*int64, error)
+		MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string, roleSlug string) (*int64, error)
 		CreatePostNotification(ctx context.Context, post *model.Post, participants []string, scheduledAt *time.Time) (string, error)
 		CreateCommentNotification(ctx context.Context, comment *model.Comment, participants []string) error
 		CountNotifications(ctx context.Context, userID string, status model.NotificationStatus) (int, error)
