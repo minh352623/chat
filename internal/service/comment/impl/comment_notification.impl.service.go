@@ -86,9 +86,9 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 		}
 	} else {
 		// Send to owner when comment reply to post
-		if mappedParticipant[post.OwnerID] {
-			filteredParticipants = append(filteredParticipants, post.OwnerID)
-		}
+		//if mappedParticipant[post.OwnerID] {
+		//	filteredParticipants = append(filteredParticipants, post.OwnerID)
+		//}
 		if mappedParticipant[owner.Role.Slug] {
 			if comment.Commenter.ID != owner.ID {
 				filteredParticipants = append(filteredParticipants, owner.Role.Slug)
@@ -132,27 +132,26 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 						oldestUnreadMessage string
 						totalComment        int64
 						innerWg             sync.WaitGroup
-						//cachedData          map[string]interface{}
 					)
 					innerWg.Add(2)
 					go func() {
 						defer innerWg.Done()
-						//err = post2.PostCacheService().GetCachedTotalUnreadComments(ctx, post.ID.Hex(), &cachedData, p)
-
-						//if err != nil {
 						countUnreadMessage, oldestUnreadMessage, _ = c.commentRepo.CountUnreadComments(ctx, post.ID.Hex(), p, p)
-						//} else {
-						//	countUnreadMessage = int64(cachedData["total_unread_comment"].(float64))
-						//	oldestUnreadMessage = cachedData["oldest_unread_comment"].(string)
-						//}
+						if countUnreadMessage == 0 {
+							countUnreadMessage = 1
+							oldestUnreadMessage = comment.ID.Hex()
+						} else {
+							if oldestUnreadMessage != comment.ID.Hex() {
+								countUnreadMessage += 1
+							}
+						}
 					}()
 					go func() {
 						defer innerWg.Done()
 						totalComment, _ = c.postRepo.GetPostTotalComments(ctx, comment.PostID)
 					}()
 					innerWg.Wait()
-					post2.PostCacheService().CacheTotalUnreadComments(ctx, post.ID.Hex(), map[string]interface{}{"total_unread_comment": countUnreadMessage + 1, "oldest_unread_comment": oldestUnreadMessage}, owner.RoleID.String())
-					c.sendNotificationByRole(comment, post, p, countUnreadMessage+1, oldestUnreadMessage, totalComment)
+					c.sendNotificationByRole(comment, post, p, countUnreadMessage, oldestUnreadMessage, totalComment, owner.RoleID.String())
 				} else {
 					c.sendNotificationToParticipant(ctx, comment, post, p, dataOnline.Users)
 				}
@@ -224,7 +223,7 @@ func (c *commentNotificationImpl) sendNotificationToParticipant(ctx context.Cont
 	}
 }
 
-func (c *commentNotificationImpl) sendNotificationByRole(comment *model.CommentReply, post *model.Post, roleSlug string, countUnreadMessage int64, oldestUnreadMessage string, totalComment int64) {
+func (c *commentNotificationImpl) sendNotificationByRole(comment *model.CommentReply, post *model.Post, roleSlug string, countUnreadMessage int64, oldestUnreadMessage string, totalComment int64, roleID string) {
 	// User is online - send real-time WebSocket notification
 	err := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
 		"channel": "comment:" + roleSlug,
@@ -243,6 +242,11 @@ func (c *commentNotificationImpl) sendNotificationByRole(comment *model.CommentR
 			zap.Error(err),
 			zap.String("participant_id", roleSlug),
 			zap.String("comment_id", comment.ID.Hex()))
+	}
+
+	err = post2.PostCacheService().CacheTotalUnreadComments(context.Background(), post.ID.Hex(), map[string]interface{}{"total_unread_comment": countUnreadMessage, "oldest_unread_comment": oldestUnreadMessage}, roleID)
+	if err == nil {
+		fmt.Println(countUnreadMessage, oldestUnreadMessage, post.ID.Hex())
 	}
 }
 
