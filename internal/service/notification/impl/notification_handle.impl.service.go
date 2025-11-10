@@ -95,57 +95,56 @@ func (n *notificationHandlerImpl) ProcessSendNotification(ctx context.Context, u
 func (n *notificationHandlerImpl) processDueNotifications(ctx context.Context) error {
 	var unsendNotifications []model.Notification
 	unsendNotiCurr, err := n.db.Collection("notifications").Find(ctx, bson.M{"status": "unsent", "scheduled_at": bson.M{"$lte": time.Now()}})
-	if err := unsendNotiCurr.All(ctx, &unsendNotifications); err != nil {
-		return err
-	}
-	if err != nil {
-		global.Logger.Error("Failed to get unsent notifications", zap.Error(err))
-		return fmt.Errorf("failed to get unsent notifications: %w", err)
-	}
 
-	if len(unsendNotifications) == 0 {
-		global.Logger.Info("No unsent notifications found")
-		return nil
-	}
-
-	for _, item := range unsendNotifications {
-		var postItem model.Post
-		var userNotifications []model.UserNotification
-		// Get post by id from unsent notification
-		err := n.db.Collection("posts").FindOne(ctx, bson.M{"_id": item.PostID}).Decode(&postItem)
-		if err != nil {
-			global.Logger.Error("Failed to get post from unsent notification", zap.Error(err))
-			return fmt.Errorf("failed to get post from unsent notification: %w", err)
+	if err == nil {
+		if err = unsendNotiCurr.All(ctx, &unsendNotifications); err != nil {
+			return err
 		}
-		if len(postItem.Participants) > 0 {
-			for _, participantID := range postItem.Participants {
-				userNotifications = append(userNotifications, model.UserNotification{
-					ID:             bson.NewObjectID(),
-					NotificationID: item.ID,
-					UserID:         participantID,
-					Status:         model.NotificationStatusUnread,
-					CreatedAt:      time.Now(),
-					UpdatedAt:      time.Now(),
-				})
+
+		if len(unsendNotifications) == 0 {
+			global.Logger.Info("No unsent notifications found")
+			return nil
+		}
+
+		for _, item := range unsendNotifications {
+			var postItem model.Post
+			var userNotifications []model.UserNotification
+			// Get post by id from unsent notification
+			err := n.db.Collection("posts").FindOne(ctx, bson.M{"_id": item.PostID, "status": bson.M{"$in": []string{"published", "archived"}}}).Decode(&postItem)
+			if err != nil {
+				global.Logger.Error("Failed to get post from unsent notification", zap.Error(err))
+				return fmt.Errorf("failed to get post from unsent notification: %w", err)
 			}
-		}
-		codeResult, err := n.ProcessSendNotification(ctx, userNotifications, item.Title, item.Title, item.Content, postItem.ID)
-		if err != nil {
-			global.Logger.Error(
-				"Failed to send notification",
-				zap.Int("code", codeResult),
-				zap.Error(err),
-				zap.String("notification_id", item.ID.String()),
-			)
-		}
+			if len(postItem.Participants) > 0 {
+				for _, participantID := range postItem.Participants {
+					userNotifications = append(userNotifications, model.UserNotification{
+						ID:             bson.NewObjectID(),
+						NotificationID: item.ID,
+						UserID:         participantID,
+						Status:         model.NotificationStatusUnread,
+						CreatedAt:      time.Now(),
+						UpdatedAt:      time.Now(),
+					})
+				}
+			}
+			codeResult, err := n.ProcessSendNotification(ctx, userNotifications, item.Title, item.Title, item.Content, postItem.ID)
+			if err != nil {
+				global.Logger.Error(
+					"Failed to send notification",
+					zap.Int("code", codeResult),
+					zap.Error(err),
+					zap.String("notification_id", item.ID.String()),
+				)
+			}
 
-		err = post.PostCacheService().InvalidatePostCache(ctx, postItem.ID.Hex())
-		if err != nil {
-			global.Logger.Error("Failed to invalidate post cache", zap.Error(err))
-		}
-		err = post.PostCacheService().InvalidatePostCache(ctx, post.PostCacheService().GeneratePostCacheKey(postItem.ID.Hex(), "with-comments"))
-		if err != nil {
-			global.Logger.Error("Failed to invalidate post cache", zap.Error(err))
+			err = post.PostCacheService().InvalidatePostCache(ctx, postItem.ID.Hex())
+			if err != nil {
+				global.Logger.Error("Failed to invalidate post cache", zap.Error(err))
+			}
+			err = post.PostCacheService().InvalidatePostCache(ctx, post.PostCacheService().GeneratePostCacheKey(postItem.ID.Hex(), "with-comments"))
+			if err != nil {
+				global.Logger.Error("Failed to invalidate post cache", zap.Error(err))
+			}
 		}
 	}
 

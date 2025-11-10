@@ -76,14 +76,12 @@ func (r *commentRepository) CountUnreadComments(ctx context.Context, postID stri
 		userComments  []model.Comment
 	)
 
-	parsePostID, _ := bson.ObjectIDFromHex(postID)
-
 	currUserComments, err := r.db.Collection(commentCollection).Find(ctx, bson.M{"$and": []bson.M{
 		bson.M{"commenter_id": bson.M{
 			"$ne": userID,
 		}},
 		bson.M{"post_id": bson.M{
-			"$eq": parsePostID,
+			"$eq": postID,
 		}},
 	}})
 
@@ -102,29 +100,25 @@ func (r *commentRepository) CountUnreadComments(ctx context.Context, postID stri
 	}
 
 	filterUnreadComments := bson.M{
-		"$or": []bson.M{
+		"$and": []bson.M{
 			bson.M{
-				"$and": []bson.M{
-					bson.M{
-						"notification_id": bson.M{
-							"$in": commentIds,
-						},
-					},
-					bson.M{
-						"user_id": bson.M{
-							"$ne": userID,
-						},
-					},
-					bson.M{
-						"user_id": bson.M{
-							"$ne": roleSlug,
-						},
-					},
-					bson.M{
-						"status": bson.M{
-							"$eq": "unread",
-						},
-					},
+				"notification_id": bson.M{
+					"$in": commentIds,
+				},
+			},
+			bson.M{
+				"user_id": bson.M{
+					"$ne": userID,
+				},
+			},
+			bson.M{
+				"user_id": bson.M{
+					"$ne": roleSlug,
+				},
+			},
+			bson.M{
+				"status": bson.M{
+					"$eq": "unread",
 				},
 			},
 		},

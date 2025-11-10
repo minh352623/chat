@@ -299,7 +299,11 @@ func (c *PostController) DeletePost(ctx *gin.Context) {
 		return
 	}
 
-	response.SuccessResponse(ctx, http.StatusOK, nil)
+	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{
+		"message": "Post was deleted successful",
+		"id":      postID,
+		"status":  model.PostStatusDeleted,
+	})
 }
 
 // ListPostsByAdmin godoc
