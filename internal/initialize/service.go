@@ -60,7 +60,7 @@ func InitServiceInterface() {
 	chat.InitChatRoomUserService(impl.NewChatRoomUserImplService(chatRoomUserRepo))
 
 	notification.InitNotificationHandler(notificationImpl.NewNotificationHandlerImpl(cronService, db))
-	notification.InitNotificationService(notificationImpl.NewNotificationServiceImpl(notificationRepo))
+	notification.InitNotificationService(notificationImpl.NewNotificationServiceImpl(notificationRepo, commentRepo))
 
 	nats.InitNatsService(natsImpl.NewNatsImpl())
 
