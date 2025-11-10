@@ -23,7 +23,7 @@ type INotificationRepository interface {
 	GetUserNotifications(ctx context.Context, userID string, req vo.ListNotificationReq) ([]model.NotificationResponse, int64, error)
 	MarkNotificationAsRead(ctx context.Context, userID, notificationID string) (*int64, error)
 	MarkAllNotificationsAsRead(ctx context.Context, userID string) error
-	MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string) error
+	MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string) (*int64, error)
 	CountUserNotifications(ctx context.Context, userID string, status model.NotificationStatus) (int, error)
 }
 
@@ -203,15 +203,15 @@ func (r *notificationRepositoryImpl) MarkAllNotificationsAsRead(ctx context.Cont
 	return err
 }
 
-func (r *notificationRepositoryImpl) MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string) error {
+func (r *notificationRepositoryImpl) MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string) (*int64, error) {
 	var fromCommentNotification model.UserNotification
 	parseID, err := bson.ObjectIDFromHex(commentID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	err = r.db.Collection(userNotificationsCollection).FindOne(ctx, bson.M{"notification_id": parseID}).Decode(&fromCommentNotification)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	filter := bson.M{
@@ -236,6 +236,11 @@ func (r *notificationRepositoryImpl) MarkAllCommentNotificationsAsRead(ctx conte
 		}},
 	}
 
-	_, err = r.db.Collection(userNotificationsCollection).UpdateMany(ctx, filter, update)
-	return err
+	result, err := r.db.Collection(userNotificationsCollection).UpdateMany(ctx, filter, update)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &result.MatchedCount, err
 }
