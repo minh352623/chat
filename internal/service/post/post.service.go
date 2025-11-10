@@ -36,7 +36,7 @@ type (
 		CacheTotalComments(ctx context.Context, postID string, total int64) error
 		GetCachedTotalComments(ctx context.Context, postID string, total *int64) error
 		CacheTotalUnreadComments(ctx context.Context, postID string, total int64, fromUniversity string) error
-		GetCachedTotalUnreadComments(ctx context.Context, postID string, total *int64, fromUniversity string) error
+		GetCachedTotalUnreadComments(ctx context.Context, postID string, total *int64, fromUniversity string, roleSlug string) error
 	}
 )
 

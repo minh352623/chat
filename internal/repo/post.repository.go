@@ -32,8 +32,8 @@ type IPostRepository interface {
 	GetPostByIDWithComments(ctx context.Context, id bson.ObjectID, userID string, key string) (*model.PostWithComments, error)
 	GetPostByID(ctx context.Context, postID bson.ObjectID, userID string, apiKey string) (*model.PostResponse, error)
 	GetPostRawByID(ctx context.Context, postID bson.ObjectID) (*model.Post, error)
-	UpdatePost(ctx context.Context, id bson.ObjectID, update *model.UpdatePostRequest) error
-	DeletePost(ctx context.Context, postResponse model.PostResponse) error
+	UpdatePost(ctx context.Context, id bson.ObjectID, update *model.UpdatePostRequest, userID string) error
+	DeletePost(ctx context.Context, postResponse model.PostResponse, userID string) error
 	ListPosts(ctx context.Context, req vo.ListPostReq, userID string, apiKey string) (model.PostListResponse, error)
 	LikePost(ctx context.Context, postLike *model.PostLike, apiKey string) error
 	UnlikePost(ctx context.Context, postID bson.ObjectID, userID string, key string) error
@@ -453,7 +453,7 @@ func (r *postRepository) GetPostByIDWithComments(ctx context.Context, id bson.Ob
 	return &post, nil
 }
 
-func (r *postRepository) UpdatePost(ctx context.Context, id bson.ObjectID, update *model.UpdatePostRequest) error {
+func (r *postRepository) UpdatePost(ctx context.Context, id bson.ObjectID, update *model.UpdatePostRequest, userID string) error {
 	updateDoc := bson.M{"updated_at": time.Now()}
 
 	if update.Content != "" {
@@ -486,6 +486,9 @@ func (r *postRepository) UpdatePost(ctx context.Context, id bson.ObjectID, updat
 		updateDoc["media"] = update.Media
 	}
 
+	updateDoc["updated_by"] = userID
+	updateDoc["updated_at"] = time.Now()
+
 	_, err := r.db.Collection(postCollection).UpdateOne(
 		ctx,
 		bson.M{"_id": id},
@@ -494,7 +497,7 @@ func (r *postRepository) UpdatePost(ctx context.Context, id bson.ObjectID, updat
 	return err
 }
 
-func (r *postRepository) DeletePost(ctx context.Context, postResponse model.PostResponse) error {
+func (r *postRepository) DeletePost(ctx context.Context, postResponse model.PostResponse, userID string) error {
 	id := postResponse.ID
 	objectId, err := bson.ObjectIDFromHex(id)
 
@@ -512,7 +515,7 @@ func (r *postRepository) DeletePost(ctx context.Context, postResponse model.Post
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		_, err = r.db.Collection(postCollection).UpdateOne(ctx, bson.M{"_id": objectId}, bson.M{"$set": bson.M{"status": model.PostStatusDeleted}})
+		_, err = r.db.Collection(postCollection).UpdateOne(ctx, bson.M{"_id": objectId}, bson.M{"$set": bson.M{"status": model.PostStatusDeleted, "updated_by": userID, "updated_at": time.Now()}})
 		if err != nil {
 			return
 		}

@@ -427,7 +427,7 @@ func (s *postServiceImpl) UpdatePost(ctx context.Context, postID string, userID 
 		return nil, errors.New("unauthorized to perform this action")
 	}
 
-	if err := s.postRepo.UpdatePost(ctx, id, req); err != nil {
+	if err := s.postRepo.UpdatePost(ctx, id, req, userID); err != nil {
 		return nil, err
 	}
 
@@ -449,11 +449,32 @@ func (s *postServiceImpl) DeletePost(ctx context.Context, postID string, userID 
 		return errors.New("post not found")
 	}
 
-	if postResponse.OwnerID != userID {
+	var (
+		ownerInfo *vo.UserDto
+		userInfo  *vo.UserDto
+		wg        sync.WaitGroup
+	)
+
+	wg.Add(2)
+	go func() {
+		userInfo, err = user.UserService().GetUserByID(ctx, userID, key)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		ownerInfo, err = user.UserService().GetUserByID(ctx, postResponse.OwnerID, key)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
+	if ownerInfo.Role.Slug != userInfo.Role.Slug {
 		return errors.New("unauthorized to perform this action")
 	}
 
-	return s.postRepo.DeletePost(ctx, *postResponse)
+	return s.postRepo.DeletePost(ctx, *postResponse, userID)
 }
 
 func (s *postServiceImpl) ListPosts(ctx context.Context, req vo.ListPostReq, userID string, apiKey string) (*model.PostListResponse, error) {
