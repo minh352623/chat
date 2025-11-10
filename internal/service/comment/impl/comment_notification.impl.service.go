@@ -8,6 +8,7 @@ import (
 	"ecom/internal/service/comment"
 	"ecom/internal/service/notification"
 	"ecom/internal/service/notification/types"
+	post2 "ecom/internal/service/post"
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
 	consts "ecom/pkg/const"
@@ -131,18 +132,27 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 						oldestUnreadMessage string
 						totalComment        int64
 						innerWg             sync.WaitGroup
+						cachedData          map[string]interface{}
 					)
 					innerWg.Add(2)
 					go func() {
 						defer innerWg.Done()
-						countUnreadMessage, oldestUnreadMessage, _ = c.commentRepo.CountUnreadComments(ctx, comment.PostID.Hex(), p, p)
+						err = post2.PostCacheService().GetCachedTotalUnreadComments(ctx, post.ID.Hex(), cachedData, p)
+
+						if err != nil {
+							countUnreadMessage, oldestUnreadMessage, _ = c.commentRepo.CountUnreadComments(ctx, post.ID.Hex(), p, p)
+						} else {
+							countUnreadMessage = cachedData["total_unread_comment"].(int64)
+							oldestUnreadMessage = cachedData["oldest_unread_comment"].(string)
+						}
 					}()
 					go func() {
 						defer innerWg.Done()
 						totalComment, _ = c.postRepo.GetPostTotalComments(ctx, comment.PostID)
 					}()
 					innerWg.Wait()
-					fmt.Println(countUnreadMessage+1, "countUnreadMessage")
+					fmt.Println(countUnreadMessage+1, "countUnreadMessage", post.ID.Hex())
+					post2.PostCacheService().CacheTotalUnreadComments(ctx, post.ID.Hex(), map[string]interface{}{"total_unread_comment": countUnreadMessage + 1, "oldest_unread_comment": oldestUnreadMessage}, owner.RoleID.String())
 					c.sendNotificationByRole(comment, post, p, countUnreadMessage+1, oldestUnreadMessage, totalComment)
 				} else {
 					c.sendNotificationToParticipant(ctx, comment, post, p, dataOnline.Users)

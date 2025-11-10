@@ -513,21 +513,31 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 		var (
 			postResponse          model.PostResponse
 			totalComments         int64
-			internalWg            sync.WaitGroup
 			totalUnreadComments   int64
 			oldestUnreadCommentID string
+			cachedData            map[string]interface{}
 		)
-		//totalUnreadComments, oldestUnreadCommentID, _ := s.commentRepo.CountUnreadComments(ctx, postItem.ID, userID, userInfo.Role.Slug)
-		internalWg.Add(1)
-		go func(postItemID string) {
-			defer internalWg.Done()
-			totalUnreadComments, oldestUnreadCommentID, err = s.commentRepo.CountUnreadComments(ctx, postItemID, userInfo.Role.Slug, userInfo.Role.Slug)
-			if err != nil {
-				return
-			}
-			fmt.Println(totalUnreadComments, "total_unread_comments", postItemID)
-		}(postItem.ID)
-		internalWg.Wait()
+		err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, postItem.ID, cachedData, userInfo.RoleID.String())
+
+		if err != nil {
+			totalUnreadComments, oldestUnreadCommentID, _ = s.commentRepo.CountUnreadComments(ctx, postItem.ID, userID, userInfo.Role.Slug)
+			post.PostCacheService().CacheTotalUnreadComments(ctx, postItem.ID, map[string]interface{}{"total_unread_comment": totalUnreadComments, "oldest_unread_comment": oldestUnreadCommentID}, userInfo.RoleID.String())
+		} else {
+			totalUnreadComments = cachedData["total_unread_comment"].(int64)
+			oldestUnreadCommentID = cachedData["oldest_unread_comment"].(string)
+		}
+
+		fmt.Println(postItem.ID, totalUnreadComments, oldestUnreadCommentID)
+
+		//internalWg.Add(1)
+		//go func(postItemID string) {
+		//	defer internalWg.Done()
+		//	totalUnreadComments, oldestUnreadCommentID, err = s.commentRepo.CountUnreadComments(ctx, postItemID, userInfo.Role.Slug, userInfo.Role.Slug)
+		//	if err != nil {
+		//		return
+		//	}
+		//}(postItem.ID)
+		//internalWg.Wait()
 		err = post.PostCacheService().GetCachedPost(ctx, postItem.ID, &postResponse)
 
 		if err == nil {
