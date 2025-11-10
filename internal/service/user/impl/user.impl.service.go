@@ -201,12 +201,18 @@ func (s *userImplService) GetComboFilter(ctx context.Context, key string) ([]vo.
 }
 
 // GetUserIdsForNotification implements user.IUserService.
-func (s *userImplService) GetUserIdsForNotification(ctx context.Context, req *model.ConditionDto, key string) ([]uuid.UUID, error) {
+func (s *userImplService) GetUserIdsForNotification(ctx context.Context, req *model.ConditionDto, key string, requiredStr string) ([]uuid.UUID, error) {
 	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, key)
 	if err != nil {
 		return nil, err
 	}
-	url := fmt.Sprintf("%s/internal/notifications/user-ids", applicationInfo.Url)
+	url := ""
+
+	if strings.Contains(requiredStr, "@") {
+		url = fmt.Sprintf("%s/internal/notifications/user-ids?email=%s", applicationInfo.Url, requiredStr)
+	} else {
+		url = fmt.Sprintf("%s/internal/notifications/user-ids?institution_slug=%s", applicationInfo.Url, requiredStr)
+	}
 
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,

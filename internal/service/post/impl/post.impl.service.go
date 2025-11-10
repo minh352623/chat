@@ -149,10 +149,32 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		userIds  []uuid.UUID
 		err      error
 	)
-	//owner, err := user.UserService().GetUserByID(ctx, userID)
-	//if err != nil {
-	//	return &model.PostResponse{}, err
-	//}
+
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		userInfo, err = user.UserService().GetUserByID(ctx, userID, key)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
+	if err != nil {
+		global.Logger.Error("Failed to create a new post", zap.Error(err))
+		return &model.PostResponse{}, err
+	}
+
+	userIds, err = user.UserService().GetUserIdsForNotification(ctx, &req.Conditions, key, userInfo.Email)
+
+	if err != nil {
+		global.Logger.Error("Failed to create a new post", zap.Error(err))
+		return &model.PostResponse{}, err
+	}
+
+	if len(userIds) == 0 {
+		return &model.PostResponse{}, errors.New("no user ids found")
+	}
 
 	if len(req.Media) > 0 {
 		var fileUrls []string
@@ -223,25 +245,6 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		IsAllowComment: req.IsAllowComment,
 		CreatedAt:      time.Now(),
 		UpdatedAt:      time.Now(),
-	}
-
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
-		userInfo, _ = user.UserService().GetUserByID(ctx, userID, key)
-	}()
-	go func() {
-		defer wg.Done()
-		userIds, err = user.UserService().GetUserIdsForNotification(ctx, &req.Conditions, key)
-	}()
-	wg.Wait()
-
-	if err != nil {
-		global.Logger.Error("GetUserIdsForNotification", zap.Error(err))
-		return &model.PostResponse{}, err
-	}
-	if len(userIds) == 0 {
-		return &model.PostResponse{}, err
 	}
 
 	var participants []string

@@ -7,8 +7,10 @@ import (
 	"ecom/internal/vo"
 	"ecom/pkg/response"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -99,6 +101,15 @@ func (c *PostController) CreatePost(ctx *gin.Context) {
 
 	if scheduledAt, exists := rawRequest["scheduled_at"]; exists && scheduledAt == "" {
 		rawRequest["scheduled_at"] = nil
+	}
+
+	if rawRequest["scheduled_at"] != nil {
+		t, err := time.Parse(time.RFC3339, rawRequest["scheduled_at"].(string))
+		if err != nil {
+			fmt.Println("Error parsing time:", err)
+			return
+		}
+		rawRequest["scheduled_at"] = t
 	}
 
 	jsonData, err := json.Marshal(rawRequest)
