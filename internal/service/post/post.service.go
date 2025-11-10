@@ -35,8 +35,8 @@ type (
 		GetCachedIsLikedPost(ctx context.Context, postID string, userId string, result *bool) error
 		CacheTotalComments(ctx context.Context, postID string, total int64) error
 		GetCachedTotalComments(ctx context.Context, postID string, total *int64) error
-		CacheTotalUnreadComments(ctx context.Context, postID string, total int64, fromUniversity string) error
-		GetCachedTotalUnreadComments(ctx context.Context, postID string, total *int64, fromUniversity string) error
+		CacheTotalUnreadComments(ctx context.Context, postID string, data map[string]interface{}, roleID string) error
+		GetCachedTotalUnreadComments(ctx context.Context, postID string, data map[string]interface{}, roleID string) error
 	}
 )
 
