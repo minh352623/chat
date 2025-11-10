@@ -76,12 +76,14 @@ func (r *commentRepository) CountUnreadComments(ctx context.Context, postID stri
 		userComments  []model.Comment
 	)
 
+	parsePostID, _ := bson.ObjectIDFromHex(postID)
+
 	currUserComments, err := r.db.Collection(commentCollection).Find(ctx, bson.M{"$and": []bson.M{
 		bson.M{"commenter_id": bson.M{
 			"$ne": userID,
 		}},
 		bson.M{"post_id": bson.M{
-			"$eq": postID,
+			"$eq": parsePostID,
 		}},
 	}})
 
@@ -99,6 +101,7 @@ func (r *commentRepository) CountUnreadComments(ctx context.Context, postID stri
 		commentIds = append(commentIds, comment.ID)
 	}
 
+	fmt.Println(userID, roleSlug, commentIds)
 	filterUnreadComments := bson.M{
 		"$and": []bson.M{
 			bson.M{
@@ -107,13 +110,17 @@ func (r *commentRepository) CountUnreadComments(ctx context.Context, postID stri
 				},
 			},
 			bson.M{
-				"user_id": bson.M{
-					"$ne": userID,
-				},
-			},
-			bson.M{
-				"user_id": bson.M{
-					"$ne": roleSlug,
+				"$or": []bson.M{
+					//bson.M{
+					//	"user_id": bson.M{
+					//		"$eq": userID,
+					//	},
+					//},
+					bson.M{
+						"user_id": bson.M{
+							"$eq": roleSlug,
+						},
+					},
 				},
 			},
 			bson.M{
