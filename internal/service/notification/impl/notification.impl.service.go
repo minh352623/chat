@@ -83,7 +83,7 @@ func (s *notificationServiceImpl) MarkAllNotificationsAsRead(ctx context.Context
 	return s.notificationRepo.MarkAllNotificationsAsRead(ctx, userID)
 }
 
-func (s *notificationServiceImpl) MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string) error {
+func (s *notificationServiceImpl) MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string) (*int64, error) {
 	return s.notificationRepo.MarkAllCommentNotificationsAsRead(ctx, userID, commentID)
 }
 
