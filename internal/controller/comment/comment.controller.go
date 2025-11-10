@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
-	"sync"
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -90,18 +89,13 @@ func (c *CommentController) MarkCommentNotificationAsRead(ctx *gin.Context) {
 		var (
 			countUnreadMessage  int64
 			oldestUnreadMessage string
-			wg                  sync.WaitGroup
 			cachedData          map[string]interface{}
 		)
-		wg.Add(2)
-		go func() {
-			defer wg.Done()
-			err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, commentInfo.PostID.Hex(), &cachedData, userData.RoleID.String())
 
-			countUnreadMessage = int64(cachedData["total_unread_comment"].(float64))
-			oldestUnreadMessage = cachedData["oldest_unread_comment"].(string)
-		}()
-		wg.Wait()
+		err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, commentInfo.PostID.Hex(), &cachedData, userData.RoleID.String())
+
+		countUnreadMessage = int64(cachedData["total_unread_comment"].(float64))
+		oldestUnreadMessage = cachedData["oldest_unread_comment"].(string)
 
 		post.PostCacheService().CacheTotalUnreadComments(ctx, commentInfo.PostID.Hex(), map[string]interface{}{"total_unread_comment": countUnreadMessage - *numberOfRead, "oldest_unread_comment": oldestUnreadMessage}, userData.RoleID.String())
 	}
@@ -138,12 +132,37 @@ func (c *CommentController) MarkAllCommentNotificationsAsRead(ctx *gin.Context) 
 		response.ErrorResponse(ctx, response.BadRequest, "Id of comment is required")
 		return
 	}
-	err = notification.NotificationService().MarkAllCommentNotificationsAsRead(ctx, userInfo.Sub.String(), commentID)
+	numberOfRead, err := notification.NotificationService().MarkAllCommentNotificationsAsRead(ctx, userInfo.Sub.String(), commentID)
 	if err != nil {
 		fmt.Println(err)
 		response.ErrorResponse(ctx, http.StatusInternalServerError, "failed to mark all notifications as read")
 		return
 	}
+
+	userData, err := user.UserService().GetUserByID(ctx, userInfo.Sub.String(), apiKey)
+
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusNotFound, fmt.Sprintf("user not found: %s", userInfo.Sub.String()))
+		return
+	}
+	commentInfo, err := comment.CommentService().GetComment(ctx, commentID, userInfo.Sub.String(), apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusNotFound, fmt.Sprintf("comment not found: %s", commentID))
+		return
+	}
+
+	var (
+		countUnreadMessage  int64
+		oldestUnreadMessage string
+		cachedData          map[string]interface{}
+	)
+
+	err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, commentInfo.PostID.Hex(), &cachedData, userData.RoleID.String())
+
+	countUnreadMessage = int64(cachedData["total_unread_comment"].(float64))
+	oldestUnreadMessage = cachedData["oldest_unread_comment"].(string)
+
+	post.PostCacheService().CacheTotalUnreadComments(ctx, commentInfo.PostID.Hex(), map[string]interface{}{"total_unread_comment": countUnreadMessage - *numberOfRead, "oldest_unread_comment": oldestUnreadMessage}, userData.RoleID.String())
 
 	response.SuccessResponse(ctx, http.StatusOK, "all comment notifications marked as read")
 }
