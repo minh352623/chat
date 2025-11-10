@@ -473,6 +473,9 @@ func (r *postRepository) UpdatePost(ctx context.Context, id bson.ObjectID, updat
 		case model.PostStatusPrivate:
 			postStatus = model.PostStatusPrivate
 			break
+		case model.PostStatusArchived:
+			postStatus = model.PostStatusArchived
+			break
 		default:
 			return errors.New("invalid post status")
 		}
@@ -564,7 +567,7 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 		}
 
 		for _, postStatus := range req.Status {
-			if postStatus == model.PostStatusDraft || postStatus == model.PostStatusPrivate {
+			if postStatus == model.PostStatusDraft || postStatus == model.PostStatusPrivate || postStatus == model.PostStatusArchived {
 				filterByStatus = append(filterByStatus, bson.M{"owner_id": bson.M{"$eq": userID}})
 				break
 			}

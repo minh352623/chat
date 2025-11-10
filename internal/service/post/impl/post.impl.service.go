@@ -257,7 +257,7 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 	} else {
 		postItem.NotificationStatus = model.NotificationSendStatusUnsent
 		postItem.ScheduledAt = req.ScheduledAt
-		postItem.Status = model.PostStatusDraft
+		postItem.Status = model.PostStatusArchived
 	}
 
 	postItem.Participants = append(postItem.Participants, userInfo.Role.Slug)
@@ -407,6 +407,13 @@ func (s *postServiceImpl) UpdatePost(ctx context.Context, postID string, userID 
 		case model.PostStatusPrivate:
 			postItem.Status = model.PostStatusPrivate
 			break
+		case model.PostStatusArchived:
+			postItem.Status = model.PostStatusArchived
+			// Check if post is sent
+			if postItem.NotificationStatus == model.NotificationSendStatusSent {
+				return nil, errors.New("post is sent")
+			}
+			break
 		default:
 			postItem.Status = model.PostStatusPublished
 			break
@@ -442,10 +449,6 @@ func (s *postServiceImpl) DeletePost(ctx context.Context, postID string, userID 
 	if postResponse.OwnerID != userID {
 		return errors.New("unauthorized to perform this action")
 	}
-
-	//if postResponse.NotificationStatus == model.NotificationSendStatusSent || postResponse.ScheduledAt == nil {
-	//	return errors.New("post is sent")
-	//}
 
 	return s.postRepo.DeletePost(ctx, *postResponse)
 }
@@ -484,12 +487,23 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 	postResponses := make([]model.PostResponse, 0, len(listPosts.Posts))
 	for _, postItem := range listPosts.Posts {
 		var (
-			postResponse  model.PostResponse
-			totalComments int64
+			postResponse          model.PostResponse
+			totalComments         int64
+			internalWg            sync.WaitGroup
+			totalUnreadComments   int64
+			oldestUnreadCommentID string
 		)
 		//totalUnreadComments, oldestUnreadCommentID, _ := s.commentRepo.CountUnreadComments(ctx, postItem.ID, userID, userInfo.Role.Slug)
-		totalUnreadComments, oldestUnreadCommentID, _ := s.commentRepo.CountUnreadComments(ctx, postItem.ID, userInfo.Role.Slug, userInfo.Role.Slug)
-		fmt.Println("totalUnreadComments", totalUnreadComments)
+		internalWg.Add(1)
+		go func(postItemID string) {
+			defer internalWg.Done()
+			totalUnreadComments, oldestUnreadCommentID, err = s.commentRepo.CountUnreadComments(ctx, postItemID, userInfo.Role.Slug, userInfo.Role.Slug)
+			if err != nil {
+				return
+			}
+			fmt.Println(totalUnreadComments, "total_unread_comments", postItemID)
+		}(postItem.ID)
+		internalWg.Wait()
 		err = post.PostCacheService().GetCachedPost(ctx, postItem.ID, &postResponse)
 
 		if err == nil {

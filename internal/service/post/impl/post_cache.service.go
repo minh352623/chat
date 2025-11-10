@@ -76,6 +76,24 @@ func (p *postCacheServiceImpl) CacheTotalComments(ctx context.Context, postID st
 
 }
 
+func (p *postCacheServiceImpl) CacheTotalUnreadComments(ctx context.Context, postID string, total int64, fromUniversity string) error {
+	cacheKey := p.GeneratePostCacheKey(postID, fmt.Sprintf("total_unread_comments:%s", fromUniversity))
+	serializedData, err := json.Marshal(total)
+	if err != nil {
+		global.Logger.Error("Failed to serialize total_comments post", zap.Error(err))
+		return fmt.Errorf("failed to serialize total_comments post: %w", err)
+	}
+
+	if err := p.redisService.Set(ctx, cacheKey, string(serializedData), 0); err != nil {
+		global.Logger.Error("Failed to cache total_comments post", zap.String("postID", postID), zap.Error(err))
+		return fmt.Errorf("failed to cache total_comments post: %w", err)
+	}
+	//global.Logger.Info("Successfully cached total_comments post", zap.String("postID", postID), zap.Int64("total", total))
+
+	return nil
+
+}
+
 func (p *postCacheServiceImpl) GetCachedTotalComments(ctx context.Context, postID string, total *int64) error {
 	cacheKey := p.GeneratePostCacheKey(postID, "total_comments")
 	cachedData, err := p.redisService.Get(ctx, cacheKey)
@@ -95,6 +113,31 @@ func (p *postCacheServiceImpl) GetCachedTotalComments(ctx context.Context, postI
 
 	if err := p.DeserializePostData(cachedData, total); err != nil {
 		return fmt.Errorf("failed to deserialize cached total_comments post: %w", err)
+	}
+
+	//global.Logger.Info("Successfully get cached total_comments post", zap.String("postID", postID), zap.Int64("total", *total))
+	return nil
+}
+
+func (p *postCacheServiceImpl) GetCachedTotalUnreadComments(ctx context.Context, postID string, total *int64, fromUniversity string) error {
+	cacheKey := p.GeneratePostCacheKey(postID, fmt.Sprintf("total_unread_comments:%s", fromUniversity))
+	cachedData, err := p.redisService.Get(ctx, cacheKey)
+	if err != nil {
+		return fmt.Errorf("failed to get cached total_unread_comments post: %w", err)
+	}
+
+	var strValue string
+	if err := json.Unmarshal([]byte(cachedData), &strValue); err == nil {
+		parsedVal, parseErr := strconv.ParseInt(strValue, 10, 64)
+		if parseErr == nil {
+			*total = parsedVal
+			//global.Logger.Info("Successfully get cached total_comments post", zap.String("postID", postID), zap.Int64("total", *total))
+			return nil
+		}
+	}
+
+	if err := p.DeserializePostData(cachedData, total); err != nil {
+		return fmt.Errorf("failed to deserialize cached total_unread_comments post: %w", err)
 	}
 
 	//global.Logger.Info("Successfully get cached total_comments post", zap.String("postID", postID), zap.Int64("total", *total))
