@@ -15,7 +15,7 @@ type (
 		GetRoleBySlug(ctx context.Context, slug string, key string) (*vo.RoleDto, error)
 		GetAllRolesIsContact(ctx context.Context, key string, email string) (*[]vo.RoleDto, error)
 		GetComboFilter(ctx context.Context, key string) ([]vo.GetUserComboFilterResponse, error)
-		GetUserIdsForNotification(ctx context.Context, req *model.ConditionDto, key string) ([]uuid.UUID, error)
+		GetUserIdsForNotification(ctx context.Context, req *model.ConditionDto, key string, requiredStr string) ([]uuid.UUID, error)
 		GetUserFromComboFilter(ctx context.Context, req *model.ConditionDto, params *model.PaginationRequest, key string) (*vo.UsersPaginationResponse, error)
 	}
 )
