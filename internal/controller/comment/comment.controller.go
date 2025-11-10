@@ -132,19 +132,19 @@ func (c *CommentController) MarkAllCommentNotificationsAsRead(ctx *gin.Context) 
 		response.ErrorResponse(ctx, response.BadRequest, "Id of comment is required")
 		return
 	}
-	numberOfRead, err := notification.NotificationService().MarkAllCommentNotificationsAsRead(ctx, userInfo.Sub.String(), commentID)
-	if err != nil {
-		fmt.Println(err)
-		response.ErrorResponse(ctx, http.StatusInternalServerError, "failed to mark all notifications as read")
-		return
-	}
-
 	userData, err := user.UserService().GetUserByID(ctx, userInfo.Sub.String(), apiKey)
 
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusNotFound, fmt.Sprintf("user not found: %s", userInfo.Sub.String()))
 		return
 	}
+	numberOfRead, err := notification.NotificationService().MarkAllCommentNotificationsAsRead(ctx, userInfo.Sub.String(), commentID, userData.Role.Slug)
+	if err != nil {
+		fmt.Println(err)
+		response.ErrorResponse(ctx, http.StatusInternalServerError, "failed to mark all notifications as read")
+		return
+	}
+
 	commentInfo, err := comment.CommentService().GetComment(ctx, commentID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusNotFound, fmt.Sprintf("comment not found: %s", commentID))
