@@ -550,6 +550,10 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 		nextCursor    string
 	)
 
+	if req.Limit == 0 {
+		req.Limit = 10
+	}
+
 	cursorInfo, err := pagination.DecodeCursor(req.Cursor)
 	if err != nil {
 		return model.PostListResponse{}, fmt.Errorf("invalid cursor: %w", err)
@@ -589,7 +593,7 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 			return model.PostListResponse{}, fmt.Errorf("invalid from_date format, expected YYYY-MM-DD")
 		}
 	} else {
-		fromDate = time.Now()
+		//fromDate = time.Now()
 	}
 
 	if req.ToDate != "" {
@@ -598,7 +602,7 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 			return model.PostListResponse{}, fmt.Errorf("invalid to_date format, expected YYYY-MM-DD")
 		}
 	} else {
-		toDate = time.Now()
+		//toDate = time.Now()
 	}
 
 	if req.FromDate != "" || req.ToDate != "" {
