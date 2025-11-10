@@ -34,7 +34,7 @@ type IPostRepository interface {
 	GetPostRawByID(ctx context.Context, postID bson.ObjectID) (*model.Post, error)
 	UpdatePost(ctx context.Context, id bson.ObjectID, update *model.UpdatePostRequest, userID string) error
 	DeletePost(ctx context.Context, postResponse model.PostResponse, userID string) error
-	ListPosts(ctx context.Context, req vo.ListPostReq, userID string, apiKey string) (model.PostListResponse, error)
+	ListPosts(ctx context.Context, req vo.ListPostReq, userID string, apiKey string, roleSlug string) (model.PostListResponse, error)
 	LikePost(ctx context.Context, postLike *model.PostLike, apiKey string) error
 	UnlikePost(ctx context.Context, postID bson.ObjectID, userID string, key string) error
 	IsPostLiked(ctx context.Context, postID bson.ObjectID, userID string, apiKey string) (bool, error)
@@ -542,7 +542,7 @@ func (r *postRepository) DeletePost(ctx context.Context, postResponse model.Post
 	return nil
 }
 
-func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, userID string, key string) (model.PostListResponse, error) {
+func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, userID string, key string, roleSlug string) (model.PostListResponse, error) {
 	var (
 		err           error
 		filter        bson.M
@@ -565,7 +565,7 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 	rulers := []bson.M{}
 
 	if len(req.Types) > 0 {
-		rulers = append(rulers, bson.M{"$and": []bson.M{{"type": bson.M{"$in": req.Types}, "owner_id": bson.M{"$eq": userID}}}})
+		rulers = append(rulers, bson.M{"$and": []bson.M{{"type": bson.M{"$in": req.Types}, "owner_id": bson.M{"$eq": roleSlug}}}})
 	}
 
 	if len(req.Status) > 0 {
@@ -575,7 +575,7 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 
 		for _, postStatus := range req.Status {
 			if postStatus == model.PostStatusDraft || postStatus == model.PostStatusPrivate || postStatus == model.PostStatusArchived {
-				filterByStatus = append(filterByStatus, bson.M{"owner_id": bson.M{"$eq": userID}})
+				filterByStatus = append(filterByStatus, bson.M{"owner_id": bson.M{"$eq": roleSlug}})
 				break
 			}
 		}
@@ -620,10 +620,10 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 		SetLimit(int64(req.Limit + 1))
 
 	if len(rulers) == 0 {
-		rulers = append(rulers, bson.M{"$or": append([]bson.M{}, []bson.M{{"owner_id": bson.M{"$eq": userID}}, bson.M{"participants": bson.M{"$in": []string{userID}}}}...)})
+		rulers = append(rulers, bson.M{"$or": append([]bson.M{}, []bson.M{{"owner_id": bson.M{"$eq": roleSlug}}, bson.M{"participants": bson.M{"$in": []string{roleSlug}}}}...)})
 	}
 	if (len(req.Types) == 0 || req.Types[0] == "all" || req.Types[0] == "") && len(req.Status) == 0 {
-		filter = bson.M{"$or": append(rulers, bson.M{"owner_id": bson.M{"$eq": userID}})}
+		filter = bson.M{"$or": append(rulers, bson.M{"owner_id": bson.M{"$eq": roleSlug}})}
 	} else {
 		filter = bson.M{"$and": append([]bson.M{}, rulers...)}
 	}
