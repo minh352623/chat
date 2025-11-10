@@ -527,15 +527,6 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 		//oldestUnreadCommentID = cachedData["oldest_unread_comment"].(string)
 		//}
 
-		//internalWg.Add(1)
-		//go func(postItemID string) {
-		//	defer internalWg.Done()
-		//	totalUnreadComments, oldestUnreadCommentID, err = s.commentRepo.CountUnreadComments(ctx, postItemID, userInfo.Role.Slug, userInfo.Role.Slug)
-		//	if err != nil {
-		//		return
-		//	}
-		//}(postItem.ID)
-		//internalWg.Wait()
 		err = post.PostCacheService().GetCachedPost(ctx, postItem.ID, &postResponse)
 
 		if err == nil {
