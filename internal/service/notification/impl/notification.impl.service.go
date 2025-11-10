@@ -86,8 +86,8 @@ func (s *notificationServiceImpl) MarkAllCommentNotificationsAsRead(ctx context.
 }
 
 func (s *notificationServiceImpl) CreatePostNotification(ctx context.Context, post *model.Post, participants []string, scheduledAt *time.Time) (string, error) {
-	// Create the main notification record
-	notification := &model.Notification{
+	// Create the main notificationInfo record
+	notificationInfo := &model.Notification{
 		ID:        bson.NewObjectID(),
 		PostID:    post.ID,
 		Title:     post.Title,
@@ -99,26 +99,24 @@ func (s *notificationServiceImpl) CreatePostNotification(ctx context.Context, po
 	}
 
 	if scheduledAt != nil {
-		notification.Status = model.NotificationSendStatusUnsent
-		notification.ScheduledAt = scheduledAt
+		notificationInfo.Status = model.NotificationSendStatusUnsent
+		notificationInfo.ScheduledAt = scheduledAt
 	} else {
-		notification.Status = model.NotificationSendStatusSent
+		notificationInfo.Status = model.NotificationSendStatusSent
 	}
 
-	if err := s.notificationRepo.CreateNotification(ctx, notification); err != nil {
+	if err := s.notificationRepo.CreateNotification(ctx, notificationInfo); err != nil {
 		return "", err
 	}
 
-	// Create individual user notification records for each participant
+	// Create individual user notificationInfo records for each participant
 	userNotifications := make([]model.UserNotification, 0, len(participants))
-
-	fmt.Println(scheduledAt, "PostSchedule")
 
 	if scheduledAt == nil {
 		for _, participantID := range participants {
 			userNotifications = append(userNotifications, model.UserNotification{
 				ID:             bson.NewObjectID(),
-				NotificationID: notification.ID,
+				NotificationID: notificationInfo.ID,
 				UserID:         participantID,
 				Status:         model.NotificationStatusUnread,
 				CreatedAt:      time.Now(),
@@ -127,10 +125,12 @@ func (s *notificationServiceImpl) CreatePostNotification(ctx context.Context, po
 		}
 	}
 
-	if len(userNotifications) > 0 && scheduledAt != nil {
+	fmt.Println(userNotifications, "PostSchedule")
+
+	if len(userNotifications) > 0 {
 		err := s.notificationRepo.CreateUserNotifications(ctx, userNotifications)
 		if err == nil {
-			return notification.ID.Hex(), nil
+			return notificationInfo.ID.Hex(), nil
 		}
 	}
 

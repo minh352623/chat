@@ -270,6 +270,8 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 
 			_ = r.db.Collection("user_notifications").FindOne(ctx, bson.M{"notification_id": notification.ID, "user_id": userID}).Decode(&userNotification)
 
+			fmt.Println(userNotification)
+
 			if !userNotification.NotificationID.IsZero() {
 				item.IsRead = userNotification.Status == model.NotificationStatusRead
 				item.NotificationID = userNotification.NotificationID.Hex()
