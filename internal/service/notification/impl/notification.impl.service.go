@@ -14,15 +14,17 @@ import (
 
 type notificationServiceImpl struct {
 	notificationRepo repo.INotificationRepository
+	commentRepo      repo.ICommentRepository
 }
 
 func (s *notificationServiceImpl) CountNotifications(ctx context.Context, userID string, status model.NotificationStatus) (int, error) {
 	return s.notificationRepo.CountUserNotifications(ctx, userID, status)
 }
 
-func NewNotificationServiceImpl(notificationRepo repo.INotificationRepository) notification.INotificationService {
+func NewNotificationServiceImpl(notificationRepo repo.INotificationRepository, commentRepo repo.ICommentRepository) notification.INotificationService {
 	return &notificationServiceImpl{
 		notificationRepo: notificationRepo,
+		commentRepo:      commentRepo,
 	}
 }
 
@@ -69,7 +71,7 @@ func (s *notificationServiceImpl) GetUserNotifications(ctx context.Context, user
 	}, nil
 }
 
-func (s *notificationServiceImpl) MarkNotificationAsRead(ctx context.Context, userID, notificationID string) error {
+func (s *notificationServiceImpl) MarkNotificationAsRead(ctx context.Context, userID, notificationID string) (*int64, error) {
 	return s.notificationRepo.MarkNotificationAsRead(ctx, userID, notificationID)
 }
 

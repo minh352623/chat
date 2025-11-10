@@ -21,7 +21,7 @@ type INotificationRepository interface {
 	CreateNotification(ctx context.Context, notification *model.Notification) error
 	CreateUserNotifications(ctx context.Context, userNotifications []model.UserNotification) error
 	GetUserNotifications(ctx context.Context, userID string, req vo.ListNotificationReq) ([]model.NotificationResponse, int64, error)
-	MarkNotificationAsRead(ctx context.Context, userID, notificationID string) error
+	MarkNotificationAsRead(ctx context.Context, userID, notificationID string) (*int64, error)
 	MarkAllNotificationsAsRead(ctx context.Context, userID string) error
 	MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string) error
 	CountUserNotifications(ctx context.Context, userID string, status model.NotificationStatus) (int, error)
@@ -154,10 +154,10 @@ func (r *notificationRepositoryImpl) GetUserNotifications(ctx context.Context, u
 	return results, totalCount, cursor.Err()
 }
 
-func (r *notificationRepositoryImpl) MarkNotificationAsRead(ctx context.Context, userID, notificationID string) error {
+func (r *notificationRepositoryImpl) MarkNotificationAsRead(ctx context.Context, userID, notificationID string) (*int64, error) {
 	notificationObjectID, err := bson.ObjectIDFromHex(notificationID)
 	if err != nil {
-		return errors.New("invalid notification ID")
+		return nil, errors.New("invalid notification ID")
 	}
 
 	filter := bson.D{
@@ -175,14 +175,14 @@ func (r *notificationRepositoryImpl) MarkNotificationAsRead(ctx context.Context,
 
 	result, err := r.db.Collection(userNotificationsCollection).UpdateOne(ctx, filter, update)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	if result.MatchedCount == 0 {
-		return errors.New("notification not found")
+		return nil, errors.New("notification not found")
 	}
 
-	return nil
+	return &result.MatchedCount, nil
 }
 
 func (r *notificationRepositoryImpl) MarkAllNotificationsAsRead(ctx context.Context, userID string) error {
