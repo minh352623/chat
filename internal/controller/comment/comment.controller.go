@@ -5,12 +5,14 @@ import (
 	"ecom/internal/service/comment"
 	"ecom/internal/service/notification"
 	"ecom/internal/service/post"
+	"ecom/internal/service/user"
 	"ecom/internal/utils/auth"
 	"ecom/internal/vo"
 	"ecom/pkg/response"
 	"fmt"
 	"net/http"
 	"strconv"
+	"sync"
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -61,22 +63,47 @@ func (c *CommentController) MarkCommentNotificationAsRead(ctx *gin.Context) {
 		return
 	}
 
+	userData, err := user.UserService().GetUserByID(ctx, userInfo.Sub.String(), apiKey)
+
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusNotFound, fmt.Sprintf("user not found: %s", userInfo.Sub.String()))
+		return
+	}
+
 	// Mark each notification as read
 	for _, notificationID := range req.NotificationIDs {
 		// Get the comment to verify it exists
-		_, err := comment.CommentService().GetComment(ctx, notificationID, userInfo.Sub.String(), apiKey)
+		commentInfo, err := comment.CommentService().GetComment(ctx, notificationID, userInfo.Sub.String(), apiKey)
 		if err != nil {
 			response.ErrorResponse(ctx, http.StatusNotFound, fmt.Sprintf("comment not found: %s", notificationID))
 			return
 		}
 
-		err = notification.NotificationService().MarkNotificationAsRead(ctx, userInfo.Sub.String(), notificationID)
+		numberOfRead, err := notification.NotificationService().MarkNotificationAsRead(ctx, userInfo.Sub.String(), notificationID)
 		if err != nil {
 			fmt.Println(err)
 
 			response.ErrorResponse(ctx, http.StatusBadRequest, fmt.Sprintf("failed to mark notification as read: %s", notificationID))
 			return
 		}
+
+		var (
+			countUnreadMessage  int64
+			oldestUnreadMessage string
+			wg                  sync.WaitGroup
+			cachedData          map[string]interface{}
+		)
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, commentInfo.PostID.Hex(), &cachedData, userData.RoleID.String())
+
+			countUnreadMessage = int64(cachedData["total_unread_comment"].(float64))
+			oldestUnreadMessage = cachedData["oldest_unread_comment"].(string)
+		}()
+		wg.Wait()
+
+		post.PostCacheService().CacheTotalUnreadComments(ctx, commentInfo.PostID.Hex(), map[string]interface{}{"total_unread_comment": countUnreadMessage - *numberOfRead, "oldest_unread_comment": oldestUnreadMessage}, userData.RoleID.String())
 	}
 
 	response.SuccessResponse(ctx, http.StatusOK, "notifications marked as read")

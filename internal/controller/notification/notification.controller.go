@@ -103,7 +103,7 @@ func (c *NotificationController) MarkNotificationAsRead(ctx *gin.Context) {
 		return
 	}
 
-	if err := notification.NotificationService().MarkNotificationAsRead(ctx, userInfo.Sub.String(), req.NotificationID); err != nil {
+	if _, err := notification.NotificationService().MarkNotificationAsRead(ctx, userInfo.Sub.String(), req.NotificationID); err != nil {
 		if err.Error() == "notification not found" {
 			response.ErrorResponse(ctx, http.StatusNotFound, "notification not found")
 			return
