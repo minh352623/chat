@@ -477,8 +477,8 @@ func (s *postServiceImpl) DeletePost(ctx context.Context, postID string, userID 
 	return s.postRepo.DeletePost(ctx, *postResponse, userID)
 }
 
-func (s *postServiceImpl) ListPosts(ctx context.Context, req vo.ListPostReq, userID string, apiKey string) (*model.PostListResponse, error) {
-	listPosts, err := s.postRepo.ListPosts(ctx, req, userID, apiKey)
+func (s *postServiceImpl) ListPosts(ctx context.Context, req vo.ListPostReq, userID string, apiKey string, roleSlug string) (*model.PostListResponse, error) {
+	listPosts, err := s.postRepo.ListPosts(ctx, req, userID, apiKey, roleSlug)
 
 	if err != nil {
 		return nil, err
@@ -503,7 +503,7 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 		ToDate:       req.ToDate,
 		IsAll:        req.IsAll,
 	}
-	listPosts, err := s.postRepo.ListPosts(ctx, listPostReq, userID, key)
+	listPosts, err := s.postRepo.ListPosts(ctx, listPostReq, userID, key, userInfo.Role.Slug)
 	if err != nil {
 		return nil, err
 	}

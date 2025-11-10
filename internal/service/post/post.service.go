@@ -16,7 +16,7 @@ type (
 		GetPostByIDWithComments(ctx context.Context, postID string, userID string, key string) (*model.PostWithComments, error)
 		UpdatePost(ctx context.Context, postID string, userID string, req *model.UpdatePostRequest, key string) (*model.PostResponse, error)
 		DeletePost(ctx context.Context, postID string, userID string, key string) error
-		ListPosts(ctx context.Context, req vo.ListPostReq, userID string, apiKey string) (*model.PostListResponse, error)
+		ListPosts(ctx context.Context, req vo.ListPostReq, userID string, apiKey string, roleSlug string) (*model.PostListResponse, error)
 		ListPostsByAdmin(ctx context.Context, req vo.ListPostReq, userID string, key string) (*model.PostListResponse, error)
 		LikePost(ctx context.Context, postID string, userID string, key string) error
 		UnlikePost(ctx context.Context, postID string, userID string, key string) error
