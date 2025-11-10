@@ -221,7 +221,7 @@ func (r *notificationRepositoryImpl) MarkAllCommentNotificationsAsRead(ctx conte
 				"$and": []bson.M{
 					bson.M{"user_id": userID},
 					bson.M{"status": model.NotificationStatusUnread},
-					bson.M{"created_at": bson.M{"$lt": fromCommentNotification.CreatedAt}},
+					bson.M{"created_at": bson.M{"$lte": fromCommentNotification.CreatedAt}},
 				},
 			},
 		},
