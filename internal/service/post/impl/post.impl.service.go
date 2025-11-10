@@ -515,27 +515,18 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 			totalComments         int64
 			totalUnreadComments   int64
 			oldestUnreadCommentID string
-			//cachedData            map[string]interface{}
+			cachedData            map[string]interface{}
 		)
-		//err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, postItem.ID, &cachedData, userInfo.RoleID.String())
+		err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, postItem.ID, &cachedData, userInfo.RoleID.String())
 
-		//if _, ok := cachedData["total_unread_comment"]; !ok {
-		totalUnreadComments, oldestUnreadCommentID, _ = s.commentRepo.CountUnreadComments(ctx, postItem.ID, userID, userInfo.Role.Slug)
-		//post.PostCacheService().CacheTotalUnreadComments(ctx, postItem.ID, map[string]interface{}{"total_unread_comment": totalUnreadComments, "oldest_unread_comment": oldestUnreadCommentID}, userInfo.RoleID.String())
-		//} else {
-		//totalUnreadComments = int64(cachedData["total_unread_comment"].(float64))
-		//oldestUnreadCommentID = cachedData["oldest_unread_comment"].(string)
-		//}
+		if _, ok := cachedData["total_unread_comment"]; !ok {
+			totalUnreadComments, oldestUnreadCommentID, _ = s.commentRepo.CountUnreadComments(ctx, postItem.ID, userID, userInfo.Role.Slug)
+			post.PostCacheService().CacheTotalUnreadComments(ctx, postItem.ID, map[string]interface{}{"total_unread_comment": totalUnreadComments, "oldest_unread_comment": oldestUnreadCommentID}, userInfo.RoleID.String())
+		} else {
+			totalUnreadComments = int64(cachedData["total_unread_comment"].(float64))
+			oldestUnreadCommentID = cachedData["oldest_unread_comment"].(string)
+		}
 
-		//internalWg.Add(1)
-		//go func(postItemID string) {
-		//	defer internalWg.Done()
-		//	totalUnreadComments, oldestUnreadCommentID, err = s.commentRepo.CountUnreadComments(ctx, postItemID, userInfo.Role.Slug, userInfo.Role.Slug)
-		//	if err != nil {
-		//		return
-		//	}
-		//}(postItem.ID)
-		//internalWg.Wait()
 		err = post.PostCacheService().GetCachedPost(ctx, postItem.ID, &postResponse)
 
 		if err == nil {

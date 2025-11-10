@@ -81,7 +81,6 @@ func (c *CommentController) MarkCommentNotificationAsRead(ctx *gin.Context) {
 		numberOfRead, err := notification.NotificationService().MarkNotificationAsRead(ctx, userInfo.Sub.String(), notificationID)
 		if err != nil {
 			fmt.Println(err)
-
 			response.ErrorResponse(ctx, http.StatusBadRequest, fmt.Sprintf("failed to mark notification as read: %s", notificationID))
 			return
 		}
@@ -96,6 +95,10 @@ func (c *CommentController) MarkCommentNotificationAsRead(ctx *gin.Context) {
 
 		countUnreadMessage = int64(cachedData["total_unread_comment"].(float64))
 		oldestUnreadMessage = cachedData["oldest_unread_comment"].(string)
+
+		if countUnreadMessage == *numberOfRead {
+			oldestUnreadMessage = ""
+		}
 
 		post.PostCacheService().CacheTotalUnreadComments(ctx, commentInfo.PostID.Hex(), map[string]interface{}{"total_unread_comment": countUnreadMessage - *numberOfRead, "oldest_unread_comment": oldestUnreadMessage}, userData.RoleID.String())
 	}
@@ -145,6 +148,8 @@ func (c *CommentController) MarkAllCommentNotificationsAsRead(ctx *gin.Context) 
 		return
 	}
 
+	fmt.Println(*numberOfRead, "numberOfRead")
+
 	commentInfo, err := comment.CommentService().GetComment(ctx, commentID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusNotFound, fmt.Sprintf("comment not found: %s", commentID))
@@ -161,6 +166,10 @@ func (c *CommentController) MarkAllCommentNotificationsAsRead(ctx *gin.Context) 
 
 	countUnreadMessage = int64(cachedData["total_unread_comment"].(float64))
 	oldestUnreadMessage = cachedData["oldest_unread_comment"].(string)
+
+	if *numberOfRead == countUnreadMessage {
+		oldestUnreadMessage = ""
+	}
 
 	post.PostCacheService().CacheTotalUnreadComments(ctx, commentInfo.PostID.Hex(), map[string]interface{}{"total_unread_comment": countUnreadMessage - *numberOfRead, "oldest_unread_comment": oldestUnreadMessage}, userData.RoleID.String())
 
