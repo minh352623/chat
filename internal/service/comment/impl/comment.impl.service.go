@@ -229,74 +229,136 @@ func (s *commentService) ListRepliesByParentAndReplyToWithCursor(ctx context.Con
 }
 
 func (s *commentService) PinComment(ctx context.Context, commentID string, userID string, key string) (model.Comment, error) {
+	var (
+		userInfo    *vo.UserDto
+		commentInfo *model.Comment
+		err         error
+		wg          sync.WaitGroup
+	)
+
 	id, err := bson.ObjectIDFromHex(commentID)
 	if err != nil {
 		return model.Comment{}, errors.New("invalid comment ID")
 	}
 
-	comment, err := s.commentRepo.GetCommentByID(ctx, id)
-	if err != nil {
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		commentInfo, err = s.commentRepo.GetCommentByID(ctx, id)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		userInfo, err = user.UserService().GetUserByID(ctx, userID, key)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
+	if commentInfo == nil {
 		return model.Comment{}, errors.New("comment not found")
 	}
 
-	post, err := s.postRepo.GetPostRawByID(ctx, comment.PostID)
+	postInfo, err := s.postRepo.GetPostRawByID(ctx, commentInfo.PostID)
 
-	if err != nil {
-		return model.Comment{}, errors.New("post not found")
+	if postInfo == nil {
+		return model.Comment{}, errors.New("post is not available")
 	}
 
-	if post.OwnerID != userID {
+	ownerInfo, err := user.UserService().GetUserByID(ctx, postInfo.OwnerID, key)
+
+	isPin := false
+	if err == nil {
+		if ownerInfo.Role.Slug == userInfo.Role.Slug {
+			isPin = true
+		}
+	} else {
+		if postInfo.OwnerID == userID {
+			isPin = true
+		}
+	}
+
+	if !isPin {
 		return model.Comment{}, errors.New("unauthorized to perform this action")
 	}
 
-	//if len(post.Comments) > 0 {
-	//	pinnedComment := post.Comments[0]
-	//	if pinnedComment.TimePin != &(time.Time{}) {
-	//		err = s.commentRepo.UnpinComment(ctx, pinnedComment.ID)
-	//		if err != nil {
-	//			return model.Comment{}, err
-	//		}
-	//	}
-	//}
-
-	timePin, err := s.commentRepo.PinComment(ctx, id)
+	timePin, err := s.commentRepo.PinComment(ctx, id, userID)
 	if err != nil {
 		return model.Comment{}, err
 	}
-	comment.TimePin = timePin
+	commentInfo.TimePin = timePin
 
-	return *comment, nil
+	return *commentInfo, nil
 }
 
 func (s *commentService) UnpinComment(ctx context.Context, commentID string, userID string, key string) (model.Comment, error) {
+	var (
+		userInfo    *vo.UserDto
+		commentInfo *model.Comment
+		err         error
+		wg          sync.WaitGroup
+	)
+
 	id, err := bson.ObjectIDFromHex(commentID)
 	if err != nil {
 		return model.Comment{}, errors.New("invalid comment ID")
 	}
 
-	comment, err := s.commentRepo.GetCommentByID(ctx, id)
-	if err != nil {
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		commentInfo, err = s.commentRepo.GetCommentByID(ctx, id)
+		if commentInfo == nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		userInfo, err = user.UserService().GetUserByID(ctx, userID, key)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
+	if commentInfo == nil {
 		return model.Comment{}, errors.New("comment not found")
 	}
 
-	postItem, err := s.postRepo.GetPostRawByID(ctx, comment.PostID)
+	postInfo, err := s.postRepo.GetPostRawByID(ctx, commentInfo.PostID)
 
-	if err != nil {
-		return model.Comment{}, errors.New("post not found")
+	if postInfo == nil {
+		return model.Comment{}, errors.New("post is not available")
 	}
 
-	if postItem.OwnerID != userID {
+	ownerInfo, _ := user.UserService().GetUserByID(ctx, postInfo.OwnerID, key)
+
+	isUnpin := false
+	if userInfo != nil {
+		if ownerInfo != nil && ownerInfo.Role.Slug == userInfo.Role.Slug {
+			isUnpin = true
+		}
+	} else {
+		if postInfo.OwnerID == userID {
+			isUnpin = true
+		}
+	}
+
+	if !isUnpin {
 		return model.Comment{}, errors.New("unauthorized to perform this action")
 	}
 
-	err = s.commentRepo.UnpinComment(ctx, id)
+	err = s.commentRepo.UnpinComment(ctx, id, userID)
 	if err != nil {
 		return model.Comment{}, err
 	}
 	var timePin *time.Time
-	comment.TimePin = timePin
+	commentInfo.TimePin = timePin
 
-	return *comment, nil
+	return *commentInfo, nil
 }
 
 func (s *commentService) CreateComment(ctx context.Context, userID string, req *model.CreateCommentRequest, key string) (*model.CommentReply, error) {

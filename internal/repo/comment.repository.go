@@ -41,8 +41,8 @@ type ICommentRepository interface {
 	IsCommentLiked(ctx context.Context, commentID bson.ObjectID, userID string) (bool, error)
 	GetCommentLikes(ctx context.Context, commentID bson.ObjectID) (int64, error)
 	ListRepliesByCommentID(ctx context.Context, parentID bson.ObjectID, page, pageSize int) ([]*model.Comment, int64, error)
-	PinComment(ctx context.Context, commentID bson.ObjectID) (*time.Time, error)
-	UnpinComment(ctx context.Context, commentID bson.ObjectID) error
+	PinComment(ctx context.Context, commentID bson.ObjectID, userID string) (*time.Time, error)
+	UnpinComment(ctx context.Context, commentID bson.ObjectID, userID string) error
 	GetPinnedCommentByPostID(ctx context.Context, postID bson.ObjectID) (*model.CommentReply, error)
 	ListCommentsByTreeNodes(ctx context.Context, postID bson.ObjectID, cursor string, limit int, userID string, key string) (*model.CommentCursorResponse, error)
 	GetRootCommentByID(ctx context.Context, commentID bson.ObjectID) (*model.CommentTree, error)
@@ -1543,7 +1543,7 @@ func (r *commentRepository) ListRepliesByCommentID(ctx context.Context, parentID
 	return replies, count, nil
 }
 
-func (r *commentRepository) PinComment(ctx context.Context, commentID bson.ObjectID) (*time.Time, error) {
+func (r *commentRepository) PinComment(ctx context.Context, commentID bson.ObjectID, userID string) (*time.Time, error) {
 	timePin := time.Now()
 	_, err := r.db.Collection(commentCollection).UpdateOne(
 		ctx,
@@ -1551,6 +1551,7 @@ func (r *commentRepository) PinComment(ctx context.Context, commentID bson.Objec
 		bson.M{
 			"$set": bson.M{
 				"time_pin":   timePin,
+				"updated_by": userID,
 				"updated_at": timePin,
 			},
 		},
@@ -1561,7 +1562,7 @@ func (r *commentRepository) PinComment(ctx context.Context, commentID bson.Objec
 	return &timePin, nil
 }
 
-func (r *commentRepository) UnpinComment(ctx context.Context, commentID bson.ObjectID) error {
+func (r *commentRepository) UnpinComment(ctx context.Context, commentID bson.ObjectID, userID string) error {
 	_, err := r.db.Collection(commentCollection).UpdateOne(
 		ctx,
 		bson.M{"_id": commentID},
@@ -1571,6 +1572,7 @@ func (r *commentRepository) UnpinComment(ctx context.Context, commentID bson.Obj
 			},
 			"$set": bson.M{
 				"updated_at": time.Now(),
+				"updated_by": userID,
 			},
 		},
 	)
