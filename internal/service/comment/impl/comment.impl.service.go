@@ -11,6 +11,7 @@ import (
 	"ecom/internal/vo"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -502,6 +503,12 @@ func (s *commentService) CreateComment(ctx context.Context, userID string, req *
 
 func (s *commentService) GetComment(ctx context.Context, commentID string, userID string, apiKey string) (*model.CommentReply, error) {
 	id, err := bson.ObjectIDFromHex(commentID)
+	var (
+		wg               sync.WaitGroup
+		userNotification *model.UserNotification
+		commenterInfo    *vo.UserDto
+		isRead           bool
+	)
 	if err != nil {
 		fmt.Println(commentID)
 		return nil, errors.New("invalid commentItem ID")
@@ -513,7 +520,19 @@ func (s *commentService) GetComment(ctx context.Context, commentID string, userI
 	}
 
 	// Get commenter info
-	commenterInfo, err := user.UserService().GetUserByID(ctx, commentItem.CommenterID, apiKey)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		commenterInfo, err = user.UserService().GetUserByID(ctx, commentItem.CommenterID, apiKey)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		userNotification, err = s.commentRepo.GetCommentNotificationByID(ctx, commentItem.ID)
+	}()
+	wg.Wait()
 	if err != nil {
 		return nil, err
 	}
@@ -617,6 +636,12 @@ func (s *commentService) GetComment(ctx context.Context, commentID string, userI
 		}
 	}
 
+	if userNotification == nil {
+		isRead = true
+	} else {
+		isRead = userNotification.Status == model.NotificationStatusRead
+	}
+
 	return &model.CommentReply{
 		ID:               commentItem.ID,
 		PostID:           commentItem.PostID,
@@ -633,6 +658,7 @@ func (s *commentService) GetComment(ctx context.Context, commentID string, userI
 		CreatedAt:        commentItem.CreatedAt,
 		UpdatedAt:        commentItem.UpdatedAt,
 		Liked:            liked,
+		IsRead:           &isRead,
 	}, nil
 }
 

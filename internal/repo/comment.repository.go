@@ -51,6 +51,7 @@ type ICommentRepository interface {
 	GetCommentByIDTreeNodes(ctx context.Context, id bson.ObjectID) (*model.CommentTree, error)
 	GetDescendantComments(ctx context.Context, commentID bson.ObjectID, cursor *string, limit *int) ([]*model.CommentTree, *int64, *string, error)
 	CountUnreadComments(ctx context.Context, postID string, userID string, roleSlug string) (int64, string, error)
+	GetCommentNotificationByID(ctx context.Context, id bson.ObjectID) (*model.UserNotification, error)
 }
 
 type commentRepository struct {
@@ -822,6 +823,17 @@ func (r *commentRepository) CreateComment(ctx context.Context, comment *model.Co
 	return err
 }
 
+func (r *commentRepository) GetCommentNotificationByID(ctx context.Context, id bson.ObjectID) (*model.UserNotification, error) {
+	var userNotification model.UserNotification
+
+	err := r.db.Collection(userNotificationsCollection).FindOne(ctx, bson.M{"notification_id": id}).Decode(&userNotification)
+
+	if err != nil {
+		return nil, err
+	}
+	return &userNotification, nil
+}
+
 func (r *commentRepository) GetCommentByID(ctx context.Context, id bson.ObjectID) (*model.Comment, error) {
 	var comment model.Comment
 
@@ -1313,12 +1325,18 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 
 		// Sort comments has time_pin and time_pin is not nil
 		for i := range commentReplies {
-			var userNoti model.UserNotification
+			var (
+				userNoti model.UserNotification
+				isRead   bool
+			)
 			err = r.db.Collection(userNotificationsCollection).FindOne(ctx, bson.M{"notification_id": commentReplies[i].ID}).Decode(&userNoti)
 			if err == nil {
-				isRead := userNoti.Status == model.NotificationStatusRead
-				commentReplies[i].IsRead = &isRead
+				isRead = userNoti.Status == model.NotificationStatusRead
+			} else {
+				isRead = true
 			}
+
+			commentReplies[i].IsRead = &isRead
 
 			if commenter, ok := mappedCommenters[commentReplies[i].CommenterID]; ok {
 				commentReplies[i].Commenter = commenter
