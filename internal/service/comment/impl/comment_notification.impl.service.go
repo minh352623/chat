@@ -139,7 +139,6 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 						countUnreadMessage, oldestUnreadMessage, _ = c.commentRepo.CountUnreadComments(ctx, post.ID.Hex(), p, p)
 						if countUnreadMessage == 0 {
 							countUnreadMessage = 1
-							oldestUnreadMessage = comment.ID.Hex()
 						} else {
 							if oldestUnreadMessage != comment.ID.Hex() {
 								countUnreadMessage += 1
