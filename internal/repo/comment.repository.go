@@ -1278,33 +1278,6 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 		}
 	}
 
-	for _, comment := range comments {
-		replies := repliesByParent[comment.ID]
-		childCount := countsByParent[comment.ID]
-
-		commentReply := model.CommentReply{
-			ID:              comment.ID,
-			PostID:          comment.PostID,
-			CommenterID:     comment.CommenterID,
-			Content:         comment.Content,
-			Likes:           comment.Likes,
-			Replies:         childCount,
-			RepliedComments: replies,
-			CreatedAt:       comment.CreatedAt,
-			UpdatedAt:       comment.UpdatedAt,
-			Liked:           likedMap[comment.ID],
-		}
-
-		if comment.TimePin != nil && !comment.TimePin.IsZero() {
-			commentReply.TimePin = comment.TimePin
-		}
-		if comment.ParentCommentID != nil && !comment.ParentCommentID.IsZero() {
-			commentReply.ParentCommentID = comment.ParentCommentID
-		}
-
-		commentReplies = append(commentReplies, commentReply)
-	}
-
 	if len(commenterIds) > 0 {
 		users, err := user.UserService().ListUserByIds(ctx, commenterIds, key)
 		if err != nil {
@@ -1323,52 +1296,83 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 		for _, commenter := range commenters {
 			mappedCommenters[commenter.ID.String()] = *commenter
 		}
+	}
 
-		// Sort comments has time_pin and time_pin is not nil
-		for i := range commentReplies {
-			var (
-				userNoti model.UserNotification
-				isRead   bool
-			)
-			err = r.db.Collection(userNotificationsCollection).FindOne(ctx, bson.M{"notification_id": commentReplies[i].ID}).Decode(&userNoti)
-			if err == nil {
-				isRead = userNoti.Status == model.NotificationStatusRead
-			} else {
-				isRead = true
-			}
+	for _, comment := range comments {
+		replies := repliesByParent[comment.ID]
+		childCount := countsByParent[comment.ID]
 
-			commentReplies[i].IsRead = &isRead
+		commentReply := model.CommentReply{
+			ID:              comment.ID,
+			PostID:          comment.PostID,
+			CommenterID:     comment.CommenterID,
+			Content:         comment.Content,
+			Likes:           comment.Likes,
+			Replies:         childCount,
+			RepliedComments: replies,
+			CreatedAt:       comment.CreatedAt,
+			UpdatedAt:       comment.UpdatedAt,
+			Liked:           likedMap[comment.ID],
+		}
 
-			if commenter, ok := mappedCommenters[commentReplies[i].CommenterID]; ok {
-				commentReplies[i].Commenter = commenter
-				if commentReplies[i].RepliedComments != nil {
-					for j, rc := range commentReplies[i].RepliedComments {
-						if commentReplies[i].RepliedComments[j].Likes > 0 {
-							isLiked, _ := r.IsCommentLiked(ctx, commentReplies[i].RepliedComments[j].ID, commentReplies[i].RepliedComments[j].CommenterID)
-							commentReplies[i].RepliedComments[j].Liked = isLiked
-						}
-						if rcCommenter, rcOk := mappedCommenters[rc.CommenterID]; rcOk {
-							commentReplies[i].RepliedComments[j].Commenter = rcCommenter
-							replyToComment := commentReplies[i].RepliedComments[j].ReplyToComment
-							if rtcCommenter, rtcOk := mappedCommenters[replyToComment.CommenterID]; rtcOk {
-								commentReplies[i].RepliedComments[j].ReplyToComment.Commenter = rtcCommenter
-							}
+		if commenter, ok := mappedCommenters[comment.CommenterID]; ok {
+			commentReply.Commenter = commenter
+		}
+
+		if comment.TimePin != nil && !comment.TimePin.IsZero() {
+			commentReply.TimePin = comment.TimePin
+		}
+		if comment.ParentCommentID != nil && !comment.ParentCommentID.IsZero() {
+			commentReply.ParentCommentID = comment.ParentCommentID
+		}
+
+		commentReplies = append(commentReplies, commentReply)
+	}
+
+	// Sort comments has time_pin and time_pin is not nil
+	for i := range commentReplies {
+		var (
+			userNoti model.UserNotification
+			isRead   bool
+		)
+		err = r.db.Collection(userNotificationsCollection).FindOne(ctx, bson.M{"notification_id": commentReplies[i].ID}).Decode(&userNoti)
+		if err == nil {
+			isRead = userNoti.Status == model.NotificationStatusRead
+		} else {
+			isRead = true
+		}
+
+		commentReplies[i].IsRead = &isRead
+
+		if commenter, ok := mappedCommenters[commentReplies[i].CommenterID]; ok {
+			commentReplies[i].Commenter = commenter
+			if commentReplies[i].RepliedComments != nil {
+				for j, rc := range commentReplies[i].RepliedComments {
+					if commentReplies[i].RepliedComments[j].Likes > 0 {
+						isLiked, _ := r.IsCommentLiked(ctx, commentReplies[i].RepliedComments[j].ID, commentReplies[i].RepliedComments[j].CommenterID)
+						commentReplies[i].RepliedComments[j].Liked = isLiked
+					}
+					if rcCommenter, rcOk := mappedCommenters[rc.CommenterID]; rcOk {
+						commentReplies[i].RepliedComments[j].Commenter = rcCommenter
+						replyToComment := commentReplies[i].RepliedComments[j].ReplyToComment
+						if rtcCommenter, rtcOk := mappedCommenters[replyToComment.CommenterID]; rtcOk {
+							commentReplies[i].RepliedComments[j].ReplyToComment.Commenter = rtcCommenter
 						}
 					}
 				}
 			}
-
-			sort.Slice(commentReplies, func(i, j int) bool {
-				if commentReplies[i].TimePin != nil && commentReplies[j].TimePin != nil {
-					return commentReplies[i].TimePin.Before(*commentReplies[j].TimePin)
-				} else if commentReplies[i].TimePin != nil {
-					return true
-				} else if commentReplies[j].TimePin != nil {
-					return false
-				}
-				return commentReplies[i].CreatedAt.After(commentReplies[j].CreatedAt)
-			})
 		}
+
+		sort.Slice(commentReplies, func(i, j int) bool {
+			if commentReplies[i].TimePin != nil && commentReplies[j].TimePin != nil {
+				return commentReplies[i].TimePin.Before(*commentReplies[j].TimePin)
+			} else if commentReplies[i].TimePin != nil {
+				return true
+			} else if commentReplies[j].TimePin != nil {
+				return false
+			}
+			return commentReplies[i].CreatedAt.After(commentReplies[j].CreatedAt)
+		})
 	}
 
 	var nextCursor string
