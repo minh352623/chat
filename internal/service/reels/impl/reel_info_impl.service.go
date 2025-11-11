@@ -1,0 +1,203 @@
+package impl
+
+import (
+	"context"
+	"ecom/internal/model"
+	"ecom/internal/repo"
+	"ecom/internal/service/reels"
+	"ecom/internal/service/user"
+	"ecom/pkg/pagination"
+	"fmt"
+	"sync"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+)
+
+type reelInfoServiceImpl struct {
+	reelRepo repo.IReelRepository
+}
+
+func NewReelInfoServiceImpl(
+	reelRepo repo.IReelRepository,
+) reels.IReelInfoService {
+	return &reelInfoServiceImpl{
+		reelRepo: reelRepo,
+	}
+}
+
+func (reel *reelInfoServiceImpl) GetReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error) {
+	var (
+		wg            sync.WaitGroup
+		err           error
+		reelsResponse []model.ReelResponse
+		reelsBaseInfo []model.ReelBaseInfo
+		totalRecords  int64
+	)
+
+	if cursorParams.Limit == nil {
+		defaultLimit := repo.DefaultLimit
+		cursorParams.Limit = &defaultLimit
+	}
+	if cursorParams.Sort == nil {
+		defaultSort := repo.DefaultSort
+		cursorParams.Sort = &defaultSort
+	}
+	if cursorParams.Sorted == nil {
+		defaultSorted := repo.DefaultSorted
+		cursorParams.Sorted = &defaultSorted
+	}
+
+	baseVisibility := bson.M{"$or": []bson.M{
+		{"owner_id": userID},
+		bson.M{"$and": []bson.M{
+			bson.M{"owner_id": bson.M{"$ne": userID}},
+			bson.M{"notification_status": bson.M{"$eq": model.NotificationSendStatusSent}},
+			bson.M{"status": bson.M{"$in": []model.ReelStatus{model.ReelStatusPublished}}},
+			bson.M{"approving_status": bson.M{"$in": []model.ReelApprovingStatus{model.ReelApprovingStatusApproved}}},
+		}},
+	}}
+
+	opts := options.Find().SetSort(bson.D{{"updated_at", -1}, {"_id", -1}}).SetLimit(int64(*cursorParams.Limit + 1))
+
+	var reelFilter bson.M
+
+	if cursorParams.Cursor != nil {
+		cursorAct, err := pagination.DecodeActivitiesCursor(*cursorParams.Cursor)
+		if err != nil {
+			return nil, fmt.Errorf("invalid cursor: %w", err)
+		}
+
+		if oid, convErr := bson.ObjectIDFromHex(cursorAct.ID); convErr == nil {
+			reelFilter = pagination.BuildCursorFilter(&pagination.CursorInfo{ID: oid, CreatedAt: cursorAct.CreatedAt}, baseVisibility)
+		} else {
+			reelFilter = bson.M{}
+			for k, v := range baseVisibility {
+				reelFilter[k] = v
+			}
+			reelFilter["$or"] = []bson.M{
+				{"updated_at": bson.M{"$lt": cursorAct.CreatedAt}},
+			}
+		}
+	} else {
+		reelFilter = baseVisibility
+	}
+
+	reelFilter = bson.M{"$and": append([]bson.M{}, reelFilter, bson.M{"status": bson.M{"$ne": model.ReelStatusDeleted}, "type": model.PostReelType})}
+
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		reelsBaseInfo, err = reel.reelRepo.FindManyWithCursor(ctx, reelFilter, opts)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		totalRecords, err = reel.reelRepo.CountWithFilter(ctx, baseVisibility)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
+	if err != nil {
+		return &model.ReelCursorResponse{}, err
+	}
+
+	if len(reelsBaseInfo) == 0 {
+		return &model.ReelCursorResponse{
+			Reels: make([]model.ReelResponse, 0),
+		}, nil
+	}
+
+	userIds := make([]string, len(reelsBaseInfo))
+
+	for _, reelItem := range reelsBaseInfo {
+		userIds = append(userIds, reelItem.OwnerID)
+	}
+
+	wg.Add(len(userIds))
+	mappedOwners := make(map[string]*model.AuthorBaseInfoDto, len(userIds))
+	for _, userId := range userIds {
+		go func() {
+			defer wg.Done()
+			reelOwner, err := user.UserService().GetUserByID(ctx, userId, apiKey)
+			if err == nil {
+				mappedOwners[userId] = &model.AuthorBaseInfoDto{
+					ID:        reelOwner.ID,
+					Email:     reelOwner.Email,
+					FirstName: reelOwner.FirstName,
+					LastName:  reelOwner.LastName,
+					Avatar:    reelOwner.Avatar,
+				}
+			}
+		}()
+	}
+	wg.Wait()
+
+	for _, reelItem := range reelsBaseInfo {
+		var (
+			//userNotification model.UserNotification
+			totalComments int64
+		)
+
+		item := model.ReelResponse{
+			ReelBaseInfo: reelItem,
+			Owner: &model.AuthorBaseInfoDto{
+				ID:        mappedOwners[reelItem.OwnerID].ID,
+				Email:     mappedOwners[reelItem.OwnerID].Email,
+				FirstName: mappedOwners[reelItem.OwnerID].FirstName,
+				LastName:  mappedOwners[reelItem.OwnerID].LastName,
+				Avatar:    mappedOwners[reelItem.OwnerID].Avatar,
+			},
+		}
+
+		liked := false
+
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			err = reels.ReelCacheService().GetCachedIsLiked(ctx, reelItem.ID.Hex(), userID, &liked)
+			if err != nil {
+				return
+			}
+			item.Liked = liked
+		}()
+		go func() {
+			defer wg.Done()
+			err = reels.ReelCacheService().GetTotalComments(ctx, reelItem.ID.Hex(), totalComments)
+			if err != nil {
+				return
+			}
+		}()
+		wg.Wait()
+
+		item.TotalComments = int(totalComments)
+		item.Liked = liked
+		reelsResponse = append(reelsResponse, item)
+	}
+
+	hasNext := len(reelsResponse) > *cursorParams.Limit
+	if hasNext {
+		reelsResponse = reelsResponse[:*cursorParams.Limit]
+	}
+
+	var nextCursor string
+	if hasNext && len(reelsResponse) > 0 {
+		lastReel := reelsResponse[len(reelsResponse)-1]
+		cursorInfo := pagination.CursorInfo{
+			ID:        lastReel.ID,
+			CreatedAt: lastReel.UpdatedAt,
+		}
+		nextCursor, _ = pagination.EncodeCursor(cursorInfo)
+	}
+
+	return &model.ReelCursorResponse{
+		Reels:      reelsResponse,
+		Total:      int(totalRecords),
+		HasMore:    nextCursor != "",
+		NextCursor: nextCursor,
+	}, nil
+}
