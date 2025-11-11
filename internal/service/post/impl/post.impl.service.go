@@ -12,7 +12,6 @@ import (
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
 	"errors"
-	"fmt"
 	"sync"
 	"time"
 
@@ -89,28 +88,29 @@ func (s *postServiceImpl) GetPostByID(ctx context.Context, postID string, userID
 		liked, _ = s.postRepo.IsPostLiked(ctx, parseID, userID, apiKey)
 	}
 	totalComments, _ := s.postRepo.GetPostTotalComments(ctx, id)
-	fmt.Sprintf("cached total comments: %d", totalComments)
 
 	postResponse := model.PostResponse{
-		ID:             postItem.ID,
-		Title:          postItem.Title,
-		Type:           postItem.Type,
-		Info:           postItem.Info,
-		Value:          postItem.Value,
-		Description:    postItem.Description,
-		OwnerID:        postItem.OwnerID,
-		Content:        postItem.Content,
-		Media:          postItem.Media,
-		Sound:          postItem.Sound,
-		Likes:          postItem.Likes,
-		Tags:           postItem.Tags,
-		Status:         postItem.Status,
-		Participants:   postItem.Participants,
-		IsAllowComment: postItem.IsAllowComment,
-		CreatedAt:      postItem.CreatedAt,
-		UpdatedAt:      postItem.UpdatedAt,
-		Liked:          liked,
-		TotalComments:  int(totalComments),
+		ID:                  postItem.ID,
+		Title:               postItem.Title,
+		Type:                postItem.Type,
+		Info:                postItem.Info,
+		Value:               postItem.Value,
+		Description:         postItem.Description,
+		OwnerID:             postItem.OwnerID,
+		Content:             postItem.Content,
+		Media:               postItem.Media,
+		Sound:               postItem.Sound,
+		Likes:               postItem.Likes,
+		Tags:                postItem.Tags,
+		Status:              postItem.Status,
+		Participants:        postItem.Participants,
+		IsAllowComment:      postItem.IsAllowComment,
+		CreatedAt:           postItem.CreatedAt,
+		UpdatedAt:           postItem.UpdatedAt,
+		Liked:               liked,
+		TotalComments:       int(totalComments),
+		TotalUnreadComments: postItem.TotalUnreadComments,
+		OldestUnreadComment: postItem.OldestUnreadComment,
 	}
 	notificationInfo, err := notification.NotificationHandler().GetNotificationByPostID(ctx, id)
 
@@ -515,17 +515,17 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 			totalComments         int64
 			totalUnreadComments   int64
 			oldestUnreadCommentID string
-			//cachedData            map[string]interface{}
+			cachedData            map[string]interface{}
 		)
-		//err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, postItem.ID, &cachedData, userInfo.RoleID.String())
+		err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, postItem.ID, &cachedData, userInfo.RoleID.String())
 
-		//if _, ok := cachedData["total_unread_comment"]; !ok {
-		totalUnreadComments, oldestUnreadCommentID, _ = s.commentRepo.CountUnreadComments(ctx, postItem.ID, userID, userInfo.Role.Slug)
-		//post.PostCacheService().CacheTotalUnreadComments(ctx, postItem.ID, map[string]interface{}{"total_unread_comment": totalUnreadComments, "oldest_unread_comment": oldestUnreadCommentID}, userInfo.RoleID.String())
-		//} else {
-		//totalUnreadComments = int64(cachedData["total_unread_comment"].(float64))
-		//oldestUnreadCommentID = cachedData["oldest_unread_comment"].(string)
-		//}
+		if _, ok := cachedData["total_unread_comment"]; !ok {
+			totalUnreadComments, oldestUnreadCommentID, _ = s.commentRepo.CountUnreadComments(ctx, postItem.ID, userID, userInfo.Role.Slug)
+			post.PostCacheService().CacheTotalUnreadComments(ctx, postItem.ID, map[string]interface{}{"total_unread_comment": totalUnreadComments, "oldest_unread_comment": oldestUnreadCommentID}, userInfo.RoleID.String())
+		} else {
+			totalUnreadComments = int64(cachedData["total_unread_comment"].(float64))
+			oldestUnreadCommentID = cachedData["oldest_unread_comment"].(string)
+		}
 
 		err = post.PostCacheService().GetCachedPost(ctx, postItem.ID, &postResponse)
 
@@ -536,7 +536,7 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 				totalComments, _ = s.postRepo.GetPostTotalComments(ctx, parseId)
 			}
 			postResponse.TotalComments = int(totalComments)
-			postResponse.TotalUnreadComments = int(totalUnreadComments)
+			postResponse.TotalUnreadComments = totalUnreadComments
 			postResponse.OldestUnreadComment = &oldestUnreadCommentID
 			postResponses = append(postResponses, postResponse)
 			continue
@@ -552,7 +552,7 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 				ID:                  postItem.ID,
 				Title:               postItem.Title,
 				Type:                postItem.Type,
-				TotalUnreadComments: int(totalUnreadComments),
+				TotalUnreadComments: totalUnreadComments,
 				OldestUnreadComment: &oldestUnreadCommentID,
 				Info:                postItem.Info,
 				Value:               postItem.Value,
