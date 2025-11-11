@@ -293,10 +293,12 @@ func (r *postRepository) CreatePost(ctx context.Context, post *model.Post) error
 
 func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, userId string, apiKey string) (*model.PostResponse, error) {
 	var (
-		rawPost  model.Post
-		userInfo *vo.UserDto
-		wg       sync.WaitGroup
-		err      error
+		rawPost             model.Post
+		userInfo            *vo.UserDto
+		wg                  sync.WaitGroup
+		err                 error
+		countUnreadMessage  int64
+		oldestUnreadMessage string
 	)
 
 	wg.Add(2)
@@ -338,26 +340,42 @@ func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, user
 	liked, _ = r.IsPostLiked(ctx, id, userId, apiKey)
 	totalComments, _ := r.GetPostTotalComments(ctx, id)
 
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		var cachedData map[string]interface{}
+		err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, rawPost.ID.Hex(), &cachedData, userInfo.RoleID.String())
+		if err != nil {
+			return
+		}
+
+		countUnreadMessage = int64(cachedData["total_unread_comment"].(float64))
+		oldestUnreadMessage = cachedData["oldest_unread_comment"].(string)
+	}()
+	wg.Wait()
+
 	postItem := &model.PostResponse{
-		ID:             rawPost.ID.Hex(),
-		Title:          rawPost.Title,
-		Type:           rawPost.Type,
-		Info:           rawPost.Info,
-		Value:          rawPost.Value,
-		Description:    rawPost.Description,
-		OwnerID:        rawPost.OwnerID,
-		Content:        rawPost.Content,
-		Media:          rawPost.Media,
-		Sound:          rawPost.Sound,
-		Likes:          rawPost.Likes,
-		Tags:           rawPost.Tags,
-		Status:         rawPost.Status,
-		Participants:   rawPost.Participants,
-		IsAllowComment: rawPost.IsAllowComment,
-		CreatedAt:      rawPost.CreatedAt,
-		UpdatedAt:      rawPost.UpdatedAt,
-		Liked:          liked,
-		TotalComments:  int(totalComments),
+		ID:                  rawPost.ID.Hex(),
+		Title:               rawPost.Title,
+		Type:                rawPost.Type,
+		Info:                rawPost.Info,
+		Value:               rawPost.Value,
+		Description:         rawPost.Description,
+		OwnerID:             rawPost.OwnerID,
+		Content:             rawPost.Content,
+		Media:               rawPost.Media,
+		Sound:               rawPost.Sound,
+		Likes:               rawPost.Likes,
+		Tags:                rawPost.Tags,
+		Status:              rawPost.Status,
+		Participants:        rawPost.Participants,
+		IsAllowComment:      rawPost.IsAllowComment,
+		CreatedAt:           rawPost.CreatedAt,
+		UpdatedAt:           rawPost.UpdatedAt,
+		Liked:               liked,
+		TotalComments:       int(totalComments),
+		TotalUnreadComments: countUnreadMessage,
+		OldestUnreadComment: &oldestUnreadMessage,
 	}
 
 	notificationItem, err := notification.NotificationHandler().GetNotificationByPostID(ctx, id)
