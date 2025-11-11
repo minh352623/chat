@@ -152,7 +152,7 @@ type PostResponse struct {
 	Media               []Media                `bson:"media,omitempty" json:"media,omitempty"`
 	Sound               string                 `json:"sound,omitempty"`
 	Likes               int                    `bson:"likes" json:"likes"`
-	TotalUnreadComments int                    `bson:"total_unread_comments" json:"total_unread_comments" binding:"omitempty"`
+	TotalUnreadComments int64                  `bson:"total_unread_comments" json:"total_unread_comments" binding:"omitempty"`
 	TotalComments       int                    `json:"total_comments"`
 	OldestUnreadComment *string                `json:"oldest_unread_comment" bson:"oldest_unread_comment" binding:"omitempty"`
 	Tags                []string               `json:"tags" bson:"tags"`
