@@ -121,7 +121,6 @@ func (p *postCacheServiceImpl) GetCachedTotalComments(ctx context.Context, postI
 
 func (p *postCacheServiceImpl) GetCachedTotalUnreadComments(ctx context.Context, postID string, data *map[string]interface{}, roleID string) error {
 	cacheKey := p.GeneratePostCacheKey(postID, fmt.Sprintf("total_unread_comments:%s", roleID))
-	fmt.Println(cacheKey)
 	cachedData, err := p.redisService.Get(ctx, cacheKey)
 	if err != nil {
 		return fmt.Errorf("failed to get cached total_unread_comments post: %w", err)
