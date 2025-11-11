@@ -299,6 +299,7 @@ func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, user
 		err                 error
 		countUnreadMessage  int64
 		oldestUnreadMessage string
+		totalComments       int64
 	)
 
 	wg.Add(2)
@@ -338,19 +339,30 @@ func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, user
 
 	liked := false
 	liked, _ = r.IsPostLiked(ctx, id, userId, apiKey)
-	totalComments, _ := r.GetPostTotalComments(ctx, id)
 
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		var cachedData map[string]interface{}
-		err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, rawPost.ID.Hex(), &cachedData, userInfo.RoleID.String())
+		totalComments, err = r.GetPostTotalComments(ctx, id)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		//var cachedData map[string]interface{}
+		//err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, rawPost.ID.Hex(), &cachedData, userInfo.RoleID.String())
+		//if err != nil {
+		//	return
+		//}
+		totalUnreadComments, oldestUnreadCommentID, err := r.commentRepo.CountUnreadComments(ctx, rawPost.ID.Hex(), userId, userInfo.Role.Slug)
+
 		if err != nil {
 			return
 		}
 
-		countUnreadMessage = int64(cachedData["total_unread_comment"].(float64))
-		oldestUnreadMessage = cachedData["oldest_unread_comment"].(string)
+		countUnreadMessage = totalUnreadComments
+		oldestUnreadMessage = oldestUnreadCommentID
 	}()
 	wg.Wait()
 

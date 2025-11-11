@@ -166,12 +166,12 @@ func (c *PostController) GetPost(ctx *gin.Context) {
 
 	postID := ctx.Param("id")
 
-	var cachedPost model.PostResponse
-	err = post.PostCacheService().GetCachedPost(ctx, postID, &cachedPost)
-	if err == nil {
-		response.SuccessResponse(ctx, http.StatusOK, &cachedPost)
-		return
-	}
+	//var cachedPost model.PostResponse
+	//err = post.PostCacheService().GetCachedPost(ctx, postID, &cachedPost)
+	//if err == nil {
+	//	response.SuccessResponse(ctx, http.StatusOK, &cachedPost)
+	//	return
+	//}
 	postResponse, err := post.PostService().GetPostByID(ctx, postID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
