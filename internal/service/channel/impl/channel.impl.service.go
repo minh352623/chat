@@ -64,7 +64,7 @@ func (s *ChannelImplService) GetAllChannelsActive(ctx context.Context, req *vo.C
 }
 
 func (s *ChannelImplService) getListChannel(ctx context.Context, key string, email string) (data []model.Channel, err error) {
-	cacheKey := "channels_active" + key
+	cacheKey := "channels_active_" + key + "_" + email
 	if cacheValue, err := redis.RedisService().Get(ctx, cacheKey); err == nil && cacheValue != "" {
 		if err := json.Unmarshal([]byte(cacheValue), &data); err == nil {
 			return data, nil
