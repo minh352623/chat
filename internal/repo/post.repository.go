@@ -340,7 +340,7 @@ func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, user
 	liked, _ = r.IsPostLiked(ctx, id, userId, apiKey)
 	totalComments, _ := r.GetPostTotalComments(ctx, id)
 
-	wg.Add(2)
+	wg.Add(1)
 	go func() {
 		defer wg.Done()
 		var cachedData map[string]interface{}
