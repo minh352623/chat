@@ -76,27 +76,36 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 	}
 
 	if comment.ParentCommentID != nil {
-		if mappedParticipant[parentComment.CommenterID] {
-			filteredParticipants = append(filteredParticipants, parentComment.CommenterID)
+		isAdded := false
+		if parentComment != nil && comment.CommenterID != parentComment.CommenterID {
+			if mappedParticipant[parentComment.CommenterID] {
+				filteredParticipants = append(filteredParticipants, parentComment.CommenterID)
+				isAdded = true
+			} else {
+				if post.Type == model.PostReelType {
+					filteredParticipants = append(filteredParticipants, parentComment.CommenterID)
+					isAdded = true
+				}
+			}
 		}
-		if comment.ReplyToCommentID != nil {
-			if mappedParticipant[comment.ReplyToComment.CommenterID] {
+		if comment.ReplyToCommentID != nil && comment.CommenterID != comment.ReplyToComment.CommenterID {
+			if mappedParticipant[comment.ReplyToComment.CommenterID] && !isAdded {
 				filteredParticipants = append(filteredParticipants, comment.ReplyToComment.CommenterID)
+			} else {
+				if post.Type == model.PostReelType && !isAdded {
+					filteredParticipants = append(filteredParticipants, comment.ReplyToComment.CommenterID)
+				}
 			}
 		}
 	} else {
-		// Send to owner when comment reply to post
-		//if mappedParticipant[post.OwnerID] {
-		//	filteredParticipants = append(filteredParticipants, post.OwnerID)
-		//}
-		if mappedParticipant[owner.Role.Slug] {
-			if comment.Commenter.ID != owner.ID {
+		if comment.CommenterID != owner.ID.String() {
+			if mappedParticipant[owner.Role.Slug] {
 				filteredParticipants = append(filteredParticipants, owner.Role.Slug)
+			} else {
+				filteredParticipants = append(filteredParticipants, owner.ID.String())
 			}
 		}
 	}
-
-	fmt.Println(filteredParticipants, "filteredParticipants")
 
 	if len(filteredParticipants) == 0 {
 		global.Logger.Info("No participants to notify")
@@ -126,33 +135,42 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 		for _, participant := range batchParticipants {
 			go func(p string) {
 				defer wg.Done()
-				if p == owner.Role.Slug {
-					var (
-						countUnreadMessage  int64
-						oldestUnreadMessage string
-						totalComment        int64
-						innerWg             sync.WaitGroup
-					)
-					innerWg.Add(2)
-					go func() {
-						defer innerWg.Done()
-						countUnreadMessage, oldestUnreadMessage, _ = c.commentRepo.CountUnreadComments(ctx, post.ID.Hex(), p, p)
-						if countUnreadMessage == 0 {
-							countUnreadMessage = 1
-						} else {
-							if oldestUnreadMessage != comment.ID.Hex() {
-								countUnreadMessage += 1
-							}
+				var (
+					countUnreadMessage  int64
+					oldestUnreadMessage string
+					totalComment        int64
+					innerWg             sync.WaitGroup
+				)
+				innerWg.Add(2)
+				go func() {
+					defer innerWg.Done()
+					countUnreadMessage, oldestUnreadMessage, _ = c.commentRepo.CountUnreadComments(ctx, post.ID.Hex(), p, p)
+					if countUnreadMessage == 0 {
+						countUnreadMessage = 1
+						oldestUnreadMessage = comment.ID.Hex()
+					} else {
+						if oldestUnreadMessage != comment.ID.Hex() {
+							countUnreadMessage += 1
 						}
-					}()
-					go func() {
-						defer innerWg.Done()
-						totalComment, _ = c.postRepo.GetPostTotalComments(ctx, comment.PostID)
-					}()
-					innerWg.Wait()
-					c.sendNotificationByRole(comment, post, p, countUnreadMessage, oldestUnreadMessage, totalComment, owner.RoleID.String())
+					}
+				}()
+				go func() {
+					defer innerWg.Done()
+					totalComment, _ = c.postRepo.GetPostTotalComments(ctx, comment.PostID)
+				}()
+				innerWg.Wait()
+				if p == owner.Role.Slug || p == owner.ID.String() {
+					if post.Type != model.PostReelType {
+						c.sendNotificationByRole(comment, post, p, countUnreadMessage, oldestUnreadMessage, totalComment, owner.RoleID.String())
+					} else {
+						c.sendNotificationToParticipant(ctx, comment, post, p, dataOnline.Users, &countUnreadMessage, &oldestUnreadMessage)
+					}
 				} else {
-					c.sendNotificationToParticipant(ctx, comment, post, p, dataOnline.Users)
+					if post.Type != model.PostReelType {
+						c.sendNotificationToParticipant(ctx, comment, post, p, dataOnline.Users, nil, nil)
+					} else {
+						c.sendNotificationToParticipant(ctx, comment, post, p, dataOnline.Users, &countUnreadMessage, &oldestUnreadMessage)
+					}
 				}
 			}(participant)
 		}
@@ -180,7 +198,7 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 	return nil
 }
 
-func (c *commentNotificationImpl) sendNotificationToParticipant(ctx context.Context, comment *model.CommentReply, post *model.Post, participantID string, onlineUsers []string) {
+func (c *commentNotificationImpl) sendNotificationToParticipant(ctx context.Context, comment *model.CommentReply, post *model.Post, participantID string, onlineUsers []string, countUnreadMessage *int64, oldestUnreadMessage *string) {
 	_, err := uuid.Parse(participantID)
 	if err == nil {
 		notificationPayload := c.BuildCommentNotificationPayload(comment, post, participantID)
@@ -218,6 +236,10 @@ func (c *commentNotificationImpl) sendNotificationToParticipant(ctx context.Cont
 					zap.String("participant_id", participantID),
 					zap.String("comment_id", comment.ID.Hex()))
 			}
+		}
+
+		if oldestUnreadMessage != nil {
+			err = post2.PostCacheService().CacheTotalUnreadComments(context.Background(), post.ID.Hex(), map[string]interface{}{"total_unread_comment": &countUnreadMessage, "oldest_unread_comment": &oldestUnreadMessage}, participantID)
 		}
 	}
 }
