@@ -123,8 +123,9 @@ type AuthorBaseInfoDto struct {
 
 // CommentCursorResponse represents cursor-based paginated list of comments
 type CommentCursorResponse struct {
-	Comments   []CommentReply `json:"comments"`
-	TotalCount int64          `json:"total_count"`
-	HasNext    bool           `json:"has_next"`
-	NextCursor string         `json:"next_cursor,omitempty"`
+	Comments      []CommentReply `json:"comments"`
+	TotalCount    int64          `json:"total_count"`
+	TotalComments *int64         `json:"total_comments"`
+	HasNext       bool           `json:"has_next"`
+	NextCursor    string         `json:"next_cursor,omitempty"`
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"ecom/global"
 	"ecom/internal/model"
+	"ecom/internal/service/post"
 	"ecom/internal/service/user"
 	"ecom/internal/utils"
 	"ecom/pkg/pagination"
@@ -102,7 +103,6 @@ func (r *commentRepository) CountUnreadComments(ctx context.Context, postID stri
 		commentIds = append(commentIds, comment.ID)
 	}
 
-	fmt.Println(userID, roleSlug, commentIds)
 	filterUnreadComments := bson.M{
 		"$and": []bson.M{
 			bson.M{
@@ -926,6 +926,7 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 		cursorDb          *mongo.Cursor
 		start             int
 		end               int
+		totalComments     int64
 	)
 
 	filterComments := bson.M{
@@ -1380,11 +1381,15 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 		nextCursor, _ = pagination.EncodeCursor(cursorInfo)
 	}
 
+	totalComments = totalCommentCount
+	_ = post.PostCacheService().GetCachedTotalComments(ctx, postID.Hex(), &totalComments)
+
 	return &model.CommentCursorResponse{
-		Comments:   commentReplies,
-		TotalCount: totalCommentCount,
-		HasNext:    hasNext,
-		NextCursor: nextCursor,
+		Comments:      commentReplies,
+		TotalCount:    totalCommentCount,
+		TotalComments: &totalComments,
+		HasNext:       hasNext,
+		NextCursor:    nextCursor,
 	}, nil
 }
 
