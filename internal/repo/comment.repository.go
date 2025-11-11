@@ -1289,12 +1289,6 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 			commentReply.ParentCommentID = comment.ParentCommentID
 		}
 
-		var userNoti model.UserNotification
-		err = r.db.Collection(userNotificationsCollection).FindOne(ctx, bson.M{"notification_id": comment.ID, "user_id": userID}).Decode(&userNoti)
-		if err == nil {
-			isRead := userNoti.Status == model.NotificationStatusRead
-			commentReply.IsRead = &isRead
-		}
 		commentReplies = append(commentReplies, commentReply)
 	}
 
@@ -1319,6 +1313,13 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 
 		// Sort comments has time_pin and time_pin is not nil
 		for i := range commentReplies {
+			var userNoti model.UserNotification
+			err = r.db.Collection(userNotificationsCollection).FindOne(ctx, bson.M{"notification_id": commentReplies[i].ID}).Decode(&userNoti)
+			if err == nil {
+				isRead := userNoti.Status == model.NotificationStatusRead
+				commentReplies[i].IsRead = &isRead
+			}
+
 			if commenter, ok := mappedCommenters[commentReplies[i].CommenterID]; ok {
 				commentReplies[i].Commenter = commenter
 				if commentReplies[i].RepliedComments != nil {
