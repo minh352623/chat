@@ -457,12 +457,14 @@ func (s *postServiceImpl) DeletePost(ctx context.Context, postID string, userID 
 
 	wg.Add(2)
 	go func() {
+		defer wg.Done()
 		userInfo, err = user.UserService().GetUserByID(ctx, userID, key)
 		if err != nil {
 			return
 		}
 	}()
 	go func() {
+		defer wg.Done()
 		ownerInfo, err = user.UserService().GetUserByID(ctx, postResponse.OwnerID, key)
 		if err != nil {
 			return
