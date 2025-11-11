@@ -581,6 +581,7 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 		posts         []model.Post
 		postsResponse []model.PostResponse
 		nextCursor    string
+		wg            sync.WaitGroup
 	)
 
 	if req.Limit == 0 {
@@ -695,8 +696,22 @@ func (r *postRepository) ListPosts(ctx context.Context, req vo.ListPostReq, user
 	}
 
 	for _, postItem := range posts {
-		totalComment, _ := r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"post_id": postItem.ID})
-		isLike, _ := r.IsPostLiked(ctx, postItem.ID, userID, key)
+		var (
+			totalComment int64
+			isLike       bool
+		)
+
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			totalComment, _ = r.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"post_id": postItem.ID})
+		}()
+		go func() {
+			defer wg.Done()
+			isLike, _ = r.IsPostLiked(ctx, postItem.ID, userID, key)
+		}()
+		wg.Wait()
+
 		postsResponse = append(postsResponse, model.PostResponse{
 			ID:             postItem.ID.Hex(),
 			Title:          postItem.Title,
