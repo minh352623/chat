@@ -30,7 +30,7 @@ func (s *userImplService) GetUserByID(ctx context.Context, id string, key string
 	if err != nil {
 		return nil, err
 	}
-	url := fmt.Sprintf("%s/internal/users/external-id/%s", applicationInfo.Url, id)
+	url := fmt.Sprintf("%s/internal/users/%s", applicationInfo.Url, id)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
 		Method: http.MethodGet,
