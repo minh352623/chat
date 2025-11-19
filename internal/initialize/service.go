@@ -25,6 +25,7 @@ import (
 	postImpl "ecom/internal/service/post/impl"
 	"ecom/internal/service/redis"
 	redisImpl "ecom/internal/service/redis/impl"
+	"ecom/internal/service/reels"
 	"ecom/internal/service/user"
 	userImpl "ecom/internal/service/user/impl"
 	"ecom/internal/service/web3_storage"
@@ -32,6 +33,8 @@ import (
 
 	applicationImpl "ecom/internal/service/application/impl"
 	cache_refresh_triggerImpl "ecom/internal/service/cache_refresh_trigger/impl"
+
+	reelImpl "ecom/internal/service/reels/impl"
 )
 
 func InitServiceInterface() {
@@ -53,6 +56,8 @@ func InitServiceInterface() {
 	postRepo := repo.NewPostRepo(db, commentRepo)
 	activitiesRepo := repo.NewActivityRepository(db, postRepo)
 	notificationRepo := repo.NewNotificationRepositoryImpl(db)
+	reelRepo := repo.NewReelRepo(db)
+
 	application.InitApplicationInfo(applicationImpl.NewApplicationInfoImpl(cmsClient))
 
 	chat.InitChatInfo(impl.NewChatInfoImplService(chatRoomRepo, messageRepo, chatRoomUserRepo))
@@ -81,4 +86,6 @@ func InitServiceInterface() {
 	activities.InitActivityService(activitiesImpl.NewActivityService(activitiesRepo))
 
 	cache_refresh_trigger.InitCacheRefreshTrigger(cache_refresh_triggerImpl.NewCacheRefreshTriggerImpl())
+
+	reels.InitReelService(reelImpl.NewReelInfoServiceImpl(reelRepo), reelImpl.NewReelHandlerServiceImpl(reelRepo), reelImpl.NewReelCacheService(redis.RedisService()))
 }

@@ -22,6 +22,7 @@ const (
 	PostAlertType   PostTypes = "alert"
 	PostWarningType PostTypes = "warning"
 	PostDangerType  PostTypes = "danger"
+	PostReelType    PostTypes = "reel"
 )
 
 type Post struct {
