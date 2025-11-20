@@ -81,7 +81,7 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 				parentInfo, err := user.UserService().GetUserByID(ctx, parentComment.CommenterID, key)
 				if err == nil {
 					if parentInfo.Role.Slug == owner.Role.Slug {
-						filteredParticipants = append(filteredParticipants, owner.Role.Slug)
+						//filteredParticipants = append(filteredParticipants, owner.Role.Slug)
 					} else {
 						filteredParticipants = append(filteredParticipants, parentComment.CommenterID)
 					}
@@ -97,7 +97,7 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 				repliedToCommenterInfo, err := user.UserService().GetUserByID(ctx, comment.ReplyToComment.CommenterID, key)
 				if err == nil {
 					if repliedToCommenterInfo.Role.Slug == owner.Role.Slug {
-						filteredParticipants = append(filteredParticipants, owner.Role.Slug)
+						//filteredParticipants = append(filteredParticipants, owner.Role.Slug)
 					} else {
 						filteredParticipants = append(filteredParticipants, comment.ReplyToComment.CommenterID)
 					}
