@@ -30,6 +30,108 @@ func NewReelInfoServiceImpl(
 	}
 }
 
+func (reel *reelInfoServiceImpl) GetReelByID(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error) {
+	var (
+		wg            sync.WaitGroup
+		err           error
+		reelsResponse model.ReelResponse
+		reelsBaseInfo model.ReelBaseInfo
+		userInfo      *vo.UserDto
+	)
+
+	baseVisibility := bson.M{"$and": []bson.M{
+		{
+			"type":   model.PostReelType,
+			"status": bson.M{"$ne": model.ReelStatusDeleted},
+		},
+		bson.M{"$or": []bson.M{
+			{"owner_id": userID},
+			bson.M{"$and": []bson.M{
+				bson.M{"owner_id": bson.M{"$ne": userID}},
+				bson.M{"notification_status": bson.M{"$eq": model.NotificationSendStatusSent}},
+				bson.M{"status": bson.M{"$in": []model.ReelStatus{model.ReelStatusPublished}}},
+				bson.M{"approving_status": bson.M{"$in": []model.ReelApprovingStatus{model.ReelApprovingStatusApproved}}},
+			}},
+		}},
+	}}
+
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		userInfo, err = user.UserService().GetUserByID(ctx, userID, apiKey)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		parsedID, _ := bson.ObjectIDFromHex(reelID)
+		reelsBaseInfo, err = reel.reelRepo.FindOneByID(ctx, parsedID, &baseVisibility)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
+	if err != nil {
+		return nil, err
+	}
+
+	if reelsBaseInfo.ID.IsZero() {
+		return nil, fmt.Errorf("reel not found")
+	}
+
+	reelOwner, err := user.UserService().GetUserByID(ctx, reelsBaseInfo.OwnerID, apiKey)
+
+	reelsResponse = model.ReelResponse{
+		ReelBaseInfo: reelsBaseInfo,
+	}
+
+	if reelOwner != nil {
+		reelsResponse.Owner = &model.AuthorBaseInfoDto{
+			ID:        reelOwner.ID,
+			Email:     reelOwner.Email,
+			FirstName: reelOwner.FirstName,
+			LastName:  reelOwner.LastName,
+			Avatar:    reelOwner.Avatar,
+		}
+	}
+
+	liked := false
+
+	totalUnreadComments := int64(0)
+	oldestUnreadCommentID := ""
+
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		totalUnreadComments, oldestUnreadCommentID, _ = reel.commentRepo.CountUnreadComments(ctx, reelsResponse.ID.Hex(), userInfo.ID.String(), userInfo.ID.String())
+	}()
+	go func() {
+		defer wg.Done()
+		err = reels.ReelCacheService().GetCachedIsLiked(ctx, reelsResponse.ID.Hex(), userID, &liked)
+		if err != nil {
+			return
+		}
+		reelsResponse.Liked = liked
+	}()
+	go func() {
+		defer wg.Done()
+		totalComments, err := reel.reelRepo.GetTotalComments(ctx, reelsResponse.ID)
+		if err != nil {
+			return
+		}
+		reelsResponse.TotalComments = int(totalComments)
+	}()
+	wg.Wait()
+
+	reelsResponse.Liked = liked
+	reelsResponse.TotalUnreadComments = totalUnreadComments
+	reelsResponse.OldestUnreadComment = &oldestUnreadCommentID
+
+	return &reelsResponse, nil
+}
+
 func (reel *reelInfoServiceImpl) GetReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error) {
 	var (
 		wg            sync.WaitGroup
