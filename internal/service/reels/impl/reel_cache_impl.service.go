@@ -22,16 +22,15 @@ func NewReelCacheService(redisService redisService.IRedisService) reels.IReelCac
 }
 
 func (p *reelCacheServiceImpl) GetTotalComments(ctx context.Context, reelID string, total int64) error {
-	cacheKey := p.GenerateCacheKey(reelID, fmt.Sprintf("total_comments:%s", reelID))
+	cacheKey := p.GenerateCacheKey(reelID, "total_comments")
 	cachedData, err := p.redisService.Get(ctx, cacheKey)
 	if err != nil {
 		return fmt.Errorf("failed to get cached total_comments reel: %w", err)
 	}
 
 	if err := p.DeserializeData(cachedData, total); err != nil {
-		return fmt.Errorf("failed to deserialize cached is_liked reel: %w", err)
+		return fmt.Errorf("failed to deserialize cached total_comments reel: %w", err)
 	}
-
 	return nil
 }
 
@@ -66,7 +65,7 @@ func (p *reelCacheServiceImpl) GetCachedIsLiked(ctx context.Context, reelID stri
 }
 
 func (p *reelCacheServiceImpl) GenerateCacheKey(reelID string, operation string) string {
-	return fmt.Sprintf("reels:%s:%s", reelID, operation)
+	return fmt.Sprintf("post:%s:%s", reelID, operation)
 }
 
 func (p *reelCacheServiceImpl) SerializePostData(data interface{}) (string, error) {

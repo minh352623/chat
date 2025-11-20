@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"sync"
 
 	"github.com/gin-gonic/gin"
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -69,6 +70,11 @@ func (c *CommentController) MarkCommentNotificationAsRead(ctx *gin.Context) {
 		return
 	}
 
+	var (
+		wg       sync.WaitGroup
+		postItem *model.PostResponse
+	)
+
 	// Mark each notification as read
 	for _, notificationID := range req.NotificationIDs {
 		// Get the comment to verify it exists
@@ -78,7 +84,23 @@ func (c *CommentController) MarkCommentNotificationAsRead(ctx *gin.Context) {
 			return
 		}
 
-		numberOfRead, err := notification.NotificationService().MarkNotificationAsRead(ctx, userInfo.Sub.String(), notificationID)
+		var numberOfRead *int64
+
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			postItem, err = post.PostService().GetPostByID(ctx, commentInfo.PostID.Hex(), userData.ID.String(), apiKey)
+			if err != nil {
+			}
+		}()
+		go func() {
+			defer wg.Done()
+			numberOfRead, err = notification.NotificationService().MarkNotificationAsRead(ctx, userInfo.Sub.String(), notificationID)
+			if err != nil {
+			}
+		}()
+		wg.Wait()
+
 		if err != nil {
 			fmt.Println(err)
 			response.ErrorResponse(ctx, http.StatusBadRequest, fmt.Sprintf("failed to mark notification as read: %s", notificationID))
@@ -91,7 +113,11 @@ func (c *CommentController) MarkCommentNotificationAsRead(ctx *gin.Context) {
 			cachedData          map[string]interface{}
 		)
 
-		err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, commentInfo.PostID.Hex(), &cachedData, userData.RoleID.String())
+		if postItem.Type == model.PostReelType {
+			err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, commentInfo.PostID.Hex(), &cachedData, userData.ID.String())
+		} else {
+			err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, commentInfo.PostID.Hex(), &cachedData, userData.RoleID.String())
+		}
 
 		countUnreadMessage = int64(cachedData["total_unread_comment"].(float64))
 		oldestUnreadMessage = cachedData["oldest_unread_comment"].(string)
@@ -100,7 +126,12 @@ func (c *CommentController) MarkCommentNotificationAsRead(ctx *gin.Context) {
 			oldestUnreadMessage = ""
 		}
 
-		post.PostCacheService().CacheTotalUnreadComments(ctx, commentInfo.PostID.Hex(), map[string]interface{}{"total_unread_comment": countUnreadMessage - *numberOfRead, "oldest_unread_comment": oldestUnreadMessage}, userData.RoleID.String())
+		if postItem.Type == model.PostReelType {
+			post.PostCacheService().CacheTotalUnreadComments(ctx, commentInfo.PostID.Hex(), map[string]interface{}{"total_unread_comment": countUnreadMessage - *numberOfRead, "oldest_unread_comment": oldestUnreadMessage}, userData.ID.String())
+		} else {
+			post.PostCacheService().CacheTotalUnreadComments(ctx, commentInfo.PostID.Hex(), map[string]interface{}{"total_unread_comment": countUnreadMessage - *numberOfRead, "oldest_unread_comment": oldestUnreadMessage}, userData.RoleID.String())
+		}
+
 	}
 
 	response.SuccessResponse(ctx, http.StatusOK, "notifications marked as read")
@@ -155,22 +186,53 @@ func (c *CommentController) MarkAllCommentNotificationsAsRead(ctx *gin.Context) 
 		return
 	}
 
+	var rawPost model.PostResponse
+
+	err = post.PostCacheService().GetCachedPost(ctx, commentInfo.PostID.Hex(), &rawPost)
+
+	if err != nil {
+		postItem, err := post.PostService().GetPostByID(ctx, commentInfo.PostID.Hex(), userInfo.Sub.String(), apiKey)
+		if err == nil {
+			rawPost = *postItem
+			post.PostCacheService().CachePost(ctx, commentInfo.PostID.Hex(), &rawPost)
+		}
+	}
+
 	var (
 		countUnreadMessage  int64
 		oldestUnreadMessage string
 		cachedData          map[string]interface{}
 	)
 
-	err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, commentInfo.PostID.Hex(), &cachedData, userData.RoleID.String())
+	if rawPost.Type == model.PostReelType {
+		err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, commentInfo.PostID.Hex(), &cachedData, userData.ID.String())
+	} else {
+		err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, commentInfo.PostID.Hex(), &cachedData, userData.RoleID.String())
+	}
 
-	countUnreadMessage = int64(cachedData["total_unread_comment"].(float64))
-	oldestUnreadMessage = cachedData["oldest_unread_comment"].(string)
+	if _, ok := cachedData["total_unread_comment"]; !ok {
+		countUnreadMessage = *numberOfRead
+	} else {
+		countUnreadMessage = int64(cachedData["total_unread_comment"].(float64))
+	}
+
+	if _, ok := cachedData["oldest_unread_comment"]; !ok {
+		oldestUnreadMessage = ""
+	} else {
+		oldestUnreadMessage = cachedData["oldest_unread_comment"].(string)
+	}
+
+	fmt.Println(oldestUnreadMessage, countUnreadMessage, "After read all", rawPost.Type)
 
 	if *numberOfRead == countUnreadMessage {
 		oldestUnreadMessage = ""
 	}
 
-	post.PostCacheService().CacheTotalUnreadComments(ctx, commentInfo.PostID.Hex(), map[string]interface{}{"total_unread_comment": countUnreadMessage - *numberOfRead, "oldest_unread_comment": oldestUnreadMessage}, userData.RoleID.String())
+	if rawPost.Type == model.PostReelType {
+		post.PostCacheService().CacheTotalUnreadComments(ctx, commentInfo.PostID.Hex(), map[string]interface{}{"total_unread_comment": countUnreadMessage - *numberOfRead, "oldest_unread_comment": oldestUnreadMessage}, userData.ID.String())
+	} else {
+		post.PostCacheService().CacheTotalUnreadComments(ctx, commentInfo.PostID.Hex(), map[string]interface{}{"total_unread_comment": countUnreadMessage - *numberOfRead, "oldest_unread_comment": oldestUnreadMessage}, userData.RoleID.String())
+	}
 
 	response.SuccessResponse(ctx, http.StatusOK, "all comment notifications marked as read")
 }
