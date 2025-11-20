@@ -87,5 +87,5 @@ func InitServiceInterface() {
 
 	cache_refresh_trigger.InitCacheRefreshTrigger(cache_refresh_triggerImpl.NewCacheRefreshTriggerImpl())
 
-	reels.InitReelService(reelImpl.NewReelInfoServiceImpl(reelRepo), reelImpl.NewReelHandlerServiceImpl(reelRepo), reelImpl.NewReelCacheService(redis.RedisService()))
+	reels.InitReelService(reelImpl.NewReelInfoServiceImpl(reelRepo, commentRepo), reelImpl.NewReelHandlerServiceImpl(reelRepo), reelImpl.NewReelCacheService(redis.RedisService()))
 }

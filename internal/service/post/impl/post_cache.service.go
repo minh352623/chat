@@ -78,6 +78,7 @@ func (p *postCacheServiceImpl) CacheTotalComments(ctx context.Context, postID st
 
 func (p *postCacheServiceImpl) CacheTotalUnreadComments(ctx context.Context, postID string, data map[string]interface{}, roleID string) error {
 	cacheKey := p.GeneratePostCacheKey(postID, fmt.Sprintf("total_unread_comments:%s", roleID))
+	fmt.Println(cacheKey, "cacheKey")
 	serializedData, err := json.Marshal(data)
 	if err != nil {
 		global.Logger.Error("Failed to serialize total_comments post", zap.Error(err))

@@ -216,11 +216,10 @@ func (r *notificationRepositoryImpl) MarkAllCommentNotificationsAsRead(ctx conte
 
 	filter := bson.M{
 		"$or": []bson.M{
-			bson.M{"notification_id": parseID},
 			bson.M{
 				"$and": []bson.M{
 					bson.M{"status": model.NotificationStatusUnread},
-					bson.M{"created_at": bson.M{"$lte": fromCommentNotification.CreatedAt}},
+					bson.M{"created_at": bson.M{"$gte": bson.NewDateTimeFromTime(fromCommentNotification.CreatedAt)}},
 				},
 				"$or": []bson.M{
 					bson.M{"user_id": userID},
@@ -229,10 +228,6 @@ func (r *notificationRepositoryImpl) MarkAllCommentNotificationsAsRead(ctx conte
 			},
 		},
 	}
-
-	fmt.Println(roleSlug)
-
-	fmt.Println(fromCommentNotification)
 
 	update := bson.D{
 		{Key: "$set", Value: bson.D{

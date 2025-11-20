@@ -6,6 +6,7 @@ import (
 	"ecom/internal/repo"
 	"ecom/internal/service/reels"
 	"ecom/internal/service/user"
+	"ecom/internal/vo"
 	"ecom/pkg/pagination"
 	"fmt"
 	"sync"
@@ -15,14 +16,17 @@ import (
 )
 
 type reelInfoServiceImpl struct {
-	reelRepo repo.IReelRepository
+	reelRepo    repo.IReelRepository
+	commentRepo repo.ICommentRepository
 }
 
 func NewReelInfoServiceImpl(
 	reelRepo repo.IReelRepository,
+	commentRepo repo.ICommentRepository,
 ) reels.IReelInfoService {
 	return &reelInfoServiceImpl{
-		reelRepo: reelRepo,
+		reelRepo:    reelRepo,
+		commentRepo: commentRepo,
 	}
 }
 
@@ -33,6 +37,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursor(ctx context.Context, userID 
 		reelsResponse []model.ReelResponse
 		reelsBaseInfo []model.ReelBaseInfo
 		totalRecords  int64
+		userInfo      *vo.UserDto
 	)
 
 	if cursorParams.Limit == nil {
@@ -48,13 +53,19 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursor(ctx context.Context, userID 
 		cursorParams.Sorted = &defaultSorted
 	}
 
-	baseVisibility := bson.M{"$or": []bson.M{
-		{"owner_id": userID},
-		bson.M{"$and": []bson.M{
-			bson.M{"owner_id": bson.M{"$ne": userID}},
-			bson.M{"notification_status": bson.M{"$eq": model.NotificationSendStatusSent}},
-			bson.M{"status": bson.M{"$in": []model.ReelStatus{model.ReelStatusPublished}}},
-			bson.M{"approving_status": bson.M{"$in": []model.ReelApprovingStatus{model.ReelApprovingStatusApproved}}},
+	baseVisibility := bson.M{"$and": []bson.M{
+		{
+			"type":   model.PostReelType,
+			"status": bson.M{"$ne": model.ReelStatusDeleted},
+		},
+		bson.M{"$or": []bson.M{
+			{"owner_id": userID},
+			bson.M{"$and": []bson.M{
+				bson.M{"owner_id": bson.M{"$ne": userID}},
+				bson.M{"notification_status": bson.M{"$eq": model.NotificationSendStatusSent}},
+				bson.M{"status": bson.M{"$in": []model.ReelStatus{model.ReelStatusPublished}}},
+				bson.M{"approving_status": bson.M{"$in": []model.ReelApprovingStatus{model.ReelApprovingStatusApproved}}},
+			}},
 		}},
 	}}
 
@@ -83,9 +94,14 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursor(ctx context.Context, userID 
 		reelFilter = baseVisibility
 	}
 
-	reelFilter = bson.M{"$and": append([]bson.M{}, reelFilter, bson.M{"status": bson.M{"$ne": model.ReelStatusDeleted}, "type": model.PostReelType})}
-
-	wg.Add(2)
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		userInfo, err = user.UserService().GetUserByID(ctx, userID, apiKey)
+		if err != nil {
+			return
+		}
+	}()
 	go func() {
 		defer wg.Done()
 		reelsBaseInfo, err = reel.reelRepo.FindManyWithCursor(ctx, reelFilter, opts)
@@ -139,24 +155,33 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursor(ctx context.Context, userID 
 
 	for _, reelItem := range reelsBaseInfo {
 		var (
-			//userNotification model.UserNotification
 			totalComments int64
 		)
 
 		item := model.ReelResponse{
 			ReelBaseInfo: reelItem,
-			Owner: &model.AuthorBaseInfoDto{
+		}
+
+		if _, ok := mappedOwners[reelItem.OwnerID]; ok {
+			item.Owner = &model.AuthorBaseInfoDto{
 				ID:        mappedOwners[reelItem.OwnerID].ID,
 				Email:     mappedOwners[reelItem.OwnerID].Email,
 				FirstName: mappedOwners[reelItem.OwnerID].FirstName,
 				LastName:  mappedOwners[reelItem.OwnerID].LastName,
 				Avatar:    mappedOwners[reelItem.OwnerID].Avatar,
-			},
+			}
 		}
 
 		liked := false
 
-		wg.Add(2)
+		totalUnreadComments := int64(0)
+		oldestUnreadCommentID := ""
+
+		wg.Add(3)
+		go func() {
+			defer wg.Done()
+			totalUnreadComments, oldestUnreadCommentID, _ = reel.commentRepo.CountUnreadComments(ctx, reelItem.ID.Hex(), userInfo.ID.String(), userInfo.ID.String())
+		}()
 		go func() {
 			defer wg.Done()
 			err = reels.ReelCacheService().GetCachedIsLiked(ctx, reelItem.ID.Hex(), userID, &liked)
@@ -167,7 +192,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursor(ctx context.Context, userID 
 		}()
 		go func() {
 			defer wg.Done()
-			err = reels.ReelCacheService().GetTotalComments(ctx, reelItem.ID.Hex(), totalComments)
+			totalComments, err = reel.reelRepo.GetTotalComments(ctx, reelItem.ID)
 			if err != nil {
 				return
 			}
@@ -176,6 +201,8 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursor(ctx context.Context, userID 
 
 		item.TotalComments = int(totalComments)
 		item.Liked = liked
+		item.TotalUnreadComments = totalUnreadComments
+		item.OldestUnreadComment = &oldestUnreadCommentID
 		reelsResponse = append(reelsResponse, item)
 	}
 

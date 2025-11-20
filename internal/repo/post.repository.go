@@ -312,7 +312,7 @@ func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, user
 	}()
 	go func() {
 		defer wg.Done()
-		err = r.db.Collection(postCollection).FindOne(ctx, bson.M{"_id": id, "status": bson.M{"$ne": model.PostStatusDeleted}}).Decode(&rawPost)
+		err = r.db.Collection(postCollection).FindOne(ctx, bson.M{"_id": id, "status": bson.M{"$ne": model.PostStatusDeleted}, "approving_status": bson.M{"$nin": []model.ReelApprovingStatus{model.ReelApprovingStatusPending, model.ReelApprovingStatusRejected}}}).Decode(&rawPost)
 		if err != nil {
 			return
 		}
@@ -323,12 +323,18 @@ func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, user
 		return nil, err
 	}
 	isView := false
-	for _, participant := range rawPost.Participants {
-		if participant == userId || (userInfo != nil && participant == userInfo.Role.Slug) {
-			isView = true
-			break
+
+	if rawPost.Type == model.PostReelType {
+		isView = true
+	} else {
+		for _, participant := range rawPost.Participants {
+			if participant == userId || (userInfo != nil && participant == userInfo.Role.Slug) {
+				isView = true
+				break
+			}
 		}
 	}
+
 	if rawPost.OwnerID == userId {
 		isView = true
 	}
@@ -827,7 +833,7 @@ func (r *postRepository) IsPostLiked(ctx context.Context, postID bson.ObjectID, 
 	var isLiked bool
 	err := post.PostCacheService().GetCachedIsLikedPost(ctx, postID.Hex(), userID, &isLiked)
 	if err == nil {
-		fmt.Println("cache hit", isLiked)
+		//fmt.Println("cache hit", isLiked)
 		return isLiked, nil
 	}
 
