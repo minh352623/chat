@@ -75,8 +75,8 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 		mappedParticipant[participant] = true
 	}
 
-	if comment.ParentCommentID != nil {
-		if parentComment != nil && comment.CommenterID != parentComment.CommenterID {
+	if comment.ParentCommentID != nil && parentComment != nil {
+		if comment.CommenterID != parentComment.CommenterID {
 			if post.Type != model.PostReelType {
 				parentInfo, err := user.UserService().GetUserByID(ctx, parentComment.CommenterID, key)
 				if err == nil {
@@ -92,7 +92,7 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 				filteredParticipants = append(filteredParticipants, parentComment.CommenterID)
 			}
 		}
-		if comment.ReplyToCommentID != nil && comment.CommenterID != comment.ReplyToComment.CommenterID && comment.ReplyToCommentID != comment.ParentCommentID {
+		if comment.ReplyToCommentID != nil && comment.CommenterID != comment.ReplyToComment.CommenterID && *comment.ReplyToCommentID != parentComment.ID {
 			if post.Type != model.PostReelType {
 				repliedToCommenterInfo, err := user.UserService().GetUserByID(ctx, comment.ReplyToComment.CommenterID, key)
 				if err == nil {
