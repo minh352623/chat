@@ -76,25 +76,36 @@ func (c *commentNotificationImpl) SendCommentNotifications(ctx context.Context, 
 	}
 
 	if comment.ParentCommentID != nil {
-		isAdded := false
 		if parentComment != nil && comment.CommenterID != parentComment.CommenterID {
-			if mappedParticipant[parentComment.CommenterID] {
-				filteredParticipants = append(filteredParticipants, parentComment.CommenterID)
-				isAdded = true
-			} else {
-				if post.Type == model.PostReelType {
+			if post.Type != model.PostReelType {
+				parentInfo, err := user.UserService().GetUserByID(ctx, parentComment.CommenterID, key)
+				if err == nil {
+					if parentInfo.Role.Slug == owner.Role.Slug {
+						filteredParticipants = append(filteredParticipants, owner.Role.Slug)
+					} else {
+						filteredParticipants = append(filteredParticipants, parentComment.CommenterID)
+					}
+				} else {
 					filteredParticipants = append(filteredParticipants, parentComment.CommenterID)
-					isAdded = true
 				}
+			} else {
+				filteredParticipants = append(filteredParticipants, parentComment.CommenterID)
 			}
 		}
-		if comment.ReplyToCommentID != nil && comment.CommenterID != comment.ReplyToComment.CommenterID {
-			if mappedParticipant[comment.ReplyToComment.CommenterID] && !isAdded {
-				filteredParticipants = append(filteredParticipants, comment.ReplyToComment.CommenterID)
-			} else {
-				if post.Type == model.PostReelType && !isAdded {
+		if comment.ReplyToCommentID != nil && comment.CommenterID != comment.ReplyToComment.CommenterID && comment.ReplyToCommentID != comment.ParentCommentID {
+			if post.Type != model.PostReelType {
+				repliedToCommenterInfo, err := user.UserService().GetUserByID(ctx, comment.ReplyToComment.CommenterID, key)
+				if err == nil {
+					if repliedToCommenterInfo.Role.Slug == owner.Role.Slug {
+						filteredParticipants = append(filteredParticipants, owner.Role.Slug)
+					} else {
+						filteredParticipants = append(filteredParticipants, comment.ReplyToComment.CommenterID)
+					}
+				} else {
 					filteredParticipants = append(filteredParticipants, comment.ReplyToComment.CommenterID)
 				}
+			} else {
+				filteredParticipants = append(filteredParticipants, comment.ReplyToComment.CommenterID)
 			}
 		}
 	} else {
