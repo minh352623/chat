@@ -36,6 +36,13 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
                         "description": "Cursor for pagination",
                         "name": "cursor",
                         "in": "query"
@@ -546,6 +553,76 @@ const docTemplate = `{
                 }
             }
         },
+        "/comments/notifications/read": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Mark specific comment notifications as read for the authenticated user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "comments"
+                ],
+                "summary": "Mark comment notifications as read",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "description": "Mark notifications read request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.MarkNotificationsReadRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/comments/post/{id}": {
             "get": {
                 "security": [
@@ -1017,6 +1094,13 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/model.UpdateCommentRequest"
                         }
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -1075,6 +1159,13 @@ const docTemplate = `{
                         "description": "Comment ID",
                         "name": "id",
                         "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
                         "required": true
                     }
                 ],
@@ -1137,6 +1228,13 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -1160,6 +1258,62 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/comments/{id}/notifications/read-all": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Mark all unread comment notifications as read for the authenticated user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "comments"
+                ],
+                "summary": "Mark all comment notifications as read",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Mark as read for all comments after this comment",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
                         "schema": {
                             "$ref": "#/definitions/response.ResponseData"
                         }
@@ -1259,6 +1413,13 @@ const docTemplate = `{
                         "description": "Comment or Reply ID",
                         "name": "id",
                         "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
                         "required": true
                     }
                 ],
@@ -2140,6 +2301,13 @@ const docTemplate = `{
                         "description": "Number of comments to fetch (default: 10, max: 50)",
                         "name": "limit",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -2253,6 +2421,11 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
                         "name": "from_date",
                         "in": "query"
                     },
@@ -2263,18 +2436,8 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
-                        "maximum": 100,
-                        "minimum": 1,
                         "type": "integer",
-                        "default": 10,
                         "name": "limit",
-                        "in": "query"
-                    },
-                    {
-                        "minimum": 1,
-                        "type": "integer",
-                        "default": 1,
-                        "name": "page",
                         "in": "query"
                     },
                     {
@@ -2292,6 +2455,22 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "array",
+                        "items": {
+                            "enum": [
+                                "draft",
+                                "published",
+                                "private",
+                                "deleted",
+                                "archived"
+                            ],
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "name": "to_date",
                         "in": "query"
@@ -2302,7 +2481,8 @@ const docTemplate = `{
                             "enum": [
                                 "alert",
                                 "warning",
-                                "danger"
+                                "danger",
+                                "reel"
                             ],
                             "type": "string"
                         },
@@ -2357,6 +2537,13 @@ const docTemplate = `{
                         "description": "Post ID",
                         "name": "id",
                         "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
                         "required": true
                     }
                 ],
@@ -2559,6 +2746,24 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "string",
+                        "description": "From comment ID",
+                        "name": "from_comment_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Number of start comments",
+                        "name": "number_of_top",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Number of end comments",
+                        "name": "number_of_bottom",
+                        "in": "query"
+                    },
+                    {
                         "type": "integer",
                         "description": "Number of comments to fetch (default: 10, max: 50)",
                         "name": "limit",
@@ -2727,6 +2932,80 @@ const docTemplate = `{
                 }
             }
         },
+        "/posts/{id}/reacts": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get reacts of user to a post using cursor-based pagination",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "Get reacts of user to a post with cursor pagination",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Post ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Cursor for pagination",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Number of comments to fetch (default: 10, max: 50)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.UserReactToPostCursorResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/posts/{id}/tree-nodes/comments": {
             "get": {
                 "security": [
@@ -2866,6 +3145,240 @@ const docTemplate = `{
                 }
             }
         },
+        "/reels": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Cursor-based reels",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "List reels",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "ReelSortedASC",
+                            "ReelSortedDESC"
+                        ],
+                        "name": "sorted",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Create a new reel with the provided content",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Create a new reel",
+                "parameters": [
+                    {
+                        "description": "Reel creation request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.CreateReelArgs"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/model.ReelResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/reels/approved-status": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Approved reel status",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Approved reels status",
+                "parameters": [
+                    {
+                        "description": "Approved reels status",
+                        "name": "args",
+                        "in": "body",
+                        "schema": {
+                            "$ref": "#/definitions/model.ApprovedReelStatusArgs"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/reels/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Cursor-based reels",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "List reels",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Reel id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/settings/application-by-key": {
             "get": {
                 "description": "Get application info",
@@ -2920,6 +3433,24 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "model.ApprovedReelStatusArgs": {
+            "type": "object",
+            "required": [
+                "approving_status",
+                "reel_id"
+            ],
+            "properties": {
+                "approving_status": {
+                    "$ref": "#/definitions/model.ReelApprovingStatus"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "reel_id": {
+                    "type": "string"
+                }
+            }
+        },
         "model.AuthorBaseInfoDto": {
             "type": "object",
             "properties": {
@@ -3056,6 +3587,9 @@ const docTemplate = `{
                 "next_cursor": {
                     "type": "string"
                 },
+                "total_comments": {
+                    "type": "integer"
+                },
                 "total_count": {
                     "type": "integer"
                 }
@@ -3098,6 +3632,9 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "string"
+                },
+                "is_read": {
+                    "type": "boolean"
                 },
                 "liked": {
                     "description": "Whether the requesting user has liked this comment",
@@ -3292,6 +3829,72 @@ const docTemplate = `{
                 }
             }
         },
+        "model.CreateReelArgs": {
+            "type": "object",
+            "required": [
+                "content",
+                "title"
+            ],
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "info": {
+                    "type": "string"
+                },
+                "is_allow_comment": {
+                    "type": "boolean",
+                    "default": true
+                },
+                "media": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "participants": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "scheduled_at": {
+                    "description": "Conditions     ConditionDto ` + "`" + `json:\"conditions\" bson:\"conditions\"` + "`" + `",
+                    "type": "string"
+                },
+                "sound": {
+                    "type": "string"
+                },
+                "status": {
+                    "enum": [
+                        "published",
+                        "draft",
+                        "private",
+                        "archived"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/model.ReelStatus"
+                        }
+                    ]
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "title": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
+                }
+            }
+        },
         "model.Log": {
             "type": "object",
             "properties": {
@@ -3318,6 +3921,21 @@ const docTemplate = `{
             "properties": {
                 "notification_id": {
                     "type": "string"
+                }
+            }
+        },
+        "model.MarkNotificationsReadRequest": {
+            "type": "object",
+            "required": [
+                "notification_ids"
+            ],
+            "properties": {
+                "notification_ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -3427,21 +4045,23 @@ const docTemplate = `{
             "type": "string",
             "enum": [
                 "unsent",
-                "sent"
+                "sent",
+                "deleted"
             ],
             "x-enum-varnames": [
                 "NotificationSendStatusUnsent",
-                "NotificationSendStatusSent"
+                "NotificationSendStatusSent",
+                "NotificationSendStatusDeleted"
             ]
         },
         "model.PostListResponse": {
             "type": "object",
             "properties": {
-                "page": {
-                    "type": "integer"
+                "has_next": {
+                    "type": "boolean"
                 },
-                "page_size": {
-                    "type": "integer"
+                "next_cursor": {
+                    "type": "string"
                 },
                 "posts": {
                     "type": "array",
@@ -3500,6 +4120,9 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "oldest_unread_comment": {
+                    "type": "string"
+                },
                 "owner_id": {
                     "type": "string"
                 },
@@ -3530,6 +4153,9 @@ const docTemplate = `{
                 "total_comments": {
                     "type": "integer"
                 },
+                "total_unread_comments": {
+                    "type": "integer"
+                },
                 "type": {
                     "$ref": "#/definitions/model.PostTypes"
                 },
@@ -3546,12 +4172,16 @@ const docTemplate = `{
             "enum": [
                 "draft",
                 "published",
-                "private"
+                "private",
+                "deleted",
+                "archived"
             ],
             "x-enum-varnames": [
                 "PostStatusDraft",
                 "PostStatusPublished",
-                "PostStatusPrivate"
+                "PostStatusPrivate",
+                "PostStatusDeleted",
+                "PostStatusArchived"
             ]
         },
         "model.PostTypes": {
@@ -3559,12 +4189,14 @@ const docTemplate = `{
             "enum": [
                 "alert",
                 "warning",
-                "danger"
+                "danger",
+                "reel"
             ],
             "x-enum-varnames": [
                 "PostAlertType",
                 "PostWarningType",
-                "PostDangerType"
+                "PostDangerType",
+                "PostReelType"
             ]
         },
         "model.PostWithComments": {
@@ -3599,6 +4231,9 @@ const docTemplate = `{
                     "type": "boolean",
                     "default": true
                 },
+                "is_read": {
+                    "type": "boolean"
+                },
                 "likes": {
                     "type": "integer"
                 },
@@ -3607,6 +4242,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/model.Media"
                     }
+                },
+                "notification_id": {
+                    "type": "string"
                 },
                 "notification_status": {
                     "default": "sent",
@@ -3656,6 +4294,137 @@ const docTemplate = `{
                     "type": "string"
                 }
             }
+        },
+        "model.ReelApprovingStatus": {
+            "type": "string",
+            "enum": [
+                "pending",
+                "approved",
+                "rejected"
+            ],
+            "x-enum-varnames": [
+                "ReelApprovingStatusPending",
+                "ReelApprovingStatusApproved",
+                "ReelApprovingStatusRejected"
+            ]
+        },
+        "model.ReelResponse": {
+            "type": "object",
+            "properties": {
+                "approving_status": {
+                    "$ref": "#/definitions/model.ReelApprovingStatus"
+                },
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "info": {
+                    "type": "string"
+                },
+                "is_allow_comment": {
+                    "type": "boolean",
+                    "default": true
+                },
+                "liked": {
+                    "type": "boolean"
+                },
+                "likes": {
+                    "type": "integer"
+                },
+                "media": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.Media"
+                    }
+                },
+                "notification_status": {
+                    "$ref": "#/definitions/model.NotificationSentStatus"
+                },
+                "oldest_unread_comment": {
+                    "type": "string"
+                },
+                "owner": {
+                    "$ref": "#/definitions/model.AuthorBaseInfoDto"
+                },
+                "owner_id": {
+                    "type": "string"
+                },
+                "participants": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "scheduled_at": {
+                    "type": "string"
+                },
+                "sound": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/model.ReelStatus"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "title": {
+                    "type": "string"
+                },
+                "total_comments": {
+                    "type": "integer"
+                },
+                "total_unread_comments": {
+                    "type": "integer"
+                },
+                "type": {
+                    "$ref": "#/definitions/model.PostTypes"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "value": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.ReelSort": {
+            "type": "string",
+            "enum": [
+                "asc",
+                "desc"
+            ],
+            "x-enum-varnames": [
+                "ReelSortedASC",
+                "ReelSortedDESC"
+            ]
+        },
+        "model.ReelStatus": {
+            "type": "string",
+            "enum": [
+                "published",
+                "draft",
+                "private",
+                "deleted",
+                "archived"
+            ],
+            "x-enum-varnames": [
+                "ReelStatusPublished",
+                "ReelStatusDraft",
+                "ReelStatusPrivate",
+                "ReelStatusDeleted",
+                "ReelStatusArchived"
+            ]
         },
         "model.RepliedComment": {
             "type": "object",
@@ -3774,8 +4543,54 @@ const docTemplate = `{
                         "$ref": "#/definitions/model.Media"
                     }
                 },
+                "scheduledAt": {
+                    "type": "string"
+                },
                 "status": {
                     "$ref": "#/definitions/model.PostStatus"
+                }
+            }
+        },
+        "model.UserReactToPost": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "first_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_name": {
+                    "type": "string"
+                },
+                "reacted_at_time": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.UserReactToPostCursorResponse": {
+            "type": "object",
+            "properties": {
+                "has_next": {
+                    "type": "boolean"
+                },
+                "next_cursor": {
+                    "type": "string"
+                },
+                "total_count": {
+                    "type": "integer"
+                },
+                "users": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.UserReactToPost"
+                    }
                 }
             }
         },

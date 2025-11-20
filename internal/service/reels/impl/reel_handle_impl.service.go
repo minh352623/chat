@@ -114,7 +114,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 	if err != nil {
 		return nil, err
 	}
-	reelBaseInfo, err := reel.reelRepo.FindOneByID(ctx, parsedID)
+	reelBaseInfo, err := reel.reelRepo.FindOneByID(ctx, parsedID, &bson.M{})
 	if err != nil {
 		return nil, err
 	}

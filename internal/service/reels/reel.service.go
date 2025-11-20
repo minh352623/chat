@@ -8,6 +8,7 @@ import (
 type (
 	IReelInfoService interface {
 		GetReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error)
+		GetReelByID(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error)
 	}
 
 	IReelHandlerService interface {
