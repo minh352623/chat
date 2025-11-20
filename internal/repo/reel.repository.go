@@ -19,7 +19,7 @@ type IReelRepository interface {
 	CountWithFilter(ctx context.Context, filter bson.M) (int64, error)
 	NewApprovedReelRecord(ctx context.Context, args model.ApprovedReelsBaseInfo) (model.ApprovedReelsBaseInfo, error)
 	UpdateOneByID(ctx context.Context, reelArgs model.ReelBaseInfo) error
-	FindOneByID(ctx context.Context, reelID bson.ObjectID) (model.ReelBaseInfo, error)
+	FindOneByID(ctx context.Context, reelID bson.ObjectID, filter *bson.M) (model.ReelBaseInfo, error)
 	GetTotalComments(ctx context.Context, reelID bson.ObjectID) (int64, error)
 	NewReel(ctx context.Context, reelInfo model.ReelBaseInfo) error
 	FindManyWithCursor(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
@@ -59,9 +59,12 @@ func (reel *reelRepository) NewApprovedReelRecord(ctx context.Context, args mode
 	return args, nil
 }
 
-func (reel *reelRepository) FindOneByID(ctx context.Context, reelID bson.ObjectID) (model.ReelBaseInfo, error) {
+func (reel *reelRepository) FindOneByID(ctx context.Context, reelID bson.ObjectID, filter *bson.M) (model.ReelBaseInfo, error) {
 	reelBaseInfo := model.ReelBaseInfo{}
-	err := reel.db.Collection(reelCollection).FindOne(ctx, bson.M{"_id": reelID}).Decode(&reelBaseInfo)
+	err := reel.db.Collection(reelCollection).FindOne(ctx, bson.M{"$and": []bson.M{
+		bson.M{"_id": reelID},
+		*filter,
+	}}).Decode(&reelBaseInfo)
 
 	return reelBaseInfo, err
 }
