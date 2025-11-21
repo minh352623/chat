@@ -64,8 +64,8 @@ func (c *ReelController) ApprovedReelStatus(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusOK, res)
 }
 
-// GetReelByID ListActivities godoc
-// @Summary List reels
+// GetReelByID Detail godoc
+// @Summary Detail reels
 // @Description Cursor-based reels
 // @Tags reels
 // @Accept json

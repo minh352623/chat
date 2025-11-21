@@ -2481,7 +2481,8 @@ const docTemplate = `{
                             "enum": [
                                 "alert",
                                 "warning",
-                                "danger"
+                                "danger",
+                                "reel"
                             ],
                             "type": "string"
                         },
@@ -3328,6 +3329,56 @@ const docTemplate = `{
                 }
             }
         },
+        "/reels/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Cursor-based reels",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Detail reels",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Reel id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/settings/application-by-key": {
             "get": {
                 "description": "Get application info",
@@ -3782,8 +3833,7 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "content",
-                "title",
-                "type"
+                "title"
             ],
             "properties": {
                 "content": {
@@ -3839,18 +3889,6 @@ const docTemplate = `{
                 },
                 "title": {
                     "type": "string"
-                },
-                "type": {
-                    "enum": [
-                        "alert",
-                        "warning",
-                        "danger"
-                    ],
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/model.ReelTypes"
-                        }
-                    ]
                 },
                 "value": {
                     "type": "string"
@@ -4151,12 +4189,14 @@ const docTemplate = `{
             "enum": [
                 "alert",
                 "warning",
-                "danger"
+                "danger",
+                "reel"
             ],
             "x-enum-varnames": [
                 "PostAlertType",
                 "PostWarningType",
-                "PostDangerType"
+                "PostDangerType",
+                "PostReelType"
             ]
         },
         "model.PostWithComments": {
@@ -4270,10 +4310,6 @@ const docTemplate = `{
         },
         "model.ReelResponse": {
             "type": "object",
-            "required": [
-                "description",
-                "participants"
-            ],
             "properties": {
                 "approving_status": {
                     "$ref": "#/definitions/model.ReelApprovingStatus"
@@ -4310,12 +4346,7 @@ const docTemplate = `{
                     }
                 },
                 "notification_status": {
-                    "default": "sent",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/model.NotificationSentStatus"
-                        }
-                    ]
+                    "$ref": "#/definitions/model.NotificationSentStatus"
                 },
                 "oldest_unread_comment": {
                     "type": "string"
@@ -4357,7 +4388,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "type": {
-                    "$ref": "#/definitions/model.ReelTypes"
+                    "$ref": "#/definitions/model.PostTypes"
                 },
                 "updated_at": {
                     "type": "string"
@@ -4393,19 +4424,6 @@ const docTemplate = `{
                 "ReelStatusPrivate",
                 "ReelStatusDeleted",
                 "ReelStatusArchived"
-            ]
-        },
-        "model.ReelTypes": {
-            "type": "string",
-            "enum": [
-                "alert",
-                "warning",
-                "danger"
-            ],
-            "x-enum-varnames": [
-                "ReelAlertType",
-                "ReelWarningType",
-                "ReelDangerType"
             ]
         },
         "model.RepliedComment": {

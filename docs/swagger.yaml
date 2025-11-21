@@ -299,19 +299,11 @@ definitions:
         type: array
       title:
         type: string
-      type:
-        allOf:
-        - $ref: '#/definitions/model.ReelTypes'
-        enum:
-        - alert
-        - warning
-        - danger
       value:
         type: string
     required:
     - content
     - title
-    - type
     type: object
   model.Log:
     properties:
@@ -512,11 +504,13 @@ definitions:
     - alert
     - warning
     - danger
+    - reel
     type: string
     x-enum-varnames:
     - PostAlertType
     - PostWarningType
     - PostDangerType
+    - PostReelType
   model.PostWithComments:
     properties:
       comments:
@@ -616,9 +610,7 @@ definitions:
           $ref: '#/definitions/model.Media'
         type: array
       notification_status:
-        allOf:
-        - $ref: '#/definitions/model.NotificationSentStatus'
-        default: sent
+        $ref: '#/definitions/model.NotificationSentStatus'
       oldest_unread_comment:
         type: string
       owner:
@@ -646,14 +638,11 @@ definitions:
       total_unread_comments:
         type: integer
       type:
-        $ref: '#/definitions/model.ReelTypes'
+        $ref: '#/definitions/model.PostTypes'
       updated_at:
         type: string
       value:
         type: string
-    required:
-    - description
-    - participants
     type: object
   model.ReelSort:
     enum:
@@ -677,16 +666,6 @@ definitions:
     - ReelStatusPrivate
     - ReelStatusDeleted
     - ReelStatusArchived
-  model.ReelTypes:
-    enum:
-    - alert
-    - warning
-    - danger
-    type: string
-    x-enum-varnames:
-    - ReelAlertType
-    - ReelWarningType
-    - ReelDangerType
   model.RepliedComment:
     properties:
       comment_left:
@@ -2949,6 +2928,7 @@ paths:
           - alert
           - warning
           - danger
+          - reel
           type: string
         name: types
         type: array
@@ -3055,6 +3035,38 @@ paths:
       security:
       - bearerToken: []
       summary: Create a new reel
+      tags:
+      - reels
+  /reels/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Cursor-based reels
+      parameters:
+      - description: Reel id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Detail reels
       tags:
       - reels
   /reels/approved-status:
