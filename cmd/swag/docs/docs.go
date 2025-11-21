@@ -3346,7 +3346,7 @@ const docTemplate = `{
                 "tags": [
                     "reels"
                 ],
-                "summary": "List reels",
+                "summary": "Detail reels",
                 "parameters": [
                     {
                         "type": "string",
