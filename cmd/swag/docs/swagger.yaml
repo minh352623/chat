@@ -3066,7 +3066,7 @@ paths:
             $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
-      summary: List reels
+      summary: Detail reels
       tags:
       - reels
   /reels/approved-status:
