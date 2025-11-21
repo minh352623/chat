@@ -1,5 +1,17 @@
 definitions:
-  ecom_internal_model.AuthorBaseInfoDto:
+  model.ApprovedReelStatusArgs:
+    properties:
+      approving_status:
+        $ref: '#/definitions/model.ReelApprovingStatus'
+      reason:
+        type: string
+      reel_id:
+        type: string
+    required:
+    - approving_status
+    - reel_id
+    type: object
+  model.AuthorBaseInfoDto:
     properties:
       avatar:
         type: string
@@ -12,7 +24,7 @@ definitions:
       last_name:
         type: string
     type: object
-  ecom_internal_model.Channel:
+  model.Channel:
     properties:
       active:
         type: boolean
@@ -36,7 +48,7 @@ definitions:
     - channel_slug
     - name
     type: object
-  ecom_internal_model.ChatRoom:
+  model.ChatRoom:
     properties:
       created_at:
         type: string
@@ -56,7 +68,7 @@ definitions:
     - name
     - participants
     type: object
-  ecom_internal_model.Comment:
+  model.Comment:
     properties:
       commenter_id:
         type: string
@@ -79,24 +91,26 @@ definitions:
       updated_at:
         type: string
     type: object
-  ecom_internal_model.CommentCursorResponse:
+  model.CommentCursorResponse:
     properties:
       comments:
         items:
-          $ref: '#/definitions/ecom_internal_model.CommentReply'
+          $ref: '#/definitions/model.CommentReply'
         type: array
       has_next:
         type: boolean
       next_cursor:
         type: string
+      total_comments:
+        type: integer
       total_count:
         type: integer
     type: object
-  ecom_internal_model.CommentListResponse:
+  model.CommentListResponse:
     properties:
       comments:
         items:
-          $ref: '#/definitions/ecom_internal_model.CommentReply'
+          $ref: '#/definitions/model.CommentReply'
         type: array
       page:
         type: integer
@@ -105,10 +119,10 @@ definitions:
       total_count:
         type: integer
     type: object
-  ecom_internal_model.CommentReply:
+  model.CommentReply:
     properties:
       commenter:
-        $ref: '#/definitions/ecom_internal_model.AuthorBaseInfoDto'
+        $ref: '#/definitions/model.AuthorBaseInfoDto'
       commenter_id:
         type: string
       content:
@@ -117,6 +131,8 @@ definitions:
         type: string
       id:
         type: string
+      is_read:
+        type: boolean
       liked:
         description: Whether the requesting user has liked this comment
         type: boolean
@@ -128,12 +144,12 @@ definitions:
         type: string
       replied_comments:
         items:
-          $ref: '#/definitions/ecom_internal_model.RepliedComment'
+          $ref: '#/definitions/model.RepliedComment'
         type: array
       replies:
         type: integer
       reply_to_comment:
-        $ref: '#/definitions/ecom_internal_model.ReplyToComment'
+        $ref: '#/definitions/model.ReplyToComment'
       reply_to_comment_id:
         type: string
       time_pin:
@@ -141,7 +157,7 @@ definitions:
       updated_at:
         type: string
     type: object
-  ecom_internal_model.CommentTree:
+  model.CommentTree:
     properties:
       comment_left:
         type: integer
@@ -166,7 +182,7 @@ definitions:
       updated_at:
         type: string
     type: object
-  ecom_internal_model.ConditionDto:
+  model.ConditionDto:
     properties:
       attribute:
         type: string
@@ -181,7 +197,7 @@ definitions:
     - condition
     - value
     type: object
-  ecom_internal_model.CreateCommentRequest:
+  model.CreateCommentRequest:
     properties:
       content:
         type: string
@@ -194,7 +210,7 @@ definitions:
     required:
     - content
     type: object
-  ecom_internal_model.CreateCommentTreeRequest:
+  model.CreateCommentTreeRequest:
     properties:
       commenter_id:
         type: string
@@ -205,10 +221,10 @@ definitions:
       post_id:
         type: string
     type: object
-  ecom_internal_model.CreatePostRequest:
+  model.CreatePostRequest:
     properties:
       conditions:
-        $ref: '#/definitions/ecom_internal_model.ConditionDto'
+        $ref: '#/definitions/model.ConditionDto'
       content:
         type: string
       description:
@@ -231,7 +247,7 @@ definitions:
       sound:
         type: string
       status:
-        $ref: '#/definitions/ecom_internal_model.PostStatus'
+        $ref: '#/definitions/model.PostStatus'
       tags:
         items:
           type: string
@@ -239,13 +255,65 @@ definitions:
       title:
         type: string
       type:
-        $ref: '#/definitions/ecom_internal_model.PostTypes'
+        $ref: '#/definitions/model.PostTypes'
       value:
         type: string
     required:
     - content
     type: object
-  ecom_internal_model.Log:
+  model.CreateReelArgs:
+    properties:
+      content:
+        type: string
+      description:
+        type: string
+      info:
+        type: string
+      is_allow_comment:
+        default: true
+        type: boolean
+      media:
+        items:
+          type: string
+        type: array
+      participants:
+        items:
+          type: string
+        type: array
+      scheduled_at:
+        description: Conditions     ConditionDto `json:"conditions" bson:"conditions"`
+        type: string
+      sound:
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/model.ReelStatus'
+        enum:
+        - published
+        - draft
+        - private
+        - archived
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        type: string
+      type:
+        allOf:
+        - $ref: '#/definitions/model.ReelTypes'
+        enum:
+        - alert
+        - warning
+        - danger
+      value:
+        type: string
+    required:
+    - content
+    - title
+    - type
+    type: object
+  model.Log:
     properties:
       action:
         type: string
@@ -257,14 +325,24 @@ definitions:
       updated_at:
         type: string
     type: object
-  ecom_internal_model.MarkNotificationReadRequest:
+  model.MarkNotificationReadRequest:
     properties:
       notification_id:
         type: string
     required:
     - notification_id
     type: object
-  ecom_internal_model.Media:
+  model.MarkNotificationsReadRequest:
+    properties:
+      notification_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+    required:
+    - notification_ids
+    type: object
+  model.Media:
     properties:
       type:
         description: image, video, etc.
@@ -272,7 +350,7 @@ definitions:
       url:
         type: string
     type: object
-  ecom_internal_model.Message:
+  model.Message:
     properties:
       content:
         type: string
@@ -295,11 +373,11 @@ definitions:
       updated_at:
         type: string
     type: object
-  ecom_internal_model.NotificationListResponse:
+  model.NotificationListResponse:
     properties:
       notifications:
         items:
-          $ref: '#/definitions/ecom_internal_model.NotificationResponse'
+          $ref: '#/definitions/model.NotificationResponse'
         type: array
       page:
         type: integer
@@ -308,7 +386,7 @@ definitions:
       total_count:
         type: integer
     type: object
-  ecom_internal_model.NotificationResponse:
+  model.NotificationResponse:
     properties:
       content:
         type: string
@@ -331,28 +409,30 @@ definitions:
       type:
         type: string
     type: object
-  ecom_internal_model.NotificationSentStatus:
+  model.NotificationSentStatus:
     enum:
     - unsent
     - sent
+    - deleted
     type: string
     x-enum-varnames:
     - NotificationSendStatusUnsent
     - NotificationSendStatusSent
-  ecom_internal_model.PostListResponse:
+    - NotificationSendStatusDeleted
+  model.PostListResponse:
     properties:
-      page:
-        type: integer
-      page_size:
-        type: integer
+      has_next:
+        type: boolean
+      next_cursor:
+        type: string
       posts:
         items:
-          $ref: '#/definitions/ecom_internal_model.PostResponse'
+          $ref: '#/definitions/model.PostResponse'
         type: array
       total_count:
         type: integer
     type: object
-  ecom_internal_model.PostResponse:
+  model.PostResponse:
     properties:
       content:
         type: string
@@ -373,12 +453,14 @@ definitions:
         type: integer
       media:
         items:
-          $ref: '#/definitions/ecom_internal_model.Media'
+          $ref: '#/definitions/model.Media'
         type: array
       notification_status:
         allOf:
-        - $ref: '#/definitions/ecom_internal_model.NotificationSentStatus'
+        - $ref: '#/definitions/model.NotificationSentStatus'
         default: sent
+      oldest_unread_comment:
+        type: string
       owner_id:
         type: string
       participants:
@@ -390,7 +472,7 @@ definitions:
       sound:
         type: string
       status:
-        $ref: '#/definitions/ecom_internal_model.PostStatus'
+        $ref: '#/definitions/model.PostStatus'
       tags:
         items:
           type: string
@@ -399,8 +481,10 @@ definitions:
         type: string
       total_comments:
         type: integer
+      total_unread_comments:
+        type: integer
       type:
-        $ref: '#/definitions/ecom_internal_model.PostTypes'
+        $ref: '#/definitions/model.PostTypes'
       updated_at:
         type: string
       value:
@@ -409,17 +493,21 @@ definitions:
     - description
     - participants
     type: object
-  ecom_internal_model.PostStatus:
+  model.PostStatus:
     enum:
     - draft
     - published
     - private
+    - deleted
+    - archived
     type: string
     x-enum-varnames:
     - PostStatusDraft
     - PostStatusPublished
     - PostStatusPrivate
-  ecom_internal_model.PostTypes:
+    - PostStatusDeleted
+    - PostStatusArchived
+  model.PostTypes:
     enum:
     - alert
     - warning
@@ -429,11 +517,11 @@ definitions:
     - PostAlertType
     - PostWarningType
     - PostDangerType
-  ecom_internal_model.PostWithComments:
+  model.PostWithComments:
     properties:
       comments:
         items:
-          $ref: '#/definitions/ecom_internal_model.CommentReply'
+          $ref: '#/definitions/model.CommentReply'
         type: array
       content:
         type: string
@@ -448,15 +536,19 @@ definitions:
       is_allow_comment:
         default: true
         type: boolean
+      is_read:
+        type: boolean
       likes:
         type: integer
       media:
         items:
-          $ref: '#/definitions/ecom_internal_model.Media'
+          $ref: '#/definitions/model.Media'
         type: array
+      notification_id:
+        type: string
       notification_status:
         allOf:
-        - $ref: '#/definitions/ecom_internal_model.NotificationSentStatus'
+        - $ref: '#/definitions/model.NotificationSentStatus'
         default: sent
       owner_id:
         type: string
@@ -469,7 +561,7 @@ definitions:
       sound:
         type: string
       status:
-        $ref: '#/definitions/ecom_internal_model.PostStatus'
+        $ref: '#/definitions/model.PostStatus'
       tags:
         items:
           type: string
@@ -479,7 +571,7 @@ definitions:
       total_comments:
         type: integer
       type:
-        $ref: '#/definitions/ecom_internal_model.PostTypes'
+        $ref: '#/definitions/model.PostTypes'
       updated_at:
         type: string
       value:
@@ -488,10 +580,123 @@ definitions:
     - description
     - participants
     type: object
-  ecom_internal_model.RepliedComment:
+  model.ReelApprovingStatus:
+    enum:
+    - pending
+    - approved
+    - rejected
+    type: string
+    x-enum-varnames:
+    - ReelApprovingStatusPending
+    - ReelApprovingStatusApproved
+    - ReelApprovingStatusRejected
+  model.ReelResponse:
     properties:
+      approving_status:
+        $ref: '#/definitions/model.ReelApprovingStatus'
+      content:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      info:
+        type: string
+      is_allow_comment:
+        default: true
+        type: boolean
+      liked:
+        type: boolean
+      likes:
+        type: integer
+      media:
+        items:
+          $ref: '#/definitions/model.Media'
+        type: array
+      notification_status:
+        allOf:
+        - $ref: '#/definitions/model.NotificationSentStatus'
+        default: sent
+      oldest_unread_comment:
+        type: string
+      owner:
+        $ref: '#/definitions/model.AuthorBaseInfoDto'
+      owner_id:
+        type: string
+      participants:
+        items:
+          type: string
+        type: array
+      scheduled_at:
+        type: string
+      sound:
+        type: string
+      status:
+        $ref: '#/definitions/model.ReelStatus'
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        type: string
+      total_comments:
+        type: integer
+      total_unread_comments:
+        type: integer
+      type:
+        $ref: '#/definitions/model.ReelTypes'
+      updated_at:
+        type: string
+      value:
+        type: string
+    required:
+    - description
+    - participants
+    type: object
+  model.ReelSort:
+    enum:
+    - asc
+    - desc
+    type: string
+    x-enum-varnames:
+    - ReelSortedASC
+    - ReelSortedDESC
+  model.ReelStatus:
+    enum:
+    - published
+    - draft
+    - private
+    - deleted
+    - archived
+    type: string
+    x-enum-varnames:
+    - ReelStatusPublished
+    - ReelStatusDraft
+    - ReelStatusPrivate
+    - ReelStatusDeleted
+    - ReelStatusArchived
+  model.ReelTypes:
+    enum:
+    - alert
+    - warning
+    - danger
+    type: string
+    x-enum-varnames:
+    - ReelAlertType
+    - ReelWarningType
+    - ReelDangerType
+  model.RepliedComment:
+    properties:
+      comment_left:
+        description: For tree nodes
+        type: integer
+      comment_right:
+        description: For tree nodes
+        type: integer
       commenter:
-        $ref: '#/definitions/ecom_internal_model.AuthorBaseInfoDto'
+        $ref: '#/definitions/model.AuthorBaseInfoDto'
       commenter_id:
         type: string
       content:
@@ -512,7 +717,7 @@ definitions:
       replies:
         type: integer
       reply_to_comment:
-        $ref: '#/definitions/ecom_internal_model.ReplyToComment'
+        $ref: '#/definitions/model.ReplyToComment'
       reply_to_comment_id:
         type: string
       time_pin:
@@ -520,10 +725,10 @@ definitions:
       updated_at:
         type: string
     type: object
-  ecom_internal_model.ReplyToComment:
+  model.ReplyToComment:
     properties:
       commenter:
-        $ref: '#/definitions/ecom_internal_model.AuthorBaseInfoDto'
+        $ref: '#/definitions/model.AuthorBaseInfoDto'
       commenter_id:
         type: string
       content:
@@ -545,34 +750,76 @@ definitions:
       updated_at:
         type: string
     type: object
-  ecom_internal_model.UpdateCommentRequest:
+  model.UpdateCommentRequest:
     properties:
       content:
         type: string
     required:
     - content
     type: object
-  ecom_internal_model.UpdatePostRequest:
+  model.UpdatePostRequest:
     properties:
       content:
         type: string
       media:
         items:
-          $ref: '#/definitions/ecom_internal_model.Media'
+          $ref: '#/definitions/model.Media'
         type: array
+      scheduledAt:
+        type: string
       status:
-        $ref: '#/definitions/ecom_internal_model.PostStatus'
+        $ref: '#/definitions/model.PostStatus'
     type: object
-  ecom_internal_vo.ChannelsRes:
+  model.UserReactToPost:
+    properties:
+      avatar:
+        type: string
+      email:
+        type: string
+      first_name:
+        type: string
+      id:
+        type: string
+      last_name:
+        type: string
+      reacted_at_time:
+        type: string
+    type: object
+  model.UserReactToPostCursorResponse:
+    properties:
+      has_next:
+        type: boolean
+      next_cursor:
+        type: string
+      total_count:
+        type: integer
+      users:
+        items:
+          $ref: '#/definitions/model.UserReactToPost'
+        type: array
+    type: object
+  response.ResponseData:
+    properties:
+      code:
+        type: integer
+      data: {}
+      message:
+        type: string
+      success:
+        type: boolean
+      timestamp:
+        type: integer
+    type: object
+  vo.ChannelsRes:
     properties:
       channels:
         items:
-          $ref: '#/definitions/ecom_internal_model.Channel'
+          $ref: '#/definitions/model.Channel'
         type: array
       pagination:
-        $ref: '#/definitions/ecom_internal_vo.Pagination'
+        $ref: '#/definitions/vo.Pagination'
     type: object
-  ecom_internal_vo.CheckLastSeenRoomReq:
+  vo.CheckLastSeenRoomReq:
     properties:
       api_key:
         type: string
@@ -584,16 +831,16 @@ definitions:
     - api_key
     - room_chat_id
     type: object
-  ecom_internal_vo.GetDetailParticipantChatByRoomChatReq:
+  vo.GetDetailParticipantChatByRoomChatReq:
     properties:
       participants:
         items:
-          $ref: '#/definitions/ecom_internal_vo.Participant'
+          $ref: '#/definitions/vo.Participant'
         type: array
     required:
     - participants
     type: object
-  ecom_internal_vo.GetMessageByIdReq:
+  vo.GetMessageByIdReq:
     properties:
       content:
         type: string
@@ -610,7 +857,7 @@ definitions:
       sender_id:
         type: string
       sender_info:
-        $ref: '#/definitions/ecom_internal_vo.Participant'
+        $ref: '#/definitions/vo.Participant'
       timestamp:
         type: string
       type:
@@ -618,11 +865,11 @@ definitions:
       updated_at:
         type: string
     type: object
-  ecom_internal_vo.GetMessagesByRoomChatRes:
+  vo.GetMessagesByRoomChatRes:
     properties:
       messages:
         items:
-          $ref: '#/definitions/ecom_internal_model.Message'
+          $ref: '#/definitions/model.Message'
         type: array
       total:
         type: integer
@@ -630,7 +877,7 @@ definitions:
     - messages
     - total
     type: object
-  ecom_internal_vo.Order:
+  vo.Order:
     enum:
     - pre
     - next
@@ -638,7 +885,7 @@ definitions:
     x-enum-varnames:
     - OrderPre
     - OrderNext
-  ecom_internal_vo.Pagination:
+  vo.Pagination:
     properties:
       page:
         type: integer
@@ -647,7 +894,7 @@ definitions:
       total_pages:
         type: integer
     type: object
-  ecom_internal_vo.Participant:
+  vo.Participant:
     properties:
       avatar:
         type: string
@@ -658,21 +905,21 @@ definitions:
       user_id:
         type: string
     type: object
-  ecom_internal_vo.SaveChannel:
+  vo.SaveChannel:
     properties:
       active:
         type: boolean
       channel_slug:
         type: string
     type: object
-  ecom_internal_vo.SaveChannelsReq:
+  vo.SaveChannelsReq:
     properties:
       channels:
         items:
-          $ref: '#/definitions/ecom_internal_vo.SaveChannel'
+          $ref: '#/definitions/vo.SaveChannel'
         type: array
     type: object
-  ecom_internal_vo.SendMessageByAdminReq:
+  vo.SendMessageByAdminReq:
     properties:
       key:
         type: string
@@ -687,7 +934,7 @@ definitions:
     - room_chat_id
     - type_message
     type: object
-  ecom_internal_vo.SendMessageReq:
+  vo.SendMessageReq:
     properties:
       key:
         type: string
@@ -702,22 +949,10 @@ definitions:
     - room_chat_id
     - type_message
     type: object
-  ecom_internal_vo.TriggerCacheRefreshRequest:
+  vo.TriggerCacheRefreshRequest:
     properties:
       collection:
         type: string
-    type: object
-  ecom_pkg_response.ResponseData:
-    properties:
-      code:
-        type: integer
-      data: {}
-      message:
-        type: string
-      success:
-        type: boolean
-      timestamp:
-        type: integer
     type: object
 info:
   contact: {}
@@ -729,6 +964,11 @@ paths:
       description: Cursor-based feed combining posts and chat rooms visible to the
         user
       parameters:
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       - description: Cursor for pagination
         in: query
         name: cursor
@@ -743,11 +983,11 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: List activities (posts + chat rooms)
@@ -770,15 +1010,15 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Get activity by ID (post or chat room)
@@ -795,14 +1035,14 @@ paths:
         name: chat_room
         required: true
         schema:
-          $ref: '#/definitions/ecom_internal_model.ChatRoom'
+          $ref: '#/definitions/model.ChatRoom'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.ChatRoom'
+            $ref: '#/definitions/model.ChatRoom'
       summary: Create a new chat room
       tags:
       - Chat Rooms
@@ -823,7 +1063,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.ChatRoom'
+            $ref: '#/definitions/model.ChatRoom'
       summary: Get a chat room by ID
       tags:
       - Chat Rooms
@@ -847,7 +1087,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/ecom_internal_model.ChatRoom'
+              $ref: '#/definitions/model.ChatRoom'
             type: array
       security:
       - bearerToken: []
@@ -877,7 +1117,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_vo.CheckLastSeenRoomReq'
+            $ref: '#/definitions/vo.CheckLastSeenRoomReq'
       security:
       - bearerToken: []
       summary: Check last seen room
@@ -906,7 +1146,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_vo.CheckLastSeenRoomReq'
+            $ref: '#/definitions/vo.CheckLastSeenRoomReq'
       security:
       - bearerToken: []
       summary: Check last seen room admin
@@ -934,7 +1174,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_vo.GetDetailParticipantChatByRoomChatReq'
+            $ref: '#/definitions/vo.GetDetailParticipantChatByRoomChatReq'
       security:
       - bearerToken: []
       summary: Get detail participant chat by room chat
@@ -960,7 +1200,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/ecom_internal_model.ChatRoom'
+              $ref: '#/definitions/model.ChatRoom'
             type: array
       security:
       - bearerToken: []
@@ -979,7 +1219,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/ecom_internal_model.CreateCommentRequest'
+          $ref: '#/definitions/model.CreateCommentRequest'
       - description: Api key
         in: query
         name: api_key
@@ -991,23 +1231,23 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/ecom_internal_model.CommentReply'
+            $ref: '#/definitions/model.CommentReply'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Create a new comment or reply
@@ -1024,29 +1264,34 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.Comment'
+            $ref: '#/definitions/model.Comment'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Delete a comment
@@ -1073,19 +1318,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.CommentReply'
+            $ref: '#/definitions/model.CommentReply'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Get a comment by ID
@@ -1106,30 +1351,35 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/ecom_internal_model.UpdateCommentRequest'
+          $ref: '#/definitions/model.UpdateCommentRequest'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.CommentReply'
+            $ref: '#/definitions/model.CommentReply'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Update a comment
@@ -1146,32 +1396,74 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.Comment'
+            $ref: '#/definitions/model.Comment'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Like a comment or reply
+      tags:
+      - comments
+  /comments/{id}/notifications/read-all:
+    post:
+      consumes:
+      - application/json
+      description: Mark all unread comment notifications as read for the authenticated
+        user
+      parameters:
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      - description: Mark as read for all comments after this comment
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Mark all comment notifications as read
       tags:
       - comments
   /comments/{id}/pin-comment:
@@ -1196,19 +1488,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.Comment'
+            $ref: '#/definitions/model.Comment'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Pin a comment
@@ -1225,29 +1517,34 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.Comment'
+            $ref: '#/definitions/model.Comment'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Unlike a comment or reply
@@ -1275,19 +1572,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.Comment'
+            $ref: '#/definitions/model.Comment'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Unpin a comment
@@ -1327,18 +1624,64 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.CommentCursorResponse'
+            $ref: '#/definitions/model.CommentCursorResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Get comments by IDs and their direct child comments
+      tags:
+      - comments
+  /comments/notifications/read:
+    post:
+      consumes:
+      - application/json
+      description: Mark specific comment notifications as read for the authenticated
+        user
+      parameters:
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      - description: Mark notifications read request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.MarkNotificationsReadRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Mark comment notifications as read
       tags:
       - comments
   /comments/post/{id}:
@@ -1371,19 +1714,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.CommentListResponse'
+            $ref: '#/definitions/model.CommentListResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: List comments for a post
@@ -1411,19 +1754,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.Comment'
+            $ref: '#/definitions/model.Comment'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Get pinned comment for a post
@@ -1464,15 +1807,15 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.CommentCursorResponse'
+            $ref: '#/definitions/model.CommentCursorResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Get replies by parent_comment_id and reply_to_comment_id
@@ -1489,23 +1832,69 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/ecom_internal_model.CreateCommentTreeRequest'
+          $ref: '#/definitions/model.CreateCommentTreeRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.CommentTree'
+            $ref: '#/definitions/model.CommentTree'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       summary: Create a comment tree
+      tags:
+      - comments
+  /comments/tree-nodes:
+    post:
+      consumes:
+      - application/json
+      description: When parent_comment_id is provided, a reply will be created; otherwise
+        a top-level comment on a post.
+      parameters:
+      - description: Comment creation request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreateCommentRequest'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.CommentReply'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Create a new comment or reply
       tags:
       - comments
   /comments/tree/post/{id}:
@@ -1529,15 +1918,15 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.CommentTree'
+            $ref: '#/definitions/model.CommentTree'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       summary: Get comment tree by post ID
       tags:
       - comments
@@ -1557,7 +1946,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_vo.ChannelsRes'
+            $ref: '#/definitions/vo.ChannelsRes'
       security:
       - bearerToken: []
       summary: Get all channel active
@@ -1574,7 +1963,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_vo.ChannelsRes'
+            $ref: '#/definitions/vo.ChannelsRes'
       security:
       - bearerToken: []
       summary: Get list user online
@@ -1591,14 +1980,14 @@ paths:
         name: channels
         required: true
         schema:
-          $ref: '#/definitions/ecom_internal_vo.SaveChannelsReq'
+          $ref: '#/definitions/vo.SaveChannelsReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_vo.ChannelsRes'
+            $ref: '#/definitions/vo.ChannelsRes'
       security:
       - bearerToken: []
       summary: Save channels
@@ -1615,14 +2004,14 @@ paths:
         name: log
         required: true
         schema:
-          $ref: '#/definitions/ecom_internal_model.Log'
+          $ref: '#/definitions/model.Log'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.Log'
+            $ref: '#/definitions/model.Log'
       summary: Create log
       tags:
       - Logs
@@ -1651,7 +2040,7 @@ paths:
           description: OK
           schema:
             items:
-              $ref: '#/definitions/ecom_internal_model.Log'
+              $ref: '#/definitions/model.Log'
             type: array
       summary: Get logs by action
       tags:
@@ -1667,14 +2056,14 @@ paths:
         name: message
         required: true
         schema:
-          $ref: '#/definitions/ecom_internal_model.Message'
+          $ref: '#/definitions/model.Message'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.Message'
+            $ref: '#/definitions/model.Message'
       summary: Create a new message
       tags:
       - Messages
@@ -1700,7 +2089,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_vo.GetMessageByIdReq'
+            $ref: '#/definitions/vo.GetMessageByIdReq'
       security:
       - bearerToken: []
       summary: Get message by id
@@ -1740,7 +2129,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_vo.GetMessagesByRoomChatRes'
+            $ref: '#/definitions/vo.GetMessagesByRoomChatRes'
       security:
       - bearerToken: []
       summary: Get new messages from point
@@ -1771,7 +2160,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_vo.GetMessagesByRoomChatRes'
+            $ref: '#/definitions/vo.GetMessagesByRoomChatRes'
       security:
       - bearerToken: []
       summary: Get messages by room ID
@@ -1788,14 +2177,14 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/ecom_internal_vo.SendMessageReq'
+          $ref: '#/definitions/vo.SendMessageReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_vo.SendMessageReq'
+            $ref: '#/definitions/vo.SendMessageReq'
       security:
       - bearerToken: []
       summary: Send message
@@ -1812,7 +2201,7 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/ecom_internal_vo.SendMessageByAdminReq'
+          $ref: '#/definitions/vo.SendMessageByAdminReq'
       - description: Api key
         in: query
         name: api_key
@@ -1824,7 +2213,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_vo.SendMessageByAdminReq'
+            $ref: '#/definitions/vo.SendMessageByAdminReq'
       security:
       - bearerToken: []
       summary: Send message by admin
@@ -1892,19 +2281,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.NotificationListResponse'
+            $ref: '#/definitions/model.NotificationListResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Get user notifications
@@ -1930,23 +2319,23 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Count notification with status
@@ -1963,30 +2352,30 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/ecom_internal_model.MarkNotificationReadRequest'
+          $ref: '#/definitions/model.MarkNotificationReadRequest'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Mark notification as read
@@ -2003,15 +2392,15 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Mark all notifications as read
@@ -2031,21 +2420,26 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.CommentCursorResponse'
+            $ref: '#/definitions/model.CommentCursorResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: List posts
@@ -2061,7 +2455,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/ecom_internal_model.CreatePostRequest'
+          $ref: '#/definitions/model.CreatePostRequest'
       - description: Api key
         in: query
         name: api_key
@@ -2073,19 +2467,19 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/ecom_internal_model.PostResponse'
+            $ref: '#/definitions/model.PostResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Create a new post
@@ -2115,19 +2509,19 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Delete a post
@@ -2143,25 +2537,30 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.PostResponse'
+            $ref: '#/definitions/model.PostResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Get a post by ID
@@ -2182,7 +2581,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/ecom_internal_model.UpdatePostRequest'
+          $ref: '#/definitions/model.UpdatePostRequest'
       - description: Api key
         in: query
         name: api_key
@@ -2194,23 +2593,23 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.PostResponse'
+            $ref: '#/definitions/model.PostResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Update a post
@@ -2231,6 +2630,18 @@ paths:
         in: query
         name: cursor
         type: string
+      - description: From comment ID
+        in: query
+        name: from_comment_id
+        type: string
+      - description: Number of start comments
+        in: query
+        name: number_of_top
+        type: integer
+      - description: Number of end comments
+        in: query
+        name: number_of_bottom
+        type: integer
       - description: 'Number of comments to fetch (default: 10, max: 50)'
         in: query
         name: limit
@@ -2246,19 +2657,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.CommentCursorResponse'
+            $ref: '#/definitions/model.CommentCursorResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Get comments for a post with cursor pagination
@@ -2288,19 +2699,19 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Like a post
@@ -2328,22 +2739,118 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.PostWithComments'
+            $ref: '#/definitions/model.PostWithComments'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Get a post by ID
+      tags:
+      - posts
+  /posts/{id}/reacts:
+    get:
+      consumes:
+      - application/json
+      description: Get reacts of user to a post using cursor-based pagination
+      parameters:
+      - description: Post ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Cursor for pagination
+        in: query
+        name: cursor
+        type: string
+      - description: 'Number of comments to fetch (default: 10, max: 50)'
+        in: query
+        name: limit
+        type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.UserReactToPostCursorResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get reacts of user to a post with cursor pagination
+      tags:
+      - posts
+  /posts/{id}/tree-nodes/comments:
+    get:
+      consumes:
+      - application/json
+      description: Get comments for a post using cursor-based pagination
+      parameters:
+      - description: Post ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Cursor for pagination
+        in: query
+        name: cursor
+        type: string
+      - description: 'Number of comments to fetch (default: 10, max: 50)'
+        in: query
+        name: limit
+        type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.CommentCursorResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get comments for a post with cursor pagination
       tags:
       - posts
   /posts/{id}/unlike:
@@ -2370,19 +2877,19 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: Unlike a post
@@ -2399,22 +2906,17 @@ paths:
         required: true
         type: string
       - in: query
+        name: cursor
+        type: string
+      - in: query
         name: from_date
         type: string
       - default: true
         in: query
         name: is_all
         type: boolean
-      - default: 10
-        in: query
-        maximum: 100
-        minimum: 1
+      - in: query
         name: limit
-        type: integer
-      - default: 1
-        in: query
-        minimum: 1
-        name: page
         type: integer
       - collectionFormat: csv
         in: query
@@ -2425,6 +2927,18 @@ paths:
       - in: query
         name: search
         type: string
+      - collectionFormat: csv
+        in: query
+        items:
+          enum:
+          - draft
+          - published
+          - private
+          - deleted
+          - archived
+          type: string
+        name: status
+        type: array
       - in: query
         name: to_date
         type: string
@@ -2444,20 +2958,137 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.PostListResponse'
+            $ref: '#/definitions/model.PostListResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
       security:
       - bearerToken: []
       summary: List posts by admin
       tags:
       - posts
+  /reels:
+    get:
+      consumes:
+      - application/json
+      description: Cursor-based reels
+      parameters:
+      - in: query
+        name: cursor
+        type: string
+      - in: query
+        name: limit
+        type: integer
+      - in: query
+        name: sort
+        type: string
+      - enum:
+        - asc
+        - desc
+        in: query
+        name: sorted
+        type: string
+        x-enum-varnames:
+        - ReelSortedASC
+        - ReelSortedDESC
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: List reels
+      tags:
+      - reels
+    post:
+      consumes:
+      - application/json
+      description: Create a new reel with the provided content
+      parameters:
+      - description: Reel creation request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreateReelArgs'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.ReelResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Create a new reel
+      tags:
+      - reels
+  /reels/approved-status:
+    post:
+      consumes:
+      - application/json
+      description: Approved reel status
+      parameters:
+      - description: Approved reels status
+        in: body
+        name: args
+        schema:
+          $ref: '#/definitions/model.ApprovedReelStatusArgs'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Approved reels status
+      tags:
+      - reels
   /settings/application-by-key:
     get:
       consumes:
@@ -2486,7 +3117,7 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/ecom_internal_vo.TriggerCacheRefreshRequest'
+          $ref: '#/definitions/vo.TriggerCacheRefreshRequest'
       produces:
       - application/json
       responses: {}
