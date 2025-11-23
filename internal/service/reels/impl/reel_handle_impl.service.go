@@ -6,6 +6,8 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/reels"
+	"errors"
+	"strings"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -26,42 +28,61 @@ func NewReelHandlerServiceImpl(
 func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, userID string, args model.CreateReelArgs, apiKey string) (*model.ReelResponse, error) {
 	var (
 		media        []model.Media
+		thumbnail    model.Media
 		reelResponse *model.ReelResponse
 		reelBaseInfo model.ReelBaseInfo
 		err          error
 	)
 
-	if len(args.Media) > 0 {
+	if len(args.Media) > 0 || args.Thumbnail != "" {
 		var fileUrls []string
 		var images []model.ImageDto
 
 		web3StorageClient := httpclient.NewWeb3StorageClient()
-		for _, file := range args.Media {
+
+		if len(args.Media) > 0 {
+			for _, file := range args.Media {
+				images = append(images, model.ImageDto{
+					Key:    "media" + time.Now().String(),
+					Base64: file,
+				})
+			}
+		}
+		if args.Thumbnail != "" {
 			images = append(images, model.ImageDto{
-				Key:    "media" + time.Now().String(),
-				Base64: file,
+				Key:    "thumbnail" + time.Now().String(),
+				Base64: args.Thumbnail,
 			})
 		}
 
-		_, uploadResponse, err := web3StorageClient.UploadFile(&model.UploadFileDto{
-			Images: images,
-			Tag:    "media",
-		})
+		if len(images) > 0 {
+			_, uploadResponse, err := web3StorageClient.UploadFile(&model.UploadFileDto{
+				Images: images,
+				Tag:    "media",
+			})
 
-		if err != nil {
-			return &model.ReelResponse{}, err
-		}
+			if err != nil {
+				return &model.ReelResponse{}, err
+			}
 
-		for _, file := range uploadResponse {
-			fileUrls = append(fileUrls, file.Url)
-		}
+			for _, file := range uploadResponse {
+				if strings.Contains(file.Key, "thumbnail") {
+					thumbnail = model.Media{
+						URL:  file.Url,
+						Type: "image",
+					}
+				} else {
+					fileUrls = append(fileUrls, file.Url)
+				}
+			}
 
-		if len(fileUrls) > 0 {
-			for _, fileUrl := range fileUrls {
-				media = append(media, model.Media{
-					URL:  fileUrl,
-					Type: "image",
-				})
+			if len(fileUrls) > 0 {
+				for _, fileUrl := range fileUrls {
+					media = append(media, model.Media{
+						URL:  fileUrl,
+						Type: "image",
+					})
+				}
 			}
 		}
 	}
@@ -70,6 +91,7 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, userID strin
 		ID:                 bson.NewObjectID(),
 		OwnerID:            userID,
 		Media:              media,
+		Thumbnail:          thumbnail,
 		ApprovingStatus:    model.ReelApprovingStatusPending,
 		CreatedAt:          time.Now(),
 		UpdatedAt:          time.Now(),
@@ -97,6 +119,135 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, userID strin
 	}
 
 	err = reel.reelRepo.NewReel(ctx, reelBaseInfo)
+
+	if err != nil {
+		return reelResponse, err
+	}
+
+	reelResponse = &model.ReelResponse{
+		ReelBaseInfo: reelBaseInfo,
+	}
+
+	return reelResponse, nil
+}
+
+func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) (*model.ReelResponse, error) {
+	var (
+		media        []model.Media
+		thumbnail    model.Media
+		reelResponse *model.ReelResponse
+		reelBaseInfo model.ReelBaseInfo
+		err          error
+	)
+
+	parsedID, err := bson.ObjectIDFromHex(reelID)
+	if err != nil {
+		return nil, err
+	}
+
+	reelBaseInfo, err = reel.reelRepo.FindOneByID(ctx, parsedID, &bson.M{
+		"owner_id": userID,
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	if reelBaseInfo.ApprovingStatus != model.ReelApprovingStatusPending {
+		return nil, errors.New("you are not allowed to update this reel")
+	}
+
+	if len(args.Media) > 0 || args.Thumbnail != nil {
+		var fileUrls []string
+		var images []model.ImageDto
+
+		web3StorageClient := httpclient.NewWeb3StorageClient()
+
+		if len(args.Media) > 0 {
+			for _, file := range args.Media {
+				images = append(images, model.ImageDto{
+					Key:    "media" + time.Now().String(),
+					Base64: file,
+				})
+			}
+		}
+		if args.Thumbnail != nil {
+			images = append(images, model.ImageDto{
+				Key:    "thumbnail" + time.Now().String(),
+				Base64: *args.Thumbnail,
+			})
+		}
+
+		if len(images) > 0 {
+			_, uploadResponse, err := web3StorageClient.UploadFile(&model.UploadFileDto{
+				Images: images,
+				Tag:    "media",
+			})
+
+			if err != nil {
+				return &model.ReelResponse{}, err
+			}
+
+			for _, file := range uploadResponse {
+				if strings.Contains(file.Key, "thumbnail") {
+					thumbnail = model.Media{
+						URL:  file.Url,
+						Type: "image",
+					}
+				} else {
+					fileUrls = append(fileUrls, file.Url)
+				}
+			}
+
+			if len(fileUrls) > 0 {
+				for _, fileUrl := range fileUrls {
+					media = append(media, model.Media{
+						URL:  fileUrl,
+						Type: "image",
+					})
+				}
+			}
+		}
+	}
+
+	if len(media) > 0 {
+		reelBaseInfo.Media = media
+	}
+
+	if args.Thumbnail != nil {
+		reelBaseInfo.Thumbnail = thumbnail
+	}
+
+	if args.Value != nil {
+		reelBaseInfo.Value = *args.Value
+	}
+
+	if args.Info != nil {
+		reelBaseInfo.Info = *args.Info
+	}
+
+	if args.Title != nil {
+		reelBaseInfo.Title = *args.Title
+	}
+
+	if args.Description != nil {
+		reelBaseInfo.Description = *args.Description
+	}
+
+	if args.Content != nil {
+		reelBaseInfo.Content = *args.Content
+	}
+
+	if args.Tags != nil {
+		reelBaseInfo.Tags = args.Tags
+	}
+
+	if args.IsAllowComment != nil {
+		reelBaseInfo.IsAllowComment = *args.IsAllowComment
+	}
+	reelBaseInfo.UpdatedAt = time.Now()
+
+	err = reel.reelRepo.UpdateReelByID(ctx, parsedID, reelBaseInfo)
 
 	if err != nil {
 		return reelResponse, err
@@ -140,4 +291,21 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 	}
 
 	return &reelBaseInfo, nil
+}
+
+func (reel *reelHandlerServiceImpl) DeleteReel(ctx context.Context, reelID string, userID string, key string) error {
+	parsedID, err := bson.ObjectIDFromHex(reelID)
+	if err != nil {
+		return errors.New("reel not found")
+	}
+
+	reelResponse, err := reel.reelRepo.FindOneByID(ctx, parsedID, &bson.M{
+		"owner_id": userID,
+	})
+
+	if err != nil {
+		return errors.New("reel not found")
+	}
+
+	return reel.reelRepo.DeleteReel(ctx, reelResponse, userID)
 }

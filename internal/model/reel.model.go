@@ -63,9 +63,22 @@ type ApprovedReelBaseResponse struct {
 	UpdatedAt       time.Time           `json:"updated_at" binding:"required"`
 }
 
+type UpdateReelArgs struct {
+	Content        *string  `json:"content,omitempty"`
+	Media          []string `json:"media,omitempty"`
+	Thumbnail      *string  `json:"thumbnail,omitempty"`
+	Title          *string  `json:"title" bson:"title" binding:"required"`
+	Info           *string  `json:"info" bson:"info"`
+	Value          *string  `json:"value" bson:"value"`
+	Tags           []string `json:"tags" bson:"tags"`
+	Description    *string  `json:"description" bson:"description"`
+	IsAllowComment *bool    `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
+}
+
 type CreateReelArgs struct {
 	Content      string     `json:"content" binding:"required"`
 	Media        []string   `json:"media,omitempty"`
+	Thumbnail    string     `json:"thumbnail,omitempty"`
 	Sound        string     `json:"sound,omitempty"`
 	Title        string     `json:"title" bson:"title" binding:"required"`
 	Info         string     `json:"info" bson:"info"`
@@ -113,6 +126,7 @@ type ReelBaseInfo struct {
 	OwnerID            string                 `bson:"owner_id" json:"owner_id"`
 	Content            string                 `bson:"content" json:"content"`
 	Media              []Media                `bson:"media,omitempty" json:"media,omitempty"`
+	Thumbnail          Media                  `bson:"thumbnail,omitempty" json:"thumbnail,omitempty"`
 	Sound              string                 `json:"sound,omitempty"`
 	Tags               []string               `json:"tags" bson:"tags"`
 	Status             ReelStatus             `bson:"status" json:"status"`
