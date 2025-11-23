@@ -18,6 +18,8 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		reelRouter.POST("", reels.Reels.CreateReel)
 		reelRouter.POST("/approved-status", reels.Reels.ApprovedReelStatus)
 		reelRouter.GET("/:id", reels.Reels.GetReelByID)
+		reelRouter.PUT("/:id", reels.Reels.UpdateReel)
+		reelRouter.DELETE("/:id", reels.Reels.DeleteReel)
 		//reelRouter.PUT("/:id", post.Post.UpdatePost)
 		//reelRouter.DELETE("/:id", post.Post.DeletePost)
 		//reelRouter.POST("/:id/like", post.Post.LikePost)

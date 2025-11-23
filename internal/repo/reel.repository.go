@@ -4,6 +4,8 @@ import (
 	"context"
 	"ecom/internal/model"
 	"ecom/internal/service/reels"
+	"sync"
+	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -22,7 +24,9 @@ type IReelRepository interface {
 	FindOneByID(ctx context.Context, reelID bson.ObjectID, filter *bson.M) (model.ReelBaseInfo, error)
 	GetTotalComments(ctx context.Context, reelID bson.ObjectID) (int64, error)
 	NewReel(ctx context.Context, reelInfo model.ReelBaseInfo) error
+	UpdateReelByID(ctx context.Context, reelID bson.ObjectID, reelInfo model.ReelBaseInfo) error
 	FindManyWithCursor(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
+	DeleteReel(ctx context.Context, reelResponse model.ReelBaseInfo, userID string) error
 }
 
 type reelRepository struct {
@@ -48,6 +52,11 @@ func (reel *reelRepository) CountWithFilter(ctx context.Context, filter bson.M) 
 	}
 
 	return count, nil
+}
+
+func (reel *reelRepository) UpdateReelByID(ctx context.Context, reelID bson.ObjectID, reelInfo model.ReelBaseInfo) error {
+	_, err := reel.db.Collection(reelCollection).UpdateOne(ctx, bson.M{"_id": reelID}, bson.M{"$set": reelInfo})
+	return err
 }
 
 func (reel *reelRepository) NewApprovedReelRecord(ctx context.Context, args model.ApprovedReelsBaseInfo) (model.ApprovedReelsBaseInfo, error) {
@@ -115,4 +124,38 @@ func (reel *reelRepository) FindManyWithCursor(ctx context.Context, filter bson.
 	}
 
 	return listReels, nil
+}
+
+func (reel *reelRepository) DeleteReel(ctx context.Context, reelResponse model.ReelBaseInfo, userID string) error {
+	var (
+		wg       sync.WaitGroup
+		postNoti *model.Notification
+	)
+
+	_ = reel.db.Collection(notificationsCollection).FindOne(ctx, bson.M{"post_id": reelResponse.ID}).Decode(&postNoti)
+
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		_, err := reel.db.Collection(postCollection).UpdateOne(ctx, bson.M{"_id": reelResponse.ID}, bson.M{"$set": bson.M{"status": model.ReelStatusDeleted, "updated_by": userID, "updated_at": time.Now()}})
+		if err != nil {
+			return
+		}
+		reelResponse.Status = model.ReelStatusDeleted
+
+		//if cacheErr := reels.ReelCacheService()(ctx, id, reelResponse); cacheErr != nil {
+		//return
+		//}
+	}()
+	go func() {
+		defer wg.Done()
+		_, err := reel.db.Collection(notificationsCollection).UpdateOne(ctx, bson.M{"post_id": reelResponse.ID}, bson.M{"$set": bson.M{"status": model.NotificationSendStatusDeleted}})
+
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
+	return nil
 }
