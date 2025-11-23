@@ -4697,9 +4697,6 @@ const docTemplate = `{
         },
         "model.UpdateReelArgs": {
             "type": "object",
-            "required": [
-                "title"
-            ],
             "properties": {
                 "content": {
                     "type": "string"

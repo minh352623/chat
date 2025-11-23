@@ -778,8 +778,6 @@ definitions:
         type: string
       value:
         type: string
-    required:
-    - title
     type: object
   model.UserReactToPost:
     properties:
