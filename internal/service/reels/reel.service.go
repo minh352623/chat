@@ -13,7 +13,9 @@ type (
 
 	IReelHandlerService interface {
 		CreateReel(ctx context.Context, userID string, args model.CreateReelArgs, apiKey string) (*model.ReelResponse, error)
+		UpdateReel(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) (*model.ReelResponse, error)
 		ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs, apiKey string) (*model.ReelBaseInfo, error)
+		DeleteReel(ctx context.Context, reelID string, userID string, key string) error
 		//UpdateReel()
 		//DeleteReel()
 	}

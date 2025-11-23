@@ -229,3 +229,88 @@ func (c *ReelController) CreateReel(ctx *gin.Context) {
 
 	response.SuccessResponse(ctx, http.StatusCreated, newReal)
 }
+
+// UpdateReel godoc
+// @Summary Update a reel
+// @Description Update a post with the provided content
+// @Tags posts
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Reel ID"
+// @Param request body model.UpdateReelArgs true "Reel update request"
+// @Success 200 {object} model.PostResponse
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/{id} [put]
+// @Param api_key query string true "Api key"
+func (c *ReelController) UpdateReel(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	reelId := ctx.Param("id")
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	var req model.UpdateReelArgs
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, "Invalid request body")
+		return
+	}
+
+	reelResponse, err := reels.ReelHandlerService().UpdateReel(ctx, userInfo.Sub.String(), req, apiKey, reelId)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, reelResponse)
+}
+
+// DeleteReel godoc
+// @Summary Delete a reel
+// @Description Delete a reel by its ID
+// @Tags reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Reel ID"
+// @Success 204 "No Content"
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/{id} [delete]
+// @Param api_key query string true "Api key"
+func (c *ReelController) DeleteReel(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	reelID := ctx.Param("id")
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	err = reels.ReelHandlerService().DeleteReel(ctx, reelID, userInfo.Sub.String(), apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{
+		"message": "Reel was deleted successful",
+		"id":      reelID,
+		"status":  model.ReelStatusDeleted,
+	})
+}
