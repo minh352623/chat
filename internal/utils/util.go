@@ -320,3 +320,12 @@ func GetSemesterYear(semesterYearSlug string) (string, string) {
 
 	return semester, year
 }
+
+// ValidateBase64Size  checks if the base64 string is within the size limit
+func ValidateBase64Size(base64Str string, maxSizeKB int) bool {
+	if len(base64Str) == 0 {
+		return true
+	}
+	estimatedSize := (len(base64Str) * 3) / 4
+	return estimatedSize <= maxSizeKB*1024
+}
