@@ -261,52 +261,6 @@ definitions:
     required:
     - content
     type: object
-  model.CreateReelArgs:
-    properties:
-      content:
-        type: string
-      description:
-        type: string
-      info:
-        type: string
-      is_allow_comment:
-        default: true
-        type: boolean
-      media:
-        items:
-          type: string
-        type: array
-      participants:
-        items:
-          type: string
-        type: array
-      scheduled_at:
-        description: Conditions     ConditionDto `json:"conditions" bson:"conditions"`
-        type: string
-      sound:
-        type: string
-      status:
-        allOf:
-        - $ref: '#/definitions/model.ReelStatus'
-        enum:
-        - published
-        - draft
-        - private
-        - archived
-      tags:
-        items:
-          type: string
-        type: array
-      thumbnail:
-        type: string
-      title:
-        type: string
-      value:
-        type: string
-    required:
-    - content
-    - title
-    type: object
   model.Log:
     properties:
       action:
@@ -3033,15 +2987,76 @@ paths:
       - reels
     post:
       consumes:
-      - application/json
-      description: Create a new reel with the provided content
+      - multipart/form-data
+      description: Create a new reel with the provided content and media files
       parameters:
-      - description: Reel creation request
-        in: body
-        name: request
+      - description: Reel content
+        in: formData
+        name: content
         required: true
-        schema:
-          $ref: '#/definitions/model.CreateReelArgs'
+        type: string
+      - description: Reel title
+        in: formData
+        name: title
+        required: true
+        type: string
+      - description: Media files
+        in: formData
+        name: media
+        type: file
+      - description: Thumbnail file
+        in: formData
+        name: thumbnail
+        type: file
+      - description: Sound file
+        in: formData
+        name: sound
+        type: file
+      - description: Additional info
+        in: formData
+        name: info
+        type: string
+      - description: Value
+        in: formData
+        name: value
+        type: string
+      - description: Description
+        in: formData
+        name: description
+        type: string
+      - collectionFormat: multi
+        description: Tags
+        in: formData
+        items:
+          type: string
+        name: tags
+        type: array
+      - default: published
+        description: Status
+        enum:
+        - published
+        - draft
+        - private
+        - archived
+        in: formData
+        name: status
+        type: string
+      - collectionFormat: multi
+        description: Participants
+        in: formData
+        items:
+          type: string
+        name: participants
+        type: array
+      - default: true
+        description: Allow comments
+        in: formData
+        name: is_allow_comment
+        type: boolean
+      - description: Scheduled at (RFC3339 format)
+        in: formData
+        name: scheduled_at
+        type: string
       - description: Api key
         in: query
         name: api_key
