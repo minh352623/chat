@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"reflect"
 	"strconv"
 	"strings"
@@ -328,4 +329,15 @@ func ValidateBase64Size(base64Str string, maxSizeKB int) bool {
 	}
 	estimatedSize := (len(base64Str) * 3) / 4
 	return estimatedSize <= maxSizeKB*1024
+}
+
+func IsValidFileType(filename string) bool {
+	allowedMediaTypes := []string{"mp4", "webm", "jpg", "jpeg", "png", "webp", "gif"}
+	ext := strings.ToLower(filepath.Ext(filename))
+	for _, t := range allowedMediaTypes {
+		if ext == "."+strings.ToLower(t) {
+			return true
+		}
+	}
+	return false
 }
