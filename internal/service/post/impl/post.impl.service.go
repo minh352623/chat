@@ -10,8 +10,10 @@ import (
 	notificationTypes "ecom/internal/service/notification/types"
 	"ecom/internal/service/post"
 	"ecom/internal/service/user"
+	"ecom/internal/utils"
 	"ecom/internal/vo"
 	"errors"
+	"fmt"
 	"sync"
 	"time"
 
@@ -182,6 +184,9 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 
 		web3StorageClient := httpclient.NewWeb3StorageClient()
 		for _, file := range req.Media {
+			if !utils.ValidateBase64Size(file, 10240) {
+				return &model.PostResponse{}, fmt.Errorf("media size exceeds limit")
+			}
 			images = append(images, model.ImageDto{
 				Key:    "media" + time.Now().String(),
 				Base64: file,
