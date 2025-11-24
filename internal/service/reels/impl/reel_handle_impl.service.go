@@ -6,7 +6,9 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/reels"
+	"ecom/internal/utils"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -42,6 +44,9 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, userID strin
 
 		if len(args.Media) > 0 {
 			for _, file := range args.Media {
+				if !utils.ValidateBase64Size(file, 10240) {
+					return &model.ReelResponse{}, fmt.Errorf("media size exceeds limit")
+				}
 				images = append(images, model.ImageDto{
 					Key:    "media" + time.Now().String(),
 					Base64: file,
@@ -49,6 +54,9 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, userID strin
 			}
 		}
 		if args.Thumbnail != "" {
+			if !utils.ValidateBase64Size(args.Thumbnail, 10240) {
+				return &model.ReelResponse{}, fmt.Errorf("media size exceeds limit")
+			}
 			images = append(images, model.ImageDto{
 				Key:    "thumbnail" + time.Now().String(),
 				Base64: args.Thumbnail,
@@ -185,6 +193,9 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 
 		if len(args.Media) > 0 {
 			for _, file := range args.Media {
+				if !utils.ValidateBase64Size(file, 10240) {
+					return &model.ReelResponse{}, fmt.Errorf("media size exceeds limit")
+				}
 				images = append(images, model.ImageDto{
 					Key:    "media" + time.Now().String(),
 					Base64: file,
@@ -192,6 +203,9 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 			}
 		}
 		if args.Thumbnail != nil {
+			if !utils.ValidateBase64Size(*args.Thumbnail, 10240) {
+				return &model.ReelResponse{}, fmt.Errorf("media size exceeds limit")
+			}
 			images = append(images, model.ImageDto{
 				Key:    "thumbnail" + time.Now().String(),
 				Base64: *args.Thumbnail,
