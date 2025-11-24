@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"ecom/internal/model"
 	"ecom/internal/service/reels"
+	"ecom/internal/utils"
 	"ecom/internal/utils/auth"
 	"ecom/pkg/response"
 	"encoding/base64"
@@ -410,6 +411,12 @@ func (c *ReelController) CreateReel(ctx *gin.Context) {
 					return
 				}
 
+				if !utils.IsValidFileType(file.Filename) {
+					response.ErrorResponse(ctx, response.InvalidRequest,
+						fmt.Sprintf("Invalid media file type. Allowed types"))
+					return
+				}
+
 				src, err := file.Open()
 				if err != nil {
 					response.ErrorResponse(ctx, response.InternalServerError, "Failed to process file")
@@ -438,6 +445,12 @@ func (c *ReelController) CreateReel(ctx *gin.Context) {
 					return
 				}
 
+				if !utils.IsValidFileType(file.Filename) {
+					response.ErrorResponse(ctx, response.InvalidRequest,
+						fmt.Sprintf("Invalid media file type. Allowed types"))
+					return
+				}
+
 				src, err := file.Open()
 				if err != nil {
 					response.ErrorResponse(ctx, response.InternalServerError, "Failed to process file")
@@ -462,6 +475,12 @@ func (c *ReelController) CreateReel(ctx *gin.Context) {
 			for _, file := range files {
 				if file.Size > 10240*1024 {
 					response.ErrorResponse(ctx, response.InvalidRequest, "File size exceeds limit")
+					return
+				}
+
+				if !utils.IsValidFileType(file.Filename) {
+					response.ErrorResponse(ctx, response.InvalidRequest,
+						fmt.Sprintf("Invalid media file type. Allowed types"))
 					return
 				}
 
