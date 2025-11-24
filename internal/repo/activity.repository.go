@@ -108,7 +108,7 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 	}()
 	go func() {
 		defer wg.Done()
-		postFilter = bson.M{"$and": append([]bson.M{}, postFilter, bson.M{"status": bson.M{"$ne": model.PostStatusDeleted}, "type": bson.M{"$ne": model.PostReelType}})}
+		postFilter = bson.M{"$and": append([]bson.M{}, postFilter, bson.M{"type": bson.M{"$ne": model.PostReelType}})}
 		postCur, err := r.db.Collection(activityPostCollection).Find(ctx, postFilter, opts)
 		if err != nil {
 			return

@@ -4679,6 +4679,9 @@
                 "updated_at": {
                     "type": "string"
                 },
+                "updated_by": {
+                    "type": "string"
+                },
                 "value": {
                     "type": "string"
                 }
@@ -4783,6 +4786,9 @@
                     "$ref": "#/definitions/model.PostTypes"
                 },
                 "updated_at": {
+                    "type": "string"
+                },
+                "updated_by": {
                     "type": "string"
                 },
                 "value": {

@@ -4690,6 +4690,9 @@ const docTemplate = `{
                 "updated_at": {
                     "type": "string"
                 },
+                "updated_by": {
+                    "type": "string"
+                },
                 "value": {
                     "type": "string"
                 }
@@ -4794,6 +4797,9 @@ const docTemplate = `{
                     "$ref": "#/definitions/model.PostTypes"
                 },
                 "updated_at": {
+                    "type": "string"
+                },
+                "updated_by": {
                     "type": "string"
                 },
                 "value": {

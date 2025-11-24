@@ -444,7 +444,13 @@ func (s *postServiceImpl) UpdatePost(ctx context.Context, postID string, userID 
 }
 
 func (s *postServiceImpl) DeletePost(ctx context.Context, postID string, userID string, key string) error {
-	postResponse, err := post.PostService().GetPostByID(ctx, postID, userID, key)
+	parsedID, err := bson.ObjectIDFromHex(postID)
+
+	if err != nil {
+		return errors.New("post not found")
+	}
+
+	postResponse, err := s.postRepo.GetPostRawByID(ctx, parsedID)
 	if err != nil {
 		return errors.New("post not found")
 	}
