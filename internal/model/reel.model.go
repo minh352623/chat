@@ -135,6 +135,7 @@ type ReelBaseInfo struct {
 	IsAllowComment     bool                   `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
 	CreatedAt          time.Time              `bson:"created_at" json:"created_at"`
 	UpdatedAt          time.Time              `bson:"updated_at" json:"updated_at"`
+	UpdatedBy          *string                `bson:"updated_by" json:"updated_by"`
 	ScheduledAt        *time.Time             `json:"scheduled_at" bson:"scheduled_at" binding:"omitempty"`
 	NotificationStatus NotificationSentStatus `json:"notification_status" bson:"notification_status"`
 }
