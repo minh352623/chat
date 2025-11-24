@@ -1420,19 +1420,32 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 		commentReplies = append(commentReplies, commentReply)
 	}
 
+	commentReplyIds := make([]bson.ObjectID, 0, len(commentReplies))
+	for _, commentReply := range commentReplies {
+		commentReplyIds = append(commentReplyIds, commentReply.ID)
+	}
+
+	var userNotifications []model.UserNotification
+
+	userNotificationsCursor, err := r.db.Collection(userNotificationsCollection).Find(ctx, bson.M{
+		"notification_id": bson.M{"$in": commentReplyIds},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch start comments: %w", err)
+	}
+	defer userNotificationsCursor.Close(ctx)
+	if err = userNotificationsCursor.All(ctx, &userNotifications); err != nil {
+		return nil, fmt.Errorf("failed to decode start comments: %w", err)
+	}
+
+	mappedUserNotifications := make(map[bson.ObjectID]model.UserNotification)
+	for _, userNotification := range userNotifications {
+		mappedUserNotifications[userNotification.NotificationID] = userNotification
+	}
+
 	// Sort comments has time_pin and time_pin is not nil
 	for i := range commentReplies {
-		var (
-			userNoti model.UserNotification
-			isRead   bool
-		)
-		err = r.db.Collection(userNotificationsCollection).FindOne(ctx, bson.M{"notification_id": commentReplies[i].ID}).Decode(&userNoti)
-		if err == nil {
-			isRead = userNoti.Status == model.NotificationStatusRead
-		} else {
-			isRead = true
-		}
-
+		isRead := mappedUserNotifications[commentReplies[i].ID].Status == model.NotificationStatusRead
 		commentReplies[i].IsRead = &isRead
 
 		if commenter, ok := mappedCommenters[commentReplies[i].CommenterID]; ok {
