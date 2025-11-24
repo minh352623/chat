@@ -432,56 +432,58 @@ func (c *ReelController) CreateReel(ctx *gin.Context) {
 			}
 		}
 		if files := form.File["thumbnail"]; len(files) > 0 {
-			file := files[0]
-			if file.Size > 10240*1024 {
-				response.ErrorResponse(ctx, response.InvalidRequest, "File size exceeds limit")
-				return
-			}
+			for _, file := range files {
+				if file.Size > 10240*1024 {
+					response.ErrorResponse(ctx, response.InvalidRequest, "File size exceeds limit")
+					return
+				}
 
-			src, err := file.Open()
-			if err != nil {
-				response.ErrorResponse(ctx, response.InternalServerError, "Failed to process file")
-				return
-			}
+				src, err := file.Open()
+				if err != nil {
+					response.ErrorResponse(ctx, response.InternalServerError, "Failed to process file")
+					return
+				}
 
-			fileBytes, err := io.ReadAll(src)
-			if closeErr := src.Close(); closeErr != nil {
-				fmt.Printf("Warning: failed to close file: %v\n", closeErr)
-			}
+				fileBytes, err := io.ReadAll(src)
+				if closeErr := src.Close(); closeErr != nil {
+					fmt.Printf("Warning: failed to close file: %v\n", closeErr)
+				}
 
-			if err != nil {
-				response.ErrorResponse(ctx, response.InternalServerError, "Failed to read file")
-				return
-			}
+				if err != nil {
+					response.ErrorResponse(ctx, response.InternalServerError, "Failed to read file")
+					return
+				}
 
-			base64String := base64.StdEncoding.EncodeToString(fileBytes)
-			reelArgs.Thumbnail = "data:" + http.DetectContentType(fileBytes) + ";base64," + base64String
+				base64String := base64.StdEncoding.EncodeToString(fileBytes)
+				reelArgs.Thumbnail = "data:" + http.DetectContentType(fileBytes) + ";base64," + base64String
+			}
 		}
 		if files := form.File["sound"]; len(files) > 0 {
-			file := files[0]
-			if file.Size > 10240*1024 {
-				response.ErrorResponse(ctx, response.InvalidRequest, "File size exceeds limit")
-				return
-			}
+			for _, file := range files {
+				if file.Size > 10240*1024 {
+					response.ErrorResponse(ctx, response.InvalidRequest, "File size exceeds limit")
+					return
+				}
 
-			src, err := file.Open()
-			if err != nil {
-				response.ErrorResponse(ctx, response.InternalServerError, "Failed to process file")
-				return
-			}
+				src, err := file.Open()
+				if err != nil {
+					response.ErrorResponse(ctx, response.InternalServerError, "Failed to process file")
+					return
+				}
 
-			fileBytes, err := io.ReadAll(src)
-			if closeErr := src.Close(); closeErr != nil {
-				fmt.Printf("Warning: failed to close file: %v\n", closeErr)
-			}
+				fileBytes, err := io.ReadAll(src)
+				if closeErr := src.Close(); closeErr != nil {
+					fmt.Printf("Warning: failed to close file: %v\n", closeErr)
+				}
 
-			if err != nil {
-				response.ErrorResponse(ctx, response.InternalServerError, "Failed to read file")
-				return
-			}
+				if err != nil {
+					response.ErrorResponse(ctx, response.InternalServerError, "Failed to read file")
+					return
+				}
 
-			base64String := base64.StdEncoding.EncodeToString(fileBytes)
-			reelArgs.Sound = "data:" + http.DetectContentType(fileBytes) + ";base64," + base64String
+				base64String := base64.StdEncoding.EncodeToString(fileBytes)
+				reelArgs.Sound = "data:" + http.DetectContentType(fileBytes) + ";base64," + base64String
+			}
 		}
 	}
 
