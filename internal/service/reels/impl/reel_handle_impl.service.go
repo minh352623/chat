@@ -131,7 +131,29 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, userID strin
 	return reelResponse, nil
 }
 
-func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) (*model.ReelResponse, error) {
+func (reel *reelHandlerServiceImpl) UpdateReelForAdmin(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) (*model.ReelResponse, error) {
+	reelResponse, err := reel.UpdateReel(ctx, userID, args, apiKey, reelID, bson.M{})
+
+	if err != nil {
+		return &model.ReelResponse{}, nil
+	}
+
+	return reelResponse, nil
+}
+
+func (reel *reelHandlerServiceImpl) UpdateReelForUser(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) (*model.ReelResponse, error) {
+	reelResponse, err := reel.UpdateReel(ctx, userID, args, apiKey, reelID, bson.M{
+		"owner_id": userID,
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	return reelResponse, nil
+}
+
+func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string, b bson.M) (*model.ReelResponse, error) {
 	var (
 		media        []model.Media
 		thumbnail    model.Media
@@ -145,9 +167,7 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 		return nil, err
 	}
 
-	reelBaseInfo, err = reel.reelRepo.FindOneByID(ctx, parsedID, &bson.M{
-		"owner_id": userID,
-	})
+	reelBaseInfo, err = reel.reelRepo.FindOneByID(ctx, parsedID, &b)
 
 	if err != nil {
 		return nil, err
@@ -291,6 +311,21 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 	}
 
 	return &reelBaseInfo, nil
+}
+
+func (reel *reelHandlerServiceImpl) DeleteReelForAdmin(ctx context.Context, reelID string, userID string, key string) error {
+	parsedID, err := bson.ObjectIDFromHex(reelID)
+	if err != nil {
+		return errors.New("reel not found")
+	}
+
+	reelResponse, err := reel.reelRepo.FindOneByID(ctx, parsedID, &bson.M{})
+
+	if err != nil {
+		return errors.New("reel not found")
+	}
+
+	return reel.reelRepo.DeleteReel(ctx, reelResponse, userID)
 }
 
 func (reel *reelHandlerServiceImpl) DeleteReel(ctx context.Context, reelID string, userID string, key string) error {

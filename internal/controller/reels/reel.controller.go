@@ -23,6 +23,177 @@ func NewReelController() *ReelController {
 	return &ReelController{}
 }
 
+// UpdateReelForAdmin godoc
+// @Summary Update a reel
+// @Description Update a post with the provided content
+// @Tags posts
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Reel ID"
+// @Param request body model.UpdateReelArgs true "Reel update request"
+// @Success 200 {object} model.PostResponse
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/admin/{id} [put]
+// @Param api_key query string true "Api key"
+func (c *ReelController) UpdateReelForAdmin(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	reelId := ctx.Param("id")
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	var req model.UpdateReelArgs
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, "Invalid request body")
+		return
+	}
+
+	reelResponse, err := reels.ReelHandlerService().UpdateReelForAdmin(ctx, userInfo.Sub.String(), req, apiKey, reelId)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, reelResponse)
+}
+
+// GetReelByIDForAdmin Detail godoc
+// @Summary Detail reels
+// @Description Cursor-based reels
+// @Tags reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Reel id"
+// @Param api_key query string true "Api key"
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/admin/{id} [get]
+func (c *ReelController) GetReelByIDForAdmin(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	reelID := ctx.Param("id")
+
+	var cursorParams model.ReelCursorParams
+
+	if err := ctx.ShouldBindQuery(&cursorParams); err != nil {
+		fmt.Println(err)
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	res, err := reels.ReelInfoService().GetReelByIDForAdmin(ctx, reelID, userInfo.Sub.String(), apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
+// DeleteReelForAdmin godoc
+// @Summary Delete a reel
+// @Description Delete a reel by its ID
+// @Tags reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Reel ID"
+// @Success 204 "No Content"
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/admin/{id} [delete]
+// @Param api_key query string true "Api key"
+func (c *ReelController) DeleteReelForAdmin(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	reelID := ctx.Param("id")
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	err = reels.ReelHandlerService().DeleteReelForAdmin(ctx, reelID, userInfo.Sub.String(), apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{
+		"message": "Reel was deleted successful",
+		"id":      reelID,
+		"status":  model.ReelStatusDeleted,
+	})
+}
+
+// AdminLists ListReelsByAdmin godoc
+// @Summary List reels
+// @Description Cursor-based reels
+// @Tags reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param query query model.ReelCursorParams false "Cursor for pagination"
+// @Param api_key query string true "Api key"
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/admin [get]
+func (c *ReelController) AdminLists(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	var cursorParams model.ReelCursorParams
+
+	if err := ctx.ShouldBindQuery(&cursorParams); err != nil {
+		fmt.Println(err)
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	res, err := reels.ReelInfoService().GetReelsWithCursorForAdmin(ctx, userInfo.Sub.String(), apiKey, cursorParams)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
 // ApprovedReelStatus Approved the status of a reel ApprovedReelStatus godoc
 // @Summary Approved reels status
 // @Description Approved reel status
@@ -34,7 +205,7 @@ func NewReelController() *ReelController {
 // @Param api_key query string true "Api key"
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /reels/approved-status [post]
+// @Router /reels/admin/approved-status [post]
 func (c *ReelController) ApprovedReelStatus(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -99,7 +270,7 @@ func (c *ReelController) GetReelByID(ctx *gin.Context) {
 		return
 	}
 
-	res, err := reels.ReelInfoService().GetReelByID(ctx, reelID, userInfo.Sub.String(), apiKey)
+	res, err := reels.ReelInfoService().GetReelByIDForUser(ctx, reelID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -141,7 +312,7 @@ func (c *ReelController) Lists(ctx *gin.Context) {
 		return
 	}
 
-	res, err := reels.ReelInfoService().GetReelsWithCursor(ctx, userInfo.Sub.String(), apiKey, cursorParams)
+	res, err := reels.ReelInfoService().GetReelsWithCursorForUser(ctx, userInfo.Sub.String(), apiKey, cursorParams)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -265,7 +436,7 @@ func (c *ReelController) UpdateReel(ctx *gin.Context) {
 		return
 	}
 
-	reelResponse, err := reels.ReelHandlerService().UpdateReel(ctx, userInfo.Sub.String(), req, apiKey, reelId)
+	reelResponse, err := reels.ReelHandlerService().UpdateReelForUser(ctx, userInfo.Sub.String(), req, apiKey, reelId)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
