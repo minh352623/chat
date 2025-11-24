@@ -133,19 +133,24 @@ func (reel *reelRepository) DeleteReel(ctx context.Context, reelResponse model.R
 	)
 
 	_ = reel.db.Collection(notificationsCollection).FindOne(ctx, bson.M{"post_id": reelResponse.ID}).Decode(&postNoti)
+	reelResponse.Status = model.ReelStatusDeleted
+	reelResponse.UpdatedAt = time.Now()
+	reelResponse.UpdatedBy = &userID
 
-	wg.Add(2)
+	wg.Add(3)
 	go func() {
 		defer wg.Done()
-		_, err := reel.db.Collection(postCollection).UpdateOne(ctx, bson.M{"_id": reelResponse.ID}, bson.M{"$set": bson.M{"status": model.ReelStatusDeleted, "updated_by": userID, "updated_at": time.Now()}})
+		_, err := reel.db.Collection(postCollection).DeleteOne(ctx, bson.M{"_id": reelResponse.ID})
 		if err != nil {
 			return
 		}
-		reelResponse.Status = model.ReelStatusDeleted
-
-		//if cacheErr := reels.ReelCacheService()(ctx, id, reelResponse); cacheErr != nil {
-		//return
-		//}
+	}()
+	go func() {
+		defer wg.Done()
+		_, err := reel.db.Collection(deletedPostCollection).InsertOne(ctx, reelResponse)
+		if err != nil {
+			return
+		}
 	}()
 	go func() {
 		defer wg.Done()
