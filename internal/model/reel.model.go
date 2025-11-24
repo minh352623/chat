@@ -69,6 +69,7 @@ type UpdateReelArgs struct {
 	Thumbnail      *string  `json:"thumbnail,omitempty"`
 	Title          *string  `json:"title" bson:"title"`
 	Info           *string  `json:"info" bson:"info"`
+	Sound          string   `json:"sound,omitempty"`
 	Value          *string  `json:"value" bson:"value"`
 	Tags           []string `json:"tags" bson:"tags"`
 	Description    *string  `json:"description" bson:"description"`
