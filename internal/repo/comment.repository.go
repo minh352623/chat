@@ -29,7 +29,6 @@ const (
 type ICommentRepository interface {
 	CreateComment(ctx context.Context, comment *model.Comment) error
 	GetCommentByID(ctx context.Context, id bson.ObjectID) (*model.Comment, error)
-	GetRepliedCommentByCommentID(ctx context.Context, id bson.ObjectID, userID string) (*model.CommentReply, error)
 	UpdateComment(ctx context.Context, id bson.ObjectID, content string) error
 	DeleteComment(ctx context.Context, id bson.ObjectID) (model.Comment, error)
 	ListCommentsByPostID(ctx context.Context, postID bson.ObjectID, page, pageSize int) ([]*model.Comment, int64, error)
@@ -53,15 +52,17 @@ type ICommentRepository interface {
 	GetDescendantComments(ctx context.Context, commentID bson.ObjectID, cursor *string, limit *int) ([]*model.CommentTree, *int64, *string, error)
 	CountUnreadComments(ctx context.Context, postID string, userID string, roleSlug string) (int64, string, error)
 	GetCommentNotificationByID(ctx context.Context, id bson.ObjectID) (*model.UserNotification, error)
+	ListCommentBeforeID(ctx context.Context, fromComment model.Comment, filterComments bson.M, numberOfRecords int64) ([]model.Comment, error)
+	ListCommentAfterID(ctx context.Context, fromComment model.Comment, filterComments bson.M, numberOfRecords int64) ([]model.Comment, error)
+	RangeCommentsFromCommentID(ctx context.Context, fromCommentID string, filterComments bson.M, numberOfBefore int64, numberOfAfter int64) ([]model.Comment, error)
+	CountChildOfComments(ctx context.Context, comments []model.Comment) (map[bson.ObjectID]int64, error)
+	ListRepliesByCommentIDs(ctx context.Context, userID string, comments []model.Comment) (map[bson.ObjectID][]model.RepliedComment, error)
+	MappedIsLikedComments(ctx context.Context, userID string, comments []model.Comment) (map[bson.ObjectID]bool, error)
+	MappedCommentersByComments(ctx context.Context, comments []model.Comment, key string) (map[string]model.AuthorBaseInfoDto, error)
 }
 
 type commentRepository struct {
 	db *mongo.Database
-}
-
-func (r *commentRepository) GetRepliedCommentByCommentID(ctx context.Context, id bson.ObjectID, userID string) (*model.CommentReply, error) {
-	//TODO implement me
-	panic("implement me")
 }
 
 func NewCommentRepo(db *mongo.Database) ICommentRepository {
@@ -913,14 +914,338 @@ func (r *commentRepository) ListCommentsByPostID(ctx context.Context, postID bso
 	return comments, count, nil
 }
 
+func (r *commentRepository) ListCommentBeforeID(ctx context.Context, fromComment model.Comment, filterComments bson.M, numberOfRecords int64) ([]model.Comment, error) {
+	startFilter := bson.M{
+		"$and": []bson.M{
+			filterComments,
+			{"created_at": bson.M{"$gt": fromComment.CreatedAt}},
+			{"_id": bson.M{"$ne": fromComment.ID}},
+		},
+	}
+
+	startOpts := options.Find().
+		SetSort(bson.D{{"created_at", 1}, {"_id", 1}}).
+		SetLimit(numberOfRecords)
+
+	startCursor, err := r.db.Collection(commentCollection).Find(ctx, startFilter, startOpts)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch start comments: %w", err)
+	}
+	defer startCursor.Close(ctx)
+
+	var startComments []model.Comment
+	if err = startCursor.All(ctx, &startComments); err != nil {
+		return nil, fmt.Errorf("failed to decode start comments: %w", err)
+	}
+
+	return startComments, nil
+}
+
+func (r *commentRepository) ListCommentAfterID(ctx context.Context, fromComment model.Comment, filterComments bson.M, numberOfRecords int64) ([]model.Comment, error) {
+	endFilter := bson.M{
+		"$and": []bson.M{
+			filterComments,
+			{"created_at": bson.M{"$lt": fromComment.CreatedAt}},
+			{"_id": bson.M{"$ne": fromComment.ID}},
+		},
+	}
+
+	endOpts := options.Find().
+		SetSort(bson.D{{"created_at", -1}, {"_id", -1}}).
+		SetLimit(numberOfRecords)
+
+	endCursor, err := r.db.Collection(commentCollection).Find(ctx, endFilter, endOpts)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch end comments: %w", err)
+	}
+	defer endCursor.Close(ctx)
+
+	var endComments []model.Comment
+	if err = endCursor.All(ctx, &endComments); err != nil {
+		return nil, fmt.Errorf("failed to decode end comments: %w", err)
+	}
+
+	return endComments, nil
+}
+
+func (r *commentRepository) RangeCommentsFromCommentID(ctx context.Context, fromCommentID string, filterComments bson.M, numberOfBefore int64, numberOfAfter int64) ([]model.Comment, error) {
+	var allComment []model.Comment
+	fromCommentId, err := bson.ObjectIDFromHex(fromCommentID)
+	if err != nil {
+		return nil, fmt.Errorf("invalid from_comment_id: %w", err)
+	}
+
+	fromComment, err := r.GetCommentByID(ctx, fromCommentId)
+	if err != nil {
+		return nil, fmt.Errorf("failed to find from_comment: %w", err)
+	}
+	if numberOfBefore > 0 {
+		startComments, err := r.ListCommentBeforeID(ctx, *fromComment, filterComments, numberOfBefore)
+		if err != nil {
+			return nil, fmt.Errorf("failed to fetch start comments: %w", err)
+		}
+		allComment = append(allComment, startComments...)
+	}
+	allComment = append(allComment, *fromComment)
+	if numberOfAfter > 0 {
+		endComments, err := r.ListCommentAfterID(ctx, *fromComment, filterComments, numberOfAfter)
+		if err != nil {
+			return nil, fmt.Errorf("failed to fetch end comments: %w", err)
+		}
+		allComment = append(allComment, endComments...)
+	}
+
+	return allComment, nil
+}
+
+func (r *commentRepository) CountChildOfComments(ctx context.Context, comments []model.Comment) (map[bson.ObjectID]int64, error) {
+	commentIDs := make([]bson.ObjectID, 0, len(comments))
+	for _, comment := range comments {
+		commentIDs = append(commentIDs, comment.ID)
+	}
+
+	countsByParent := make(map[bson.ObjectID]int64)
+	type countRes struct {
+		ID    bson.ObjectID `bson:"_id"`
+		Count int64         `bson:"count"`
+	}
+
+	pipeline := mongo.Pipeline{
+		bson.D{{Key: "$match", Value: bson.M{
+			"parent_comment_id": bson.M{"$in": commentIDs},
+		}}},
+		bson.D{{Key: "$group", Value: bson.M{
+			"_id":   "$parent_comment_id",
+			"count": bson.M{"$sum": 1},
+		}}},
+	}
+	aggCur, aggErr := r.db.Collection(commentCollection).Aggregate(ctx, pipeline)
+	if aggErr != nil {
+		return nil, aggErr
+	}
+	defer aggCur.Close(ctx)
+	for aggCur.Next(ctx) {
+		var res countRes
+		if err := aggCur.Decode(&res); err != nil {
+			return nil, err
+		}
+		countsByParent[res.ID] = res.Count
+	}
+	if err := aggCur.Err(); err != nil {
+		return nil, err
+	}
+	return countsByParent, nil
+}
+
+func (r *commentRepository) ListRepliesByCommentIDs(ctx context.Context, userID string, comments []model.Comment) (map[bson.ObjectID][]model.RepliedComment, error) {
+	var commenterIds []string
+	mappedCommenterIds := make(map[string]bool)
+
+	commentIDs := make([]bson.ObjectID, 0, len(comments))
+	for _, comment := range comments {
+		if !mappedCommenterIds[comment.CommenterID] {
+			mappedCommenterIds[comment.CommenterID] = true
+			commenterIds = append(commenterIds, comment.CommenterID)
+		}
+		commentIDs = append(commentIDs, comment.ID)
+	}
+
+	repliesByParent := make(map[bson.ObjectID][]model.RepliedComment)
+	rcur, rerr := r.db.Collection(commentCollection).Find(
+		ctx,
+		bson.M{
+			"parent_comment_id":   bson.M{"$in": commentIDs},
+			"reply_to_comment_id": bson.M{"$exists": true},
+		},
+		options.Find().SetSort(bson.D{{Key: "created_at", Value: 1}, {Key: "_id", Value: 1}}),
+	)
+	if rerr != nil {
+		return nil, rerr
+	}
+	defer rcur.Close(ctx)
+	var allReplied []model.RepliedComment
+	if err := rcur.All(ctx, &allReplied); err != nil {
+		return nil, err
+	}
+
+	repliedIDs := make([]bson.ObjectID, 0, len(allReplied))
+	replyToIDs := make([]bson.ObjectID, 0, len(allReplied))
+	replyToIDSeen := make(map[bson.ObjectID]bool)
+	countsByReplyTo := make(map[bson.ObjectID]int64)
+
+	for _, rc := range allReplied {
+		repliedIDs = append(repliedIDs, rc.ID)
+		if !rc.ReplyToCommentID.IsZero() && !replyToIDSeen[*rc.ReplyToCommentID] {
+			replyToIDSeen[*rc.ReplyToCommentID] = true
+			replyToIDs = append(replyToIDs, *rc.ReplyToCommentID)
+		}
+	}
+
+	if len(repliedIDs) > 0 {
+		pipeline2 := mongo.Pipeline{
+			bson.D{{Key: "$match", Value: bson.M{
+				"reply_to_comment_id": bson.M{"$in": repliedIDs},
+			}}},
+			bson.D{{Key: "$group", Value: bson.M{
+				"_id":   "$reply_to_comment_id",
+				"count": bson.M{"$sum": 1},
+			}}},
+		}
+		aggCur2, aggErr2 := r.db.Collection(commentCollection).Aggregate(ctx, pipeline2)
+		if aggErr2 != nil {
+			return nil, aggErr2
+		}
+		defer aggCur2.Close(ctx)
+
+		type countRes struct {
+			ID    bson.ObjectID `bson:"_id"`
+			Count int64         `bson:"count"`
+		}
+		for aggCur2.Next(ctx) {
+			var res countRes
+			if err := aggCur2.Decode(&res); err != nil {
+				return nil, err
+			}
+			countsByReplyTo[res.ID] = res.Count
+		}
+		if err := aggCur2.Err(); err != nil {
+			return nil, err
+		}
+	}
+
+	replyToMap := make(map[bson.ObjectID]model.ReplyToComment)
+	if len(replyToIDs) > 0 {
+		rtCur, rtErr := r.db.Collection(commentCollection).Find(ctx, bson.M{"_id": bson.M{"$in": replyToIDs}})
+		if rtErr != nil {
+			return nil, rtErr
+		}
+		defer rtCur.Close(ctx)
+		for rtCur.Next(ctx) {
+			var cm model.ReplyToComment
+			if err := rtCur.Decode(&cm); err != nil {
+				return nil, err
+			}
+			replyToMap[cm.ID] = cm
+			if cm.CommenterID != "" && !mappedCommenterIds[cm.CommenterID] {
+				mappedCommenterIds[cm.CommenterID] = true
+				commenterIds = append(commenterIds, cm.CommenterID)
+			}
+		}
+		if err := rtCur.Err(); err != nil {
+			return nil, err
+		}
+	}
+
+	for _, rc := range allReplied {
+		var timePin *time.Time
+		if rc.TimePin == nil || rc.TimePin.IsZero() {
+			rc.TimePin = timePin
+		}
+		rc.Replies = countsByReplyTo[rc.ID]
+		if rc.CommenterID != "" && !mappedCommenterIds[rc.CommenterID] {
+			mappedCommenterIds[rc.CommenterID] = true
+			commenterIds = append(commenterIds, rc.CommenterID)
+		}
+		if !rc.ReplyToCommentID.IsZero() {
+			if rtc, ok := replyToMap[*rc.ReplyToCommentID]; ok {
+				rc.ReplyToComment = model.ReplyToComment{
+					ID:               rtc.ID,
+					PostID:           rtc.PostID,
+					CommenterID:      rtc.CommenterID,
+					Content:          rtc.Content,
+					Likes:            rtc.Likes,
+					ParentCommentID:  rtc.ParentCommentID,
+					ReplyToCommentID: rtc.ReplyToCommentID,
+					CreatedAt:        rtc.CreatedAt,
+					UpdatedAt:        rtc.UpdatedAt,
+					Commenter:        rtc.Commenter,
+				}
+
+				if rtc.TimePin != nil && !rtc.TimePin.IsZero() {
+					rc.ReplyToComment.TimePin = rtc.TimePin
+				}
+			}
+		}
+		isLiked, _ := r.IsCommentLiked(ctx, rc.ID, userID)
+		rc.Liked = isLiked
+		repliesByParent[*rc.ParentCommentID] = append(repliesByParent[*rc.ParentCommentID], rc)
+	}
+
+	return repliesByParent, nil
+}
+
+func (r *commentRepository) MappedIsLikedComments(ctx context.Context, userID string, comments []model.Comment) (map[bson.ObjectID]bool, error) {
+	likedMap := make(map[bson.ObjectID]bool)
+	commentIDs := make([]bson.ObjectID, 0, len(comments))
+	for _, comment := range comments {
+		commentIDs = append(commentIDs, comment.ID)
+	}
+
+	type likeDoc struct {
+		CommentID bson.ObjectID `bson:"comment_id"`
+	}
+	lcur, lerr := r.db.Collection(commentLikeCollection).Find(
+		ctx,
+		bson.M{
+			"user_id":    userID,
+			"comment_id": bson.M{"$in": commentIDs},
+		},
+		options.Find().SetProjection(bson.M{"comment_id": 1}),
+	)
+	if lerr == nil {
+		defer lcur.Close(ctx)
+		for lcur.Next(ctx) {
+			var ld likeDoc
+			if err := lcur.Decode(&ld); err != nil {
+				return nil, err
+			}
+			likedMap[ld.CommentID] = true
+		}
+		if err := lcur.Err(); err != nil {
+			return nil, err
+		}
+	}
+	return likedMap, nil
+}
+
+func (r *commentRepository) MappedCommentersByComments(ctx context.Context, comments []model.Comment, key string) (map[string]model.AuthorBaseInfoDto, error) {
+	var (
+		commenterIds []string
+		commenters   []*model.AuthorBaseInfoDto
+	)
+	mappedCommenterIds := make(map[string]bool)
+	mappedCommenters := make(map[string]model.AuthorBaseInfoDto)
+	for _, comment := range comments {
+		if !mappedCommenterIds[comment.CommenterID] {
+			mappedCommenterIds[comment.CommenterID] = true
+			commenterIds = append(commenterIds, comment.CommenterID)
+		}
+	}
+	users, err := user.UserService().ListUserByIds(ctx, commenterIds, key)
+	if err != nil {
+		return nil, err
+	}
+	dataBytes, err := json.Marshal(users)
+	if err != nil {
+		global.Logger.Error("GetUserByIDs", zap.Error(err))
+		return nil, err
+	}
+	err = json.Unmarshal(dataBytes, &commenters)
+	if len(commenters) > 0 {
+		for _, commenter := range commenters {
+			mappedCommenters[commenter.ID.String()] = *commenter
+		}
+	}
+
+	return mappedCommenters, nil
+}
+
 func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, postID bson.ObjectID, cursor string, limit int, userID string, key string) (*model.CommentCursorResponse, error) {
 	limit = pagination.GetDefaultLimit(limit, 50, 50)
 	var (
 		wg                sync.WaitGroup
 		comments          []model.Comment
 		commentReplies    []model.CommentReply
-		commenterIds      []string
-		commenters        []*model.AuthorBaseInfoDto
 		totalCommentCount int64
 		err               error
 		cursorDb          *mongo.Cursor
@@ -974,73 +1299,11 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 	}
 
 	if req.FromCommentID != nil {
-		var allComment []model.Comment
-		fromCommentId, err := bson.ObjectIDFromHex(*req.FromCommentID)
+		comments, err = r.RangeCommentsFromCommentID(ctx, *req.FromCommentID, filterComments, int64(*req.NumberOfStart), int64(*req.NumberOfEnd))
 		if err != nil {
-			return nil, fmt.Errorf("invalid from_comment_id: %w", err)
+			return nil, fmt.Errorf("failed to fetch comments: %w", err)
 		}
-
-		fromComment, err := r.GetCommentByID(ctx, fromCommentId)
-		if err != nil {
-			return nil, fmt.Errorf("failed to find from_comment: %w", err)
-		}
-
-		if req.NumberOfStart != nil && *req.NumberOfStart > 0 {
-			startFilter := bson.M{
-				"$and": []bson.M{
-					filterComments,
-					{"created_at": bson.M{"$gt": fromComment.CreatedAt}},
-					{"_id": bson.M{"$ne": fromComment.ID}},
-				},
-			}
-
-			startOpts := options.Find().
-				SetSort(bson.D{{"created_at", 1}, {"_id", 1}}).
-				SetLimit(int64(*req.NumberOfStart))
-
-			startCursor, err := r.db.Collection(commentCollection).Find(ctx, startFilter, startOpts)
-			if err != nil {
-				return nil, fmt.Errorf("failed to fetch start comments: %w", err)
-			}
-			defer startCursor.Close(ctx)
-
-			var startComments []model.Comment
-			if err = startCursor.All(ctx, &startComments); err != nil {
-				return nil, fmt.Errorf("failed to decode start comments: %w", err)
-			}
-			allComment = append(allComment, startComments...)
-		}
-
-		allComment = append(allComment, *fromComment)
-
-		if req.NumberOfEnd != nil && *req.NumberOfEnd > 0 {
-			endFilter := bson.M{
-				"$and": []bson.M{
-					filterComments,
-					{"created_at": bson.M{"$lt": fromComment.CreatedAt}},
-					{"_id": bson.M{"$ne": fromComment.ID}},
-				},
-			}
-
-			endOpts := options.Find().
-				SetSort(bson.D{{"created_at", -1}, {"_id", -1}}).
-				SetLimit(int64(*req.NumberOfEnd))
-
-			endCursor, err := r.db.Collection(commentCollection).Find(ctx, endFilter, endOpts)
-			if err != nil {
-				return nil, fmt.Errorf("failed to fetch end comments: %w", err)
-			}
-			defer endCursor.Close(ctx)
-
-			var endComments []model.Comment
-			if err = endCursor.All(ctx, &endComments); err != nil {
-				return nil, fmt.Errorf("failed to decode end comments: %w", err)
-			}
-			allComment = append(allComment, endComments...)
-		}
-
-		totalCommentCount = int64(len(allComment))
-		comments = allComment
+		totalCommentCount = int64(len(comments))
 	} else {
 		filter := pagination.BuildCursorFilter(cursorInfo, filterComments)
 
@@ -1084,217 +1347,45 @@ func (r *commentRepository) ListCommentsByPostIDWithCursor(ctx context.Context, 
 		comments = comments[:limit]
 	}
 
-	mappedCommenterIds := make(map[string]bool)
-
-	commentIDs := make([]bson.ObjectID, 0, len(comments))
-	for _, comment := range comments {
-		if !mappedCommenterIds[comment.CommenterID] {
-			mappedCommenterIds[comment.CommenterID] = true
-			commenterIds = append(commenterIds, comment.CommenterID)
-		}
-		commentIDs = append(commentIDs, comment.ID)
-	}
-
-	type countRes struct {
-		ID    bson.ObjectID `bson:"_id"`
-		Count int64         `bson:"count"`
-	}
 	countsByParent := make(map[bson.ObjectID]int64)
-	if len(commentIDs) > 0 {
-		pipeline := mongo.Pipeline{
-			bson.D{{Key: "$match", Value: bson.M{
-				"parent_comment_id": bson.M{"$in": commentIDs},
-				//"reply_to_comment_id": bson.M{"$exists": false},
-			}}},
-			bson.D{{Key: "$group", Value: bson.M{
-				"_id":   "$parent_comment_id",
-				"count": bson.M{"$sum": 1},
-			}}},
-		}
-		aggCur, aggErr := r.db.Collection(commentCollection).Aggregate(ctx, pipeline)
-		if aggErr != nil {
-			return nil, aggErr
-		}
-		defer aggCur.Close(ctx)
-		for aggCur.Next(ctx) {
-			var res countRes
-			if err = aggCur.Decode(&res); err != nil {
-				return nil, err
-			}
-			countsByParent[res.ID] = res.Count
-		}
-		if err = aggCur.Err(); err != nil {
-			return nil, err
-		}
-	}
-
 	repliesByParent := make(map[bson.ObjectID][]model.RepliedComment)
-	if len(commentIDs) > 0 {
-		rcur, rerr := r.db.Collection(commentCollection).Find(
-			ctx,
-			bson.M{
-				"parent_comment_id":   bson.M{"$in": commentIDs},
-				"reply_to_comment_id": bson.M{"$exists": true},
-			},
-			options.Find().SetSort(bson.D{{Key: "created_at", Value: 1}, {Key: "_id", Value: 1}}),
-		)
-		if rerr != nil {
-			return nil, rerr
-		}
-		defer rcur.Close(ctx)
-		var allReplied []model.RepliedComment
-		if err = rcur.All(ctx, &allReplied); err != nil {
-			return nil, err
-		}
-
-		repliedIDs := make([]bson.ObjectID, 0, len(allReplied))
-		replyToIDs := make([]bson.ObjectID, 0, len(allReplied))
-		replyToIDSeen := make(map[bson.ObjectID]bool)
-		for _, rc := range allReplied {
-			repliedIDs = append(repliedIDs, rc.ID)
-			if !rc.ReplyToCommentID.IsZero() && !replyToIDSeen[*rc.ReplyToCommentID] {
-				replyToIDSeen[*rc.ReplyToCommentID] = true
-				replyToIDs = append(replyToIDs, *rc.ReplyToCommentID)
-			}
-		}
-
-		countsByReplyTo := make(map[bson.ObjectID]int64)
-		if len(repliedIDs) > 0 {
-			pipeline2 := mongo.Pipeline{
-				bson.D{{Key: "$match", Value: bson.M{
-					"reply_to_comment_id": bson.M{"$in": repliedIDs},
-				}}},
-				bson.D{{Key: "$group", Value: bson.M{
-					"_id":   "$reply_to_comment_id",
-					"count": bson.M{"$sum": 1},
-				}}},
-			}
-			aggCur2, aggErr2 := r.db.Collection(commentCollection).Aggregate(ctx, pipeline2)
-			if aggErr2 != nil {
-				return nil, aggErr2
-			}
-			defer aggCur2.Close(ctx)
-
-			type countRes struct {
-				ID    bson.ObjectID `bson:"_id"`
-				Count int64         `bson:"count"`
-			}
-			for aggCur2.Next(ctx) {
-				var res countRes
-				if err = aggCur2.Decode(&res); err != nil {
-					return nil, err
-				}
-				countsByReplyTo[res.ID] = res.Count
-			}
-			if err = aggCur2.Err(); err != nil {
-				return nil, err
-			}
-		}
-
-		replyToMap := make(map[bson.ObjectID]model.ReplyToComment)
-		if len(replyToIDs) > 0 {
-			rtCur, rtErr := r.db.Collection(commentCollection).Find(ctx, bson.M{"_id": bson.M{"$in": replyToIDs}})
-			if rtErr != nil {
-				return nil, rtErr
-			}
-			defer rtCur.Close(ctx)
-			for rtCur.Next(ctx) {
-				var cm model.ReplyToComment
-				if err = rtCur.Decode(&cm); err != nil {
-					return nil, err
-				}
-				replyToMap[cm.ID] = cm
-				if cm.CommenterID != "" && !mappedCommenterIds[cm.CommenterID] {
-					mappedCommenterIds[cm.CommenterID] = true
-					commenterIds = append(commenterIds, cm.CommenterID)
-				}
-			}
-			if err = rtCur.Err(); err != nil {
-				return nil, err
-			}
-		}
-
-		for _, rc := range allReplied {
-			var timePin *time.Time
-			if rc.TimePin == nil || rc.TimePin.IsZero() {
-				rc.TimePin = timePin
-			}
-			rc.Replies = countsByReplyTo[rc.ID]
-			if rc.CommenterID != "" && !mappedCommenterIds[rc.CommenterID] {
-				mappedCommenterIds[rc.CommenterID] = true
-				commenterIds = append(commenterIds, rc.CommenterID)
-			}
-			if !rc.ReplyToCommentID.IsZero() {
-				if rtc, ok := replyToMap[*rc.ReplyToCommentID]; ok {
-					rc.ReplyToComment = model.ReplyToComment{
-						ID:               rtc.ID,
-						PostID:           rtc.PostID,
-						CommenterID:      rtc.CommenterID,
-						Content:          rtc.Content,
-						Likes:            rtc.Likes,
-						ParentCommentID:  rtc.ParentCommentID,
-						ReplyToCommentID: rtc.ReplyToCommentID,
-						CreatedAt:        rtc.CreatedAt,
-						UpdatedAt:        rtc.UpdatedAt,
-						Commenter:        rtc.Commenter,
-					}
-
-					if rtc.TimePin != nil && !rtc.TimePin.IsZero() {
-						rc.ReplyToComment.TimePin = rtc.TimePin
-					}
-				}
-			}
-			isLiked, _ := r.IsCommentLiked(ctx, rc.ID, userID)
-			rc.Liked = isLiked
-			repliesByParent[*rc.ParentCommentID] = append(repliesByParent[*rc.ParentCommentID], rc)
-		}
-	}
-
 	likedMap := make(map[bson.ObjectID]bool)
-	if userID != "" && len(commentIDs) > 0 {
-		type likeDoc struct {
-			CommentID bson.ObjectID `bson:"comment_id"`
-		}
-		lcur, lerr := r.db.Collection(commentLikeCollection).Find(
-			ctx,
-			bson.M{
-				"user_id":    userID,
-				"comment_id": bson.M{"$in": commentIDs},
-			},
-			options.Find().SetProjection(bson.M{"comment_id": 1}),
-		)
-		if lerr == nil {
-			defer lcur.Close(ctx)
-			for lcur.Next(ctx) {
-				var ld likeDoc
-				if err = lcur.Decode(&ld); err != nil {
-					return nil, err
-				}
-				likedMap[ld.CommentID] = true
-			}
-			if err = lcur.Err(); err != nil {
-				return nil, err
-			}
-		}
-	}
-
-	if len(commenterIds) > 0 {
-		users, err := user.UserService().ListUserByIds(ctx, commenterIds, key)
-		if err != nil {
-			return nil, err
-		}
-		dataBytes, err := json.Marshal(users)
-		if err != nil {
-			global.Logger.Error("GetUserByIDs", zap.Error(err))
-			return nil, err
-		}
-		err = json.Unmarshal(dataBytes, &commenters)
-	}
-
 	mappedCommenters := make(map[string]model.AuthorBaseInfoDto)
-	if len(commenters) > 0 {
-		for _, commenter := range commenters {
-			mappedCommenters[commenter.ID.String()] = *commenter
+
+	if len(comments) > 0 {
+		wg.Add(4)
+		go func() {
+			defer wg.Done()
+			countsByParent, err = r.CountChildOfComments(ctx, comments)
+			if err != nil {
+				return
+			}
+		}()
+		go func() {
+			defer wg.Done()
+			repliesByParent, err = r.ListRepliesByCommentIDs(ctx, userID, comments)
+			if err != nil {
+				return
+			}
+		}()
+		go func() {
+			defer wg.Done()
+			likedMap, err = r.MappedIsLikedComments(ctx, userID, comments)
+			if err != nil {
+				return
+			}
+		}()
+		go func() {
+			defer wg.Done()
+			mappedCommenters, err = r.MappedCommentersByComments(ctx, comments, key)
+			if err != nil {
+				return
+			}
+		}()
+		wg.Wait()
+
+		if err != nil {
+			return nil, err
 		}
 	}
 
@@ -1620,13 +1711,10 @@ func (r *commentRepository) ListCommentsByIDsWithCursor(ctx context.Context, ids
 		totalCount       int64
 		err              error
 		cursorDb         *mongo.Cursor
-		commenters       []model.AuthorBaseInfoDto
 		mappedCommenters = make(map[string]model.AuthorBaseInfoDto)
 	)
 
 	baseFilter := bson.M{"$or": []bson.M{
-		//{`_id`: bson.M{"$in": ids}},
-		//{"parent_comment_id": bson.M{"$in": ids}, "reply_to_comment_id": bson.M{"$exists": false}},
 		{"parent_comment_id": bson.M{"$in": ids}},
 		{"reply_to_comment_id": bson.M{"$in": ids}},
 	}}
@@ -1636,7 +1724,6 @@ func (r *commentRepository) ListCommentsByIDsWithCursor(ctx context.Context, ids
 		return nil, fmt.Errorf("invalid cursor: %w", err)
 	}
 	filter := pagination.BuildCursorFilter(cursorInfo, baseFilter)
-	fmt.Println(filter)
 
 	opts := options.Find().SetSort(bson.D{{"updated_at", -1}, {"_id", -1}}).SetLimit(int64(limit + 1))
 
@@ -1702,6 +1789,7 @@ func (r *commentRepository) ListCommentsByIDsWithCursor(ctx context.Context, ids
 			global.Logger.Error("GetUserByIDs", zap.Error(err))
 			return nil, err
 		}
+		commenters := make([]model.AuthorBaseInfoDto, len(commenterIds))
 		err = json.Unmarshal(dataBytes, &commenters)
 
 		for _, commenter := range commenters {
