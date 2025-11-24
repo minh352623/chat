@@ -37,7 +37,6 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, userID strin
 	)
 
 	if len(args.Media) > 0 || args.Thumbnail != "" {
-		var fileUrls []string
 		var images []model.ImageDto
 
 		web3StorageClient := httpclient.NewWeb3StorageClient()
@@ -74,21 +73,16 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, userID strin
 			}
 
 			for _, file := range uploadResponse {
+				fileNamePaths := strings.Split(file.FileName, ".")
 				if strings.Contains(file.Key, "thumbnail") {
 					thumbnail = model.Media{
 						URL:  file.Url,
-						Type: "image",
+						Type: fileNamePaths[len(fileNamePaths)-1],
 					}
 				} else {
-					fileUrls = append(fileUrls, file.Url)
-				}
-			}
-
-			if len(fileUrls) > 0 {
-				for _, fileUrl := range fileUrls {
 					media = append(media, model.Media{
-						URL:  fileUrl,
-						Type: "image",
+						URL:  file.Url,
+						Type: fileNamePaths[len(fileNamePaths)-1],
 					})
 				}
 			}

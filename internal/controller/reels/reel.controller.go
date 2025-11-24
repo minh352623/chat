@@ -6,6 +6,7 @@ import (
 	"ecom/internal/service/reels"
 	"ecom/internal/utils/auth"
 	"ecom/pkg/response"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -323,12 +324,24 @@ func (c *ReelController) Lists(ctx *gin.Context) {
 
 // CreateReel CreatePost godoc
 // @Summary Create a new reel
-// @Description Create a new reel with the provided content
+// @Description Create a new reel with the provided content and media files
 // @Tags reels
-// @Accept json
+// @Accept multipart/form-data
 // @Produce json
 // @Security bearerToken
-// @Param request body model.CreateReelArgs true "Reel creation request"
+// @Param content formData string true "Reel content"
+// @Param title formData string true "Reel title"
+// @Param media formData file false "Media files"
+// @Param thumbnail formData file false "Thumbnail file"
+// @Param sound formData file false "Sound file"
+// @Param info formData string false "Additional info"
+// @Param value formData string false "Value"
+// @Param description formData string false "Description"
+// @Param tags formData []string false "Tags" collectionFormat(multi)
+// @Param status formData string false "Status" Enums(published, draft, private, archived) default(published)
+// @Param participants formData []string false "Participants" collectionFormat(multi)
+// @Param is_allow_comment formData bool false "Allow comments" default(true)
+// @Param scheduled_at formData string false "Scheduled at (RFC3339 format)"
 // @Param api_key query string true "Api key"
 // @Success 201 {object} model.ReelResponse
 // @Failure 400 {object} response.ResponseData
@@ -347,14 +360,23 @@ func (c *ReelController) CreateReel(ctx *gin.Context) {
 		return
 	}
 
-	var rawRequest map[string]interface{}
-	if err := ctx.ShouldBindJSON(&rawRequest); err != nil {
-		response.ErrorResponse(ctx, response.InvalidRequest, "Invalid request body")
-		return
+	rawRequest := map[string]interface{}{
+		"Content":        ctx.PostForm("content"),
+		"Title":          ctx.PostForm("title"),
+		"Info":           ctx.PostForm("info"),
+		"Value":          ctx.PostForm("value"),
+		"Description":    ctx.PostForm("description"),
+		"ScheduledAt":    ctx.PostForm("scheduled_at"),
+		"Tags":           ctx.PostFormArray("tags"),
+		"Status":         model.ReelStatus(ctx.DefaultPostForm("status", "published")),
+		"Participants":   ctx.PostFormArray("participants"),
+		"IsAllowComment": ctx.PostForm("is_allow_comment") != "false",
 	}
+
 	if scheduledAt, exists := rawRequest["scheduled_at"]; exists && scheduledAt == "" {
 		delete(rawRequest, "scheduled_at")
 	}
+
 	jsonRawData, err := json.Marshal(rawRequest)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, "Invalid request data")
@@ -378,6 +400,89 @@ func (c *ReelController) CreateReel(ctx *gin.Context) {
 			return
 		}
 		reelArgs.ScheduledAt = &t
+	}
+
+	if form, err := ctx.MultipartForm(); err == nil {
+		if files := form.File["media"]; len(files) > 0 {
+			for _, file := range files {
+				if file.Size > 10240*1024 {
+					response.ErrorResponse(ctx, response.InvalidRequest, "File size exceeds limit")
+					return
+				}
+
+				src, err := file.Open()
+				if err != nil {
+					response.ErrorResponse(ctx, response.InternalServerError, "Failed to process file")
+					return
+				}
+
+				fileBytes, err := io.ReadAll(src)
+				if closeErr := src.Close(); closeErr != nil {
+					fmt.Printf("Warning: failed to close file: %v\n", closeErr)
+				}
+
+				if err != nil {
+					response.ErrorResponse(ctx, response.InternalServerError, "Failed to read file")
+					return
+				}
+
+				base64String := base64.StdEncoding.EncodeToString(fileBytes)
+
+				reelArgs.Media = append(reelArgs.Media, "data:"+http.DetectContentType(fileBytes)+";base64,"+base64String)
+			}
+		}
+		if files := form.File["thumbnail"]; len(files) > 0 {
+			file := files[0]
+			if file.Size > 10240*1024 {
+				response.ErrorResponse(ctx, response.InvalidRequest, "File size exceeds limit")
+				return
+			}
+
+			src, err := file.Open()
+			if err != nil {
+				response.ErrorResponse(ctx, response.InternalServerError, "Failed to process file")
+				return
+			}
+
+			fileBytes, err := io.ReadAll(src)
+			if closeErr := src.Close(); closeErr != nil {
+				fmt.Printf("Warning: failed to close file: %v\n", closeErr)
+			}
+
+			if err != nil {
+				response.ErrorResponse(ctx, response.InternalServerError, "Failed to read file")
+				return
+			}
+
+			base64String := base64.StdEncoding.EncodeToString(fileBytes)
+			reelArgs.Thumbnail = "data:" + http.DetectContentType(fileBytes) + ";base64," + base64String
+		}
+		if files := form.File["sound"]; len(files) > 0 {
+			file := files[0]
+			if file.Size > 10240*1024 {
+				response.ErrorResponse(ctx, response.InvalidRequest, "File size exceeds limit")
+				return
+			}
+
+			src, err := file.Open()
+			if err != nil {
+				response.ErrorResponse(ctx, response.InternalServerError, "Failed to process file")
+				return
+			}
+
+			fileBytes, err := io.ReadAll(src)
+			if closeErr := src.Close(); closeErr != nil {
+				fmt.Printf("Warning: failed to close file: %v\n", closeErr)
+			}
+
+			if err != nil {
+				response.ErrorResponse(ctx, response.InternalServerError, "Failed to read file")
+				return
+			}
+
+			base64String := base64.StdEncoding.EncodeToString(fileBytes)
+			reelArgs.Sound = "data:" + http.DetectContentType(fileBytes) + ";base64," + base64String
+		}
 	}
 
 	jsonData, err := json.Marshal(reelArgs)

@@ -3221,9 +3221,9 @@ const docTemplate = `{
                         "bearerToken": []
                     }
                 ],
-                "description": "Create a new reel with the provided content",
+                "description": "Create a new reel with the provided content and media files",
                 "consumes": [
-                    "application/json"
+                    "multipart/form-data"
                 ],
                 "produces": [
                     "application/json"
@@ -3234,13 +3234,100 @@ const docTemplate = `{
                 "summary": "Create a new reel",
                 "parameters": [
                     {
-                        "description": "Reel creation request",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/model.CreateReelArgs"
-                        }
+                        "type": "string",
+                        "description": "Reel content",
+                        "name": "content",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Reel title",
+                        "name": "title",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Media files",
+                        "name": "media",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Thumbnail file",
+                        "name": "thumbnail",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Sound file",
+                        "name": "sound",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Additional info",
+                        "name": "info",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Value",
+                        "name": "value",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Description",
+                        "name": "description",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "multi",
+                        "description": "Tags",
+                        "name": "tags",
+                        "in": "formData"
+                    },
+                    {
+                        "enum": [
+                            "published",
+                            "draft",
+                            "private",
+                            "archived"
+                        ],
+                        "type": "string",
+                        "default": "published",
+                        "description": "Status",
+                        "name": "status",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "multi",
+                        "description": "Participants",
+                        "name": "participants",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "default": true,
+                        "description": "Allow comments",
+                        "name": "is_allow_comment",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Scheduled at (RFC3339 format)",
+                        "name": "scheduled_at",
+                        "in": "formData"
                     },
                     {
                         "type": "string",
@@ -4220,75 +4307,6 @@ const docTemplate = `{
                 },
                 "type": {
                     "$ref": "#/definitions/model.PostTypes"
-                },
-                "value": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.CreateReelArgs": {
-            "type": "object",
-            "required": [
-                "content",
-                "title"
-            ],
-            "properties": {
-                "content": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "info": {
-                    "type": "string"
-                },
-                "is_allow_comment": {
-                    "type": "boolean",
-                    "default": true
-                },
-                "media": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "participants": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "scheduled_at": {
-                    "description": "Conditions     ConditionDto ` + "`" + `json:\"conditions\" bson:\"conditions\"` + "`" + `",
-                    "type": "string"
-                },
-                "sound": {
-                    "type": "string"
-                },
-                "status": {
-                    "enum": [
-                        "published",
-                        "draft",
-                        "private",
-                        "archived"
-                    ],
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/model.ReelStatus"
-                        }
-                    ]
-                },
-                "tags": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "thumbnail": {
-                    "type": "string"
-                },
-                "title": {
-                    "type": "string"
                 },
                 "value": {
                     "type": "string"
