@@ -30,15 +30,7 @@ func NewReelInfoServiceImpl(
 	}
 }
 
-func (reel *reelInfoServiceImpl) GetReelByID(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error) {
-	var (
-		wg            sync.WaitGroup
-		err           error
-		reelsResponse model.ReelResponse
-		reelsBaseInfo model.ReelBaseInfo
-		userInfo      *vo.UserDto
-	)
-
+func (reel *reelInfoServiceImpl) GetReelByIDForUser(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error) {
 	baseVisibility := bson.M{"$and": []bson.M{
 		{
 			"type":   model.PostReelType,
@@ -54,6 +46,41 @@ func (reel *reelInfoServiceImpl) GetReelByID(ctx context.Context, reelID string,
 			}},
 		}},
 	}}
+
+	reelResponse, err := reel.GetReelByID(ctx, reelID, userID, apiKey, baseVisibility)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return reelResponse, nil
+}
+
+func (reel *reelInfoServiceImpl) GetReelByIDForAdmin(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error) {
+	baseVisibility := bson.M{"$and": []bson.M{
+		{
+			"type":   model.PostReelType,
+			"status": bson.M{"$ne": model.ReelStatusDeleted},
+		},
+	}}
+
+	reelResponse, err := reel.GetReelByID(ctx, reelID, userID, apiKey, baseVisibility)
+
+	if err != nil {
+		return &model.ReelResponse{}, nil
+	}
+
+	return reelResponse, nil
+}
+
+func (reel *reelInfoServiceImpl) GetReelByID(ctx context.Context, reelID string, userID string, apiKey string, baseVisibility bson.M) (*model.ReelResponse, error) {
+	var (
+		wg            sync.WaitGroup
+		err           error
+		reelsResponse model.ReelResponse
+		reelsBaseInfo model.ReelBaseInfo
+		userInfo      *vo.UserDto
+	)
 
 	wg.Add(2)
 	go func() {
@@ -132,7 +159,58 @@ func (reel *reelInfoServiceImpl) GetReelByID(ctx context.Context, reelID string,
 	return &reelsResponse, nil
 }
 
-func (reel *reelInfoServiceImpl) GetReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error) {
+func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error) {
+	baseVisibility := bson.M{"$and": []bson.M{
+		{
+			"type":   model.PostReelType,
+			"status": bson.M{"$ne": model.ReelStatusDeleted},
+		},
+		bson.M{"$or": []bson.M{
+			{"owner_id": userID},
+			bson.M{"$and": []bson.M{
+				bson.M{"owner_id": bson.M{"$ne": userID}},
+				bson.M{"notification_status": bson.M{"$eq": model.NotificationSendStatusSent}},
+				bson.M{"status": bson.M{"$in": []model.ReelStatus{model.ReelStatusPublished}}},
+				bson.M{"approving_status": bson.M{"$in": []model.ReelApprovingStatus{model.ReelApprovingStatusApproved}}},
+			}},
+		}},
+	}}
+
+	reelsResponse, err := reel.GetReelsWithCursor(ctx, userID, apiKey, cursorParams, baseVisibility)
+
+	if err != nil {
+		return &model.ReelCursorResponse{}, nil
+	}
+
+	return reelsResponse, nil
+}
+
+func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error) {
+	baseVisibility := bson.M{"$and": []bson.M{
+		{
+			"type":   model.PostReelType,
+			"status": bson.M{"$ne": model.ReelStatusDeleted},
+		},
+		//bson.M{"$or": []bson.M{
+		//	bson.M{"$and": []bson.M{
+		//		//bson.M{"owner_id": bson.M{"$ne": userID}},
+		//		//bson.M{"notification_status": bson.M{"$eq": model.NotificationSendStatusSent}},
+		//		//bson.M{"status": bson.M{"$in": []model.ReelStatus{model.ReelStatusPublished}}},
+		//		//bson.M{"approving_status": bson.M{"$in": []model.ReelApprovingStatus{model.ReelApprovingStatusApproved}}},
+		//	}},
+		//}},
+	}}
+
+	reelsResponse, err := reel.GetReelsWithCursor(ctx, userID, apiKey, cursorParams, baseVisibility)
+
+	if err != nil {
+		return &model.ReelCursorResponse{}, nil
+	}
+
+	return reelsResponse, nil
+}
+
+func (reel *reelInfoServiceImpl) GetReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, baseVisibility bson.M) (*model.ReelCursorResponse, error) {
 	var (
 		wg            sync.WaitGroup
 		err           error
@@ -154,22 +232,6 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursor(ctx context.Context, userID 
 		defaultSorted := repo.DefaultSorted
 		cursorParams.Sorted = &defaultSorted
 	}
-
-	baseVisibility := bson.M{"$and": []bson.M{
-		{
-			"type":   model.PostReelType,
-			"status": bson.M{"$ne": model.ReelStatusDeleted},
-		},
-		bson.M{"$or": []bson.M{
-			{"owner_id": userID},
-			bson.M{"$and": []bson.M{
-				bson.M{"owner_id": bson.M{"$ne": userID}},
-				bson.M{"notification_status": bson.M{"$eq": model.NotificationSendStatusSent}},
-				bson.M{"status": bson.M{"$in": []model.ReelStatus{model.ReelStatusPublished}}},
-				bson.M{"approving_status": bson.M{"$in": []model.ReelApprovingStatus{model.ReelApprovingStatusApproved}}},
-			}},
-		}},
-	}}
 
 	opts := options.Find().SetSort(bson.D{{"updated_at", -1}, {"_id", -1}}).SetLimit(int64(*cursorParams.Limit + 1))
 

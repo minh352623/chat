@@ -3189,7 +3189,174 @@ paths:
       summary: Update a reel
       tags:
       - posts
-  /reels/approved-status:
+  /reels/admin:
+    get:
+      consumes:
+      - application/json
+      description: Cursor-based reels
+      parameters:
+      - in: query
+        name: cursor
+        type: string
+      - in: query
+        name: limit
+        type: integer
+      - in: query
+        name: sort
+        type: string
+      - enum:
+        - asc
+        - desc
+        in: query
+        name: sorted
+        type: string
+        x-enum-varnames:
+        - ReelSortedASC
+        - ReelSortedDESC
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: List reels
+      tags:
+      - reels
+  /reels/admin/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete a reel by its ID
+      parameters:
+      - description: Reel ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Delete a reel
+      tags:
+      - reels
+    get:
+      consumes:
+      - application/json
+      description: Cursor-based reels
+      parameters:
+      - description: Reel id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Detail reels
+      tags:
+      - reels
+    put:
+      consumes:
+      - application/json
+      description: Update a post with the provided content
+      parameters:
+      - description: Reel ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Reel update request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.UpdateReelArgs'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PostResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Update a reel
+      tags:
+      - posts
+  /reels/admin/approved-status:
     post:
       consumes:
       - application/json
