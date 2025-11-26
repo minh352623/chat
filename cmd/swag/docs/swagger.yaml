@@ -1,4 +1,16 @@
 definitions:
+  model.ApprovedReelStatusArgs:
+    properties:
+      approving_status:
+        $ref: '#/definitions/model.ReelApprovingStatus'
+      reason:
+        type: string
+      reel_id:
+        type: string
+    required:
+    - approving_status
+    - reel_id
+    type: object
   model.AuthorBaseInfoDto:
     properties:
       avatar:
@@ -89,6 +101,8 @@ definitions:
         type: boolean
       next_cursor:
         type: string
+      total_comments:
+        type: integer
       total_count:
         type: integer
     type: object
@@ -117,6 +131,8 @@ definitions:
         type: string
       id:
         type: string
+      is_read:
+        type: boolean
       liked:
         description: Whether the requesting user has liked this comment
         type: boolean
@@ -264,6 +280,16 @@ definitions:
     required:
     - notification_id
     type: object
+  model.MarkNotificationsReadRequest:
+    properties:
+      notification_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+    required:
+    - notification_ids
+    type: object
   model.Media:
     properties:
       type:
@@ -335,16 +361,18 @@ definitions:
     enum:
     - unsent
     - sent
+    - deleted
     type: string
     x-enum-varnames:
     - NotificationSendStatusUnsent
     - NotificationSendStatusSent
+    - NotificationSendStatusDeleted
   model.PostListResponse:
     properties:
-      page:
-        type: integer
-      page_size:
-        type: integer
+      has_next:
+        type: boolean
+      next_cursor:
+        type: string
       posts:
         items:
           $ref: '#/definitions/model.PostResponse'
@@ -379,6 +407,8 @@ definitions:
         allOf:
         - $ref: '#/definitions/model.NotificationSentStatus'
         default: sent
+      oldest_unread_comment:
+        type: string
       owner_id:
         type: string
       participants:
@@ -399,6 +429,8 @@ definitions:
         type: string
       total_comments:
         type: integer
+      total_unread_comments:
+        type: integer
       type:
         $ref: '#/definitions/model.PostTypes'
       updated_at:
@@ -414,21 +446,27 @@ definitions:
     - draft
     - published
     - private
+    - deleted
+    - archived
     type: string
     x-enum-varnames:
     - PostStatusDraft
     - PostStatusPublished
     - PostStatusPrivate
+    - PostStatusDeleted
+    - PostStatusArchived
   model.PostTypes:
     enum:
     - alert
     - warning
     - danger
+    - reel
     type: string
     x-enum-varnames:
     - PostAlertType
     - PostWarningType
     - PostDangerType
+    - PostReelType
   model.PostWithComments:
     properties:
       comments:
@@ -448,12 +486,16 @@ definitions:
       is_allow_comment:
         default: true
         type: boolean
+      is_read:
+        type: boolean
       likes:
         type: integer
       media:
         items:
           $ref: '#/definitions/model.Media'
         type: array
+      notification_id:
+        type: string
       notification_status:
         allOf:
         - $ref: '#/definitions/model.NotificationSentStatus'
@@ -482,12 +524,110 @@ definitions:
         $ref: '#/definitions/model.PostTypes'
       updated_at:
         type: string
+      updated_by:
+        type: string
       value:
         type: string
     required:
     - description
     - participants
     type: object
+  model.ReelApprovingStatus:
+    enum:
+    - pending
+    - approved
+    - rejected
+    type: string
+    x-enum-varnames:
+    - ReelApprovingStatusPending
+    - ReelApprovingStatusApproved
+    - ReelApprovingStatusRejected
+  model.ReelResponse:
+    properties:
+      approving_status:
+        $ref: '#/definitions/model.ReelApprovingStatus'
+      content:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      info:
+        type: string
+      is_allow_comment:
+        default: true
+        type: boolean
+      liked:
+        type: boolean
+      likes:
+        type: integer
+      media:
+        items:
+          $ref: '#/definitions/model.Media'
+        type: array
+      notification_status:
+        $ref: '#/definitions/model.NotificationSentStatus'
+      oldest_unread_comment:
+        type: string
+      owner:
+        $ref: '#/definitions/model.AuthorBaseInfoDto'
+      owner_id:
+        type: string
+      participants:
+        items:
+          type: string
+        type: array
+      scheduled_at:
+        type: string
+      sound:
+        type: string
+      status:
+        $ref: '#/definitions/model.ReelStatus'
+      tags:
+        items:
+          type: string
+        type: array
+      thumbnail:
+        $ref: '#/definitions/model.Media'
+      title:
+        type: string
+      total_comments:
+        type: integer
+      total_unread_comments:
+        type: integer
+      type:
+        $ref: '#/definitions/model.PostTypes'
+      updated_at:
+        type: string
+      updated_by:
+        type: string
+      value:
+        type: string
+    type: object
+  model.ReelSort:
+    enum:
+    - asc
+    - desc
+    type: string
+    x-enum-varnames:
+    - ReelSortedASC
+    - ReelSortedDESC
+  model.ReelStatus:
+    enum:
+    - published
+    - draft
+    - private
+    - deleted
+    - archived
+    type: string
+    x-enum-varnames:
+    - ReelStatusPublished
+    - ReelStatusDraft
+    - ReelStatusPrivate
+    - ReelStatusDeleted
+    - ReelStatusArchived
   model.RepliedComment:
     properties:
       comment_left:
@@ -566,8 +706,38 @@ definitions:
         items:
           $ref: '#/definitions/model.Media'
         type: array
+      scheduledAt:
+        type: string
       status:
         $ref: '#/definitions/model.PostStatus'
+    type: object
+  model.UserReactToPost:
+    properties:
+      avatar:
+        type: string
+      email:
+        type: string
+      first_name:
+        type: string
+      id:
+        type: string
+      last_name:
+        type: string
+      reacted_at_time:
+        type: string
+    type: object
+  model.UserReactToPostCursorResponse:
+    properties:
+      has_next:
+        type: boolean
+      next_cursor:
+        type: string
+      total_count:
+        type: integer
+      users:
+        items:
+          $ref: '#/definitions/model.UserReactToPost'
+        type: array
     type: object
   response.ResponseData:
     properties:
@@ -735,6 +905,11 @@ paths:
       description: Cursor-based feed combining posts and chat rooms visible to the
         user
       parameters:
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       - description: Cursor for pagination
         in: query
         name: cursor
@@ -1030,6 +1205,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1113,6 +1293,11 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/model.UpdateCommentRequest'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1152,6 +1337,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1178,6 +1368,43 @@ paths:
       security:
       - bearerToken: []
       summary: Like a comment or reply
+      tags:
+      - comments
+  /comments/{id}/notifications/read-all:
+    post:
+      consumes:
+      - application/json
+      description: Mark all unread comment notifications as read for the authenticated
+        user
+      parameters:
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      - description: Mark as read for all comments after this comment
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Mark all comment notifications as read
       tags:
       - comments
   /comments/{id}/pin-comment:
@@ -1229,6 +1456,11 @@ paths:
       - description: Comment or Reply ID
         in: path
         name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
         required: true
         type: string
       produces:
@@ -1345,6 +1577,52 @@ paths:
       security:
       - bearerToken: []
       summary: Get comments by IDs and their direct child comments
+      tags:
+      - comments
+  /comments/notifications/read:
+    post:
+      consumes:
+      - application/json
+      description: Mark specific comment notifications as read for the authenticated
+        user
+      parameters:
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      - description: Mark notifications read request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.MarkNotificationsReadRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Mark comment notifications as read
       tags:
       - comments
   /comments/post/{id}:
@@ -2083,6 +2361,11 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -2195,6 +2478,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -2283,6 +2571,18 @@ paths:
         in: query
         name: cursor
         type: string
+      - description: From comment ID
+        in: query
+        name: from_comment_id
+        type: string
+      - description: Number of start comments
+        in: query
+        name: number_of_top
+        type: integer
+      - description: Number of end comments
+        in: query
+        name: number_of_bottom
+        type: integer
       - description: 'Number of comments to fetch (default: 10, max: 50)'
         in: query
         name: limit
@@ -2398,6 +2698,54 @@ paths:
       summary: Get a post by ID
       tags:
       - posts
+  /posts/{id}/reacts:
+    get:
+      consumes:
+      - application/json
+      description: Get reacts of user to a post using cursor-based pagination
+      parameters:
+      - description: Post ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Cursor for pagination
+        in: query
+        name: cursor
+        type: string
+      - description: 'Number of comments to fetch (default: 10, max: 50)'
+        in: query
+        name: limit
+        type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.UserReactToPostCursorResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get reacts of user to a post with cursor pagination
+      tags:
+      - posts
   /posts/{id}/tree-nodes/comments:
     get:
       consumes:
@@ -2499,22 +2847,17 @@ paths:
         required: true
         type: string
       - in: query
+        name: cursor
+        type: string
+      - in: query
         name: from_date
         type: string
       - default: true
         in: query
         name: is_all
         type: boolean
-      - default: 10
-        in: query
-        maximum: 100
-        minimum: 1
+      - in: query
         name: limit
-        type: integer
-      - default: 1
-        in: query
-        minimum: 1
-        name: page
         type: integer
       - collectionFormat: csv
         in: query
@@ -2525,6 +2868,18 @@ paths:
       - in: query
         name: search
         type: string
+      - collectionFormat: csv
+        in: query
+        items:
+          enum:
+          - draft
+          - published
+          - private
+          - deleted
+          - archived
+          type: string
+        name: status
+        type: array
       - in: query
         name: to_date
         type: string
@@ -2535,6 +2890,7 @@ paths:
           - alert
           - warning
           - danger
+          - reel
           type: string
         name: types
         type: array
@@ -2558,6 +2914,553 @@ paths:
       summary: List posts by admin
       tags:
       - posts
+  /reels:
+    get:
+      consumes:
+      - application/json
+      description: Cursor-based reels
+      parameters:
+      - in: query
+        name: cursor
+        type: string
+      - in: query
+        name: limit
+        type: integer
+      - in: query
+        name: sort
+        type: string
+      - enum:
+        - asc
+        - desc
+        in: query
+        name: sorted
+        type: string
+        x-enum-varnames:
+        - ReelSortedASC
+        - ReelSortedDESC
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: List reels
+      tags:
+      - reels
+    post:
+      consumes:
+      - multipart/form-data
+      description: Create a new reel with the provided content and media files
+      parameters:
+      - description: Reel content
+        in: formData
+        name: content
+        required: true
+        type: string
+      - description: Reel title
+        in: formData
+        name: title
+        required: true
+        type: string
+      - description: Media files
+        in: formData
+        name: media
+        type: file
+      - description: Thumbnail file
+        in: formData
+        name: thumbnail
+        type: file
+      - description: Sound file
+        in: formData
+        name: sound
+        type: file
+      - description: Additional info
+        in: formData
+        name: info
+        type: string
+      - description: Value
+        in: formData
+        name: value
+        type: string
+      - description: Description
+        in: formData
+        name: description
+        type: string
+      - collectionFormat: multi
+        description: Tags
+        in: formData
+        items:
+          type: string
+        name: tags
+        type: array
+      - default: published
+        description: Status
+        enum:
+        - published
+        - draft
+        - private
+        - archived
+        in: formData
+        name: status
+        type: string
+      - collectionFormat: multi
+        description: Participants
+        in: formData
+        items:
+          type: string
+        name: participants
+        type: array
+      - default: true
+        description: Allow comments
+        in: formData
+        name: is_allow_comment
+        type: boolean
+      - description: Scheduled at (RFC3339 format)
+        in: formData
+        name: scheduled_at
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.ReelResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Create a new reel
+      tags:
+      - reels
+  /reels/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete a reel by its ID
+      parameters:
+      - description: Reel ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Delete a reel
+      tags:
+      - reels
+    get:
+      consumes:
+      - application/json
+      description: Cursor-based reels
+      parameters:
+      - description: Reel id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Detail reels
+      tags:
+      - reels
+    put:
+      consumes:
+      - application/json
+      description: Update a post with the provided content
+      parameters:
+      - description: Reel ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Reel content
+        in: formData
+        name: content
+        required: true
+        type: string
+      - description: Reel title
+        in: formData
+        name: title
+        required: true
+        type: string
+      - description: Media files
+        in: formData
+        name: media
+        type: file
+      - description: Thumbnail file
+        in: formData
+        name: thumbnail
+        type: file
+      - description: Sound file
+        in: formData
+        name: sound
+        type: file
+      - description: Additional info
+        in: formData
+        name: info
+        type: string
+      - description: Value
+        in: formData
+        name: value
+        type: string
+      - description: Description
+        in: formData
+        name: description
+        type: string
+      - collectionFormat: multi
+        description: Tags
+        in: formData
+        items:
+          type: string
+        name: tags
+        type: array
+      - default: true
+        description: Allow comments
+        in: formData
+        name: is_allow_comment
+        type: boolean
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PostResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Update a reel
+      tags:
+      - posts
+  /reels/admin:
+    get:
+      consumes:
+      - application/json
+      description: Cursor-based reels
+      parameters:
+      - in: query
+        name: cursor
+        type: string
+      - in: query
+        name: limit
+        type: integer
+      - in: query
+        name: sort
+        type: string
+      - enum:
+        - asc
+        - desc
+        in: query
+        name: sorted
+        type: string
+        x-enum-varnames:
+        - ReelSortedASC
+        - ReelSortedDESC
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: List reels
+      tags:
+      - reels
+  /reels/admin/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete a reel by its ID
+      parameters:
+      - description: Reel ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Delete a reel
+      tags:
+      - reels
+    get:
+      consumes:
+      - application/json
+      description: Cursor-based reels
+      parameters:
+      - description: Reel id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Detail reels
+      tags:
+      - reels
+    put:
+      consumes:
+      - application/json
+      description: Update a post with the provided content
+      parameters:
+      - description: Reel ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Reel content
+        in: formData
+        name: content
+        required: true
+        type: string
+      - description: Reel title
+        in: formData
+        name: title
+        required: true
+        type: string
+      - description: Media files
+        in: formData
+        name: media
+        type: file
+      - description: Thumbnail file
+        in: formData
+        name: thumbnail
+        type: file
+      - description: Sound file
+        in: formData
+        name: sound
+        type: file
+      - description: Additional info
+        in: formData
+        name: info
+        type: string
+      - description: Value
+        in: formData
+        name: value
+        type: string
+      - description: Description
+        in: formData
+        name: description
+        type: string
+      - collectionFormat: multi
+        description: Tags
+        in: formData
+        items:
+          type: string
+        name: tags
+        type: array
+      - default: true
+        description: Allow comments
+        in: formData
+        name: is_allow_comment
+        type: boolean
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PostResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Update a reel
+      tags:
+      - posts
+  /reels/admin/approved-status:
+    post:
+      consumes:
+      - application/json
+      description: Approved reel status
+      parameters:
+      - description: Approved reels status
+        in: body
+        name: args
+        schema:
+          $ref: '#/definitions/model.ApprovedReelStatusArgs'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Approved reels status
+      tags:
+      - reels
   /settings/application-by-key:
     get:
       consumes:

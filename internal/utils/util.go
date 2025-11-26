@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"reflect"
 	"strconv"
 	"strings"
@@ -319,4 +320,24 @@ func GetSemesterYear(semesterYearSlug string) (string, string) {
 	year := fmt.Sprintf("%s_%s", year1, year2)
 
 	return semester, year
+}
+
+// ValidateBase64Size  checks if the base64 string is within the size limit
+func ValidateBase64Size(base64Str string, maxSizeKB int) bool {
+	if len(base64Str) == 0 {
+		return true
+	}
+	estimatedSize := (len(base64Str) * 3) / 4
+	return estimatedSize <= maxSizeKB*1024
+}
+
+func IsValidFileType(filename string) bool {
+	allowedMediaTypes := []string{"mp4", "webm", "jpg", "jpeg", "png", "webp", "gif"}
+	ext := strings.ToLower(filepath.Ext(filename))
+	for _, t := range allowedMediaTypes {
+		if ext == "."+strings.ToLower(t) {
+			return true
+		}
+	}
+	return false
 }

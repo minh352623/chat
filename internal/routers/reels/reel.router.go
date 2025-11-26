@@ -1,0 +1,32 @@
+package reels
+
+import (
+	"ecom/internal/controller/reels"
+	"ecom/internal/middlewares"
+
+	"github.com/gin-gonic/gin"
+)
+
+type ReelRouter struct{}
+
+func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
+	reelRouter := Router.Group("reels")
+	reelRouter.Use(middlewares.JwtAuthMiddleware())
+	{
+		reelRouter.GET("", reels.Reels.Lists)
+		reelRouter.POST("", reels.Reels.CreateReel)
+		reelRouter.GET("/:id", reels.Reels.GetReelByID)
+		reelRouter.PUT("/:id", reels.Reels.UpdateReel)
+		reelRouter.DELETE("/:id", reels.Reels.DeleteReel)
+	}
+
+	reelAdminRouter := Router.Group("reels/admin")
+	reelAdminRouter.Use(middlewares.JwtAuthMiddleware())
+	{
+		reelAdminRouter.GET("", reels.Reels.AdminLists)
+		reelAdminRouter.POST("/approved-status", reels.Reels.ApprovedReelStatus)
+		reelAdminRouter.GET("/:id", reels.Reels.GetReelByIDForAdmin)
+		reelAdminRouter.PUT("/:id", reels.Reels.UpdateReelForAdmin)
+		reelAdminRouter.DELETE("/:id", reels.Reels.DeleteReelForAdmin)
+	}
+}
