@@ -507,6 +507,5 @@ sequenceDiagram
 
     BE-->>FE: Response uploadUrl + videoId
 
-    BE-->>FE: Reels created successfully 🎉
     FE-->>U: Show newly published reels 🚀
 ```
