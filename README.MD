@@ -458,3 +458,54 @@ db.posts.createIndex({ "status": 1, "created_at": -1 })
 - Query execution time cho Nested Set operations
 - Index usage statistics
 - Transaction success/failure rates
+ 
+## 9. Reels
+
+### 9.1 Tổng quan
+
+- Tạo reels qua `POST /reels` (multipart/form-data) với các trường: `content`, `title`, `media[]`, `thumbnail`, `sound`, `info`, `value`, `description`, `tags[]`, `participants[]`, `status`, `scheduled_at`, `is_allow_comment`, `api_key`.
+- Controller: `internal/controller/reels/reel.controller.go:481` xử lý bind form-data và gọi service tạo reels.
+- Service tạo reels: `internal/service/reels/impl/reel_handle_impl.service.go:30`.
+
+### 9.2 Hiện trạng upload
+
+- Media/thumbnail được upload lên Web3.Storage, sau đó lưu URL vào reel.
+- Tham chiếu: `internal/service/reels/impl/reel_handle_impl.service.go:42` và upload ảnh tại `internal/service/reels/impl/reel_handle_impl.service.go:66`.
+
+### 9.3 Flow tạo Reels (PeerTube)
+
+```mermaid
+sequenceDiagram
+    autonumber
+
+    participant U as User
+    participant FE as Frontend
+    participant BE as Backend
+    participant DB as Database
+    participant PT as PeerTube
+
+    %% User initiates reels creation
+    U->>FE: Click “Create Reels”
+    FE->>BE: Request: Create Reels
+
+    %% Check PeerTube account mapping
+    BE->>DB: Query user→PeerTube mapping
+    DB-->>BE: Return mapping OR null
+
+    alt User already has PeerTube account
+        BE-->>BE: Use existing PeerTube credentials
+    else User does NOT have PeerTube account
+        BE->>PT: Create PeerTube user (username/password)
+        PT-->>BE: Return pt_userId + credentials
+        BE->>DB: Save new user→PeerTube mapping
+        DB-->>BE: Mapping saved
+    end
+
+    %% Request upload session
+    BE->>PT: Request upload token / video session
+    PT-->>BE: Return uploadUrl + videoId
+
+    BE-->>FE: Response uploadUrl + videoId
+
+    FE-->>U: Show newly published reels 🚀
+```
