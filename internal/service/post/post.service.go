@@ -38,13 +38,13 @@ type (
 		CacheTotalUnreadComments(ctx context.Context, postID string, data map[string]interface{}, roleID string) error
 		GetCachedTotalUnreadComments(ctx context.Context, postID string, data *map[string]interface{}, roleID string) error
 	}
-)
 
-type IPostNotificationService interface {
-	SendPostNotifications(ctx context.Context, post *model.Post, key string, notificationID string) error
-	GetPostParticipants(ctx context.Context, post *model.Post, key string) ([]string, error)
-	BuildPostNotificationPayload(post *model.Post, recipientID string) types.NotificationData
-}
+	IPostNotificationService interface {
+		SendPostNotifications(ctx context.Context, post *model.Post, key string, notificationID string) error
+		GetPostParticipants(ctx context.Context, post *model.Post, key string) ([]string, error)
+		BuildPostNotificationPayload(post *model.Post, recipientID string) types.NotificationData
+	}
+)
 
 var (
 	localPostService             IPostService
