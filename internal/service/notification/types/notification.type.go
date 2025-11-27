@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
@@ -70,10 +71,17 @@ type SendNovuNotificationDto struct {
 	SendNotificationMessage
 	Type string `json:"type"`
 }
+
 type ApiResponse struct {
 	Code      int             `json:"code"`
 	Message   string          `json:"message"`
 	Data      json.RawMessage `json:"data"`
 	TimeStamp time.Time       `json:"timestamp"`
 	Path      string          `json:"path"`
+}
+
+type FcmSendNotificationToUserDevicesDto struct {
+	SubscriberIDs []uuid.UUID `json:"subscriberIds"`
+	Title         string      `json:"title"`
+	Body          string      `json:"body"`
 }

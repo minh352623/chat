@@ -17,6 +17,7 @@ type (
 		DashboardSendNotification(data model.DashboardNotificationDto) error
 		GetListUserOnline(ctx context.Context, channel string, isCache bool) (types.UsersOnlineRes, error)
 		GetNotificationByPostID(ctx context.Context, postID bson.ObjectID) (model.Notification, error)
+		SendNotificationToUserDevices(dto *types.FcmSendNotificationToUserDevicesDto) (int, error)
 	}
 
 	INotificationService interface {

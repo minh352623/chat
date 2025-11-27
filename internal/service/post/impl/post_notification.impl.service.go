@@ -112,7 +112,12 @@ func (p *postNotificationImpl) sendNotificationToParticipant(ctx context.Context
 			}
 		} else {
 			// User is offline - send push notification
-			err := notification.NotificationHandler().SendNotification(notificationPayload)
+			// err := notification.NotificationHandler().SendNotification(notificationPayload)
+			_, err := notification.NotificationHandler().SendNotificationToUserDevices(&types.FcmSendNotificationToUserDevicesDto{
+				SubscriberIDs: []uuid.UUID{uuid.MustParse(notificationPayload.ChannelName)},
+				Title:         notificationPayload.Title,
+				Body:          notificationPayload.Message.Message,
+			})
 			if err != nil {
 				global.Logger.Error("Failed to send push notification",
 					zap.Error(err),

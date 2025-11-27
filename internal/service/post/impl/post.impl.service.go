@@ -7,7 +7,7 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/notification"
-	notificationTypes "ecom/internal/service/notification/types"
+	"ecom/internal/service/notification/types"
 	"ecom/internal/service/post"
 	"ecom/internal/service/user"
 	"ecom/internal/utils"
@@ -221,16 +221,12 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		switch req.Status {
 		case model.PostStatusDraft:
 			postStatus = model.PostStatusDraft
-			break
 		case model.PostStatusPublished:
 			postStatus = model.PostStatusPublished
-			break
 		case model.PostStatusPrivate:
 			postStatus = model.PostStatusPrivate
-			break
 		default:
 			postStatus = model.PostStatusPublished
-			break
 		}
 	}
 
@@ -304,14 +300,19 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 			// }
 
 			for _, userId := range userIds {
-				err := notification.NotificationHandler().SendNotification(notificationTypes.NotificationData{
-					ChannelName: userId.String(),
-					EventName:   string(req.Type),
-					Title:       req.Title,
-					Message: notificationTypes.SendNotificationMessage{
-						Data:    nil,
-						Message: req.Content,
-					},
+				// err := notification.NotificationHandler().SendNotification(notificationTypes.NotificationData{
+				// 	ChannelName: userId.String(),
+				// 	EventName:   string(req.Type),
+				// 	Title:       req.Title,
+				// 	Message: notificationTypes.SendNotificationMessage{
+				// 		Data:    nil,
+				// 		Message: req.Content,
+				// 	},
+				// })
+				_, err := notification.NotificationHandler().SendNotificationToUserDevices(&types.FcmSendNotificationToUserDevicesDto{
+					SubscriberIDs: []uuid.UUID{userId},
+					Title:         req.Title,
+					Body:          req.Content,
 				})
 				if err != nil {
 					global.Logger.Error("Failed to send notification", zap.Error(err))
@@ -408,23 +409,18 @@ func (s *postServiceImpl) UpdatePost(ctx context.Context, postID string, userID 
 			if postItem.NotificationStatus == model.NotificationSendStatusSent {
 				return nil, errors.New("post is sent")
 			}
-			break
 		case model.PostStatusPublished:
 			postItem.Status = model.PostStatusPublished
-			break
 		case model.PostStatusPrivate:
 			postItem.Status = model.PostStatusPrivate
-			break
 		case model.PostStatusArchived:
 			postItem.Status = model.PostStatusArchived
 			// Check if post is sent
 			if postItem.NotificationStatus == model.NotificationSendStatusSent {
 				return nil, errors.New("post is sent")
 			}
-			break
 		default:
 			postItem.Status = model.PostStatusPublished
-			break
 		}
 	}
 
