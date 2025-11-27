@@ -243,7 +243,7 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 					}()
 				}
 				//check type uuid
-				if _, err := uuid.Parse(p); err == nil {
+				if pUuid, err := uuid.Parse(p); err == nil {
 					if slices.Contains(dataOnline.Users, p) {
 						errSend := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
 							"channel": "user:" + p,
@@ -260,14 +260,19 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 							global.Logger.Error("error sending notification", zap.Error(errSend))
 						}
 					} else {
-						errSend := notification.NotificationHandler().SendNotification(types.NotificationData{
-							ChannelName: p,
-							EventName:   "new_message",
-							Title:       roomChat.Name,
-							Message: types.SendNotificationMessage{
-								Data:    message,
-								Message: data.Message,
-							},
+						// errSend := notification.NotificationHandler().SendNotification(types.NotificationData{
+						// 	ChannelName: p,
+						// 	EventName:   "new_message",
+						// 	Title:       roomChat.Name,
+						// 	Message: types.SendNotificationMessage{
+						// 		Data:    message,
+						// 		Message: data.Message,
+						// 	},
+						// })
+						_, errSend := notification.NotificationHandler().SendNotificationToUserDevices(&types.FcmSendNotificationToUserDevicesDto{
+							SubscriberIDs: []uuid.UUID{pUuid},
+							Title:         roomChat.Name,
+							Body:          data.Message,
 						})
 						if errSend != nil {
 							global.Logger.Error("error sending notification", zap.Error(errSend))
