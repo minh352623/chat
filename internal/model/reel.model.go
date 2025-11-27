@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 type ReelApprovingStatus string
@@ -52,7 +51,7 @@ type ApprovedReelsBaseInfo struct {
 	ApprovedBy      string              `json:"approved_by" bson:"approved_by" binding:"required"`
 	CreatedAt       time.Time           `json:"created_at" bson:"created_at" binding:"required"`
 	UpdatedAt       time.Time           `json:"updated_at" bson:"updated_at" binding:"required"`
-	ReelID          bson.ObjectID       `json:"reel_id" bson:"reel_id" binding:"required"`
+	ReelID          string              `json:"reel_id" bson:"reel_id" binding:"required"`
 }
 
 type ApprovedReelBaseResponse struct {
@@ -76,18 +75,22 @@ type UpdateReelArgs struct {
 	IsAllowComment *bool    `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
 }
 
+type FileUpload struct {
+	StrBase64 string `json:"str_base64" bson:"str_base64"`
+	ByteFile  []byte `json:"byte_file" bson:"byte_file"`
+}
+
 type CreateReelArgs struct {
-	Content      string     `json:"content" binding:"required"`
-	Media        []string   `json:"media,omitempty"`
-	Thumbnail    string     `json:"thumbnail,omitempty"`
-	Sound        string     `json:"sound,omitempty"`
-	Title        string     `json:"title" bson:"title" binding:"required"`
-	Info         string     `json:"info" bson:"info"`
-	Value        string     `json:"value" bson:"value"`
-	Description  string     `json:"description" bson:"description"`
-	Tags         []string   `json:"tags" bson:"tags"`
-	Status       ReelStatus `bson:"status" json:"status" binding:"oneof=published draft private archived"`
-	Participants []string   `json:"participants" bson:"participants"`
+	Content      string       `json:"content" binding:"required"`
+	Media        []FileUpload `json:"media,omitempty"`
+	Sound        string       `json:"sound,omitempty"`
+	Title        string       `json:"title" bson:"title" binding:"required"`
+	Info         string       `json:"info" bson:"info"`
+	Value        string       `json:"value" bson:"value"`
+	Description  string       `json:"description" bson:"description"`
+	Tags         []string     `json:"tags" bson:"tags"`
+	Status       ReelStatus   `bson:"status" json:"status" binding:"oneof=published draft private archived"`
+	Participants []string     `json:"participants" bson:"participants"`
 	//Conditions     ConditionDto `json:"conditions" bson:"conditions"`
 	ScheduledAt    *time.Time `json:"scheduled_at" bson:"scheduled_at" binding:"omitempty"`
 	IsAllowComment bool       `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
@@ -97,6 +100,8 @@ type ReelResponse struct {
 	ReelBaseInfo
 	Owner               *AuthorBaseInfoDto `bson:"owner" json:"owner"`
 	Likes               int                `bson:"likes" json:"likes"`
+	Dislikes            int                `bson:"dislikes" json:"dislikes"`
+	Views               int                `bson:"views" json:"views"`
 	TotalUnreadComments int64              `bson:"total_unread_comments" json:"total_unread_comments" binding:"omitempty"`
 	TotalComments       int                `json:"total_comments"`
 	OldestUnreadComment *string            `json:"oldest_unread_comment" bson:"oldest_unread_comment" binding:"omitempty"`
@@ -118,11 +123,9 @@ type ReelCursorResponse struct {
 }
 
 type ReelBaseInfo struct {
-	ID                 bson.ObjectID          `bson:"_id,omitempty" json:"id" binding:"omitempty"`
+	ID                 string                 `bson:"_id,omitempty" json:"id" binding:"omitempty"`
 	Title              string                 `json:"title" bson:"title"`
 	Type               PostTypes              `json:"type" bson:"type"`
-	Info               string                 `json:"info" bson:"info"`
-	Value              string                 `json:"value" bson:"value"`
 	Description        string                 `json:"description" bson:"description"`
 	OwnerID            string                 `bson:"owner_id" json:"owner_id"`
 	Content            string                 `bson:"content" json:"content"`

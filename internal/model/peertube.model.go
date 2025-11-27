@@ -1,0 +1,236 @@
+package model
+
+import (
+	"time"
+)
+
+type DetailSimpleVideoResponse struct {
+	ID                 int                 `json:"id"`
+	Likes              int                 `json:"likes,omitempty"`
+	Dislikes           int                 `json:"dislikes,omitempty"`
+	Views              int                 `json:"views,omitempty"`
+	Comments           int                 `json:"comments,omitempty"`
+	UUID               string              `json:"uuid"`
+	ShortUUID          string              `json:"shortUUID"`
+	Name               string              `json:"name"`
+	Description        string              `json:"description,omitempty"`
+	Support            string              `json:"support,omitempty"`
+	ThumbnailPath      string              `json:"thumbnailPath"`
+	PreviewPath        string              `json:"previewPath"`
+	Tags               []string            `json:"tags,omitempty"`
+	CreatedAt          time.Time           `json:"createdAt,omitempty"`
+	UpdatedAt          time.Time           `json:"updatedAt,omitempty"`
+	StreamingPlaylists []StreamingPlaylist `json:"streamingPlaylists"`
+	Files              []PlaylistFile      `json:"files"`
+	CommentsPolicy     CommentsPolicy      `json:"commentsPolicy,omitempty"`
+	Account            Account             `json:"account,omitempty"`
+}
+
+type VideoState struct {
+	ID    int    `json:"id"`
+	Label string `json:"label"`
+}
+
+type Resolution struct {
+	ID    int    `json:"id"`
+	Label string `json:"label"`
+}
+
+type StreamingPlaylist struct {
+	ID          int            `json:"id"`
+	Type        int            `json:"type"`
+	PlaylistURL string         `json:"playlistUrl"`
+	SegmentsSha string         `json:"segmentsSha256Url"`
+	Files       []PlaylistFile `json:"files"`
+}
+
+type PlaylistFile struct {
+	ID          int        `json:"id"`
+	Resolution  Resolution `json:"resolution"`
+	FileUrl     string     `json:"fileUrl"`
+	PlaylistUrl string     `json:"playlistUrl"`
+}
+
+type PeerTubeOAuthClientResponse struct {
+	ClientID     string `json:"client_id"`
+	ClientSecret string `json:"client_secret"`
+}
+
+type PeerTubeTokenResponse struct {
+	TokenType             string `json:"token_type"`
+	AccessToken           string `json:"access_token"`
+	RefreshToken          string `json:"refresh_token"`
+	ExpiresIn             int    `json:"expires_in"`
+	RefreshTokenExpiresIn int    `json:"refresh_token_expires_in"`
+}
+
+type PeerTubeUserAccount struct {
+	Username    string `json:"username"`
+	Email       string `json:"email"`
+	Password    string `json:"password,omitempty"`
+	DisplayName string `json:"displayName"`
+}
+
+type Account struct {
+	ID          int       `json:"id"`
+	CreatedAt   time.Time `json:"createdAt"`
+	DisplayName string    `json:"displayName"`
+	Description *string   `json:"description"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+	UserID      int       `json:"userId"`
+}
+
+type PeerTubeUserByUserIDResponse struct {
+	Username      string  `json:"username"`
+	Email         string  `json:"email"`
+	EmailVerified *bool   `json:"emailVerified"`
+	Account       Account `json:"account"`
+	VideoChannels []struct {
+		ID int `json:"id"`
+	} `json:"videoChannels"`
+}
+
+type PeerTubeAccountByUsernameResponse struct {
+	URL                   string    `json:"url"`
+	Name                  string    `json:"name"`
+	Host                  string    `json:"host"`
+	Avatars               []string  `json:"avatars"`
+	ID                    int       `json:"id"`
+	HostRedundancyAllowed bool      `json:"hostRedundancyAllowed"`
+	FollowingCount        int       `json:"followingCount"`
+	FollowersCount        int       `json:"followersCount"`
+	CreatedAt             time.Time `json:"createdAt"`
+	DisplayName           string    `json:"displayName"`
+	Description           *string   `json:"description"`
+	UpdatedAt             time.Time `json:"updatedAt"`
+	UserID                int       `json:"userId"`
+}
+
+type PeerTubeVideoUploadRequest struct {
+	ChannelID       int                  `json:"channelId"`
+	Name            string               `json:"name"`
+	FileName        string               `json:"filename"`
+	FileSize        int64                `json:"-"`
+	Description     string               `json:"description,omitempty"`
+	Support         string               `json:"support,omitempty"`
+	Privacy         PeerTubeVideoPrivacy `json:"privacy"`
+	Category        string               `json:"category,omitempty"`
+	Tags            []string             `json:"tags,omitempty"`
+	CommentsPolicy  int                  `json:"commentsPolicy,omitempty"`
+	WaitTranscoding bool                 `json:"waitTranscoding,omitempty"`
+}
+
+type PeerTubeVideoUpdateRequest struct {
+	Name           string               `json:"name,omitempty"`
+	Description    string               `json:"description,omitempty"`
+	Support        string               `json:"support,omitempty"`
+	Privacy        PeerTubeVideoPrivacy `json:"privacy,omitempty"`
+	Category       string               `json:"category,omitempty"`
+	Tags           []string             `json:"tags,omitempty"`
+	CommentsPolicy *int                 `json:"commentsPolicy,omitempty"`
+}
+
+type CommentsPolicy struct {
+	ID    int    `json:"id"`
+	Label string `json:"label"`
+}
+
+type VideoDetailsResponse struct {
+	DetailSimpleVideoResponse
+	PlaylistURL string `json:"playlistUrl"`
+}
+
+type VideoUploadResponse struct {
+	Video   *Video                `json:"video,omitempty"`
+	Details *VideoDetailsResponse `json:"details,omitempty"`
+}
+
+type Video struct {
+	ID        int    `json:"id,omitempty"`
+	ShortUUID string `json:"shortUUID,omitempty"`
+	UUID      string `json:"uuid,omitempty"`
+}
+
+type PeerTubeVideoResponse struct {
+	ID          int       `json:"id"`
+	UUID        string    `json:"uuid"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	Privacy     string    `json:"privacy"`
+	State       string    `json:"state"` // "published", "to transcode", "to import", "waiting for live stream", etc.
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+	Duration    int       `json:"duration"`
+}
+
+type PeerTubeUploadSession struct {
+	VideoID   string
+	UploadURL string
+	FieldName string
+}
+
+type PeerTubeUserMapping struct {
+	UserID             string    `bson:"user_id" json:"user_id"` // Your SSO user ID
+	AccountID          int       `bson:"account_id" json:"account_id"`
+	PeerTubeUsername   string    `bson:"peertube_username" json:"peertube_username"`
+	PeerTubeUserID     int       `bson:"peertube_user_id" json:"peertube_user_id"`
+	PeerTubeChannelIDs []int     `bson:"peertube_channel_ids" json:"peertube_channel_ids"`
+	PeerTubePassword   string    `bson:"peertube_password" json:"peertube_password"`
+	CreatedAt          time.Time `bson:"created_at" json:"created_at"`
+	UpdatedAt          time.Time `bson:"updated_at" json:"updated_at"`
+}
+
+type PeerTubeVideoMapping struct {
+	ReelID                 string    `bson:"reel_id" json:"reel_id"`
+	PeerTubeVideoID        string    `bson:"peertube_video_id" json:"peertube_video_id"`
+	PeerTubeVideoNumID     int       `bson:"peertube_video_num_id" json:"peertube_video_num_id"`
+	PeerTubeVideoShortUUID string    `bson:"peertube_video_short_uuid" json:"peertube_video_short_uuid"`
+	Status                 string    `bson:"status" json:"status"`
+	LastSyncedAt           time.Time `bson:"last_synced_at" json:"last_synced_at"`
+	SyncError              *string   `bson:"sync_error,omitempty" json:"sync_error,omitempty"`
+	CreatedAt              time.Time `bson:"created_at" json:"created_at"`
+	UpdatedAt              time.Time `bson:"updated_at" json:"updated_at"`
+}
+
+type PeerTubeVideoPrivacy int
+
+const (
+	PeerTubePrivacyPublic   PeerTubeVideoPrivacy = 1
+	PeerTubePrivacyUnlisted PeerTubeVideoPrivacy = 2
+	PeerTubePrivacyPrivate  PeerTubeVideoPrivacy = 3
+	PeerTubePrivacyInternal PeerTubeVideoPrivacy = 4
+	PeerTubePrivacyPassword PeerTubeVideoPrivacy = 5
+)
+
+type PeerTubeListVideosParams struct {
+	Start   int     `json:"start"`
+	Count   int     `json:"count"`
+	Sort    string  `json:"sort"`
+	Search  *string `json:"search,omitempty"`
+	Privacy *int    `json:"privacyOneOf,omitempty"`
+	Account *int    `json:"accountId,omitempty"`
+}
+
+type PeerTubeVideoItem struct {
+	ID            int       `json:"id"`
+	UUID          string    `json:"uuid"`
+	ShortUUID     string    `json:"shortUUID"`
+	Name          string    `json:"name"`
+	ThumbnailPath string    `json:"thumbnailPath"`
+	PreviewPath   string    `json:"previewPath"`
+	PublishedAt   time.Time `json:"publishedAt"`
+	UpdatedAt     time.Time `json:"updatedAt"`
+	Privacy       struct {
+		ID    int    `json:"id"`
+		Label string `json:"label"`
+	} `json:"privacy"`
+	Views                int    `json:"views"`
+	Likes                int    `json:"likes"`
+	Dislikes             int    `json:"dislikes"`
+	TruncatedDescription string `json:"truncatedDescription"`
+}
+
+type PeerTubeListVideosResponse struct {
+	Data  []PeerTubeVideoItem `json:"data"`
+	Total int                 `json:"total"`
+}

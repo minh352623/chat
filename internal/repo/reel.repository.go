@@ -22,8 +22,7 @@ type IReelRepository interface {
 	NewApprovedReelRecord(ctx context.Context, args model.ApprovedReelsBaseInfo) (model.ApprovedReelsBaseInfo, error)
 	UpdateOneByID(ctx context.Context, reelArgs model.ReelBaseInfo) error
 	FindOneByID(ctx context.Context, reelID bson.ObjectID, filter *bson.M) (model.ReelBaseInfo, error)
-	GetTotalComments(ctx context.Context, reelID bson.ObjectID) (int64, error)
-	NewReel(ctx context.Context, reelInfo model.ReelBaseInfo) error
+	GetTotalComments(ctx context.Context, reelID string) (int64, error)
 	UpdateReelByID(ctx context.Context, reelID bson.ObjectID, reelInfo model.ReelBaseInfo) error
 	FindManyWithCursor(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
 	DeleteReel(ctx context.Context, reelResponse model.ReelBaseInfo, userID string) error
@@ -83,32 +82,12 @@ func (reel *reelRepository) UpdateOneByID(ctx context.Context, reelArgs model.Re
 	return err
 }
 
-func (reel *reelRepository) GetTotalComments(ctx context.Context, reelID bson.ObjectID) (int64, error) {
+func (reel *reelRepository) GetTotalComments(ctx context.Context, reelID string) (int64, error) {
 	count, err := reel.db.Collection(commentCollection).CountDocuments(ctx, bson.M{"post_id": reelID})
 	if err == nil {
-		_ = reels.ReelCacheService().CacheTotalComments(ctx, reelID.Hex(), count)
+		_ = reels.ReelCacheService().CacheTotalComments(ctx, reelID, count)
 	}
 	return count, nil
-}
-
-func (reel *reelRepository) NewReel(ctx context.Context, reelInfo model.ReelBaseInfo) error {
-	if reelInfo.ID.IsZero() {
-		reelInfo.ID = bson.NewObjectID()
-	}
-
-	if reelInfo.Media == nil {
-		reelInfo.Media = []model.Media{}
-	}
-
-	if reelInfo.Tags == nil {
-		reelInfo.Tags = []string{}
-	}
-
-	reelInfo.ApprovingStatus = model.ReelApprovingStatusPending
-
-	_, err := reel.db.Collection(reelCollection).InsertOne(ctx, reelInfo)
-
-	return err
 }
 
 func (reel *reelRepository) FindManyWithCursor(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error) {

@@ -1,0 +1,76 @@
+package repo
+
+import (
+	"context"
+	"ecom/internal/model"
+	redisService "ecom/internal/service/redis"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+)
+
+type IPeerTubeUserRepository interface {
+	GenerateMappedUserCacheKey(postID string, operation string) string
+	Create(ctx context.Context, mapping *model.PeerTubeUserMapping) error
+	FindByUserID(ctx context.Context, userID string) (*model.PeerTubeUserMapping, error)
+}
+
+type PeerTubeUserRepositoryImpl struct {
+	db          *mongo.Database
+	redisClient redisService.IRedisService
+}
+
+type PeerTubeVideoRepositoryImpl struct {
+	db *mongo.Database
+}
+
+func NewPeerTubeUserRepository(db *mongo.Database) IPeerTubeUserRepository {
+	return &PeerTubeUserRepositoryImpl{db: db, redisClient: redisService.RedisService()}
+}
+
+func (p *PeerTubeUserRepositoryImpl) Create(ctx context.Context, mapping *model.PeerTubeUserMapping) error {
+	if mapping == nil {
+		return fmt.Errorf("mapping cannot be nil")
+	}
+
+	mapping.CreatedAt = time.Now()
+	mapping.UpdatedAt = time.Now()
+
+	collection := p.db.Collection("peertube_user_mappings")
+	_, err := collection.InsertOne(ctx, mapping)
+	return err
+}
+
+func (p *PeerTubeUserRepositoryImpl) GenerateMappedUserCacheKey(postID string, operation string) string {
+	return fmt.Sprintf("peertube:%s:%s", postID, operation)
+}
+
+func (p *PeerTubeUserRepositoryImpl) FindByUserID(ctx context.Context, userID string) (*model.PeerTubeUserMapping, error) {
+	cacheKey := p.GenerateMappedUserCacheKey(userID, "mapped_user")
+	cachedToken, err := p.redisClient.Get(ctx, cacheKey)
+	var mapping model.PeerTubeUserMapping
+
+	if err == nil && cachedToken != "" {
+		if err := json.Unmarshal([]byte(cachedToken), &mapping); err == nil {
+			return &mapping, nil
+		}
+	}
+
+	collection := p.db.Collection("peertube_user_mappings")
+	err = collection.FindOne(ctx, bson.M{"user_id": userID}).Decode(&mapping)
+
+	if errors.Is(mongo.ErrNoDocuments, err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	mappedUserJSON, _ := json.Marshal(mapping)
+	_ = p.redisClient.Set(ctx, cacheKey, string(mappedUserJSON), 0)
+	return &mapping, nil
+}

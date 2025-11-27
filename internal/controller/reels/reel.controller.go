@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 var Reels = new(ReelController)
@@ -107,7 +108,7 @@ func (c *ReelController) UpdateReelForAdmin(ctx *gin.Context) {
 					return
 				}
 
-				if !utils.IsValidFileType(file.Filename) {
+				if !utils.IsValidFileType(file.Filename, "video") {
 					response.ErrorResponse(ctx, response.InvalidRequest,
 						fmt.Sprintf("Invalid media file type. Allowed types"))
 					return
@@ -141,7 +142,7 @@ func (c *ReelController) UpdateReelForAdmin(ctx *gin.Context) {
 					return
 				}
 
-				if !utils.IsValidFileType(file.Filename) {
+				if !utils.IsValidFileType(file.Filename, "image") {
 					response.ErrorResponse(ctx, response.InvalidRequest,
 						fmt.Sprintf("Invalid media file type. Allowed types"))
 					return
@@ -174,7 +175,7 @@ func (c *ReelController) UpdateReelForAdmin(ctx *gin.Context) {
 					return
 				}
 
-				if !utils.IsValidFileType(file.Filename) {
+				if !utils.IsValidFileType(file.Filename, "audio") {
 					response.ErrorResponse(ctx, response.InvalidRequest,
 						fmt.Sprintf("Invalid media file type. Allowed types"))
 					return
@@ -214,11 +215,13 @@ func (c *ReelController) UpdateReelForAdmin(ctx *gin.Context) {
 		return
 	}
 
-	reelResponse, err := reels.ReelHandlerService().UpdateReelForAdmin(ctx, userInfo.Sub.String(), req, apiKey, reelId)
+	err = reels.ReelHandlerService().UpdateReelForAdmin(ctx, userInfo.Sub.String(), req, apiKey, reelId)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
+
+	reelResponse, err := reels.ReelInfoService().GetReelByID(ctx, reelId, userInfo.Sub.String(), apiKey, bson.M{})
 
 	response.SuccessResponse(ctx, http.StatusOK, reelResponse)
 }
@@ -487,7 +490,6 @@ func (c *ReelController) Lists(ctx *gin.Context) {
 // @Param content formData string true "Reel content"
 // @Param title formData string true "Reel title"
 // @Param media formData file false "Media files"
-// @Param thumbnail formData file false "Thumbnail file"
 // @Param sound formData file false "Sound file"
 // @Param info formData string false "Additional info"
 // @Param value formData string false "Value"
@@ -565,7 +567,7 @@ func (c *ReelController) CreateReel(ctx *gin.Context) {
 					return
 				}
 
-				if !utils.IsValidFileType(file.Filename) {
+				if !utils.IsValidFileType(file.Filename, "video") {
 					response.ErrorResponse(ctx, response.InvalidRequest,
 						fmt.Sprintf("Invalid media file type. Allowed types"))
 					return
@@ -589,40 +591,10 @@ func (c *ReelController) CreateReel(ctx *gin.Context) {
 
 				base64String := base64.StdEncoding.EncodeToString(fileBytes)
 
-				reelArgs.Media = append(reelArgs.Media, "data:"+http.DetectContentType(fileBytes)+";base64,"+base64String)
-			}
-		}
-		if files := form.File["thumbnail"]; len(files) > 0 {
-			for _, file := range files {
-				if file.Size > 10240*1024 {
-					response.ErrorResponse(ctx, response.InvalidRequest, "File size exceeds limit")
-					return
-				}
-
-				if !utils.IsValidFileType(file.Filename) {
-					response.ErrorResponse(ctx, response.InvalidRequest,
-						fmt.Sprintf("Invalid media file type. Allowed types"))
-					return
-				}
-
-				src, err := file.Open()
-				if err != nil {
-					response.ErrorResponse(ctx, response.InternalServerError, "Failed to process file")
-					return
-				}
-
-				fileBytes, err := io.ReadAll(src)
-				if closeErr := src.Close(); closeErr != nil {
-					fmt.Printf("Warning: failed to close file: %v\n", closeErr)
-				}
-
-				if err != nil {
-					response.ErrorResponse(ctx, response.InternalServerError, "Failed to read file")
-					return
-				}
-
-				base64String := base64.StdEncoding.EncodeToString(fileBytes)
-				reelArgs.Thumbnail = "data:" + http.DetectContentType(fileBytes) + ";base64," + base64String
+				reelArgs.Media = append(reelArgs.Media, model.FileUpload{
+					StrBase64: "data:" + http.DetectContentType(fileBytes) + ";base64," + base64String,
+					ByteFile:  fileBytes,
+				})
 			}
 		}
 		if files := form.File["sound"]; len(files) > 0 {
@@ -632,7 +604,7 @@ func (c *ReelController) CreateReel(ctx *gin.Context) {
 					return
 				}
 
-				if !utils.IsValidFileType(file.Filename) {
+				if !utils.IsValidFileType(file.Filename, "audio") {
 					response.ErrorResponse(ctx, response.InvalidRequest,
 						fmt.Sprintf("Invalid media file type. Allowed types"))
 					return
@@ -672,7 +644,7 @@ func (c *ReelController) CreateReel(ctx *gin.Context) {
 		return
 	}
 
-	newReal, err := reels.ReelHandlerService().CreateReel(ctx, userInfo.Sub.String(), req, apiKey)
+	newReal, err := reels.ReelHandlerService().CreateReel(ctx, *userInfo, req, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -764,7 +736,7 @@ func (c *ReelController) UpdateReel(ctx *gin.Context) {
 					return
 				}
 
-				if !utils.IsValidFileType(file.Filename) {
+				if !utils.IsValidFileType(file.Filename, "video") {
 					response.ErrorResponse(ctx, response.InvalidRequest,
 						fmt.Sprintf("Invalid media file type. Allowed types"))
 					return
@@ -798,7 +770,7 @@ func (c *ReelController) UpdateReel(ctx *gin.Context) {
 					return
 				}
 
-				if !utils.IsValidFileType(file.Filename) {
+				if !utils.IsValidFileType(file.Filename, "image") {
 					response.ErrorResponse(ctx, response.InvalidRequest,
 						fmt.Sprintf("Invalid media file type. Allowed types"))
 					return
@@ -831,7 +803,7 @@ func (c *ReelController) UpdateReel(ctx *gin.Context) {
 					return
 				}
 
-				if !utils.IsValidFileType(file.Filename) {
+				if !utils.IsValidFileType(file.Filename, "audio") {
 					response.ErrorResponse(ctx, response.InvalidRequest,
 						fmt.Sprintf("Invalid media file type. Allowed types"))
 					return
@@ -871,7 +843,13 @@ func (c *ReelController) UpdateReel(ctx *gin.Context) {
 		return
 	}
 
-	reelResponse, err := reels.ReelHandlerService().UpdateReelForUser(ctx, userInfo.Sub.String(), req, apiKey, reelId)
+	err = reels.ReelHandlerService().UpdateReelForUser(ctx, userInfo.Sub.String(), req, apiKey, reelId)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	reelResponse, err := reels.ReelInfoService().GetReelByID(ctx, reelId, userInfo.Sub.String(), apiKey, bson.M{})
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return

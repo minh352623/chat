@@ -19,6 +19,11 @@ type CursorInfoForActivities struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+type CursorInfoForReels struct {
+	ID    string `json:"id"`
+	Start int    `json:"int"`
+}
+
 type CursorRequest struct {
 	Cursor string `json:"cursor" form:"cursor"`
 	Limit  int    `json:"limit" form:"limit"`
@@ -27,6 +32,14 @@ type CursorRequest struct {
 type CursorResponse struct {
 	HasNext    bool   `json:"has_next"`
 	NextCursor string `json:"next_cursor,omitempty"`
+}
+
+func EncodeCursorForReels(info CursorInfoForReels) (string, error) {
+	data, err := json.Marshal(info)
+	if err != nil {
+		return "", fmt.Errorf("failed to marshal cursor info: %w", err)
+	}
+	return base64.URLEncoding.EncodeToString(data), nil
 }
 
 func EncodeCursorForActivities(info CursorInfoForActivities) (string, error) {
@@ -73,6 +86,21 @@ func DecodeCursor(cursor string) (*CursorInfo, error) {
 		return nil, fmt.Errorf("invalid cursor: the provided hex string is not a valid ObjectID")
 	}
 
+	return &info, nil
+}
+
+func DecodeReelsCursor(cursor string) (*CursorInfoForReels, error) {
+	if cursor == "" {
+		return nil, nil
+	}
+	data, err := base64.URLEncoding.DecodeString(cursor)
+	if err != nil {
+		return nil, fmt.Errorf("failed to decode cursor: %w", err)
+	}
+	var info CursorInfoForReels
+	if err := json.Unmarshal(data, &info); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal cursor info: %w", err)
+	}
 	return &info, nil
 }
 

@@ -331,8 +331,17 @@ func ValidateBase64Size(base64Str string, maxSizeKB int) bool {
 	return estimatedSize <= maxSizeKB*1024
 }
 
-func IsValidFileType(filename string) bool {
+func IsValidFileType(filename string, allowFile string) bool {
 	allowedMediaTypes := []string{"mp4", "webm", "jpg", "jpeg", "png", "webp", "gif"}
+
+	switch allowFile {
+	case "video":
+		allowedMediaTypes = []string{"mp4", "webm"}
+	case "image":
+		allowedMediaTypes = []string{"jpg", "jpeg", "png", "webp", "gif"}
+	case "audio":
+		allowedMediaTypes = []string{"mp3", "wav", "ogg", "webm"}
+	}
 	ext := strings.ToLower(filepath.Ext(filename))
 	for _, t := range allowedMediaTypes {
 		if ext == "."+strings.ToLower(t) {

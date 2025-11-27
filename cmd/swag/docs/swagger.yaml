@@ -552,9 +552,9 @@ definitions:
         type: string
       description:
         type: string
+      dislikes:
+        type: integer
       id:
-        type: string
-      info:
         type: string
       is_allow_comment:
         default: true
@@ -603,8 +603,8 @@ definitions:
         type: string
       updated_by:
         type: string
-      value:
-        type: string
+      views:
+        type: integer
     type: object
   model.ReelSort:
     enum:
@@ -2977,10 +2977,6 @@ paths:
       - description: Media files
         in: formData
         name: media
-        type: file
-      - description: Thumbnail file
-        in: formData
-        name: thumbnail
         type: file
       - description: Sound file
         in: formData

@@ -1,0 +1,529 @@
+package httpclient
+
+import (
+	"bytes"
+	"context"
+	"crypto/md5"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"ecom/global"
+	"ecom/internal/model"
+	redisService "ecom/internal/service/redis"
+)
+
+type PeerTubeClient struct {
+	baseURL     string
+	username    string
+	password    string
+	httpClient  *http.Client
+	redisClient redisService.IRedisService
+}
+
+func NewPeerTubeClient() *PeerTubeClient {
+	return &PeerTubeClient{
+		baseURL:     global.Config.PeerTube.BaseURL,
+		username:    global.Config.PeerTube.Username,
+		password:    global.Config.PeerTube.Password,
+		httpClient:  &http.Client{Timeout: 0},
+		redisClient: redisService.RedisService(),
+	}
+}
+
+func (pc *PeerTubeClient) GetAdminToken(ctx context.Context) (*model.PeerTubeTokenResponse, error) {
+	cachedKey := pc.generateTokenCacheKey(pc.username)
+	cachedToken, err := pc.redisClient.Get(ctx, cachedKey)
+	if err == nil && cachedToken != "" {
+		var tokenResp model.PeerTubeTokenResponse
+		if err := json.Unmarshal([]byte(cachedToken), &tokenResp); err == nil {
+			if time.Now().Unix() < (time.Now().Unix() + int64(tokenResp.ExpiresIn) - 60) {
+				return &tokenResp, nil
+			}
+		}
+	}
+
+	localClientInfo, err := pc.GetOAuthClient(ctx)
+
+	if err != nil {
+		return nil, err
+	}
+
+	data := url.Values{}
+	data.Set("client_id", localClientInfo.ClientID)
+	data.Set("client_secret", localClientInfo.ClientSecret)
+	data.Set("grant_type", "password")
+	data.Set("username", pc.username)
+	data.Set("password", pc.password)
+	data.Set("response_type", "code")
+
+	req, err := http.NewRequest("POST", fmt.Sprintf("%s/api/v1/users/token", pc.baseURL), strings.NewReader(data.Encode()))
+	if err != nil {
+		return nil, fmt.Errorf("failed to create token request: %w", err)
+	}
+
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return nil, fmt.Errorf("failed to request token: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("failed to get token (status %d): %s", resp.StatusCode, string(body))
+	}
+
+	var tokenResp model.PeerTubeTokenResponse
+	if err := json.NewDecoder(resp.Body).Decode(&tokenResp); err != nil {
+		return nil, fmt.Errorf("failed to decode token response: %w", err)
+	}
+
+	if tokenResp.ExpiresIn > 60 {
+		tokenJSON, _ := json.Marshal(tokenResp)
+		expiration := time.Duration(tokenResp.ExpiresIn-60) * time.Second
+		_ = pc.redisClient.Set(ctx, cachedKey, string(tokenJSON), expiration)
+	}
+
+	return &tokenResp, nil
+}
+
+func (pc *PeerTubeClient) GetVideoDetails(ctx context.Context, videoUUID, token string) (*model.VideoDetailsResponse, error) {
+	endpoint := fmt.Sprintf("/api/v1/videos/%s", videoUUID)
+	req, _ := pc.NewRequest("GET", endpoint, nil)
+	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch video details: %w", err)
+	}
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read response body: %w", err)
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("failed to get video details (status %d): %s", resp.StatusCode, string(body))
+	}
+
+	var result model.DetailSimpleVideoResponse
+	if err := json.Unmarshal(body, &result); err != nil {
+		return nil, fmt.Errorf("failed to decode video details: %v, body: %s", err, string(body))
+	}
+
+	response := model.VideoDetailsResponse{
+		DetailSimpleVideoResponse: result,
+	}
+
+	if len(result.StreamingPlaylists) > 0 {
+		response.PlaylistURL = result.StreamingPlaylists[0].PlaylistURL
+	} else if len(result.Files) > 0 {
+		response.PlaylistURL = result.Files[0].FileUrl
+	}
+
+	return &response, nil
+}
+
+func (pc *PeerTubeClient) NewRequest(method, endpoint string, body interface{}) (*http.Request, error) {
+	var reqBody io.Reader
+	if body != nil {
+		jsonBody, err := json.Marshal(body)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal request body: %w", err)
+		}
+		reqBody = bytes.NewBuffer(jsonBody)
+	}
+
+	req, err := http.NewRequest(method, fmt.Sprintf("%s%s", pc.baseURL, endpoint), reqBody)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	return req, nil
+}
+
+func (pc *PeerTubeClient) CreateUserAccount(ctx context.Context, userReq model.PeerTubeUserAccount) (*model.PeerTubeUserByUserIDResponse, error) {
+	req, err := pc.NewRequest("POST", "/api/v1/users/register", userReq)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusNoContent {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusNoContent {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	result, err := pc.GetUserByUsername(ctx, userReq.Username)
+
+	if err != nil {
+		return nil, err
+	}
+
+	response, err := pc.GetUserByUserID(ctx, result.UserID)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return response, nil
+}
+
+func (pc *PeerTubeClient) GetOAuthClient(ctx context.Context) (*model.PeerTubeOAuthClientResponse, error) {
+	req, err := pc.NewRequest("GET", "/api/v1/oauth-clients/local", nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create OAuth client request: %w", err)
+	}
+
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return nil, fmt.Errorf("failed to get OAuth client: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("failed to get OAuth client (status %d): %s", resp.StatusCode, string(body))
+	}
+
+	var clientInfo model.PeerTubeOAuthClientResponse
+	if err := json.NewDecoder(resp.Body).Decode(&clientInfo); err != nil {
+		return nil, fmt.Errorf("failed to decode OAuth client response: %w", err)
+	}
+
+	return &clientInfo, nil
+}
+
+func (pc *PeerTubeClient) generateTokenCacheKey(username string) string {
+	hash := md5.Sum([]byte(fmt.Sprintf("%s", username)))
+	return fmt.Sprintf("peertube:token:%s", hex.EncodeToString(hash[:]))
+}
+
+func (pc *PeerTubeClient) GetUserToken(ctx context.Context, username, password string) (*model.PeerTubeTokenResponse, error) {
+	cacheKey := pc.generateTokenCacheKey(username)
+	cachedToken, err := pc.redisClient.Get(ctx, cacheKey)
+	if err == nil && cachedToken != "" {
+		var tokenResp model.PeerTubeTokenResponse
+		if err := json.Unmarshal([]byte(cachedToken), &tokenResp); err == nil {
+			fmt.Println(tokenResp.AccessToken)
+			if time.Now().Unix() < (time.Now().Unix() + int64(tokenResp.ExpiresIn) - 60) {
+				return &tokenResp, nil
+			}
+		}
+	}
+
+	localClientInfo, err := pc.GetOAuthClient(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get OAuth client: %w", err)
+	}
+	clientID := localClientInfo.ClientID
+	clientSecret := localClientInfo.ClientSecret
+
+	data := url.Values{}
+	data.Set("client_id", clientID)
+	data.Set("client_secret", clientSecret)
+	data.Set("grant_type", "password")
+	data.Set("username", username)
+	data.Set("password", password)
+	data.Set("response_type", "code")
+
+	req, err := http.NewRequest("POST", fmt.Sprintf("%s/api/v1/users/token", pc.baseURL), strings.NewReader(data.Encode()))
+	if err != nil {
+		return nil, fmt.Errorf("failed to create token request: %w", err)
+	}
+
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return nil, fmt.Errorf("failed to request token: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("failed to get token (status %d): %s", resp.StatusCode, string(body))
+	}
+
+	var tokenResp model.PeerTubeTokenResponse
+	if err := json.NewDecoder(resp.Body).Decode(&tokenResp); err != nil {
+		return nil, fmt.Errorf("failed to decode token response: %w", err)
+	}
+
+	if tokenResp.ExpiresIn > 60 {
+		tokenJSON, _ := json.Marshal(tokenResp)
+		expiration := time.Duration(tokenResp.ExpiresIn-60) * time.Second
+		_ = pc.redisClient.Set(ctx, cacheKey, string(tokenJSON), expiration)
+	}
+
+	return &tokenResp, nil
+}
+
+func (pc *PeerTubeClient) GetUserByUsername(ctx context.Context, username string) (*model.PeerTubeAccountByUsernameResponse, error) {
+	endpoint := fmt.Sprintf("/api/v1/accounts/%s", username)
+	req, _ := pc.NewRequest("GET", endpoint, nil)
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to get PeerTube user: %w", err)
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, fmt.Errorf("user not found")
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	var result model.PeerTubeAccountByUsernameResponse
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return nil, fmt.Errorf("failed to decode PeerTube response: %w", err)
+	}
+
+	return &result, nil
+}
+
+func (pc *PeerTubeClient) GetUserByUserID(ctx context.Context, userID int) (*model.PeerTubeUserByUserIDResponse, error) {
+	endpoint := fmt.Sprintf("/api/v1/users/%d", userID)
+	req, err := pc.NewRequest("GET", endpoint, nil)
+
+	if err != nil {
+		fmt.Println(err, "ErrorGenPeerTube")
+		return nil, err
+	}
+
+	tokenResp, err := pc.GetAdminToken(ctx)
+
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", tokenResp.AccessToken))
+
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to get PeerTube user: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, fmt.Errorf("user not found")
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	var result model.PeerTubeUserByUserIDResponse
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return nil, fmt.Errorf("failed to decode PeerTube response: %w", err)
+	}
+
+	return &result, nil
+}
+
+func (pc *PeerTubeClient) InitiateVideoUpload(ctx context.Context, uploadReq model.PeerTubeVideoUploadRequest, token string) (*model.PeerTubeUploadSession, error) {
+	endpoint := fmt.Sprintf("/api/v1/videos/upload-resumable")
+
+	req, err := pc.NewRequest("POST", endpoint, uploadReq)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Set("x-upload-content-length", fmt.Sprintf("%d", uploadReq.FileSize))
+	req.Header.Set("x-upload-content-type", "video/mp4")
+	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
+
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return nil, fmt.Errorf("failed to initiate video upload: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	uploadURL := resp.Header.Get("Location")
+	if uploadURL == "" {
+		return nil, fmt.Errorf("no upload URL provided by PeerTube")
+	}
+
+	return &model.PeerTubeUploadSession{
+		UploadURL: uploadURL,
+		FieldName: "videofile",
+	}, nil
+}
+
+func (pc *PeerTubeClient) UploadVideoChunk(ctx context.Context, uploadURL string, fileData []byte, contentRange string, token string) (*model.VideoUploadResponse, error) {
+	req, err := http.NewRequest("PUT", uploadURL, bytes.NewBuffer(fileData))
+	if err != nil {
+		return nil, fmt.Errorf("failed to create upload request: %w", err)
+	}
+
+	req.Header.Set("Content-Range", contentRange)
+	req.Header.Set("Content-Type", "application/octet-stream")
+	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
+
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return nil, fmt.Errorf("failed to upload chunk: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusNoContent {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	if resp.StatusCode == http.StatusOK {
+		var videoResp model.VideoUploadResponse
+		if err := json.NewDecoder(resp.Body).Decode(&videoResp); err != nil {
+			return &videoResp, nil
+		}
+		details, err := pc.GetVideoDetails(ctx, videoResp.Video.UUID, token)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get video details: %w", err)
+		}
+		videoResp.Details = details
+		return &videoResp, nil
+	} else {
+		return nil, nil
+	}
+}
+
+func (pc *PeerTubeClient) UpdateVideoStatus(ctx context.Context, videoID string, privacy model.PeerTubeVideoPrivacy, token string) error {
+	updateReq := map[string]interface{}{
+		"privacy": privacy,
+	}
+
+	endpoint := fmt.Sprintf("/api/v1/videos/%s", videoID)
+	req, err := pc.NewRequest("PUT", endpoint, updateReq)
+	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
+	if err != nil {
+		return err
+	}
+
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return fmt.Errorf("failed to update video status: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusNoContent {
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	return nil
+}
+
+func (pc *PeerTubeClient) UpdateVideo(ctx context.Context, videoID string, updateReq model.PeerTubeVideoUpdateRequest, token string) error {
+	endpoint := fmt.Sprintf("/api/v1/videos/%s", videoID)
+	fmt.Println(updateReq)
+	req, err := pc.NewRequest("PUT", endpoint, updateReq)
+	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
+	if err != nil {
+		return err
+	}
+
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return fmt.Errorf("failed to update video: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusNoContent {
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	return nil
+}
+
+func (pc *PeerTubeClient) DeleteVideo(ctx context.Context, videoID string) error {
+	endpoint := fmt.Sprintf("/api/v1/videos/%s", videoID)
+	req, err := pc.NewRequest("DELETE", endpoint, nil)
+	if err != nil {
+		return err
+	}
+
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return fmt.Errorf("failed to delete video: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusNoContent {
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	return nil
+}
+
+func (pc *PeerTubeClient) ListVideos(ctx context.Context, params model.PeerTubeListVideosParams, token string) (*model.PeerTubeListVideosResponse, error) {
+	q := url.Values{}
+	if params.Start > 0 {
+		q.Set("start", fmt.Sprintf("%d", params.Start))
+	}
+	if params.Count > 0 {
+		q.Set("count", fmt.Sprintf("%d", params.Count))
+	}
+	if params.Sort != "" {
+		q.Set("sort", params.Sort)
+	}
+	if params.Search != nil {
+		q.Set("search", *params.Search)
+	}
+	if params.Privacy != nil {
+		q.Set("privacyOneOf", fmt.Sprintf("%d", *params.Privacy))
+	}
+	if params.Account != nil {
+		q.Set("accountId", fmt.Sprintf("%d", *params.Account))
+	}
+
+	endpoint := "/api/v1/videos?" + q.Encode()
+	req, err := pc.NewRequest("GET", endpoint, nil)
+	if err != nil {
+		return nil, err
+	}
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+	var out model.PeerTubeListVideosResponse
+	if err := json.Unmarshal(body, &out); err != nil {
+		return nil, fmt.Errorf("decode list videos: %w", err)
+	}
+	return &out, nil
+}
