@@ -7,7 +7,6 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/service/notification"
 	"ecom/internal/service/notification/types"
-	notificationTypes "ecom/internal/service/notification/types"
 	"ecom/internal/service/post"
 	"ecom/internal/service/redis"
 	"ecom/internal/utils"
@@ -19,6 +18,7 @@ import (
 
 	"net/http"
 
+	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.uber.org/zap"
@@ -64,14 +64,19 @@ func (n *notificationHandlerImpl) GetNotificationByPostID(ctx context.Context, p
 func (n *notificationHandlerImpl) ProcessSendNotification(ctx context.Context, userNotifications []model.UserNotification, notiType string, title string, content string, postID bson.ObjectID) (int, error) {
 	var notificationIds []bson.ObjectID
 	for _, userNotification := range userNotifications {
-		err := notification.NotificationHandler().SendNotification(notificationTypes.NotificationData{
-			ChannelName: userNotification.UserID,
-			EventName:   notiType,
-			Title:       title,
-			Message: notificationTypes.SendNotificationMessage{
-				Data:    nil,
-				Message: content,
-			},
+		// err := notification.NotificationHandler().SendNotification(notificationTypes.NotificationData{
+		// 	ChannelName: userNotification.UserID,
+		// 	EventName:   notiType,
+		// 	Title:       title,
+		// 	Message: notificationTypes.SendNotificationMessage{
+		// 		Data:    nil,
+		// 		Message: content,
+		// 	},
+		// })
+		_, err := n.SendNotificationToUserDevices(&types.FcmSendNotificationToUserDevicesDto{
+			SubscriberIDs: []uuid.UUID{uuid.MustParse(userNotification.UserID)},
+			Title:         title,
+			Body:          content,
 		})
 		if err == nil {
 			n.db.Collection("user_notifications").InsertOne(ctx, userNotification)
@@ -83,6 +88,10 @@ func (n *notificationHandlerImpl) ProcessSendNotification(ctx context.Context, u
 	// Sau khi gửi xong hết thì cập nhật trạng thái
 	if len(notificationIds) > 0 {
 		_, err := n.db.Collection("notifications").UpdateMany(ctx, bson.M{"_id": bson.M{"$in": notificationIds}}, bson.M{"$set": bson.M{"status": "sent"}})
+		if err != nil {
+			return http.StatusInternalServerError, fmt.Errorf("failed to update notifications status: %w", err)
+		}
+
 		_, err = n.db.Collection("posts").UpdateOne(ctx, bson.M{"_id": postID}, bson.M{"$set": bson.M{"notification_status": "sent"}})
 		if err != nil {
 			return http.StatusInternalServerError, fmt.Errorf("failed to update notification status: %w", err)
@@ -310,4 +319,28 @@ func (n *notificationHandlerImpl) GetListUserOnline(ctx context.Context, channel
 		}
 	}()
 	return response, nil
+}
+
+// SendNotificationToUserDevices implements notification.INotificationHandler.
+func (n *notificationHandlerImpl) SendNotificationToUserDevices(dto *types.FcmSendNotificationToUserDevicesDto) (int, error) {
+	url := fmt.Sprintf("%s/fcm/send-to-user-devices", global.Config.Service.GatewayUrl)
+
+	reqBody, err := json.Marshal(dto)
+	if err != nil {
+		global.Logger.Error("failed to marshal request body", zap.Error(err))
+		return http.StatusBadRequest, err
+	}
+
+	headers := map[string]string{
+		"Content-Type":  "application/json",
+		"Authorization": fmt.Sprintf("Basic %s", global.Config.Service.BasicAuthNotification),
+	}
+
+	codeResult, _, err := utils.Request(http.MethodPost, url, reqBody, headers)
+	if err != nil {
+		global.Logger.Error("failed to send notification to user devices", zap.Error(err), zap.Int("codeResult", codeResult), zap.String("url", url), zap.Any("reqBody", reqBody))
+		return codeResult, err
+	}
+
+	return codeResult, nil
 }
