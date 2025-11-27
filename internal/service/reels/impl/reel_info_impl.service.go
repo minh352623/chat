@@ -2,8 +2,11 @@ package impl
 
 import (
 	"context"
+	"ecom/global"
+	"ecom/internal/httpclient"
 	"ecom/internal/model"
 	"ecom/internal/repo"
+	"ecom/internal/service/peertube"
 	"ecom/internal/service/reels"
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
@@ -16,38 +19,85 @@ import (
 )
 
 type reelInfoServiceImpl struct {
-	reelRepo    repo.IReelRepository
-	commentRepo repo.ICommentRepository
+	reelRepo        repo.IReelRepository
+	commentRepo     repo.ICommentRepository
+	peerTubeService peertube.IPeerTubeService
 }
 
 func NewReelInfoServiceImpl(
 	reelRepo repo.IReelRepository,
 	commentRepo repo.ICommentRepository,
+	peerTubeService peertube.IPeerTubeService,
 ) reels.IReelInfoService {
 	return &reelInfoServiceImpl{
-		reelRepo:    reelRepo,
-		commentRepo: commentRepo,
+		reelRepo:        reelRepo,
+		commentRepo:     commentRepo,
+		peerTubeService: peerTubeService,
 	}
 }
 
-func (reel *reelInfoServiceImpl) GetReelByIDForUser(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error) {
-	baseVisibility := bson.M{"$and": []bson.M{
-		{
-			"type":   model.PostReelType,
-			"status": bson.M{"$ne": model.ReelStatusDeleted},
-		},
-		bson.M{"$or": []bson.M{
-			{"owner_id": userID},
-			bson.M{"$and": []bson.M{
-				bson.M{"owner_id": bson.M{"$ne": userID}},
-				bson.M{"notification_status": bson.M{"$eq": model.NotificationSendStatusSent}},
-				bson.M{"status": bson.M{"$in": []model.ReelStatus{model.ReelStatusPublished}}},
-				bson.M{"approving_status": bson.M{"$in": []model.ReelApprovingStatus{model.ReelApprovingStatusApproved}}},
-			}},
-		}},
-	}}
+func (reel *reelInfoServiceImpl) GetReelResponseFromPeerTube(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error) {
+	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user mapping: %w", err)
+	}
 
-	reelResponse, err := reel.GetReelByID(ctx, reelID, userID, apiKey, baseVisibility)
+	videoDetails, err := reels.ReelInfoService().DetailVideoFromPeerTubeByUUID(ctx, reelID, *userMapping)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get video details from PeerTube: %w", err)
+	}
+
+	allowedComment := false
+	if videoDetails.CommentsPolicy.ID == 1 {
+		allowedComment = true
+	}
+
+	owner, err := user.UserService().GetUserByID(ctx, userMapping.UserID, apiKey)
+
+	reelResponse := &model.ReelResponse{
+		ReelBaseInfo: model.ReelBaseInfo{
+			ID:                 reelID,
+			Title:              videoDetails.Name,
+			Description:        videoDetails.Support,
+			Content:            videoDetails.Description,
+			Tags:               videoDetails.Tags,
+			OwnerID:            userID,
+			IsAllowComment:     allowedComment,
+			Type:               model.PostReelType,
+			Status:             model.ReelStatusPublished,
+			CreatedAt:          videoDetails.CreatedAt,
+			UpdatedAt:          videoDetails.UpdatedAt,
+			NotificationStatus: model.NotificationSendStatusSent,
+			Media: []model.Media{
+				{
+					URL:  videoDetails.PlaylistURL,
+					Type: "video",
+				},
+			},
+			Thumbnail: model.Media{
+				URL:  fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.ThumbnailPath),
+				Type: "image",
+			},
+		},
+		Owner: &model.AuthorBaseInfoDto{
+			ID:        owner.ID,
+			Email:     owner.Email,
+			FirstName: owner.FirstName,
+			LastName:  owner.LastName,
+			Avatar:    owner.Avatar,
+		},
+		Likes:         videoDetails.Likes,
+		TotalComments: videoDetails.Comments,
+		Dislikes:      videoDetails.Dislikes,
+		Views:         videoDetails.Views,
+		Liked:         false,
+	}
+
+	return reelResponse, nil
+}
+
+func (reel *reelInfoServiceImpl) GetReelByIDForUser(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error) {
+	reelResponse, err := reel.GetReelResponseFromPeerTube(ctx, reelID, userID, apiKey)
 
 	if err != nil {
 		return nil, err
@@ -57,14 +107,7 @@ func (reel *reelInfoServiceImpl) GetReelByIDForUser(ctx context.Context, reelID 
 }
 
 func (reel *reelInfoServiceImpl) GetReelByIDForAdmin(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error) {
-	baseVisibility := bson.M{"$and": []bson.M{
-		{
-			"type":   model.PostReelType,
-			"status": bson.M{"$ne": model.ReelStatusDeleted},
-		},
-	}}
-
-	reelResponse, err := reel.GetReelByID(ctx, reelID, userID, apiKey, baseVisibility)
+	reelResponse, err := reel.GetReelResponseFromPeerTube(ctx, reelID, userID, apiKey)
 
 	if err != nil {
 		return &model.ReelResponse{}, nil
@@ -104,10 +147,6 @@ func (reel *reelInfoServiceImpl) GetReelByID(ctx context.Context, reelID string,
 		return nil, err
 	}
 
-	if reelsBaseInfo.ID.IsZero() {
-		return nil, fmt.Errorf("reel not found")
-	}
-
 	reelOwner, err := user.UserService().GetUserByID(ctx, reelsBaseInfo.OwnerID, apiKey)
 
 	reelsResponse = model.ReelResponse{
@@ -132,11 +171,11 @@ func (reel *reelInfoServiceImpl) GetReelByID(ctx context.Context, reelID string,
 	wg.Add(3)
 	go func() {
 		defer wg.Done()
-		totalUnreadComments, oldestUnreadCommentID, _ = reel.commentRepo.CountUnreadComments(ctx, reelsResponse.ID.Hex(), userInfo.ID.String(), userInfo.ID.String())
+		totalUnreadComments, oldestUnreadCommentID, _ = reel.commentRepo.CountUnreadComments(ctx, reelsResponse.ID, userInfo.ID.String(), userInfo.ID.String())
 	}()
 	go func() {
 		defer wg.Done()
-		err = reels.ReelCacheService().GetCachedIsLiked(ctx, reelsResponse.ID.Hex(), userID, &liked)
+		err = reels.ReelCacheService().GetCachedIsLiked(ctx, reelsResponse.ID, userID, &liked)
 		if err != nil {
 			return
 		}
@@ -160,29 +199,73 @@ func (reel *reelInfoServiceImpl) GetReelByID(ctx context.Context, reelID string,
 }
 
 func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error) {
-	baseVisibility := bson.M{"$and": []bson.M{
-		{
-			"type":   model.PostReelType,
-			"status": bson.M{"$ne": model.ReelStatusDeleted},
-		},
-		bson.M{"$or": []bson.M{
-			{"owner_id": userID},
-			bson.M{"$and": []bson.M{
-				bson.M{"owner_id": bson.M{"$ne": userID}},
-				bson.M{"notification_status": bson.M{"$eq": model.NotificationSendStatusSent}},
-				bson.M{"status": bson.M{"$in": []model.ReelStatus{model.ReelStatusPublished}}},
-				bson.M{"approving_status": bson.M{"$in": []model.ReelApprovingStatus{model.ReelApprovingStatusApproved}}},
-			}},
-		}},
-	}}
+	reelsResponse := &model.ReelCursorResponse{
+		Reels:   make([]model.ReelResponse, 0),
+		HasMore: false,
+	}
 
-	reelsResponse, err := reel.GetReelsWithCursor(ctx, userID, apiKey, cursorParams, baseVisibility)
-
+	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID)
 	if err != nil {
-		return &model.ReelCursorResponse{}, nil
+		return nil, err
+	}
+
+	params := model.PeerTubeListVideosParams{
+		Sort:  "-best",
+		Count: 10,
+	}
+
+	if cursorParams.Limit != nil {
+		params.Count = *cursorParams.Limit
+	}
+
+	if cursorParams.Cursor != nil && *cursorParams.Cursor != "" {
+		params.Start = 0
+		cursorAct, err := pagination.DecodeReelsCursor(*cursorParams.Cursor)
+		if err != nil {
+			return nil, fmt.Errorf("invalid cursor: %w", err)
+		}
+		params.Start = cursorAct.Start
+	}
+
+	listVideos, err := reel.peerTubeService.ListVideos(ctx, userMapping, params)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, video := range listVideos.Data {
+		reelResponse, err := reel.GetReelResponseFromPeerTube(ctx, video.UUID, userID, apiKey)
+		if err != nil {
+			return nil, err
+		}
+		reelsResponse.Reels = append(reelsResponse.Reels, *reelResponse)
+	}
+
+	reelsResponse.Total = listVideos.Total
+
+	if len(reelsResponse.Reels) > 0 {
+		lastItem := reelsResponse.Reels[len(reelsResponse.Reels)-1]
+
+		if reelsResponse.Total-params.Start > len(reelsResponse.Reels) {
+			reelsResponse.HasMore = true
+			reelsResponse.NextCursor, _ = pagination.EncodeCursorForReels(
+				pagination.CursorInfoForReels{
+					ID:    lastItem.ID,
+					Start: params.Start + params.Count,
+				},
+			)
+		}
 	}
 
 	return reelsResponse, nil
+}
+
+func (reel *reelInfoServiceImpl) DetailVideoFromPeerTubeByUUID(ctx context.Context, id string, userMapping model.PeerTubeUserMapping) (*model.VideoDetailsResponse, error) {
+	pc := httpclient.NewPeerTubeClient()
+	tokenResp, err := pc.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user token: %w", err)
+	}
+	return pc.GetVideoDetails(ctx, id, tokenResp.AccessToken)
 }
 
 func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error) {
@@ -191,14 +274,6 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 			"type":   model.PostReelType,
 			"status": bson.M{"$ne": model.ReelStatusDeleted},
 		},
-		//bson.M{"$or": []bson.M{
-		//	bson.M{"$and": []bson.M{
-		//		//bson.M{"owner_id": bson.M{"$ne": userID}},
-		//		//bson.M{"notification_status": bson.M{"$eq": model.NotificationSendStatusSent}},
-		//		//bson.M{"status": bson.M{"$in": []model.ReelStatus{model.ReelStatusPublished}}},
-		//		//bson.M{"approving_status": bson.M{"$in": []model.ReelApprovingStatus{model.ReelApprovingStatusApproved}}},
-		//	}},
-		//}},
 	}}
 
 	reelsResponse, err := reel.GetReelsWithCursor(ctx, userID, apiKey, cursorParams, baseVisibility)
@@ -218,6 +293,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursor(ctx context.Context, userID 
 		reelsBaseInfo []model.ReelBaseInfo
 		totalRecords  int64
 		userInfo      *vo.UserDto
+		detailVideo   *model.VideoDetailsResponse
 	)
 
 	if cursorParams.Limit == nil {
@@ -344,11 +420,11 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursor(ctx context.Context, userID 
 		wg.Add(3)
 		go func() {
 			defer wg.Done()
-			totalUnreadComments, oldestUnreadCommentID, _ = reel.commentRepo.CountUnreadComments(ctx, reelItem.ID.Hex(), userInfo.ID.String(), userInfo.ID.String())
+			totalUnreadComments, oldestUnreadCommentID, _ = reel.commentRepo.CountUnreadComments(ctx, reelItem.ID, userInfo.ID.String(), userInfo.ID.String())
 		}()
 		go func() {
 			defer wg.Done()
-			err = reels.ReelCacheService().GetCachedIsLiked(ctx, reelItem.ID.Hex(), userID, &liked)
+			err = reels.ReelCacheService().GetCachedIsLiked(ctx, reelItem.ID, userID, &liked)
 			if err != nil {
 				return
 			}
@@ -367,6 +443,14 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursor(ctx context.Context, userID 
 		item.Liked = liked
 		item.TotalUnreadComments = totalUnreadComments
 		item.OldestUnreadComment = &oldestUnreadCommentID
+
+		if detailVideo != nil {
+			itemMedia := make([]model.Media, 1)
+			item.Media = append(itemMedia, model.Media{
+				Type: "video",
+				URL:  detailVideo.PlaylistURL,
+			})
+		}
 		reelsResponse = append(reelsResponse, item)
 	}
 
@@ -376,14 +460,14 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursor(ctx context.Context, userID 
 	}
 
 	var nextCursor string
-	if hasNext && len(reelsResponse) > 0 {
-		lastReel := reelsResponse[len(reelsResponse)-1]
-		cursorInfo := pagination.CursorInfo{
-			ID:        lastReel.ID,
-			CreatedAt: lastReel.UpdatedAt,
-		}
-		nextCursor, _ = pagination.EncodeCursor(cursorInfo)
-	}
+	//if hasNext && len(reelsResponse) > 0 {
+	//	lastReel := reelsResponse[len(reelsResponse)-1]
+	//	cursorInfo := pagination.CursorInfo{
+	//		ID:        lastReel.ID,
+	//		CreatedAt: lastReel.UpdatedAt,
+	//	}
+	//	nextCursor, _ = pagination.EncodeCursor(cursorInfo)
+	//}
 
 	return &model.ReelCursorResponse{
 		Reels:      reelsResponse,

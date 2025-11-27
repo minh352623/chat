@@ -15,13 +15,14 @@ type (
 		GetReelByIDForUser(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error)
 		GetReelsWithCursorForAdmin(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error)
 		GetReelsWithCursorForUser(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error)
+		DetailVideoFromPeerTubeByUUID(ctx context.Context, id string, userMapping model.PeerTubeUserMapping) (*model.VideoDetailsResponse, error)
 	}
 
 	IReelHandlerService interface {
-		CreateReel(ctx context.Context, userID string, args model.CreateReelArgs, apiKey string) (*model.ReelResponse, error)
+		CreateReel(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelArgs, apiKey string) (*model.ReelResponse, error)
 		UpdateReel(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string, b bson.M) (*model.ReelResponse, error)
-		UpdateReelForAdmin(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) (*model.ReelResponse, error)
-		UpdateReelForUser(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) (*model.ReelResponse, error)
+		UpdateReelForAdmin(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) error
+		UpdateReelForUser(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) error
 		ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs, apiKey string) (*model.ReelBaseInfo, error)
 		DeleteReel(ctx context.Context, reelID string, userID string, key string) error
 		DeleteReelForAdmin(ctx context.Context, reelID string, userID string, key string) error

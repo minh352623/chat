@@ -3255,12 +3255,6 @@ const docTemplate = `{
                     },
                     {
                         "type": "file",
-                        "description": "Thumbnail file",
-                        "name": "thumbnail",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "file",
                         "description": "Sound file",
                         "name": "sound",
                         "in": "formData"
@@ -4860,10 +4854,10 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
-                "id": {
-                    "type": "string"
+                "dislikes": {
+                    "type": "integer"
                 },
-                "info": {
+                "id": {
                     "type": "string"
                 },
                 "is_allow_comment": {
@@ -4936,8 +4930,8 @@ const docTemplate = `{
                 "updated_by": {
                     "type": "string"
                 },
-                "value": {
-                    "type": "string"
+                "views": {
+                    "type": "integer"
                 }
             }
         },

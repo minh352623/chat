@@ -16,6 +16,13 @@ type Config struct {
 	Nats            NatsSetting           `mapstructure:"nats"`
 	Web3Storage     Web3StorageSetting    `mapstructure:"web3_storage"`
 	Directus        DirectusSetting       `mapstructure:"directus"`
+	PeerTube        PeerTubeSetting       `mapstructure:"peertube"`
+}
+
+type PeerTubeSetting struct {
+	BaseURL  string `mapstructure:"base_url"`
+	Username string `mapstructure:"username"`
+	Password string `mapstructure:"password"`
 }
 
 type DirectusSetting struct {
