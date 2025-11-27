@@ -88,6 +88,7 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 				URL:  fmt.Sprintf("%s/%s", global.Config.PeerTube.BaseURL, uploadResp.Details.ThumbnailPath),
 				Type: "image",
 			}
+			reelBaseInfo.ID = uploadResp.Video.UUID
 		} else {
 			return nil, err
 		}
@@ -288,31 +289,19 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 	return reelResponse, nil
 }
 
-func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs, apiKey string) (*model.ReelBaseInfo, error) {
+func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs, apiKey string) (*model.ReelResponse, error) {
 	var (
-		wg           sync.WaitGroup
-		reelBaseInfo model.ReelBaseInfo
-		tokenResp    *model.PeerTubeTokenResponse
+		wg        sync.WaitGroup
+		tokenResp *model.PeerTubeTokenResponse
+		err       error
+		pc        = httpclient.NewPeerTubeClient()
 	)
 
-	parsedID, err := bson.ObjectIDFromHex(args.ReelID)
-	if err != nil {
-		return nil, err
-	}
-
-	wg.Add(2)
+	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		pc := httpclient.NewPeerTubeClient()
 		tokenResp, err = pc.GetAdminToken(ctx)
 
-		if err != nil {
-			return
-		}
-	}()
-	go func() {
-		defer wg.Done()
-		reelBaseInfo, err = reel.reelRepo.FindOneByID(ctx, parsedID, &bson.M{})
 		if err != nil {
 			return
 		}
@@ -323,8 +312,6 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 		return nil, err
 	}
 
-	reelBaseInfo.ApprovingStatus = args.ApprovingStatus
-
 	if err != nil {
 		return nil, fmt.Errorf("failed to get user token: %w", err)
 	}
@@ -332,21 +319,16 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 	if args.ApprovingStatus == model.ReelApprovingStatusApproved {
 		if err := reel.peerTubeService.UpdateVideoStatusInPeerTube(
 			context.Background(),
-			reelBaseInfo.ID,
+			args.ReelID,
 			model.PeerTubePrivacyPublic,
 			tokenResp.AccessToken,
 		); err != nil {
-			fmt.Printf("Failed to update PeerTube status for reel %s: %v\n", reelBaseInfo.ID, err)
+			fmt.Printf("Failed to update PeerTube status for reel %s: %v\n", args.ReelID, err)
 		}
 	}
 
-	err = reel.reelRepo.UpdateOneByID(ctx, reelBaseInfo)
-	if err != nil {
-		return nil, err
-	}
-
 	approvedReelStatusArgs := model.ApprovedReelsBaseInfo{
-		ReelID:          reelBaseInfo.ID,
+		ReelID:          args.ReelID,
 		ApprovingStatus: args.ApprovingStatus,
 		ApprovedBy:      userID,
 		CreatedAt:       time.Now(),
@@ -359,7 +341,12 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 		return nil, err
 	}
 
-	return &reelBaseInfo, nil
+	reelBaseInfo, err := reels.ReelInfoService().GetReelByIDForUser(ctx, args.ReelID, userID, apiKey)
+	if err != nil {
+		return nil, err
+	}
+
+	return reelBaseInfo, nil
 }
 
 func (reel *reelHandlerServiceImpl) DeleteReelForAdmin(ctx context.Context, reelID string, userID string, key string) error {

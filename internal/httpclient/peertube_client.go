@@ -220,6 +220,7 @@ func (pc *PeerTubeClient) GetUserToken(ctx context.Context, username, password s
 	if err == nil && cachedToken != "" {
 		var tokenResp model.PeerTubeTokenResponse
 		if err := json.Unmarshal([]byte(cachedToken), &tokenResp); err == nil {
+			fmt.Println(tokenResp.AccessToken)
 			if time.Now().Unix() < (time.Now().Unix() + int64(tokenResp.ExpiresIn) - 60) {
 				return &tokenResp, nil
 			}
