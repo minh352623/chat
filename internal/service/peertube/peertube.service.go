@@ -3,6 +3,7 @@ package peertube
 import (
 	"context"
 	"crypto/rand"
+	"ecom/global"
 	"ecom/internal/httpclient"
 	"ecom/internal/model"
 	"ecom/internal/repo"
@@ -11,6 +12,8 @@ import (
 	"math/big"
 	"strings"
 	"time"
+
+	"go.uber.org/zap"
 )
 
 type IPeerTubeService interface {
@@ -41,7 +44,7 @@ func NewPeerTubeService(
 
 func (s *peerTubeService) GetOrCreatePeerTubeUser(ctx context.Context, userInfo model.JwtPayloadKc) (*model.PeerTubeUserMapping, error) {
 	existingMapping, err := s.peerTubeUserRepo.FindByUserID(ctx, userInfo.Sub.String())
-
+	global.Logger.Info("existingMapping", zap.Any("existingMapping", existingMapping))
 	if err == nil && existingMapping != nil {
 		return existingMapping, nil
 	}
@@ -51,7 +54,7 @@ func (s *peerTubeService) GetOrCreatePeerTubeUser(ctx context.Context, userInfo 
 		return nil, fmt.Errorf("failed to generate password: %w", err)
 	}
 
-	username := strings.Split(userInfo.Email, "@")[0]
+	username := strings.Split(userInfo.Email, "@")[0] + "-" + userInfo.Sub.String()
 
 	userReq := model.PeerTubeUserAccount{
 		Username:    username,
@@ -59,6 +62,8 @@ func (s *peerTubeService) GetOrCreatePeerTubeUser(ctx context.Context, userInfo 
 		Password:    password,
 		DisplayName: fmt.Sprintf("%s %s", userInfo.FamilyName, userInfo.GivenName),
 	}
+
+	global.Logger.Info("userReq", zap.Any("userReq", userReq))
 
 	peerTubeUser, err := s.peerTubeClient.CreateUserAccount(ctx, userReq)
 	if err != nil {
