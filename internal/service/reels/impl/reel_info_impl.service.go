@@ -43,8 +43,6 @@ func (reel *reelInfoServiceImpl) GetReelResponseFromPeerTube(ctx context.Context
 		return nil, fmt.Errorf("failed to get user mapping: %w", err)
 	}
 
-	global.Logger.Info("userMapping", zap.Any("userMapping", userMapping))
-
 	videoDetails, err := reels.ReelInfoService().DetailVideoFromPeerTubeByUUID(ctx, reelID, *userMapping)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get video details from PeerTube: %w", err)
@@ -211,8 +209,11 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 
 	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID, userInfo)
 	if err != nil {
+		global.Logger.Error("failed to get user mapping", zap.Error(err))
 		return reelsResponse, nil
 	}
+
+	global.Logger.Info("userMapping", zap.Any("userMapping", userMapping))
 
 	params := model.PeerTubeListVideosParams{
 		Sort:  "-best",
@@ -236,6 +237,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 	if err != nil {
 		return nil, err
 	}
+	global.Logger.Info("listVideos", zap.Any("listVideos", listVideos))
 
 	for _, video := range listVideos.Data {
 		reelResponse, err := reel.GetReelResponseFromPeerTube(ctx, video.UUID, userID, apiKey)
