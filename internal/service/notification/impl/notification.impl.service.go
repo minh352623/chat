@@ -28,6 +28,29 @@ func NewNotificationServiceImpl(notificationRepo repo.INotificationRepository, c
 	}
 }
 
+func (s *notificationServiceImpl) CreateReelCommentNotification(ctx context.Context, comment *model.PeerTubeComment, participants []string, receiverID int, senderID int) error {
+	var userReelNotifications []model.ReelCommentNotification
+
+	for _, participantID := range participants {
+		userReelNotifications = append(userReelNotifications, model.ReelCommentNotification{
+			ID:                        bson.NewObjectID(),
+			UserID:                    participantID,
+			Status:                    model.NotificationStatusUnread,
+			CreatedAt:                 time.Now(),
+			UpdatedAt:                 time.Now(),
+			NotificationID:            comment.ID,
+			PeerTubeReceivedAccountID: receiverID,
+			PeerTubeSenderAccountID:   senderID,
+		})
+	}
+
+	return s.notificationRepo.CreateReelCommentNotifications(ctx, userReelNotifications)
+}
+
+func (s *notificationServiceImpl) GetReelCommentNotificationByCommentID(ctx context.Context, commentID int) (*model.ReelCommentNotification, error) {
+	return s.notificationRepo.GetReelCommentNotificationByCommentID(ctx, commentID)
+}
+
 func (s *notificationServiceImpl) CreateCommentNotification(ctx context.Context, comment *model.Comment, participants []string) error {
 	userNotifications := make([]model.UserNotification, 0, len(participants))
 

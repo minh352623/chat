@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -24,6 +25,58 @@ type ReelController struct{}
 
 func NewReelController() *ReelController {
 	return &ReelController{}
+}
+
+// CreateComment godoc
+// @Summary Create a new comment or reply
+// @Tags comments
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param request body model.CreateReelComment true "Comment creation request"
+// @Param id path string true "Reel ID"
+// @Param api_key query string true "Api key"
+// @Success 201 {object} model.CommentReply
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/{id}/comments [post]
+func (c *ReelController) CreateComment(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	reelId := ctx.Param("id")
+	if reelId == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Reel ID is required")
+		return
+	}
+	var req model.CreateReelComment
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, "Invalid request body")
+		return
+	}
+
+	createReq := model.CreateReelCommentRequest{
+		ReelID:           reelId,
+		ReplyToCommentID: req.ReplyToCommentID,
+		Content:          req.Content,
+	}
+
+	commentItem, err := reels.ReelHandlerService().CreateReelCommentInPeerTube(ctx, reelId, &createReq, userInfo.Sub.String(), req.ReplyToCommentID, apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusCreated, commentItem)
 }
 
 // UpdateReelForAdmin godoc
@@ -394,6 +447,50 @@ func (c *ReelController) ApprovedReelStatus(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusOK, res)
 }
 
+// ListCommentsByReelID Detail godoc
+// @Summary Detail reels
+// @Description Cursor-based reels
+// @Tags reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Reel id"
+// @Param api_key query string true "Api key"
+// @Param cursor query string false "Cursor for pagination"
+// @Param limit query int false "Number of comments to fetch (default: 10, max: 50)"
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/{id}/comments [get]
+func (c *ReelController) ListCommentsByReelID(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	cursor := ctx.Query("cursor")
+	limit, err := strconv.Atoi(ctx.DefaultQuery("limit", "10"))
+	if err != nil || limit < 1 {
+		limit = 10
+	}
+
+	reelID := ctx.Param("id")
+
+	res, err := reels.ReelInfoService().ListCommentsByPostID(ctx, reelID, limit, &cursor, userInfo.Sub.String(), apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
 // GetReelByID Detail godoc
 // @Summary Detail reels
 // @Description Cursor-based reels
@@ -471,7 +568,49 @@ func (c *ReelController) Lists(ctx *gin.Context) {
 		return
 	}
 
-	res, err := reels.ReelInfoService().GetReelsWithCursorForUser(ctx, userInfo.Sub.String(), apiKey, cursorParams, *userInfo)
+	res, err := reels.ReelInfoService().GetReelsWithCursorForUser(ctx, userInfo.Sub.String(), apiKey, cursorParams)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
+// MyVideos ListActivities godoc
+// @Summary List reels
+// @Description Cursor-based reels
+// @Tags reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param query query model.ReelCursorParams false "Cursor for pagination"
+// @Param api_key query string true "Api key"
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels [get]
+func (c *ReelController) MyVideos(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	var cursorParams model.ReelCursorParams
+
+	if err := ctx.ShouldBindQuery(&cursorParams); err != nil {
+		fmt.Println(err)
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	res, err := reels.ReelInfoService().GetMyReelsWithCursor(ctx, userInfo.Sub.String(), apiKey, cursorParams)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return

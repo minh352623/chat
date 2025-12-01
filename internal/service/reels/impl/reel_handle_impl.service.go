@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.uber.org/zap"
 )
 
 type reelHandlerServiceImpl struct {
@@ -67,14 +68,6 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		ScheduledAt:        args.ScheduledAt,
 		NotificationStatus: model.NotificationSendStatusSent,
 	}
-
-	//if args.ScheduledAt == nil {
-	//	reelBaseInfo.NotificationStatus = model.NotificationSendStatusSent
-	//} else {
-	//	reelBaseInfo.NotificationStatus = model.NotificationSendStatusUnsent
-	//	reelBaseInfo.ScheduledAt = args.ScheduledAt
-	//	reelBaseInfo.Status = model.ReelStatusArchived
-	//}
 
 	if len(args.Media) > 0 {
 		if uploadResp, err := reel.UploadToPeerTube(context.Background(), reelBaseInfo, args.Media[0].ByteFile, owner); err == nil {
@@ -393,4 +386,51 @@ func (reel *reelHandlerServiceImpl) BuildPeerTubeUpdateRequest(args model.Update
 	}
 
 	return updateReq
+}
+
+func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Context, videoUUID string, req *model.CreateReelCommentRequest, userID string, inReplyToID *int, apiKey string) (*model.PeerTubeComment, error) {
+	userMapping, err := peertube.PeerTubeService().GetPeerTubeUserMapping(ctx, userID)
+	if err != nil {
+		if err.Error() == "PeerTube user mapping not found for user "+userID {
+			userInfo, exists := ctx.Value("payload").(model.JwtPayloadKc)
+			if !exists {
+				return nil, fmt.Errorf("user info not found in context")
+			}
+
+			userMapping, err = peertube.PeerTubeService().GetOrCreatePeerTubeUser(ctx, userInfo)
+			if err != nil {
+				return nil, fmt.Errorf("failed to create PeerTube user: %w", err)
+			}
+		} else {
+			return nil, fmt.Errorf("failed to get PeerTube user mapping: %w", err)
+		}
+	}
+
+	ptClient := httpclient.NewPeerTubeClient()
+	tokenResp, err := ptClient.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get PeerTube token: %w", err)
+	}
+
+	createReq := model.CreatePeerTubeCommentRequest{
+		Text:        req.Content,
+		InReplyToID: inReplyToID,
+	}
+
+	ptComment, err := ptClient.CreateComment(ctx, videoUUID, createReq, tokenResp.AccessToken)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create comment in PeerTube: %w", err)
+	}
+
+	reelBaseInfo, err := reels.ReelInfoService().GetReelByID(ctx, videoUUID, userID, apiKey, bson.M{})
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to get reel by ID: %w", err)
+	}
+
+	if err := reels.ReelNotificationService().SendCommentNotifications(ctx, ptComment, reelBaseInfo, apiKey, userID); err != nil {
+		global.Logger.Error("Failed to send comment notifications", zap.Error(err))
+	}
+
+	return ptComment, nil
 }

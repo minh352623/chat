@@ -23,6 +23,7 @@ type Comment struct {
 	PostID           bson.ObjectID  `bson:"post_id" json:"post_id"`
 	CommenterID      string         `bson:"commenter_id" json:"commenter_id"`
 	Content          string         `bson:"content" json:"content"`
+	ReelID           *int           `bson:"reel_id" json:"reel_id"`
 	Likes            int            `bson:"likes" json:"likes"`
 	ParentCommentID  *bson.ObjectID `bson:"parent_comment_id,omitempty" json:"parent_comment_id,omitempty"`
 	ReplyToCommentID *bson.ObjectID `bson:"reply_to_comment_id,omitempty" json:"reply_to_comment_id,omitempty"`

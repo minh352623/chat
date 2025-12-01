@@ -142,4 +142,45 @@ type ReelBaseInfo struct {
 	UpdatedBy          *string                `bson:"updated_by" json:"updated_by"`
 	ScheduledAt        *time.Time             `json:"scheduled_at" bson:"scheduled_at" binding:"omitempty"`
 	NotificationStatus NotificationSentStatus `json:"notification_status" bson:"notification_status"`
+	PeerTubeVideoUUID  *string                `bson:"peer_tube_video_uuid,omitempty" json:"peer_tube_video_uuid,omitempty"`
+}
+
+type CreateReelComment struct {
+	ReplyToCommentID *int   `json:"reply_to_comment_id" binding:"omitempty"`
+	Content          string `json:"content" binding:"required"`
+}
+
+// CreateReelCommentRequest represents the request to create a new comment or reply
+type CreateReelCommentRequest struct {
+	ReelID           string `json:"reel_id" binding:"omitempty"`
+	ReplyToCommentID *int   `json:"reply_to_comment_id" binding:"omitempty"`
+	Content          string `json:"content" binding:"required"`
+}
+
+type ReelSimpleComment struct {
+	ID               int                `json:"id" `
+	ReelID           string             `json:"reel_id"`
+	CommenterID      string             `json:"commenter_id" `
+	Commenter        AuthorBaseInfoDto  `json:"commenter"`
+	Content          string             `json:"content"`
+	Replies          int64              `json:"replies"`
+	IsRead           *bool              `json:"is_read"`
+	ParentCommentID  *int               `json:"parent_comment_id,omitempty" binding:"omitempty"`
+	ReplyToCommentID *int               `json:"reply_to_comment_id,omitempty" binding:"omitempty"`
+	ReplyToComment   *ReelSimpleComment `json:"reply_to_comment" binding:"omitempty"`
+	CreatedAt        time.Time          `json:"created_at" `
+	UpdatedAt        time.Time          `json:"updated_at" `
+}
+
+type ReelComment struct {
+	ReelSimpleComment
+	Replies []ReelSimpleComment `json:"replied_comments"`
+}
+
+type ReelCommentResponse struct {
+	Comments     []ReelComment `json:"comments"`
+	TotalComment int           `json:"total_comment"`
+	TotalCount   int           `json:"total_count"`
+	HasNext      bool          `json:"has_next"`
+	NextCursor   string        `json:"next_cursor"`
 }
