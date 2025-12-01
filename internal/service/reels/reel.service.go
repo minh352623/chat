@@ -3,6 +3,8 @@ package reels
 import (
 	"context"
 	"ecom/internal/model"
+	"ecom/internal/service/notification/types"
+	"ecom/internal/vo"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
@@ -14,8 +16,10 @@ type (
 		GetReelByIDForAdmin(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error)
 		GetReelByIDForUser(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error)
 		GetReelsWithCursorForAdmin(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error)
-		GetReelsWithCursorForUser(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, userInfo model.JwtPayloadKc) (*model.ReelCursorResponse, error)
-		DetailVideoFromPeerTubeByUUID(ctx context.Context, id string, userMapping model.PeerTubeUserMapping) (*model.VideoDetailsResponse, error)
+		GetReelsWithCursorForUser(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error)
+		ListCommentsByPostID(ctx context.Context, reelID string, limit int, cursor *string, userID string, key string) (*model.ReelCommentResponse, error)
+		GetReelCommentByID(ctx context.Context, reelID string, commentID int, userID string, apiKey string) (*model.ReelComment, error)
+		GetMyReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error)
 	}
 
 	IReelHandlerService interface {
@@ -26,6 +30,7 @@ type (
 		ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs, apiKey string) (*model.ReelResponse, error)
 		DeleteReel(ctx context.Context, reelID string, userID string, key string) error
 		DeleteReelForAdmin(ctx context.Context, reelID string, userID string, key string) error
+		CreateReelCommentInPeerTube(ctx context.Context, videoUUID string, req *model.CreateReelCommentRequest, userID string, inReplyToID *int, apiKey string) (*model.PeerTubeComment, error)
 		//UpdateReel()
 		//DeleteReel()
 	}
@@ -37,18 +42,25 @@ type (
 		SerializePostData(data interface{}) (string, error)
 		DeserializeData(data string, result interface{}) error
 	}
+
+	IReelNotificationService interface {
+		SendCommentNotifications(ctx context.Context, comment *model.PeerTubeComment, reel *model.ReelResponse, key string, userID string) error
+		BuildCommentNotificationPayload(comment *model.PeerTubeComment, post *model.ReelResponse, recipientID string, commenter *vo.UserDto) types.NotificationData
+	}
 )
 
 var (
-	localReelInfoService    IReelInfoService
-	localReelHandlerService IReelHandlerService
-	localReelCacheService   IReelCacheService
+	localReelInfoService         IReelInfoService
+	localReelHandlerService      IReelHandlerService
+	localReelCacheService        IReelCacheService
+	localReelNotificationService IReelNotificationService
 )
 
-func InitReelService(info IReelInfoService, handler IReelHandlerService, cache IReelCacheService) {
+func InitReelService(info IReelInfoService, handler IReelHandlerService, cache IReelCacheService, notification IReelNotificationService) {
 	localReelInfoService = info
 	localReelHandlerService = handler
 	localReelCacheService = cache
+	localReelNotificationService = notification
 }
 
 func ReelInfoService() IReelInfoService {
@@ -56,6 +68,13 @@ func ReelInfoService() IReelInfoService {
 		panic("IPostService not initialized")
 	}
 	return localReelInfoService
+}
+
+func ReelNotificationService() IReelNotificationService {
+	if localReelNotificationService == nil {
+		panic("IPostService not initialized")
+	}
+	return localReelNotificationService
 }
 
 func ReelHandlerService() IReelHandlerService {

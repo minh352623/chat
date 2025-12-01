@@ -505,6 +505,11 @@ func (pc *PeerTubeClient) ListVideos(ctx context.Context, params model.PeerTubeL
 	}
 
 	endpoint := "/api/v1/videos?" + q.Encode()
+
+	if params.Username != nil {
+		endpoint = fmt.Sprintf("/api/v1/accounts/%s/videos", *params.Username)
+	}
+
 	req, err := pc.NewRequest("GET", endpoint, nil)
 	if err != nil {
 		return nil, err
@@ -526,4 +531,252 @@ func (pc *PeerTubeClient) ListVideos(ctx context.Context, params model.PeerTubeL
 		return nil, fmt.Errorf("decode list videos: %w", err)
 	}
 	return &out, nil
+}
+
+func (pc *PeerTubeClient) CreateComment(ctx context.Context, videoID string, req model.CreatePeerTubeCommentRequest, token string) (*model.PeerTubeComment, error) {
+	endpoint := fmt.Sprintf("/api/v1/videos/%s/comment-threads", videoID)
+
+	if req.InReplyToID != nil {
+		endpoint = fmt.Sprintf("/api/v1/videos/%s/comments/%d", videoID, *req.InReplyToID)
+	}
+
+	reqBody, err := json.Marshal(req)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal request: %w", err)
+	}
+
+	httpReq, err := http.NewRequest("POST", fmt.Sprintf("%s%s", pc.baseURL, endpoint), bytes.NewBuffer(reqBody))
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+
+	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
+
+	resp, err := pc.httpClient.Do(httpReq.WithContext(ctx))
+	if err != nil {
+		return nil, fmt.Errorf("failed to create comment: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	var result model.PeerTubeCommentThread
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return nil, fmt.Errorf("failed to decode response: %w", err)
+	}
+
+	return &result.Comment, nil
+}
+
+func (pc *PeerTubeClient) GetCommentThreads(ctx context.Context, videoID string, token string, start, count int) (*model.PeerTubeCommentThreadOnlyResponse, error) {
+	q := url.Values{}
+	q.Set("start", fmt.Sprintf("%d", start))
+	q.Set("count", fmt.Sprintf("%d", count))
+	q.Set("sort", "-createdAt")
+
+	endpoint := fmt.Sprintf("/api/v1/videos/%s/comment-threads?%s", videoID, q.Encode())
+	req, err := pc.NewRequest("GET", endpoint, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+
+	if token != "" {
+		req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
+	}
+
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return nil, fmt.Errorf("failed to get comments: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	var result model.PeerTubeCommentThreadOnlyResponse
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return nil, fmt.Errorf("failed to decode response: %w", err)
+	}
+
+	return &result, nil
+}
+
+func (pc *PeerTubeClient) GetCommentReplies(ctx context.Context, videoID string, threadID int, token string, start *int, count *int) (*model.PeerTubeCommentThreadResponse, error) {
+	q := url.Values{}
+
+	if start != nil {
+		q.Set("start", fmt.Sprintf("%d", start))
+	}
+	if count != nil {
+		q.Set("count", fmt.Sprintf("%d", count))
+	}
+
+	q.Set("sort", "-createdAt")
+
+	endpoint := fmt.Sprintf("/api/v1/videos/%s/comment-threads/%d?%s", videoID, threadID, q.Encode())
+	req, err := pc.NewRequest("GET", endpoint, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+
+	if token != "" {
+		req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
+	}
+
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return nil, fmt.Errorf("failed to get replies: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	var result model.PeerTubeCommentThreadResponse
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return nil, fmt.Errorf("failed to decode response: %w", err)
+	}
+
+	return &result, nil
+}
+
+func (pc *PeerTubeClient) UpdateComment(ctx context.Context, videoID string, commentID int, req model.UpdatePeerTubeCommentRequest, token string) (*model.PeerTubeComment, error) {
+	endpoint := fmt.Sprintf("/api/v1/videos/%s/comments/%d", videoID, commentID)
+	reqBody, err := json.Marshal(req)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal request: %w", err)
+	}
+
+	httpReq, err := http.NewRequest("PUT", fmt.Sprintf("%s%s", pc.baseURL, endpoint), bytes.NewBuffer(reqBody))
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+
+	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
+
+	resp, err := pc.httpClient.Do(httpReq.WithContext(ctx))
+	if err != nil {
+		return nil, fmt.Errorf("failed to update comment: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusNoContent && resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	if resp.StatusCode == http.StatusNoContent {
+		return nil, nil
+	}
+
+	var result model.PeerTubeComment
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return nil, fmt.Errorf("failed to decode response: %w", err)
+	}
+
+	return &result, nil
+}
+
+func (pc *PeerTubeClient) DeleteComment(ctx context.Context, videoID string, commentID int, token string) error {
+	endpoint := fmt.Sprintf("/api/v1/videos/%s/comments/%d", videoID, commentID)
+	req, err := pc.NewRequest("DELETE", endpoint, nil)
+	if err != nil {
+		return fmt.Errorf("failed to create request: %w", err)
+	}
+
+	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
+
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return fmt.Errorf("failed to delete comment: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusNoContent && resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	return nil
+}
+
+func (pc *PeerTubeClient) GetFlattenedComments(ctx context.Context, videoID string, token string, start, count int) (*model.PeerTubeFlattenedCommentsResponse, error) {
+	threads, err := pc.GetCommentThreads(ctx, videoID, token, start, count)
+	var (
+		ptCommenterIds []int
+	)
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to get comment threads: %w", err)
+	}
+
+	var flattenedComments []model.PeerTubeFlattenedComment
+	var listReplies []model.PeerTubeComment
+	mappedAccountIds := make(map[int]int)
+
+	for _, thread := range threads.Data {
+		if _, ok := mappedAccountIds[thread.Account.ID]; !ok {
+			ptCommenterIds = append(ptCommenterIds, thread.Account.ID)
+			mappedAccountIds[thread.Account.ID] = thread.Account.ID
+		}
+
+		rootComment := thread
+
+		flattenedComment := model.PeerTubeFlattenedComment{
+			Comment: rootComment,
+			Replies: []model.PeerTubeComment{},
+		}
+
+		if rootComment.TotalReplies > 0 {
+			replies, err := pc.GetCommentReplies(ctx, videoID, rootComment.ThreadID, token, nil, nil)
+			if err != nil {
+				return nil, fmt.Errorf("failed to get replies for thread %d: %w", rootComment.ID, err)
+			}
+
+			flattenedReplies := pc.flattenReplies(replies.Children)
+			flattenedComment.Replies = flattenedReplies
+			listReplies = append(listReplies, flattenedReplies...)
+		}
+
+		flattenedComments = append(flattenedComments, flattenedComment)
+	}
+
+	if len(listReplies) > 0 {
+		for _, reply := range listReplies {
+			if _, ok := mappedAccountIds[reply.Account.ID]; !ok {
+				ptCommenterIds = append(ptCommenterIds, reply.Account.ID)
+				mappedAccountIds[reply.Account.ID] = reply.Account.ID
+			}
+		}
+	}
+
+	return &model.PeerTubeFlattenedCommentsResponse{
+		Comments:   flattenedComments,
+		Total:      threads.Total,
+		AccountIds: ptCommenterIds,
+	}, nil
+}
+
+func (pc *PeerTubeClient) flattenReplies(threads []model.SingleCommentThread) []model.PeerTubeComment {
+	var flattened []model.PeerTubeComment
+
+	for _, thread := range threads {
+		flattened = append(flattened, thread.Comment)
+
+		if len(thread.Children) > 0 {
+			nestedReplies := pc.flattenReplies(thread.Children)
+			flattened = append(flattened, nestedReplies...)
+		}
+	}
+
+	return flattened
 }

@@ -25,6 +25,9 @@ type INotificationRepository interface {
 	MarkAllNotificationsAsRead(ctx context.Context, userID string) error
 	MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string, roleSlug string) (*int64, error)
 	CountUserNotifications(ctx context.Context, userID string, status model.NotificationStatus) (int, error)
+	GetReelCommentNotificationByCommentID(ctx context.Context, commentID int) (*model.ReelCommentNotification, error)
+	CreateReelCommentNotification(ctx context.Context, comment *model.ReelCommentNotification) error
+	CreateReelCommentNotifications(ctx context.Context, comments []model.ReelCommentNotification) error
 }
 
 type notificationRepositoryImpl struct{ db *mongo.Database }
@@ -55,6 +58,25 @@ func (r *notificationRepositoryImpl) CreateUserNotifications(ctx context.Context
 	docs := make([]interface{}, len(userNotifications))
 	for i, un := range userNotifications {
 		docs[i] = un
+	}
+
+	_, err := r.db.Collection(userNotificationsCollection).InsertMany(ctx, docs)
+	return err
+}
+
+func (r *notificationRepositoryImpl) CreateReelCommentNotification(ctx context.Context, comment *model.ReelCommentNotification) error {
+	_, err := r.db.Collection(userNotificationsCollection).InsertOne(ctx, comment)
+	return err
+}
+
+func (r *notificationRepositoryImpl) CreateReelCommentNotifications(ctx context.Context, comments []model.ReelCommentNotification) error {
+	if len(comments) == 0 {
+		return nil
+	}
+
+	docs := make([]interface{}, len(comments))
+	for i, comment := range comments {
+		docs[i] = comment
 	}
 
 	_, err := r.db.Collection(userNotificationsCollection).InsertMany(ctx, docs)
@@ -243,4 +265,13 @@ func (r *notificationRepositoryImpl) MarkAllCommentNotificationsAsRead(ctx conte
 	}
 
 	return &result.MatchedCount, err
+}
+
+func (r *notificationRepositoryImpl) GetReelCommentNotificationByCommentID(ctx context.Context, commentID int) (*model.ReelCommentNotification, error) {
+	var commentNotification model.ReelCommentNotification
+	err := r.db.Collection(userNotificationsCollection).FindOne(ctx, bson.M{"notification_id": commentID}).Decode(&commentNotification)
+	if err != nil {
+		return nil, err
+	}
+	return &commentNotification, nil
 }

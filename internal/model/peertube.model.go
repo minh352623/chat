@@ -203,12 +203,13 @@ const (
 )
 
 type PeerTubeListVideosParams struct {
-	Start   int     `json:"start"`
-	Count   int     `json:"count"`
-	Sort    string  `json:"sort"`
-	Search  *string `json:"search,omitempty"`
-	Privacy *int    `json:"privacyOneOf,omitempty"`
-	Account *int    `json:"accountId,omitempty"`
+	Start    int     `json:"start"`
+	Count    int     `json:"count"`
+	Sort     string  `json:"sort"`
+	Search   *string `json:"search,omitempty"`
+	Username *string `json:"username,omitempty"`
+	Privacy  *int    `json:"privacyOneOf,omitempty"`
+	Account  *int    `json:"accountId,omitempty"`
 }
 
 type PeerTubeVideoItem struct {
@@ -233,4 +234,60 @@ type PeerTubeVideoItem struct {
 type PeerTubeListVideosResponse struct {
 	Data  []PeerTubeVideoItem `json:"data"`
 	Total int                 `json:"total"`
+}
+
+type PeerTubeCommentThread struct {
+	Comment PeerTubeComment `json:"comment"`
+}
+
+type PeerTubeComment struct {
+	ID           int        `json:"id"`
+	URL          string     `json:"url"`
+	Text         string     `json:"text"`
+	ThreadID     int        `json:"threadId,omitempty"`
+	InReplyToID  int        `json:"inReplyToCommentId,omitempty"`
+	Account      Account    `json:"account"`
+	CreatedAt    time.Time  `json:"createdAt"`
+	UpdatedAt    time.Time  `json:"updatedAt"`
+	TotalReplies int        `json:"totalReplies,omitempty"`
+	DeletedAt    *time.Time `json:"deletedAt,omitempty"`
+	IsDeleted    bool       `json:"isDeleted"`
+}
+
+type SingleCommentThread struct {
+	Comment  PeerTubeComment       `json:"comment"`
+	Children []SingleCommentThread `json:"children"`
+	Total    int                   `json:"total"`
+}
+
+type PeerTubeCommentThreadOnlyResponse struct {
+	Data                    []PeerTubeComment `json:"data"`
+	Total                   int               `json:"total"`
+	TotalNotDeletedComments int               `json:"totalNotDeletedComments"`
+}
+
+type PeerTubeCommentThreadResponse struct {
+	Comment  PeerTubeComment       `json:"comment"`
+	Children []SingleCommentThread `json:"children"`
+	Total    int                   `json:"total"`
+}
+
+type CreatePeerTubeCommentRequest struct {
+	Text        string `json:"text" binding:"required"`
+	InReplyToID *int   `json:"inReplyToCommentId,omitempty"`
+}
+
+type UpdatePeerTubeCommentRequest struct {
+	Text string `json:"text" binding:"required"`
+}
+
+type PeerTubeFlattenedComment struct {
+	Comment PeerTubeComment   `json:"comment"`
+	Replies []PeerTubeComment `json:"replies"`
+}
+
+type PeerTubeFlattenedCommentsResponse struct {
+	Comments   []PeerTubeFlattenedComment `json:"comments"`
+	AccountIds []int                      `json:"account_ids"`
+	Total      int                        `json:"total"`
 }

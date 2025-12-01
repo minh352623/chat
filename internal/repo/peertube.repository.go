@@ -17,6 +17,8 @@ type IPeerTubeUserRepository interface {
 	GenerateMappedUserCacheKey(postID string, operation string) string
 	Create(ctx context.Context, mapping *model.PeerTubeUserMapping) error
 	FindByUserID(ctx context.Context, userID string) (*model.PeerTubeUserMapping, error)
+	FindByUsersIDs(ctx context.Context, accountIDs []int) ([]model.PeerTubeUserMapping, error)
+	FindByAccountID(ctx context.Context, accountID int) (*model.PeerTubeUserMapping, error)
 }
 
 type PeerTubeUserRepositoryImpl struct {
@@ -30,6 +32,31 @@ type PeerTubeVideoRepositoryImpl struct {
 
 func NewPeerTubeUserRepository(db *mongo.Database) IPeerTubeUserRepository {
 	return &PeerTubeUserRepositoryImpl{db: db, redisClient: redisService.RedisService()}
+}
+
+func (p *PeerTubeUserRepositoryImpl) FindByAccountID(ctx context.Context, accountID int) (*model.PeerTubeUserMapping, error) {
+	collection := p.db.Collection("peertube_user_mappings")
+	var mapping model.PeerTubeUserMapping
+	err := collection.FindOne(ctx, bson.M{"account_id": accountID}).Decode(&mapping)
+	if err != nil {
+		return nil, err
+	}
+	return &mapping, nil
+}
+
+func (p *PeerTubeUserRepositoryImpl) FindByUsersIDs(ctx context.Context, accountIDs []int) ([]model.PeerTubeUserMapping, error) {
+	collection := p.db.Collection("peertube_user_mappings")
+	cursor, err := collection.Find(ctx, bson.M{"account_id": bson.M{"$in": accountIDs}})
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	var mappings []model.PeerTubeUserMapping
+	if err := cursor.All(ctx, &mappings); err != nil {
+		return nil, err
+	}
+	return mappings, nil
 }
 
 func (p *PeerTubeUserRepositoryImpl) Create(ctx context.Context, mapping *model.PeerTubeUserMapping) error {

@@ -2,8 +2,13 @@ package repo
 
 import (
 	"context"
+	"ecom/global"
+	"ecom/internal/httpclient"
 	"ecom/internal/model"
+	"ecom/internal/service/peertube"
 	"ecom/internal/service/reels"
+	"ecom/internal/service/user"
+	"fmt"
 	"sync"
 	"time"
 
@@ -26,6 +31,8 @@ type IReelRepository interface {
 	UpdateReelByID(ctx context.Context, reelID bson.ObjectID, reelInfo model.ReelBaseInfo) error
 	FindManyWithCursor(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
 	DeleteReel(ctx context.Context, reelResponse model.ReelBaseInfo, userID string) error
+	DetailVideoFromPeerTubeByUUID(ctx context.Context, id string, userMapping model.PeerTubeUserMapping) (*model.VideoDetailsResponse, error)
+	GetReelResponseFromPeerTube(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error)
 }
 
 type reelRepository struct {
@@ -37,6 +44,84 @@ const (
 	DefaultSort   = "created_at"
 	DefaultSorted = model.ReelSortedDESC
 )
+
+func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error) {
+	userMapping, err := peertube.PeerTubeService().GetPeerTubeUserMapping(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user mapping: %w", err)
+	}
+
+	videoDetails, err := reel.DetailVideoFromPeerTubeByUUID(ctx, reelID, *userMapping)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get video details from PeerTube: %w", err)
+	}
+
+	allowedComment := false
+	if videoDetails.CommentsPolicy.ID == 1 {
+		allowedComment = true
+	}
+
+	reelResponse := &model.ReelResponse{
+		ReelBaseInfo: model.ReelBaseInfo{
+			ID:                 reelID,
+			Title:              videoDetails.Name,
+			Description:        videoDetails.Support,
+			Content:            videoDetails.Description,
+			Tags:               videoDetails.Tags,
+			IsAllowComment:     allowedComment,
+			Type:               model.PostReelType,
+			Status:             model.ReelStatusPublished,
+			CreatedAt:          videoDetails.CreatedAt,
+			UpdatedAt:          videoDetails.UpdatedAt,
+			NotificationStatus: model.NotificationSendStatusSent,
+			Media: []model.Media{
+				{
+					URL:  videoDetails.PlaylistURL,
+					Type: "video",
+				},
+			},
+			Thumbnail: model.Media{
+				URL:  fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.ThumbnailPath),
+				Type: "image",
+			},
+		},
+		Likes:         videoDetails.Likes,
+		TotalComments: videoDetails.Comments,
+		Dislikes:      videoDetails.Dislikes,
+		Views:         videoDetails.Views,
+		Liked:         false,
+	}
+	ownerMapping, err := peertube.PeerTubeService().FindUserMappingByAccountID(ctx, videoDetails.Account.ID)
+
+	if err != nil {
+		return reelResponse, nil
+	} else {
+		owner, err := user.UserService().GetUserByID(ctx, ownerMapping.UserID, apiKey)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get owner: %w", err)
+		}
+
+		reelResponse.OwnerID = owner.ID.String()
+		reelResponse.Owner = &model.AuthorBaseInfoDto{
+			ID:        owner.ID,
+			Email:     owner.Email,
+			FirstName: owner.FirstName,
+			LastName:  owner.LastName,
+			Avatar:    owner.Avatar,
+		}
+	}
+
+	return reelResponse, nil
+}
+
+func (reel *reelRepository) DetailVideoFromPeerTubeByUUID(ctx context.Context, id string, userMapping model.PeerTubeUserMapping) (*model.VideoDetailsResponse, error) {
+	pc := httpclient.NewPeerTubeClient()
+	tokenResp, err := pc.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user token: %w", err)
+	}
+	return pc.GetVideoDetails(ctx, id, tokenResp.AccessToken)
+}
 
 func NewReelRepo(db *mongo.Database) IReelRepository {
 	return &reelRepository{

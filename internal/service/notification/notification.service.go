@@ -27,7 +27,9 @@ type (
 		MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string, roleSlug string) (*int64, error)
 		CreatePostNotification(ctx context.Context, post *model.Post, participants []string, scheduledAt *time.Time) (string, error)
 		CreateCommentNotification(ctx context.Context, comment *model.Comment, participants []string) error
+		CreateReelCommentNotification(ctx context.Context, comment *model.PeerTubeComment, participants []string, receiverID int, senderID int) error
 		CountNotifications(ctx context.Context, userID string, status model.NotificationStatus) (int, error)
+		GetReelCommentNotificationByCommentID(ctx context.Context, commentID int) (*model.ReelCommentNotification, error)
 	}
 )
 

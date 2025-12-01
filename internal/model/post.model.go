@@ -49,6 +49,7 @@ type Post struct {
 	UpdatedBy          *string                `json:"updated_by" bson:"updated_by" binding:"omitempty"`
 	IsRead             *bool                  `json:"is_read" bson:"is_read" binding:"omitempty"`
 	NotificationStatus NotificationSentStatus `json:"notification_status" bson:"notification_status" default:"sent"`
+	PeerTubeVideoUUID  *string                `json:"peer_tube_video_uuid,omitempty" bson:"peer_tube_video_uuid,omitempty"`
 }
 
 type PostInfo struct {
@@ -166,6 +167,7 @@ type PostResponse struct {
 	IsAllowComment      bool                   `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
 	ScheduledAt         *time.Time             `json:"scheduled_at" bson:"scheduled_at" binding:"omitempty"`
 	NotificationStatus  NotificationSentStatus `json:"notification_status" bson:"notification_status" default:"sent"`
+	PeerTubeVideoUUID   *string                `bson:"peer_tube_video_uuid,omitempty" json:"peer_tube_video_uuid,omitempty"`
 }
 
 type PostListResponse struct {

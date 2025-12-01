@@ -84,6 +84,8 @@ definitions:
         type: string
       post_id:
         type: string
+      reel_id:
+        type: integer
       reply_to_comment_id:
         type: string
       time_pin:
@@ -261,6 +263,15 @@ definitions:
     required:
     - content
     type: object
+  model.CreateReelComment:
+    properties:
+      content:
+        type: string
+      reply_to_comment_id:
+        type: integer
+    required:
+    - content
+    type: object
   model.Log:
     properties:
       action:
@@ -415,6 +426,8 @@ definitions:
         items:
           type: string
         type: array
+      peer_tube_video_uuid:
+        type: string
       scheduled_at:
         type: string
       sound:
@@ -506,6 +519,8 @@ definitions:
         items:
           type: string
         type: array
+      peer_tube_video_uuid:
+        type: string
       scheduled_at:
         type: string
       sound:
@@ -579,6 +594,8 @@ definitions:
         items:
           type: string
         type: array
+      peer_tube_video_uuid:
+        type: string
       scheduled_at:
         type: string
       sound:
@@ -3218,6 +3235,94 @@ paths:
       summary: Update a reel
       tags:
       - posts
+  /reels/{id}/comments:
+    get:
+      consumes:
+      - application/json
+      description: Cursor-based reels
+      parameters:
+      - description: Reel id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      - description: Cursor for pagination
+        in: query
+        name: cursor
+        type: string
+      - description: 'Number of comments to fetch (default: 10, max: 50)'
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Detail reels
+      tags:
+      - reels
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Comment creation request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreateReelComment'
+      - description: Reel ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.CommentReply'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Create a new comment or reply
+      tags:
+      - comments
   /reels/admin:
     get:
       consumes:
