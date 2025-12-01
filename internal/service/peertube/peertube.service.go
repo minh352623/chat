@@ -15,7 +15,7 @@ import (
 
 type IPeerTubeService interface {
 	GetOrCreatePeerTubeUser(ctx context.Context, userInfo model.JwtPayloadKc) (*model.PeerTubeUserMapping, error)
-	GetPeerTubeUserMapping(ctx context.Context, userID string) (*model.PeerTubeUserMapping, error)
+	GetPeerTubeUserMapping(ctx context.Context, userID string, userInfo ...model.JwtPayloadKc) (*model.PeerTubeUserMapping, error)
 	ListVideos(ctx context.Context, mapping *model.PeerTubeUserMapping, params model.PeerTubeListVideosParams) (*model.PeerTubeListVideosResponse, error)
 
 	UploadVideoPeerTube(ctx context.Context, videoFile []byte, userMapping *model.PeerTubeUserMapping, uploadReq model.PeerTubeVideoUploadRequest) (*model.VideoUploadResponse, error)
@@ -92,13 +92,20 @@ func (s *peerTubeService) GetOrCreatePeerTubeUser(ctx context.Context, userInfo 
 	return mapping, nil
 }
 
-func (s *peerTubeService) GetPeerTubeUserMapping(ctx context.Context, userID string) (*model.PeerTubeUserMapping, error) {
+func (s *peerTubeService) GetPeerTubeUserMapping(ctx context.Context, userID string, userInfo ...model.JwtPayloadKc) (*model.PeerTubeUserMapping, error) {
 	mapping, err := s.peerTubeUserRepo.FindByUserID(ctx, userID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to find PeerTube user mapping: %w", err)
 	}
 	if mapping == nil {
-		return nil, fmt.Errorf("PeerTube user mapping not found for user %s", userID)
+		if len(userInfo) == 0 {
+			return nil, fmt.Errorf("user info is required")
+		}
+		userMapping, err := s.GetOrCreatePeerTubeUser(ctx, userInfo[0])
+		if err != nil {
+			return nil, fmt.Errorf("failed to get or create PeerTube user: %w", err)
+		}
+		return userMapping, nil
 	}
 	return mapping, nil
 }
