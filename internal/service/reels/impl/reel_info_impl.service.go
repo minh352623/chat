@@ -16,6 +16,7 @@ import (
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.uber.org/zap"
 )
 
 type reelInfoServiceImpl struct {
@@ -42,6 +43,8 @@ func (reel *reelInfoServiceImpl) GetReelResponseFromPeerTube(ctx context.Context
 		return nil, fmt.Errorf("failed to get user mapping: %w", err)
 	}
 
+	global.Logger.Info("userMapping", zap.Any("userMapping", userMapping))
+
 	videoDetails, err := reels.ReelInfoService().DetailVideoFromPeerTubeByUUID(ctx, reelID, *userMapping)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get video details from PeerTube: %w", err)
@@ -53,7 +56,9 @@ func (reel *reelInfoServiceImpl) GetReelResponseFromPeerTube(ctx context.Context
 	}
 
 	owner, err := user.UserService().GetUserByID(ctx, userMapping.UserID, apiKey)
-
+	if err != nil {
+		return nil, fmt.Errorf("failed to get owner user by ID: %w", err)
+	}
 	reelResponse := &model.ReelResponse{
 		ReelBaseInfo: model.ReelBaseInfo{
 			ID:                 reelID,
@@ -198,15 +203,15 @@ func (reel *reelInfoServiceImpl) GetReelByID(ctx context.Context, reelID string,
 	return &reelsResponse, nil
 }
 
-func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error) {
+func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, userInfo model.JwtPayloadKc) (*model.ReelCursorResponse, error) {
 	reelsResponse := &model.ReelCursorResponse{
 		Reels:   make([]model.ReelResponse, 0),
 		HasMore: false,
 	}
 
-	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID)
+	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID, userInfo)
 	if err != nil {
-		return nil, err
+		return reelsResponse, nil
 	}
 
 	params := model.PeerTubeListVideosParams{
