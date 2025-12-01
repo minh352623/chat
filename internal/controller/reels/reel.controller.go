@@ -568,7 +568,7 @@ func (c *ReelController) Lists(ctx *gin.Context) {
 		return
 	}
 
-	res, err := reels.ReelInfoService().GetReelsWithCursorForUser(ctx, userInfo.Sub.String(), apiKey, cursorParams, *userInfo)
+	res, err := reels.ReelInfoService().GetReelsWithCursorForUser(ctx, userInfo.Sub.String(), apiKey, cursorParams)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
