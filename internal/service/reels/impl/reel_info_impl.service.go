@@ -430,6 +430,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 	}
 
 	params := model.PeerTubeListVideosParams{
+		Sort:  "-createdAt",
 		Count: 10,
 	}
 

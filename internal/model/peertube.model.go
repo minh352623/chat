@@ -24,6 +24,7 @@ type DetailSimpleVideoResponse struct {
 	Files              []PlaylistFile      `json:"files"`
 	CommentsPolicy     CommentsPolicy      `json:"commentsPolicy,omitempty"`
 	Account            Account             `json:"account,omitempty"`
+	Privacy            PeerTubePrivacy     `json:"privacy,omitempty"`
 }
 
 type VideoState struct {
@@ -212,23 +213,25 @@ type PeerTubeListVideosParams struct {
 	Account  *int    `json:"accountId,omitempty"`
 }
 
+type PeerTubePrivacy struct {
+	ID    int    `json:"id"`
+	Label string `json:"label"`
+}
+
 type PeerTubeVideoItem struct {
-	ID            int       `json:"id"`
-	UUID          string    `json:"uuid"`
-	ShortUUID     string    `json:"shortUUID"`
-	Name          string    `json:"name"`
-	ThumbnailPath string    `json:"thumbnailPath"`
-	PreviewPath   string    `json:"previewPath"`
-	PublishedAt   time.Time `json:"publishedAt"`
-	UpdatedAt     time.Time `json:"updatedAt"`
-	Privacy       struct {
-		ID    int    `json:"id"`
-		Label string `json:"label"`
-	} `json:"privacy"`
-	Views                int    `json:"views"`
-	Likes                int    `json:"likes"`
-	Dislikes             int    `json:"dislikes"`
-	TruncatedDescription string `json:"truncatedDescription"`
+	ID                   int             `json:"id"`
+	UUID                 string          `json:"uuid"`
+	ShortUUID            string          `json:"shortUUID"`
+	Name                 string          `json:"name"`
+	ThumbnailPath        string          `json:"thumbnailPath"`
+	PreviewPath          string          `json:"previewPath"`
+	PublishedAt          time.Time       `json:"publishedAt"`
+	UpdatedAt            time.Time       `json:"updatedAt"`
+	Privacy              PeerTubePrivacy `json:"privacy"`
+	Views                int             `json:"views"`
+	Likes                int             `json:"likes"`
+	Dislikes             int             `json:"dislikes"`
+	TruncatedDescription string          `json:"truncatedDescription"`
 }
 
 type PeerTubeListVideosResponse struct {
