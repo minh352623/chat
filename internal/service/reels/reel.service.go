@@ -16,10 +16,10 @@ type (
 		GetReelByIDForAdmin(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error)
 		GetReelByIDForUser(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error)
 		GetReelsWithCursorForAdmin(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error)
-		GetReelsWithCursorForUser(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error)
+		GetReelsWithCursorForUser(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, userInfo model.JwtPayloadKc) (*model.ReelCursorResponse, error)
 		ListCommentsByPostID(ctx context.Context, reelID string, limit int, cursor *string, userID string, key string) (*model.ReelCommentResponse, error)
 		GetReelCommentByID(ctx context.Context, reelID string, commentID int, userID string, apiKey string) (*model.ReelComment, error)
-		GetMyReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error)
+		GetMyReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, userInfo model.JwtPayloadKc) (*model.ReelCursorResponse, error)
 	}
 
 	IReelHandlerService interface {

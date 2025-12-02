@@ -3562,6 +3562,51 @@ paths:
       summary: Approved reels status
       tags:
       - reels
+  /reels/my-reels:
+    get:
+      consumes:
+      - application/json
+      description: Cursor-based reels
+      parameters:
+      - in: query
+        name: cursor
+        type: string
+      - in: query
+        name: limit
+        type: integer
+      - in: query
+        name: sort
+        type: string
+      - enum:
+        - asc
+        - desc
+        in: query
+        name: sorted
+        type: string
+        x-enum-varnames:
+        - ReelSortedASC
+        - ReelSortedDESC
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: List reels
+      tags:
+      - reels
   /settings/application-by-key:
     get:
       consumes:

@@ -14,6 +14,7 @@ type ApplicationDto struct {
 	BasicAuth   string     `json:"basic_auth"`
 	DateCreated time.Time  `json:"date_created"`
 	DateUpdated *time.Time `json:"date_updated"`
+	MaxFileSize int        `json:"max_file_size"`
 }
 type GetAcademicYearWithPaginationParams struct {
 	model.PaginationRequest

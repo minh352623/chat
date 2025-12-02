@@ -6,6 +6,8 @@ import (
 	"ecom/internal/httpclient"
 	"ecom/internal/model"
 	"ecom/internal/repo"
+	"ecom/internal/service/application"
+	"ecom/internal/service/application/types"
 	"ecom/internal/service/notification"
 	"ecom/internal/service/post"
 	"ecom/internal/service/user"
@@ -144,17 +146,25 @@ func (s *postServiceImpl) GetPostByIDWithComments(ctx context.Context, postId st
 
 func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *model.CreatePostRequest, key string) (*model.PostResponse, error) {
 	var (
-		media    []model.Media
-		wg       sync.WaitGroup
-		userInfo *vo.UserDto
-		userIds  []uuid.UUID
-		err      error
+		media           []model.Media
+		wg              sync.WaitGroup
+		userInfo        *vo.UserDto
+		userIds         []uuid.UUID
+		err             error
+		applicationInfo *types.ApplicationDto
 	)
 
-	wg.Add(1)
+	wg.Add(2)
 	go func() {
 		defer wg.Done()
 		userInfo, err = user.UserService().GetUserByID(ctx, userID, key)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		_, applicationInfo, err = application.ApplicationInfo().GetApplicationByKey(ctx, key)
 		if err != nil {
 			return
 		}
@@ -183,7 +193,7 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 
 		web3StorageClient := httpclient.NewWeb3StorageClient()
 		for _, file := range req.Media {
-			if !utils.ValidateBase64Size(file, 10240) {
+			if !utils.ValidateBase64Size(file, applicationInfo.MaxFileSize) {
 				return &model.PostResponse{}, fmt.Errorf("media size exceeds limit")
 			}
 			images = append(images, model.ImageDto{
