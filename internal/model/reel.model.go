@@ -109,11 +109,12 @@ type ReelResponse struct {
 }
 
 type ReelCursorParams struct {
-	Cursor  *string   `form:"cursor" json:"cursor,omitempty"`
-	Privacy *int      `form:"privacy" json:"privacy,omitempty"`
-	Limit   *int      `form:"limit" json:"limit,omitempty"`
-	Sort    *string   `form:"sort" json:"sort,omitempty"`
-	Sorted  *ReelSort `form:"sorted" json:"sorted,omitempty"`
+	Cursor          *string             `form:"cursor" json:"cursor,omitempty"`
+	Privacy         *int                `form:"privacy" json:"privacy,omitempty"`
+	ApprovingStatus ReelApprovingStatus `form:"approving_status" json:"approving_status,omitempty"`
+	Limit           *int                `form:"limit" json:"limit,omitempty"`
+	Sort            *string             `form:"sort" json:"sort,omitempty"`
+	Sorted          *ReelSort           `form:"sorted" json:"sorted,omitempty"`
 }
 
 type ReelCursorResponse struct {

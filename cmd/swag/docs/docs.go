@@ -3165,6 +3165,21 @@ const docTemplate = `{
                 "summary": "List reels",
                 "parameters": [
                     {
+                        "enum": [
+                            "pending",
+                            "approved",
+                            "rejected"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "ReelApprovingStatusPending",
+                            "ReelApprovingStatusApproved",
+                            "ReelApprovingStatusRejected"
+                        ],
+                        "name": "approving_status",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "name": "cursor",
                         "in": "query"
@@ -3383,6 +3398,21 @@ const docTemplate = `{
                 ],
                 "summary": "List reels",
                 "parameters": [
+                    {
+                        "enum": [
+                            "pending",
+                            "approved",
+                            "rejected"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "ReelApprovingStatusPending",
+                            "ReelApprovingStatusApproved",
+                            "ReelApprovingStatusRejected"
+                        ],
+                        "name": "approving_status",
+                        "in": "query"
+                    },
                     {
                         "type": "string",
                         "name": "cursor",
@@ -3756,6 +3786,21 @@ const docTemplate = `{
                 ],
                 "summary": "List reels",
                 "parameters": [
+                    {
+                        "enum": [
+                            "pending",
+                            "approved",
+                            "rejected"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "ReelApprovingStatusPending",
+                            "ReelApprovingStatusApproved",
+                            "ReelApprovingStatusRejected"
+                        ],
+                        "name": "approving_status",
+                        "in": "query"
+                    },
                     {
                         "type": "string",
                         "name": "cursor",
