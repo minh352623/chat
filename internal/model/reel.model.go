@@ -190,3 +190,7 @@ type ReelCommentResponse struct {
 type MarkReelCommentNotificationsReadRequest struct {
 	NotificationIDs []int `json:"notification_ids" binding:"required,min=1,dive,required"`
 }
+
+type MarkAllReelNotificationsReadRequest struct {
+	ReelID string `json:"reel_id" binding:"required"`
+}

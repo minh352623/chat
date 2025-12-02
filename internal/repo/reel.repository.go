@@ -35,6 +35,7 @@ type IReelRepository interface {
 	GetReelResponseFromPeerTube(ctx context.Context, reelID string, userID *string, apiKey string) (*model.ReelResponse, error)
 	CountUnreadComments(ctx context.Context, reelID string, userID *string, accountID int) (int64, int64, error)
 	MarkCommentNotificationAsRead(ctx context.Context, commentIDs []int, userID string) error
+	MarkAllReelNotificationsAsRead(ctx context.Context, reelID string, userID string) (int64, error)
 }
 
 type reelRepository struct {
@@ -46,6 +47,31 @@ const (
 	DefaultSort   = "created_at"
 	DefaultSorted = model.ReelSortedDESC
 )
+
+func (reel *reelRepository) MarkAllReelNotificationsAsRead(ctx context.Context, reelID string, userID string) (int64, error) {
+	now := time.Now()
+	result, err := reel.db.Collection("user_notifications").UpdateMany(
+		ctx,
+		bson.M{
+			"reel_id": reelID,
+			"user_id": userID,
+			"status":  model.NotificationStatusUnread,
+		},
+		bson.M{
+			"$set": bson.M{
+				"status":     model.NotificationStatusRead,
+				"read_at":    now,
+				"updated_at": now,
+			},
+		},
+	)
+
+	if err != nil {
+		return 0, err
+	}
+
+	return result.ModifiedCount, nil
+}
 
 func (reel *reelRepository) MarkCommentNotificationAsRead(ctx context.Context, commentIDs []int, userID string) error {
 	now := time.Now()
