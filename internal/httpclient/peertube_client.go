@@ -253,7 +253,6 @@ func (pc *PeerTubeClient) GetUserToken(ctx context.Context, username, password s
 	if err == nil && cachedToken != "" {
 		var tokenResp model.PeerTubeTokenResponse
 		if err := json.Unmarshal([]byte(cachedToken), &tokenResp); err == nil {
-			fmt.Println(tokenResp.AccessToken)
 			if time.Now().Unix() < (time.Now().Unix() + int64(tokenResp.ExpiresIn) - 60) {
 				return &tokenResp, nil
 			}
@@ -585,9 +584,9 @@ func (pc *PeerTubeClient) ListVideos(ctx context.Context, params model.PeerTubeL
 	if err != nil {
 		return nil, err
 	}
-	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
+
+	req.Header.Set("Authorization", "Bearer "+token)
+
 	resp, err := pc.httpClient.Do(req.WithContext(ctx))
 	if err != nil {
 		return nil, err

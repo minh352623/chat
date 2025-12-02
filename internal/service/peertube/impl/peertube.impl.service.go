@@ -106,6 +106,7 @@ func (s *peerTubeService) GetPeerTubeUserMapping(ctx context.Context, userID str
 	}
 	return mapping, nil
 }
+
 func (s *peerTubeService) UploadVideoPeerTube(
 	ctx context.Context,
 	videoFile []byte,
@@ -169,6 +170,7 @@ func (s *peerTubeService) ListVideos(ctx context.Context, mapping *model.PeerTub
 			return nil, fmt.Errorf("get user token: %w", err)
 		}
 		token = tResp.AccessToken
+		fmt.Println(token, userName)
 	} else {
 		tResp, err := s.peerTubeClient.GetAdminToken(ctx)
 		if err != nil {

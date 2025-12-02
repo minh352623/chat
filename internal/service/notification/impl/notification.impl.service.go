@@ -28,7 +28,7 @@ func NewNotificationServiceImpl(notificationRepo repo.INotificationRepository, c
 	}
 }
 
-func (s *notificationServiceImpl) CreateReelCommentNotification(ctx context.Context, comment *model.PeerTubeComment, participants []string, receiverID int, senderID int) error {
+func (s *notificationServiceImpl) CreateReelCommentNotification(ctx context.Context, comment *model.PeerTubeComment, participants []string, receiverID int, senderID int, reelID string) error {
 	var userReelNotifications []model.ReelCommentNotification
 
 	for _, participantID := range participants {
@@ -41,6 +41,7 @@ func (s *notificationServiceImpl) CreateReelCommentNotification(ctx context.Cont
 			NotificationID:            comment.ID,
 			PeerTubeReceivedAccountID: receiverID,
 			PeerTubeSenderAccountID:   senderID,
+			ReelID:                    reelID,
 		})
 	}
 
