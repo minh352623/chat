@@ -16,6 +16,8 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		reelRouter.GET("", reels.Reels.Lists)
 		reelRouter.GET("/my-reels", reels.Reels.MyVideos)
 		reelRouter.POST("", reels.Reels.CreateReel)
+		reelRouter.POST("/:id/like", reels.Reels.LikeReel)
+		reelRouter.POST("/:id/unlike", reels.Reels.UnlikeReel)
 		reelRouter.GET("/:id", reels.Reels.GetReelByID)
 		reelRouter.GET("/:id/comments", reels.Reels.ListCommentsByReelID)
 		reelRouter.POST("/:id/comments", reels.Reels.CreateComment)

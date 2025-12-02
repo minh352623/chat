@@ -2944,6 +2944,9 @@ paths:
         name: limit
         type: integer
       - in: query
+        name: privacy
+        type: integer
+      - in: query
         name: sort
         type: string
       - enum:
@@ -3323,6 +3326,106 @@ paths:
       summary: Create a new comment or reply
       tags:
       - comments
+  /reels/{id}/like:
+    post:
+      consumes:
+      - application/json
+      description: Add a like to a post
+      parameters:
+      - description: Post ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  additionalProperties: true
+                  type: object
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Like a post
+      tags:
+      - posts
+  /reels/{id}/unlike:
+    post:
+      consumes:
+      - application/json
+      description: Remove a like from a post
+      parameters:
+      - description: Post ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  additionalProperties: true
+                  type: object
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Unlike a post
+      tags:
+      - posts
   /reels/admin:
     get:
       consumes:
@@ -3334,6 +3437,9 @@ paths:
         type: string
       - in: query
         name: limit
+        type: integer
+      - in: query
+        name: privacy
         type: integer
       - in: query
         name: sort
@@ -3573,6 +3679,9 @@ paths:
         type: string
       - in: query
         name: limit
+        type: integer
+      - in: query
+        name: privacy
         type: integer
       - in: query
         name: sort

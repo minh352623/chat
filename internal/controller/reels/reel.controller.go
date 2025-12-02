@@ -27,6 +27,82 @@ func NewReelController() *ReelController {
 	return &ReelController{}
 }
 
+// LikeReel godoc
+// @Summary Like a post
+// @Description Add a like to a post
+// @Tags posts
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Post ID"
+// @Success 200 {object} response.ResponseData{data=map[string]interface{}}
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/{id}/like [post]
+// @Param api_key query string true "Api key"
+func (c *ReelController) LikeReel(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	reelID := ctx.Param("id")
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	err = reels.ReelHandlerService().LikeReel(ctx, reelID, userInfo.Sub.String(), apiKey, *userInfo)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{"id": reelID})
+}
+
+// UnlikeReel godoc
+// @Summary Unlike a post
+// @Description Remove a like from a post
+// @Tags posts
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Post ID"
+// @Success 200 {object} response.ResponseData{data=map[string]interface{}}
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/{id}/unlike [post]
+// @Param api_key query string true "Api key"
+func (c *ReelController) UnlikeReel(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	reelID := ctx.Param("id")
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	err = reels.ReelHandlerService().UnLikeReel(ctx, reelID, userInfo.Sub.String(), apiKey, *userInfo)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{"id": reelID})
+}
+
 // CreateComment godoc
 // @Summary Create a new comment or reply
 // @Tags comments

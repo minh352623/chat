@@ -169,6 +169,12 @@ func (s *peerTubeService) ListVideos(ctx context.Context, mapping *model.PeerTub
 			return nil, fmt.Errorf("get user token: %w", err)
 		}
 		token = tResp.AccessToken
+	} else {
+		tResp, err := s.peerTubeClient.GetAdminToken(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("get admin token: %w", err)
+		}
+		token = tResp.AccessToken
 	}
 
 	return s.peerTubeClient.ListVideos(ctx, params, token)

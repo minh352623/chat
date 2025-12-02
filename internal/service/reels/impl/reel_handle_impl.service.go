@@ -36,6 +36,72 @@ func NewReelHandlerServiceImpl(
 	}
 }
 
+func (reel *reelHandlerServiceImpl) UnLikeReel(ctx context.Context, reelID string, userID string, key string, userInfo model.JwtPayloadKc) error {
+	userMapping, err := reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, userInfo)
+
+	if err != nil {
+		return fmt.Errorf("failed to get PeerTube user: %w", err)
+	}
+
+	pc := httpclient.NewPeerTubeClient()
+	tokenResp, err := pc.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
+
+	if err != nil {
+		return fmt.Errorf("failed to get PeerTube token: %w", err)
+	}
+
+	err = pc.RatingVideo(ctx, reelID, false, tokenResp.AccessToken)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (reel *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string, userID string, key string, userInfo model.JwtPayloadKc) error {
+	userMapping, err := reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, userInfo)
+
+	if err != nil {
+		return fmt.Errorf("failed to get PeerTube user: %w", err)
+	}
+
+	pc := httpclient.NewPeerTubeClient()
+	tokenResp, err := pc.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
+
+	if err != nil {
+		return fmt.Errorf("failed to get PeerTube token: %w", err)
+	}
+
+	err = pc.RatingVideo(ctx, reelID, true, tokenResp.AccessToken)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (reel *reelHandlerServiceImpl) UnlikeReel(ctx context.Context, reelID string, userID string, key string, userInfo model.JwtPayloadKc) error {
+	userMapping, err := reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, userInfo)
+
+	if err != nil {
+		return fmt.Errorf("failed to get PeerTube user: %w", err)
+	}
+
+	pc := httpclient.NewPeerTubeClient()
+	tokenResp, err := pc.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
+
+	if err != nil {
+		return fmt.Errorf("failed to get PeerTube token: %w", err)
+	}
+
+	err = pc.RatingVideo(ctx, reelID, false, tokenResp.AccessToken)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
 func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelArgs, apiKey string) (*model.ReelResponse, error) {
 	var (
 		reelResponse *model.ReelResponse

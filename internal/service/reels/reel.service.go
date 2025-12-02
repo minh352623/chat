@@ -31,6 +31,8 @@ type (
 		DeleteReel(ctx context.Context, reelID string, userID string, key string) error
 		DeleteReelForAdmin(ctx context.Context, reelID string, userID string, key string) error
 		CreateReelCommentInPeerTube(ctx context.Context, videoUUID string, req *model.CreateReelCommentRequest, userID string, inReplyToID *int, apiKey string) (*model.PeerTubeComment, error)
+		LikeReel(ctx context.Context, reelID string, userID string, key string, userInfo model.JwtPayloadKc) error
+		UnLikeReel(ctx context.Context, reelID string, userID string, key string, userInfo model.JwtPayloadKc) error
 		//UpdateReel()
 		//DeleteReel()
 	}
