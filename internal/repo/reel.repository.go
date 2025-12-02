@@ -47,8 +47,11 @@ const (
 
 func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, reelID string, userID *string, apiKey string) (*model.ReelResponse, error) {
 	var (
-		userMapping *model.PeerTubeUserMapping
-		err         error
+		userMapping  *model.PeerTubeUserMapping
+		wg           sync.WaitGroup
+		err          error
+		videoDetails *model.VideoDetailsResponse
+		isLike       bool
 	)
 	if userID != nil {
 		userMapping, err = peertube.PeerTubeService().GetPeerTubeUserMapping(ctx, *userID)
@@ -57,7 +60,23 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 		}
 	}
 
-	videoDetails, err := reel.DetailVideoFromPeerTubeByUUID(ctx, reelID, userMapping)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		videoDetails, err = reel.DetailVideoFromPeerTubeByUUID(ctx, reelID, userMapping)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		isLike, err = reel.UserIsLikeVideo(ctx, reelID, userMapping)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
 	if err != nil {
 		return nil, fmt.Errorf("failed to get video details from PeerTube: %w", err)
 	}
@@ -96,7 +115,7 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 		TotalComments: videoDetails.Comments,
 		Dislikes:      videoDetails.Dislikes,
 		Views:         videoDetails.Views,
-		Liked:         false,
+		Liked:         isLike,
 	}
 
 	if videoDetails.Privacy.ID == int(model.PeerTubePrivacyPublic) {
@@ -126,6 +145,28 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 	}
 
 	return reelResponse, nil
+}
+
+func (reel *reelRepository) UserIsLikeVideo(ctx context.Context, id string, userMapping *model.PeerTubeUserMapping) (bool, error) {
+	pc := httpclient.NewPeerTubeClient()
+	var (
+		tokenResp *model.PeerTubeTokenResponse
+		err       error
+	)
+
+	if userMapping != nil {
+		tokenResp, err = pc.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
+		if err != nil {
+			return false, fmt.Errorf("failed to get user token: %w", err)
+		}
+	} else {
+		tokenResp, err = pc.GetAdminToken(ctx)
+		if err != nil {
+			return false, fmt.Errorf("failed to get server token: %w", err)
+		}
+	}
+	fmt.Println(tokenResp.AccessToken)
+	return pc.GetVideoRating(ctx, id, tokenResp.AccessToken)
 }
 
 func (reel *reelRepository) DetailVideoFromPeerTubeByUUID(ctx context.Context, id string, userMapping *model.PeerTubeUserMapping) (*model.VideoDetailsResponse, error) {

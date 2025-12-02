@@ -334,6 +334,42 @@ func (pc *PeerTubeClient) GetUserByUsername(ctx context.Context, username string
 	return &result, nil
 }
 
+// GetVideoRating checks if a user has liked a video
+func (pc *PeerTubeClient) GetVideoRating(ctx context.Context, videoID, token string) (bool, error) {
+	endpoint := fmt.Sprintf("/api/v1/users/me/videos/%s/rating", videoID)
+	req, err := pc.NewRequest("GET", endpoint, nil)
+	if err != nil {
+		return false, fmt.Errorf("failed to create request: %w", err)
+	}
+	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
+
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return false, fmt.Errorf("failed to get video rating: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusNotFound {
+		// Video exists but user hasn't rated it
+		return false, nil
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return false, fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	var ratingResponse struct {
+		Rating string `json:"rating"`
+	}
+
+	if err := json.NewDecoder(resp.Body).Decode(&ratingResponse); err != nil {
+		return false, fmt.Errorf("failed to decode rating response: %w", err)
+	}
+
+	return ratingResponse.Rating == "like", nil
+}
+
 func (pc *PeerTubeClient) GetUserByUserID(ctx context.Context, userID int) (*model.PeerTubeUserByUserIDResponse, error) {
 	endpoint := fmt.Sprintf("/api/v1/users/%d", userID)
 	req, err := pc.NewRequest("GET", endpoint, nil)
