@@ -13,7 +13,7 @@ type (
 	IReelInfoService interface {
 		GetReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, baseVisibility bson.M) (*model.ReelCursorResponse, error)
 		GetReelByID(ctx context.Context, reelID string, userID string, apiKey string, baseVisibility bson.M) (*model.ReelResponse, error)
-		GetReelByIDForAdmin(ctx context.Context, reelID string, apiKey string) (*model.ReelResponse, error)
+		GetReelByIDForAdmin(ctx context.Context, reelID string, apiKey string, userID string) (*model.ReelResponse, error)
 		GetReelByIDForUser(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error)
 		GetReelsWithCursorForAdmin(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error)
 		GetReelsWithCursorForUser(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, userInfo model.JwtPayloadKc) (*model.ReelCursorResponse, error)

@@ -5332,7 +5332,7 @@ const docTemplate = `{
                     "$ref": "#/definitions/model.NotificationSentStatus"
                 },
                 "oldest_unread_comment": {
-                    "type": "string"
+                    "type": "integer"
                 },
                 "owner": {
                     "$ref": "#/definitions/model.AuthorBaseInfoDto"

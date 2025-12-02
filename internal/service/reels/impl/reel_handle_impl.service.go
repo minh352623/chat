@@ -429,7 +429,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 		return nil, err
 	}
 
-	reelBaseInfo, err := reels.ReelInfoService().GetReelByIDForAdmin(ctx, args.ReelID, apiKey)
+	reelBaseInfo, err := reels.ReelInfoService().GetReelByIDForAdmin(ctx, args.ReelID, apiKey, userID)
 	if err != nil {
 		return nil, err
 	}

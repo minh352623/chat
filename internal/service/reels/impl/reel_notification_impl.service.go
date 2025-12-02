@@ -36,7 +36,6 @@ func (c *reelCommentNotification) SendCommentNotifications(ctx context.Context, 
 	var (
 		wg                         sync.WaitGroup
 		err                        error
-		participants               []string
 		replyToCommentNotification *model.ReelCommentNotification
 		owner                      *vo.UserDto
 		ownerMapping               *model.PeerTubeUserMapping
@@ -71,11 +70,6 @@ func (c *reelCommentNotification) SendCommentNotifications(ctx context.Context, 
 
 	filteredParticipants := make([]string, 0)
 
-	mappedParticipant := make(map[string]bool)
-	for _, participant := range participants {
-		mappedParticipant[participant] = true
-	}
-
 	var (
 		commenterMapping       *model.PeerTubeUserMapping
 		parentCommenterMapping *model.PeerTubeUserMapping
@@ -91,7 +85,7 @@ func (c *reelCommentNotification) SendCommentNotifications(ctx context.Context, 
 	go func() {
 		defer wg.Done()
 		if replyToCommentNotification != nil {
-			parentCommenterMapping, err = c.peerTubeService.FindUserMappingByAccountID(ctx, replyToCommentNotification.PeerTubeReceivedAccountID)
+			parentCommenterMapping, err = c.peerTubeService.FindUserMappingByAccountID(ctx, replyToCommentNotification.PeerTubeSenderAccountID)
 			if err != nil {
 				global.Logger.Error("Failed to get post participants", zap.Error(err))
 			}
@@ -105,37 +99,29 @@ func (c *reelCommentNotification) SendCommentNotifications(ctx context.Context, 
 	}
 
 	if replyToCommentNotification == nil {
-		parentCommenterMapping = commenterMapping
+		parentCommenterMapping = ownerMapping
 	}
 
 	if comment.InReplyToID != 0 && replyToCommentNotification != nil {
-		if comment.Account.ID != replyToCommentNotification.PeerTubeSenderAccountID {
-			if err != nil {
-				global.Logger.Error("Failed to get post participants", zap.Error(err))
-				return err
-			}
-			parentInfo, err := user.UserService().GetUserByID(ctx, commenterMapping.UserID, key)
-			if err == nil {
-				if parentInfo.Role.Slug == owner.Role.Slug {
-					//filteredParticipants = append(filteredParticipants, owner.Role.Slug)
-				} else {
-					filteredParticipants = append(filteredParticipants, parentCommenterMapping.UserID)
-				}
-			}
+		if comment.Account.ID != parentCommenterMapping.AccountID {
+			//parentInfo, err := user.UserService().GetUserByID(ctx, parentCommenterMapping.UserID, key)
+			//if err == nil {
+			//if parentInfo.Role.Slug == owner.Role.Slug {
+			//filteredParticipants = append(filteredParticipants, owner.Role.Slug)
+			//} else {
+			//}
+			filteredParticipants = append(filteredParticipants, parentCommenterMapping.UserID)
+			//}
 		}
 
-		if comment.InReplyToID != 0 && comment.Account.ID != replyToCommentNotification.PeerTubeReceivedAccountID {
-			if err == nil {
-				filteredParticipants = append(filteredParticipants, parentCommenterMapping.UserID)
-			}
-		}
+		//if comment.Account.ID != replyToCommentNotification.PeerTubeReceivedAccountID {
+		//	if err == nil {
+		//		filteredParticipants = append(filteredParticipants, parentCommenterMapping.UserID)
+		//	}
+		//}
 	} else {
 		if comment.Account.ID != ownerMapping.AccountID {
-			if mappedParticipant[owner.Role.Slug] {
-				filteredParticipants = append(filteredParticipants, owner.Role.Slug)
-			} else {
-				filteredParticipants = append(filteredParticipants, owner.ID.String())
-			}
+			filteredParticipants = append(filteredParticipants, owner.ID.String())
 		}
 	}
 
@@ -191,11 +177,9 @@ func (c *reelCommentNotification) SendCommentNotifications(ctx context.Context, 
 		wg.Wait()
 	}
 
-	if parentCommenterMapping != nil {
-		if err := notification.NotificationService().CreateReelCommentNotification(context.Background(), comment,
-			filteredParticipants, parentCommenterMapping.AccountID,
-			ownerMapping.AccountID); err != nil {
-		}
+	if err := notification.NotificationService().CreateReelCommentNotification(context.Background(), comment,
+		filteredParticipants, parentCommenterMapping.AccountID,
+		commenterMapping.AccountID, reel.ID); err != nil {
 	}
 
 	global.Logger.Info("Comment notifications sent successfully", zap.Int("recipients", len(filteredParticipants)))

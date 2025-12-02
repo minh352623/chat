@@ -33,6 +33,7 @@ type IReelRepository interface {
 	DeleteReel(ctx context.Context, reelResponse model.ReelBaseInfo, userID string) error
 	DetailVideoFromPeerTubeByUUID(ctx context.Context, id string, userMapping *model.PeerTubeUserMapping) (*model.VideoDetailsResponse, error)
 	GetReelResponseFromPeerTube(ctx context.Context, reelID string, userID *string, apiKey string) (*model.ReelResponse, error)
+	CountUnreadComments(ctx context.Context, reelID string, userID *string, accountID int) (int64, int64, error)
 }
 
 type reelRepository struct {
@@ -45,22 +46,74 @@ const (
 	DefaultSorted = model.ReelSortedDESC
 )
 
-func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, reelID string, userID *string, apiKey string) (*model.ReelResponse, error) {
+func (reel *reelRepository) CountUnreadComments(ctx context.Context, reelID string, userID *string, accountID int) (int64, int64, error) {
+	totalUnreadComments := 0
+	oldestUnreadCommentID := 0
 	var (
-		userMapping  *model.PeerTubeUserMapping
-		wg           sync.WaitGroup
-		err          error
-		videoDetails *model.VideoDetailsResponse
-		isLike       bool
+		notifications []model.ReelCommentNotification
+		err           error
 	)
-	if userID != nil {
-		userMapping, err = peertube.PeerTubeService().GetPeerTubeUserMapping(ctx, *userID)
-		if err != nil {
-			return nil, fmt.Errorf("failed to get user mapping: %w", err)
-		}
+
+	filterUnreadComments := bson.M{
+		"$and": []bson.M{
+			bson.M{
+				"$or": []bson.M{
+					bson.M{
+						"user_id": *userID,
+					},
+					bson.M{
+						"peertube_receiver_account_id": accountID,
+					},
+				},
+			},
+			bson.M{
+				"reel_id": reelID,
+			},
+			bson.M{
+				"status": bson.M{
+					"$eq": "unread",
+				},
+			},
+		},
 	}
 
-	wg.Add(2)
+	opts := options.Find().
+		SetSort(bson.M{"created_at": 1})
+
+	cursor, err := reel.db.Collection("user_notifications").Find(ctx, filterUnreadComments, opts)
+	if err != nil {
+		return 0, 0, err
+	}
+	defer cursor.Close(ctx)
+
+	if err = cursor.All(ctx, &notifications); err != nil {
+		return 0, 0, err
+	}
+
+	totalUnreadComments = len(notifications)
+	if len(notifications) > 0 {
+		oldestUnreadCommentID = notifications[0].NotificationID
+	}
+	return int64(totalUnreadComments), int64(oldestUnreadCommentID), nil
+}
+
+func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, reelID string, userID *string, apiKey string) (*model.ReelResponse, error) {
+	var (
+		userMapping           *model.PeerTubeUserMapping
+		wg                    sync.WaitGroup
+		err                   error
+		videoDetails          *model.VideoDetailsResponse
+		isLike                bool
+		totalUnreadComments   int64
+		oldestUnreadCommentID int64
+	)
+
+	userMapping, err = peertube.PeerTubeService().GetPeerTubeUserMapping(ctx, *userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user mapping: %w", err)
+	}
+
+	wg.Add(3)
 	go func() {
 		defer wg.Done()
 		videoDetails, err = reel.DetailVideoFromPeerTubeByUUID(ctx, reelID, userMapping)
@@ -71,6 +124,13 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 	go func() {
 		defer wg.Done()
 		isLike, err = reel.UserIsLikeVideo(ctx, reelID, userMapping)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		totalUnreadComments, oldestUnreadCommentID, err = reel.CountUnreadComments(ctx, reelID, userID, userMapping.AccountID)
 		if err != nil {
 			return
 		}
@@ -124,6 +184,9 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 		reelResponse.ApprovingStatus = model.ReelApprovingStatusRejected
 	}
 
+	reelResponse.TotalUnreadComments = totalUnreadComments
+	reelResponse.OldestUnreadComment = &oldestUnreadCommentID
+
 	ownerMapping, err := peertube.PeerTubeService().FindUserMappingByAccountID(ctx, videoDetails.Account.ID)
 
 	if err != nil {
@@ -165,7 +228,6 @@ func (reel *reelRepository) UserIsLikeVideo(ctx context.Context, id string, user
 			return false, fmt.Errorf("failed to get server token: %w", err)
 		}
 	}
-	fmt.Println(tokenResp.AccessToken)
 	return pc.GetVideoRating(ctx, id, tokenResp.AccessToken)
 }
 

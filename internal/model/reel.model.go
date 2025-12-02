@@ -104,7 +104,7 @@ type ReelResponse struct {
 	Views               int                `bson:"views" json:"views"`
 	TotalUnreadComments int64              `bson:"total_unread_comments" json:"total_unread_comments" binding:"omitempty"`
 	TotalComments       int                `json:"total_comments"`
-	OldestUnreadComment *string            `json:"oldest_unread_comment" bson:"oldest_unread_comment" binding:"omitempty"`
+	OldestUnreadComment *int64             `json:"oldest_unread_comment" bson:"oldest_unread_comment" binding:"omitempty"`
 	Liked               bool               `json:"liked"`
 }
 
