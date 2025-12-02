@@ -399,7 +399,6 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 	go func() {
 		defer wg.Done()
 		tokenResp, err = pc.GetAdminToken(ctx)
-
 		if err != nil {
 			return
 		}
@@ -423,6 +422,15 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 		); err != nil {
 			fmt.Printf("Failed to update PeerTube status for reel %s: %v\n", args.ReelID, err)
 		}
+	} else {
+		if err := reel.peerTubeService.UpdateVideoStatusInPeerTube(
+			context.Background(),
+			args.ReelID,
+			model.PeerTubePrivacyUnlisted,
+			tokenResp.AccessToken,
+		); err != nil {
+			fmt.Printf("Failed to update PeerTube status for reel %s: %v\n", args.ReelID, err)
+		}
 	}
 
 	approvedReelStatusArgs := model.ApprovedReelsBaseInfo{
@@ -439,7 +447,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 		return nil, err
 	}
 
-	reelBaseInfo, err := reels.ReelInfoService().GetReelByIDForUser(ctx, args.ReelID, userID, apiKey)
+	reelBaseInfo, err := reels.ReelInfoService().GetReelByIDForAdmin(ctx, args.ReelID, apiKey)
 	if err != nil {
 		return nil, err
 	}
