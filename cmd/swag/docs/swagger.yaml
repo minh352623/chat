@@ -284,6 +284,13 @@ definitions:
       updated_at:
         type: string
     type: object
+  model.MarkAllReelNotificationsReadRequest:
+    properties:
+      reel_id:
+        type: string
+    required:
+    - reel_id
+    type: object
   model.MarkNotificationReadRequest:
     properties:
       notification_id:
@@ -296,6 +303,16 @@ definitions:
       notification_ids:
         items:
           type: string
+        minItems: 1
+        type: array
+    required:
+    - notification_ids
+    type: object
+  model.MarkReelCommentNotificationsReadRequest:
+    properties:
+      notification_ids:
+        items:
+          type: integer
         minItems: 1
         type: array
     required:
@@ -3690,6 +3707,101 @@ paths:
       summary: Approved reels status
       tags:
       - reels
+  /reels/comments/notifications/read:
+    post:
+      consumes:
+      - application/json
+      description: Marks one or more reel comment notifications as read
+      parameters:
+      - description: Notification IDs to mark as read
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.MarkReelCommentNotificationsReadRequest'
+      - description: API Key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success response
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  additionalProperties: true
+                  type: object
+              type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Mark reel comment notifications as read
+      tags:
+      - notifications
+  /reels/comments/notifications/read-all:
+    post:
+      consumes:
+      - application/json
+      description: Marks all notifications for a specific reel as read for the current
+        user
+      parameters:
+      - description: Reel ID to mark notifications as read
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.MarkAllReelNotificationsReadRequest'
+      - description: API Key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success response with count of marked notifications
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  additionalProperties: true
+                  type: object
+              type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Mark all reel notifications as read
+      tags:
+      - notifications
   /reels/my-reels:
     get:
       consumes:
