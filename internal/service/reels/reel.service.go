@@ -33,6 +33,7 @@ type (
 		CreateReelCommentInPeerTube(ctx context.Context, videoUUID string, req *model.CreateReelCommentRequest, userID string, inReplyToID *int, apiKey string) (*model.PeerTubeComment, error)
 		LikeReel(ctx context.Context, reelID string, userID string, key string, userInfo model.JwtPayloadKc) error
 		UnLikeReel(ctx context.Context, reelID string, userID string, key string, userInfo model.JwtPayloadKc) error
+		MarkCommentNotificationAsRead(ctx context.Context, commentIDs []int, userID string) error
 		//UpdateReel()
 		//DeleteReel()
 	}

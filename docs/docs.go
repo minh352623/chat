@@ -3165,6 +3165,21 @@ const docTemplate = `{
                 "summary": "List reels",
                 "parameters": [
                     {
+                        "enum": [
+                            "pending",
+                            "approved",
+                            "rejected"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "ReelApprovingStatusPending",
+                            "ReelApprovingStatusApproved",
+                            "ReelApprovingStatusRejected"
+                        ],
+                        "name": "approving_status",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "name": "cursor",
                         "in": "query"
@@ -3383,6 +3398,21 @@ const docTemplate = `{
                 ],
                 "summary": "List reels",
                 "parameters": [
+                    {
+                        "enum": [
+                            "pending",
+                            "approved",
+                            "rejected"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "ReelApprovingStatusPending",
+                            "ReelApprovingStatusApproved",
+                            "ReelApprovingStatusRejected"
+                        ],
+                        "name": "approving_status",
+                        "in": "query"
+                    },
                     {
                         "type": "string",
                         "name": "cursor",
@@ -3737,6 +3767,83 @@ const docTemplate = `{
                 }
             }
         },
+        "/reels/comments/notifications/read": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Marks one or more reel comment notifications as read",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notifications"
+                ],
+                "summary": "Mark reel comment notifications as read",
+                "parameters": [
+                    {
+                        "description": "Notification IDs to mark as read",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.MarkReelCommentNotificationsReadRequest"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "API Key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success response",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.ResponseData"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": true
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/reels/my-reels": {
             "get": {
                 "security": [
@@ -3756,6 +3863,21 @@ const docTemplate = `{
                 ],
                 "summary": "List reels",
                 "parameters": [
+                    {
+                        "enum": [
+                            "pending",
+                            "approved",
+                            "rejected"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "ReelApprovingStatusPending",
+                            "ReelApprovingStatusApproved",
+                            "ReelApprovingStatusRejected"
+                        ],
+                        "name": "approving_status",
+                        "in": "query"
+                    },
                     {
                         "type": "string",
                         "name": "cursor",
@@ -4868,6 +4990,21 @@ const docTemplate = `{
                 }
             }
         },
+        "model.MarkReelCommentNotificationsReadRequest": {
+            "type": "object",
+            "required": [
+                "notification_ids"
+            ],
+            "properties": {
+                "notification_ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
         "model.Media": {
             "type": "object",
             "properties": {
@@ -5287,7 +5424,7 @@ const docTemplate = `{
                     "$ref": "#/definitions/model.NotificationSentStatus"
                 },
                 "oldest_unread_comment": {
-                    "type": "string"
+                    "type": "integer"
                 },
                 "owner": {
                     "$ref": "#/definitions/model.AuthorBaseInfoDto"

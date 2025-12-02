@@ -301,6 +301,16 @@ definitions:
     required:
     - notification_ids
     type: object
+  model.MarkReelCommentNotificationsReadRequest:
+    properties:
+      notification_ids:
+        items:
+          type: integer
+        minItems: 1
+        type: array
+    required:
+    - notification_ids
+    type: object
   model.Media:
     properties:
       type:
@@ -585,7 +595,7 @@ definitions:
       notification_status:
         $ref: '#/definitions/model.NotificationSentStatus'
       oldest_unread_comment:
-        type: string
+        type: integer
       owner:
         $ref: '#/definitions/model.AuthorBaseInfoDto'
       owner_id:
@@ -2937,6 +2947,17 @@ paths:
       - application/json
       description: Cursor-based reels
       parameters:
+      - enum:
+        - pending
+        - approved
+        - rejected
+        in: query
+        name: approving_status
+        type: string
+        x-enum-varnames:
+        - ReelApprovingStatusPending
+        - ReelApprovingStatusApproved
+        - ReelApprovingStatusRejected
       - in: query
         name: cursor
         type: string
@@ -3432,6 +3453,17 @@ paths:
       - application/json
       description: Cursor-based reels
       parameters:
+      - enum:
+        - pending
+        - approved
+        - rejected
+        in: query
+        name: approving_status
+        type: string
+        x-enum-varnames:
+        - ReelApprovingStatusPending
+        - ReelApprovingStatusApproved
+        - ReelApprovingStatusRejected
       - in: query
         name: cursor
         type: string
@@ -3668,12 +3700,70 @@ paths:
       summary: Approved reels status
       tags:
       - reels
+  /reels/comments/notifications/read:
+    post:
+      consumes:
+      - application/json
+      description: Marks one or more reel comment notifications as read
+      parameters:
+      - description: Notification IDs to mark as read
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.MarkReelCommentNotificationsReadRequest'
+      - description: API Key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Success response
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  additionalProperties: true
+                  type: object
+              type: object
+        "400":
+          description: Bad request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Mark reel comment notifications as read
+      tags:
+      - notifications
   /reels/my-reels:
     get:
       consumes:
       - application/json
       description: Cursor-based reels
       parameters:
+      - enum:
+        - pending
+        - approved
+        - rejected
+        in: query
+        name: approving_status
+        type: string
+        x-enum-varnames:
+        - ReelApprovingStatusPending
+        - ReelApprovingStatusApproved
+        - ReelApprovingStatusRejected
       - in: query
         name: cursor
         type: string

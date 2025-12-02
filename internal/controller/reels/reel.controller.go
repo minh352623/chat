@@ -27,6 +27,49 @@ func NewReelController() *ReelController {
 	return &ReelController{}
 }
 
+// MarkReelCommentNotificationsAsRead godoc
+// @Summary Mark reel comment notifications as read
+// @Description Marks one or more reel comment notifications as read
+// @Tags notifications
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param request body model.MarkReelCommentNotificationsReadRequest true "Notification IDs to mark as read"
+// @Success 200 {object} response.ResponseData{data=map[string]interface{}} "Success response"
+// @Failure 400 {object} response.ResponseData "Bad request"
+// @Failure 401 {object} response.ResponseData "Unauthorized"
+// @Failure 500 {object} response.ResponseData "Internal server error"
+// @Router /reels/comments/notifications/read [post]
+// @Param api_key query string true "API Key"
+func (c *ReelController) MarkReelCommentNotificationsAsRead(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	var req model.MarkReelCommentNotificationsReadRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, "Invalid request body")
+		return
+	}
+
+	err = reels.ReelHandlerService().MarkCommentNotificationAsRead(ctx, req.NotificationIDs, userInfo.Sub.String())
+
+	if err != nil {
+		response.SuccessResponse(ctx, http.StatusNotFound, map[string]interface{}{
+			"success": false,
+			"message": "No notifications marked as read",
+		})
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{
+		"success": true,
+		"message": "Notifications marked as read",
+	})
+}
+
 // LikeReel godoc
 // @Summary Like a post
 // @Description Add a like to a post

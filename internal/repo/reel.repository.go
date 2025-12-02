@@ -34,6 +34,7 @@ type IReelRepository interface {
 	DetailVideoFromPeerTubeByUUID(ctx context.Context, id string, userMapping *model.PeerTubeUserMapping) (*model.VideoDetailsResponse, error)
 	GetReelResponseFromPeerTube(ctx context.Context, reelID string, userID *string, apiKey string) (*model.ReelResponse, error)
 	CountUnreadComments(ctx context.Context, reelID string, userID *string, accountID int) (int64, int64, error)
+	MarkCommentNotificationAsRead(ctx context.Context, commentIDs []int, userID string) error
 }
 
 type reelRepository struct {
@@ -45,6 +46,37 @@ const (
 	DefaultSort   = "created_at"
 	DefaultSorted = model.ReelSortedDESC
 )
+
+func (reel *reelRepository) MarkCommentNotificationAsRead(ctx context.Context, commentIDs []int, userID string) error {
+	now := time.Now()
+	result, err := reel.db.Collection("user_notifications").UpdateOne(
+		ctx,
+		bson.M{
+			"notification_id": bson.M{
+				"$in": commentIDs,
+			},
+			"user_id": userID,
+			"status":  model.NotificationStatusUnread,
+		},
+		bson.M{
+			"$set": bson.M{
+				"status":     model.NotificationStatusRead,
+				"read_at":    now,
+				"updated_at": now,
+			},
+		},
+	)
+
+	if err != nil {
+		return err
+	}
+
+	if result.MatchedCount == 0 {
+		return mongo.ErrNoDocuments
+	}
+
+	return nil
+}
 
 func (reel *reelRepository) CountUnreadComments(ctx context.Context, reelID string, userID *string, accountID int) (int64, int64, error) {
 	totalUnreadComments := 0

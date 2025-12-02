@@ -25,6 +25,12 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		reelRouter.DELETE("/:id", reels.Reels.DeleteReel)
 	}
 
+	reelCommentsRouter := Router.Group("reels/comments")
+	reelCommentsRouter.Use(middlewares.JwtAuthMiddleware())
+	{
+		reelCommentsRouter.POST("/read", reels.Reels.MarkReelCommentNotificationsAsRead)
+	}
+
 	reelAdminRouter := Router.Group("reels/admin")
 	reelAdminRouter.Use(middlewares.JwtAuthMiddleware())
 	{

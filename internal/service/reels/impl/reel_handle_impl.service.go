@@ -36,6 +36,10 @@ func NewReelHandlerServiceImpl(
 	}
 }
 
+func (reel *reelHandlerServiceImpl) MarkCommentNotificationAsRead(ctx context.Context, commentIDs []int, userID string) error {
+	return reel.reelRepo.MarkCommentNotificationAsRead(ctx, commentIDs, userID)
+}
+
 func (reel *reelHandlerServiceImpl) UnLikeReel(ctx context.Context, reelID string, userID string, key string, userInfo model.JwtPayloadKc) error {
 	userMapping, err := reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, userInfo)
 
