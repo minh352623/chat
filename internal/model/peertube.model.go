@@ -107,6 +107,22 @@ type PeerTubeAccountByUsernameResponse struct {
 	UserID                int       `json:"userId"`
 }
 
+type PeerTubeBaseVideoUploadRequest struct {
+	Name            string               `json:"name"`
+	FileName        string               `json:"filename"`
+	FileSize        int64                `json:"-"`
+	ThumbnailFile   []byte               `json:"thumbnailFile,omitempty"`
+	Video           []byte               `json:"video"`
+	Description     string               `json:"description,omitempty"`
+	Support         string               `json:"support,omitempty"`
+	Privacy         PeerTubeVideoPrivacy `json:"privacy"`
+	Category        string               `json:"category,omitempty"`
+	Tags            []string             `json:"tags,omitempty"`
+	CommentsPolicy  int                  `json:"commentsPolicy,omitempty"`
+	WaitTranscoding bool                 `json:"waitTranscoding,omitempty"`
+	IsAllowComment  bool                 `json:"isAllowComment,omitempty"`
+}
+
 type PeerTubeVideoUploadRequest struct {
 	ChannelID       int                  `json:"channelId"`
 	Name            string               `json:"name"`

@@ -105,12 +105,22 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 
 	userID := owner.Sub.String()
 	if len(args.Media) > 0 {
-		if len(args.Media) > 0 {
-			for _, file := range args.Media {
-				if !utils.ValidateBase64Size(file.StrBase64, applicationInfo.MaxFileSize) {
-					return &model.ReelResponse{}, fmt.Errorf("media size exceeds limit")
-				}
-			}
+		file := args.Media[0]
+		if !utils.ValidateBase64Size(file.StrBase64, applicationInfo.MaxFileSize) {
+			return &model.ReelResponse{}, fmt.Errorf("media size exceeds limit")
+		}
+	} else {
+		return nil, fmt.Errorf("media is required")
+	}
+	if len(args.Thumbnail) > 0 {
+		file := args.Thumbnail[0]
+		if !utils.ValidateBase64Size(file.StrBase64, applicationInfo.MaxFileSize) {
+			return &model.ReelResponse{}, fmt.Errorf("media size exceeds limit")
+		}
+	}
+	if args.Sound != "" {
+		if !utils.ValidateBase64Size(args.Sound, applicationInfo.MaxFileSize) {
+			return &model.ReelResponse{}, fmt.Errorf("sound size exceeds limit")
 		}
 	}
 
@@ -132,8 +142,27 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		NotificationStatus: model.NotificationSendStatusSent,
 	}
 
+	fileName := fmt.Sprintf("%s.mp4", bson.NewObjectID())
+
+	baseReq := model.PeerTubeBaseVideoUploadRequest{
+		Video:           args.Media[0].ByteFile,
+		Name:            reelBaseInfo.Title,
+		Description:     reelBaseInfo.Content,
+		Privacy:         model.PeerTubePrivacyPrivate,
+		Tags:            reelBaseInfo.Tags,
+		WaitTranscoding: true,
+		FileName:        fileName,
+		FileSize:        int64(len(args.Media[0].ByteFile)),
+		Support:         reelBaseInfo.Description,
+		IsAllowComment:  reelBaseInfo.IsAllowComment,
+	}
+
+	if len(args.Thumbnail) > 0 {
+		baseReq.ThumbnailFile = args.Thumbnail[0].ByteFile
+	}
+
 	if len(args.Media) > 0 {
-		if uploadResp, err := reel.UploadToPeerTube(context.Background(), reelBaseInfo, args.Media[0].ByteFile, owner); err == nil {
+		if uploadResp, err := reel.UploadToPeerTube(context.Background(), baseReq, owner); err == nil {
 			reelBaseInfo.Media = []model.Media{
 				{
 					URL:  uploadResp.Details.PlaylistURL,
@@ -157,34 +186,39 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 	return reelResponse, nil
 }
 
-func (reel *reelHandlerServiceImpl) UploadToPeerTube(ctx context.Context, reelInfo model.ReelBaseInfo, videoFile []byte, owner model.JwtPayloadKc) (*model.VideoUploadResponse, error) {
+func (reel *reelHandlerServiceImpl) UploadToPeerTube(ctx context.Context, baseReq model.PeerTubeBaseVideoUploadRequest, owner model.JwtPayloadKc) (*model.VideoUploadResponse, error) {
 	userMapping, err := reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, owner)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get PeerTube user: %w", err)
 	}
-	fileName := fmt.Sprintf("%s.mp4", bson.NewObjectID())
 
 	uploadReq := model.PeerTubeVideoUploadRequest{
 		ChannelID:       userMapping.PeerTubeChannelIDs[0],
-		Name:            reelInfo.Title,
-		Description:     reelInfo.Content,
-		Privacy:         model.PeerTubePrivacyPrivate,
-		Tags:            reelInfo.Tags,
-		WaitTranscoding: false,
-		FileName:        fileName,
-		FileSize:        int64(len(videoFile)),
-		Support:         reelInfo.Description,
+		Name:            baseReq.Name,
+		FileName:        baseReq.FileName,
+		FileSize:        baseReq.FileSize,
+		Description:     baseReq.Description,
+		Support:         baseReq.Support,
+		Privacy:         baseReq.Privacy,
+		Category:        baseReq.Category,
+		Tags:            baseReq.Tags,
+		CommentsPolicy:  baseReq.CommentsPolicy,
+		WaitTranscoding: baseReq.WaitTranscoding,
 	}
 
-	if reelInfo.IsAllowComment {
+	if baseReq.IsAllowComment {
 		uploadReq.CommentsPolicy = 1
 	} else {
 		uploadReq.CommentsPolicy = 0
 	}
 
-	videoResp, err := reel.peerTubeService.UploadVideoPeerTube(ctx, videoFile, userMapping, uploadReq)
+	videoResp, err := reel.peerTubeService.UploadVideoPeerTube(ctx, baseReq.Video, userMapping, uploadReq)
 	if err != nil {
 		return nil, fmt.Errorf("failed to upload to PeerTube: %w", err)
+	}
+
+	if baseReq.ThumbnailFile != nil {
+
 	}
 
 	return videoResp, nil
@@ -377,7 +411,7 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 	return reelResponse, nil
 }
 
-func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs, apiKey string) (*model.ReelResponse, error) {
+func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelResponse, error) {
 	var (
 		wg        sync.WaitGroup
 		tokenResp *model.PeerTubeTokenResponse
@@ -437,7 +471,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 		return nil, err
 	}
 
-	reelBaseInfo, err := reels.ReelInfoService().GetReelByIDForAdmin(ctx, args.ReelID, apiKey, userID)
+	reelBaseInfo, err := reels.ReelInfoService().GetReelByIDForUser(ctx, args.ReelID, userID, apiKey, userInfo)
 	if err != nil {
 		return nil, err
 	}
@@ -491,22 +525,25 @@ func (reel *reelHandlerServiceImpl) BuildPeerTubeUpdateRequest(args model.Update
 	return updateReq
 }
 
-func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Context, videoUUID string, req *model.CreateReelCommentRequest, userID string, inReplyToID *int, apiKey string) (*model.PeerTubeComment, error) {
-	userMapping, err := peertube.PeerTubeService().GetPeerTubeUserMapping(ctx, userID)
-	if err != nil {
-		if err.Error() == "PeerTube user mapping not found for user "+userID {
-			userInfo, exists := ctx.Value("payload").(model.JwtPayloadKc)
-			if !exists {
-				return nil, fmt.Errorf("user info not found in context")
-			}
+func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Context, videoUUID string, req *model.CreateReelCommentRequest, userID string, apiKey string, userInfo model.JwtPayloadKc) (*model.PeerTubeComment, error) {
+	var (
+		ptComment    *model.PeerTubeComment
+		reelBaseInfo *model.ReelResponse
+		err          error
+	)
 
-			userMapping, err = peertube.PeerTubeService().GetOrCreatePeerTubeUser(ctx, userInfo)
-			if err != nil {
-				return nil, fmt.Errorf("failed to create PeerTube user: %w", err)
-			}
-		} else {
-			return nil, fmt.Errorf("failed to get PeerTube user mapping: %w", err)
-		}
+	reelBaseInfo, err = reels.ReelInfoService().GetReelByID(ctx, videoUUID, userID, apiKey, userInfo)
+	if err != nil {
+		return nil, err
+	}
+
+	if reelBaseInfo.ApprovingStatus != model.ReelApprovingStatusApproved {
+		return nil, fmt.Errorf("reel is not approved")
+	}
+
+	userMapping, err := peertube.PeerTubeService().GetPeerTubeUserMapping(ctx, userID, userInfo)
+	if err != nil {
+		return nil, err
 	}
 
 	ptClient := httpclient.NewPeerTubeClient()
@@ -517,18 +554,12 @@ func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Cont
 
 	createReq := model.CreatePeerTubeCommentRequest{
 		Text:        req.Content,
-		InReplyToID: inReplyToID,
+		InReplyToID: req.ReplyToCommentID,
 	}
 
-	ptComment, err := ptClient.CreateComment(ctx, videoUUID, createReq, tokenResp.AccessToken)
+	ptComment, err = ptClient.CreateComment(ctx, videoUUID, createReq, tokenResp.AccessToken)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create comment in PeerTube: %w", err)
-	}
-
-	reelBaseInfo, err := reels.ReelInfoService().GetReelByID(ctx, videoUUID, userID, apiKey, bson.M{})
-
-	if err != nil {
-		return nil, fmt.Errorf("failed to get reel by ID: %w", err)
+		return nil, err
 	}
 
 	if err := reels.ReelNotificationService().SendCommentNotifications(ctx, ptComment, reelBaseInfo, apiKey, userID); err != nil {

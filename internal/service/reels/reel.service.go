@@ -11,14 +11,12 @@ import (
 
 type (
 	IReelInfoService interface {
-		GetReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, baseVisibility bson.M) (*model.ReelCursorResponse, error)
-		GetReelByID(ctx context.Context, reelID string, userID string, apiKey string, baseVisibility bson.M) (*model.ReelResponse, error)
-		GetReelByIDForAdmin(ctx context.Context, reelID string, apiKey string, userID string) (*model.ReelResponse, error)
-		GetReelByIDForUser(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error)
+		GetReelByID(ctx context.Context, reelID string, userID string, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelResponse, error)
+		GetReelByIDForUser(ctx context.Context, reelID string, userID string, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelResponse, error)
 		GetReelsWithCursorForAdmin(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error)
 		GetReelsWithCursorForUser(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, userInfo model.JwtPayloadKc) (*model.ReelCursorResponse, error)
-		ListCommentsByPostID(ctx context.Context, reelID string, limit int, cursor *string, userID string, key string) (*model.ReelCommentResponse, error)
-		GetReelCommentByID(ctx context.Context, reelID string, commentID int, userID string, apiKey string) (*model.ReelComment, error)
+		ListCommentsByReelID(ctx context.Context, reelID string, limit int, cursor *string, key string, userInfo model.JwtPayloadKc) (*model.ReelCommentResponse, error)
+		GetReelCommentByID(ctx context.Context, reelID string, commentID int, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelComment, error)
 		GetMyReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, userInfo model.JwtPayloadKc) (*model.ReelCursorResponse, error)
 	}
 
@@ -27,16 +25,14 @@ type (
 		UpdateReel(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string, b bson.M) (*model.ReelResponse, error)
 		UpdateReelForAdmin(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) error
 		UpdateReelForUser(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) error
-		ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs, apiKey string) (*model.ReelResponse, error)
+		ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelResponse, error)
 		DeleteReel(ctx context.Context, reelID string, userID string, key string) error
 		DeleteReelForAdmin(ctx context.Context, reelID string, userID string, key string) error
-		CreateReelCommentInPeerTube(ctx context.Context, videoUUID string, req *model.CreateReelCommentRequest, userID string, inReplyToID *int, apiKey string) (*model.PeerTubeComment, error)
+		CreateReelCommentInPeerTube(ctx context.Context, videoUUID string, req *model.CreateReelCommentRequest, userID string, apiKey string, userInfo model.JwtPayloadKc) (*model.PeerTubeComment, error)
 		LikeReel(ctx context.Context, reelID string, userID string, key string, userInfo model.JwtPayloadKc) error
 		UnLikeReel(ctx context.Context, reelID string, userID string, key string, userInfo model.JwtPayloadKc) error
 		MarkCommentNotificationAsRead(ctx context.Context, commentIDs []int, userID string) error
 		MarkAllReelNotificationsAsRead(ctx context.Context, reelID string, userID string) (int64, error)
-		//UpdateReel()
-		//DeleteReel()
 	}
 
 	IReelCacheService interface {

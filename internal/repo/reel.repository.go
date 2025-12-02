@@ -32,7 +32,7 @@ type IReelRepository interface {
 	FindManyWithCursor(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
 	DeleteReel(ctx context.Context, reelResponse model.ReelBaseInfo, userID string) error
 	DetailVideoFromPeerTubeByUUID(ctx context.Context, id string, userMapping *model.PeerTubeUserMapping) (*model.VideoDetailsResponse, error)
-	GetReelResponseFromPeerTube(ctx context.Context, reelID string, userID *string, apiKey string) (*model.ReelResponse, error)
+	GetReelResponseFromPeerTube(ctx context.Context, reelID string, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) (*model.ReelResponse, error)
 	CountUnreadComments(ctx context.Context, reelID string, userID *string, accountID int) (int64, int64, error)
 	MarkCommentNotificationAsRead(ctx context.Context, commentIDs []int, userID string) error
 	MarkAllReelNotificationsAsRead(ctx context.Context, reelID string, userID string) (int64, error)
@@ -155,9 +155,8 @@ func (reel *reelRepository) CountUnreadComments(ctx context.Context, reelID stri
 	return int64(totalUnreadComments), int64(oldestUnreadCommentID), nil
 }
 
-func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, reelID string, userID *string, apiKey string) (*model.ReelResponse, error) {
+func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, reelID string, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) (*model.ReelResponse, error) {
 	var (
-		userMapping           *model.PeerTubeUserMapping
 		wg                    sync.WaitGroup
 		err                   error
 		videoDetails          *model.VideoDetailsResponse
@@ -165,11 +164,6 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 		totalUnreadComments   int64
 		oldestUnreadCommentID int64
 	)
-
-	userMapping, err = peertube.PeerTubeService().GetPeerTubeUserMapping(ctx, *userID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get user mapping: %w", err)
-	}
 
 	wg.Add(3)
 	go func() {

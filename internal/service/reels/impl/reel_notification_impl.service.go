@@ -40,9 +40,14 @@ func (c *reelCommentNotification) SendCommentNotifications(ctx context.Context, 
 		owner                      *vo.UserDto
 		ownerMapping               *model.PeerTubeUserMapping
 		commenter                  *vo.UserDto
+		commenterMapping           *model.PeerTubeUserMapping
+		parentCommenterMapping     *model.PeerTubeUserMapping
+		dataOnline                 types.UsersOnlineRes
 	)
 
-	wg.Add(2)
+	filteredParticipants := make([]string, 0)
+
+	wg.Add(6)
 	go func() {
 		defer wg.Done()
 		owner, err = user.UserService().GetUserByID(ctx, reel.OwnerID, key)
@@ -57,24 +62,15 @@ func (c *reelCommentNotification) SendCommentNotifications(ctx context.Context, 
 			return
 		}
 	}()
-	wg.Wait()
-
-	if err != nil {
-		global.Logger.Error("Failed to get post participants", zap.Error(err))
-		return err
-	}
-
-	if comment.InReplyToID != 0 {
-		replyToCommentNotification, err = notification.NotificationService().GetReelCommentNotificationByCommentID(ctx, comment.InReplyToID)
-	}
-
-	filteredParticipants := make([]string, 0)
-
-	var (
-		commenterMapping       *model.PeerTubeUserMapping
-		parentCommenterMapping *model.PeerTubeUserMapping
-	)
-	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		if comment.InReplyToID != 0 {
+			replyToCommentNotification, err = notification.NotificationService().GetReelCommentNotificationByCommentID(ctx, comment.InReplyToID)
+			if err != nil {
+				return
+			}
+		}
+	}()
 	go func() {
 		defer wg.Done()
 		commenterMapping, err = c.peerTubeService.FindUserMappingByAccountID(ctx, comment.Account.ID)
@@ -84,60 +80,9 @@ func (c *reelCommentNotification) SendCommentNotifications(ctx context.Context, 
 	}()
 	go func() {
 		defer wg.Done()
-		if replyToCommentNotification != nil {
-			parentCommenterMapping, err = c.peerTubeService.FindUserMappingByAccountID(ctx, replyToCommentNotification.PeerTubeSenderAccountID)
-			if err != nil {
-				global.Logger.Error("Failed to get post participants", zap.Error(err))
-			}
-		}
-	}()
-	wg.Wait()
-
-	if err != nil {
-		global.Logger.Error("Failed to get post participants", zap.Error(err))
-		return err
-	}
-
-	if replyToCommentNotification == nil {
-		parentCommenterMapping = ownerMapping
-	}
-
-	if comment.InReplyToID != 0 && replyToCommentNotification != nil {
-		if comment.Account.ID != parentCommenterMapping.AccountID {
-			//parentInfo, err := user.UserService().GetUserByID(ctx, parentCommenterMapping.UserID, key)
-			//if err == nil {
-			//if parentInfo.Role.Slug == owner.Role.Slug {
-			//filteredParticipants = append(filteredParticipants, owner.Role.Slug)
-			//} else {
-			//}
-			filteredParticipants = append(filteredParticipants, parentCommenterMapping.UserID)
-			//}
-		}
-
-		//if comment.Account.ID != replyToCommentNotification.PeerTubeReceivedAccountID {
-		//	if err == nil {
-		//		filteredParticipants = append(filteredParticipants, parentCommenterMapping.UserID)
-		//	}
-		//}
-	} else {
-		if comment.Account.ID != ownerMapping.AccountID {
-			filteredParticipants = append(filteredParticipants, owner.ID.String())
-		}
-	}
-
-	if len(filteredParticipants) == 0 {
-		global.Logger.Info("No participants to notify for reel comment")
-		return nil
-	}
-
-	// Get online users to determine delivery method
-	var dataOnline types.UsersOnlineRes
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
-		commenter, err = user.UserService().GetUserByID(ctx, commenterMapping.UserID, key)
+		commenter, err = user.UserService().GetUserByID(ctx, userID, key)
 		if err != nil {
-			global.Logger.Error("Failed to get post participants", zap.Error(err))
+			return
 		}
 	}()
 	go func() {
@@ -149,6 +94,34 @@ func (c *reelCommentNotification) SendCommentNotifications(ctx context.Context, 
 		}
 	}()
 	wg.Wait()
+
+	if err != nil {
+		global.Logger.Error("Failed to get post participants", zap.Error(err))
+		return err
+	}
+
+	if replyToCommentNotification != nil {
+		parentCommenterMapping, err = c.peerTubeService.FindUserMappingByAccountID(ctx, replyToCommentNotification.PeerTubeSenderAccountID)
+		if err != nil {
+			global.Logger.Error("Failed to get post participants", zap.Error(err))
+			return err
+		}
+		if comment.InReplyToID != 0 {
+			if comment.Account.ID != parentCommenterMapping.AccountID {
+				filteredParticipants = append(filteredParticipants, parentCommenterMapping.UserID)
+			}
+		}
+	} else {
+		parentCommenterMapping = ownerMapping
+		if comment.Account.ID != ownerMapping.AccountID {
+			filteredParticipants = append(filteredParticipants, owner.ID.String())
+		}
+	}
+
+	if len(filteredParticipants) == 0 {
+		global.Logger.Info("No participants to notify for reel comment")
+		return nil
+	}
 
 	if err != nil {
 		global.Logger.Error("Failed to get online users", zap.Error(err))
