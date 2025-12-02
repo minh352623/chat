@@ -36,6 +36,39 @@ func NewPeerTubeClient() *PeerTubeClient {
 	}
 }
 
+func (pc *PeerTubeClient) RatingVideo(ctx context.Context, videoID string, isLike bool, token string) error {
+	rateReq := map[string]interface{}{
+		"rating": "dislike",
+	}
+	if isLike {
+		rateReq["rating"] = "like"
+	}
+	endpoint := fmt.Sprintf("/api/v1/videos/%s/rate", videoID)
+	req, err := pc.NewRequest("PUT", endpoint, rateReq)
+
+	if err != nil {
+		return err
+	}
+
+	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
+	if err != nil {
+		return err
+	}
+
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return fmt.Errorf("failed to update video status: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusNoContent {
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	return nil
+}
+
 func (pc *PeerTubeClient) GetAdminToken(ctx context.Context) (*model.PeerTubeTokenResponse, error) {
 	cachedKey := pc.generateTokenCacheKey(pc.username)
 	cachedToken, err := pc.redisClient.Get(ctx, cachedKey)

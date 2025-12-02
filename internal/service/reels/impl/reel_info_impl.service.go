@@ -201,7 +201,7 @@ func (reel *reelInfoServiceImpl) convertPeerTubeCommentToCommentReply(ptComment 
 }
 
 func (reel *reelInfoServiceImpl) GetReelByIDForUser(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error) {
-	reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, reelID, userID, apiKey)
+	reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, reelID, &userID, apiKey)
 
 	if err != nil {
 		return nil, err
@@ -211,7 +211,7 @@ func (reel *reelInfoServiceImpl) GetReelByIDForUser(ctx context.Context, reelID 
 }
 
 func (reel *reelInfoServiceImpl) GetReelByIDForAdmin(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error) {
-	reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, reelID, userID, apiKey)
+	reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, reelID, &userID, apiKey)
 
 	if err != nil {
 		return &model.ReelResponse{}, nil
@@ -335,7 +335,7 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 	}
 
 	for _, video := range listVideos.Data {
-		reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, video.UUID, userID, apiKey)
+		reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, video.UUID, &userID, apiKey)
 		if err != nil {
 			return nil, err
 		}
@@ -397,7 +397,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 	}
 
 	for _, video := range listVideos.Data {
-		reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, video.UUID, userID, apiKey)
+		reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, video.UUID, &userID, apiKey)
 		if err != nil {
 			return nil, err
 		}
@@ -424,17 +424,59 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 }
 
 func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error) {
-	baseVisibility := bson.M{"$and": []bson.M{
-		{
-			"type":   model.PostReelType,
-			"status": bson.M{"$ne": model.ReelStatusDeleted},
-		},
-	}}
+	reelsResponse := &model.ReelCursorResponse{
+		Reels:   make([]model.ReelResponse, 0),
+		HasMore: false,
+	}
 
-	reelsResponse, err := reel.GetReelsWithCursor(ctx, userID, apiKey, cursorParams, baseVisibility)
+	params := model.PeerTubeListVideosParams{
+		Count: 10,
+	}
 
+	if cursorParams.Limit != nil {
+		params.Count = *cursorParams.Limit
+	}
+
+	if cursorParams.Cursor != nil && *cursorParams.Cursor != "" {
+		params.Start = 0
+		cursorAct, err := pagination.DecodeReelsCursor(*cursorParams.Cursor)
+		if err != nil {
+			return nil, fmt.Errorf("invalid cursor: %w", err)
+		}
+		params.Start = cursorAct.Start
+	}
+
+	if cursorParams.Privacy != nil {
+		params.Privacy = cursorParams.Privacy
+	}
+
+	listVideos, err := reel.peerTubeService.ListVideos(ctx, nil, params)
 	if err != nil {
-		return &model.ReelCursorResponse{}, nil
+		return nil, err
+	}
+
+	for _, video := range listVideos.Data {
+		reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, video.UUID, nil, apiKey)
+		if err != nil {
+			return nil, err
+		}
+		reelsResponse.Reels = append(reelsResponse.Reels, *reelResponse)
+	}
+
+	reelsResponse.Total = listVideos.Total
+
+	if len(reelsResponse.Reels) > 0 {
+		lastItem := reelsResponse.Reels[len(reelsResponse.Reels)-1]
+
+		if reelsResponse.Total-params.Start > len(reelsResponse.Reels) {
+			reelsResponse.HasMore = true
+			reelsResponse.NextCursor, _ = pagination.EncodeCursorForReels(
+				pagination.CursorInfoForReels{
+					ID:    lastItem.ID,
+					Start: params.Start + params.Count,
+				},
+			)
+		}
 	}
 
 	return reelsResponse, nil

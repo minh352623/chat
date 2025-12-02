@@ -31,8 +31,8 @@ type IReelRepository interface {
 	UpdateReelByID(ctx context.Context, reelID bson.ObjectID, reelInfo model.ReelBaseInfo) error
 	FindManyWithCursor(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
 	DeleteReel(ctx context.Context, reelResponse model.ReelBaseInfo, userID string) error
-	DetailVideoFromPeerTubeByUUID(ctx context.Context, id string, userMapping model.PeerTubeUserMapping) (*model.VideoDetailsResponse, error)
-	GetReelResponseFromPeerTube(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error)
+	DetailVideoFromPeerTubeByUUID(ctx context.Context, id string, userMapping *model.PeerTubeUserMapping) (*model.VideoDetailsResponse, error)
+	GetReelResponseFromPeerTube(ctx context.Context, reelID string, userID *string, apiKey string) (*model.ReelResponse, error)
 }
 
 type reelRepository struct {
@@ -45,13 +45,19 @@ const (
 	DefaultSorted = model.ReelSortedDESC
 )
 
-func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error) {
-	userMapping, err := peertube.PeerTubeService().GetPeerTubeUserMapping(ctx, userID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get user mapping: %w", err)
+func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, reelID string, userID *string, apiKey string) (*model.ReelResponse, error) {
+	var (
+		userMapping *model.PeerTubeUserMapping
+		err         error
+	)
+	if userID != nil {
+		userMapping, err = peertube.PeerTubeService().GetPeerTubeUserMapping(ctx, *userID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get user mapping: %w", err)
+		}
 	}
 
-	videoDetails, err := reel.DetailVideoFromPeerTubeByUUID(ctx, reelID, *userMapping)
+	videoDetails, err := reel.DetailVideoFromPeerTubeByUUID(ctx, reelID, userMapping)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get video details from PeerTube: %w", err)
 	}
@@ -114,11 +120,23 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 	return reelResponse, nil
 }
 
-func (reel *reelRepository) DetailVideoFromPeerTubeByUUID(ctx context.Context, id string, userMapping model.PeerTubeUserMapping) (*model.VideoDetailsResponse, error) {
+func (reel *reelRepository) DetailVideoFromPeerTubeByUUID(ctx context.Context, id string, userMapping *model.PeerTubeUserMapping) (*model.VideoDetailsResponse, error) {
 	pc := httpclient.NewPeerTubeClient()
-	tokenResp, err := pc.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get user token: %w", err)
+	var (
+		tokenResp *model.PeerTubeTokenResponse
+		err       error
+	)
+
+	if userMapping != nil {
+		tokenResp, err = pc.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get user token: %w", err)
+		}
+	} else {
+		tokenResp, err = pc.GetAdminToken(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get server token: %w", err)
+		}
 	}
 	return pc.GetVideoDetails(ctx, id, tokenResp.AccessToken)
 }
