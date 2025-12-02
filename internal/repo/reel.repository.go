@@ -69,6 +69,7 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 
 	reelResponse := &model.ReelResponse{
 		ReelBaseInfo: model.ReelBaseInfo{
+			ApprovingStatus:    model.ReelApprovingStatusPending,
 			ID:                 reelID,
 			Title:              videoDetails.Name,
 			Description:        videoDetails.Support,
@@ -97,6 +98,11 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 		Views:         videoDetails.Views,
 		Liked:         false,
 	}
+
+	if videoDetails.Privacy.ID == int(model.PeerTubePrivacyPublic) {
+		reelResponse.ApprovingStatus = model.ReelApprovingStatusApproved
+	}
+
 	ownerMapping, err := peertube.PeerTubeService().FindUserMappingByAccountID(ctx, videoDetails.Account.ID)
 
 	if err != nil {
