@@ -210,8 +210,8 @@ func (reel *reelInfoServiceImpl) GetReelByIDForUser(ctx context.Context, reelID 
 	return reelResponse, nil
 }
 
-func (reel *reelInfoServiceImpl) GetReelByIDForAdmin(ctx context.Context, reelID string, userID string, apiKey string) (*model.ReelResponse, error) {
-	reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, reelID, &userID, apiKey)
+func (reel *reelInfoServiceImpl) GetReelByIDForAdmin(ctx context.Context, reelID string, apiKey string) (*model.ReelResponse, error) {
+	reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, reelID, nil, apiKey)
 
 	if err != nil {
 		return &model.ReelResponse{}, nil

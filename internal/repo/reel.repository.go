@@ -101,6 +101,8 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 
 	if videoDetails.Privacy.ID == int(model.PeerTubePrivacyPublic) {
 		reelResponse.ApprovingStatus = model.ReelApprovingStatusApproved
+	} else if videoDetails.Privacy.ID == int(model.PeerTubePrivacyUnlisted) {
+		reelResponse.ApprovingStatus = model.ReelApprovingStatusRejected
 	}
 
 	ownerMapping, err := peertube.PeerTubeService().FindUserMappingByAccountID(ctx, videoDetails.Account.ID)

@@ -359,6 +359,8 @@ func (c *ReelController) GetReelByIDForAdmin(ctx *gin.Context) {
 		return
 	}
 
+	fmt.Println(userInfo.Sub)
+
 	apiKey := ctx.Query("api_key")
 	if apiKey == "" {
 		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
@@ -375,7 +377,7 @@ func (c *ReelController) GetReelByIDForAdmin(ctx *gin.Context) {
 		return
 	}
 
-	res, err := reels.ReelInfoService().GetReelByIDForAdmin(ctx, reelID, userInfo.Sub.String(), apiKey)
+	res, err := reels.ReelInfoService().GetReelByIDForAdmin(ctx, reelID, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
