@@ -2937,6 +2937,17 @@ paths:
       - application/json
       description: Cursor-based reels
       parameters:
+      - enum:
+        - pending
+        - approved
+        - rejected
+        in: query
+        name: approving_status
+        type: string
+        x-enum-varnames:
+        - ReelApprovingStatusPending
+        - ReelApprovingStatusApproved
+        - ReelApprovingStatusRejected
       - in: query
         name: cursor
         type: string
@@ -3432,6 +3443,17 @@ paths:
       - application/json
       description: Cursor-based reels
       parameters:
+      - enum:
+        - pending
+        - approved
+        - rejected
+        in: query
+        name: approving_status
+        type: string
+        x-enum-varnames:
+        - ReelApprovingStatusPending
+        - ReelApprovingStatusApproved
+        - ReelApprovingStatusRejected
       - in: query
         name: cursor
         type: string
@@ -3674,6 +3696,17 @@ paths:
       - application/json
       description: Cursor-based reels
       parameters:
+      - enum:
+        - pending
+        - approved
+        - rejected
+        in: query
+        name: approving_status
+        type: string
+        x-enum-varnames:
+        - ReelApprovingStatusPending
+        - ReelApprovingStatusApproved
+        - ReelApprovingStatusRejected
       - in: query
         name: cursor
         type: string
