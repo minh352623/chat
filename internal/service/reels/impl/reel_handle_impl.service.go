@@ -6,6 +6,8 @@ import (
 	"ecom/internal/httpclient"
 	"ecom/internal/model"
 	"ecom/internal/repo"
+	"ecom/internal/service/application"
+	"ecom/internal/service/application/types"
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/reels"
 	"ecom/internal/utils"
@@ -40,11 +42,16 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		reelBaseInfo model.ReelBaseInfo
 	)
 
+	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
+	if err != nil {
+		return nil, err
+	}
+
 	userID := owner.Sub.String()
 	if len(args.Media) > 0 {
 		if len(args.Media) > 0 {
 			for _, file := range args.Media {
-				if !utils.ValidateBase64Size(file.StrBase64, 10240) {
+				if !utils.ValidateBase64Size(file.StrBase64, applicationInfo.MaxFileSize) {
 					return &model.ReelResponse{}, fmt.Errorf("media size exceeds limit")
 				}
 			}
@@ -143,9 +150,36 @@ func (reel *reelHandlerServiceImpl) UpdateReelForAdmin(ctx context.Context, user
 }
 
 func (reel *reelHandlerServiceImpl) UpdateReelForUser(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) error {
-	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID)
+	var (
+		wg          sync.WaitGroup
+		userMapping *model.PeerTubeUserMapping
+		appInfo     *types.ApplicationDto
+		err         error
+	)
+
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		userMapping, err = reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		_, appInfo, err = application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
 	if err != nil {
 		return fmt.Errorf("failed to get PeerTube user mapping: %w", err)
+	}
+
+	if !utils.ValidateBase64Size(args.Media[0], appInfo.MaxFileSize) {
+		return fmt.Errorf("media size exceeds limit")
 	}
 
 	updateReq := reel.BuildPeerTubeUpdateRequest(args)
@@ -165,6 +199,11 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 		reelBaseInfo model.ReelBaseInfo
 		err          error
 	)
+
+	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
+	if err != nil {
+		return nil, err
+	}
 
 	parsedID, err := bson.ObjectIDFromHex(reelID)
 	if err != nil {
@@ -189,7 +228,7 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 
 		if len(args.Media) > 0 {
 			for _, file := range args.Media {
-				if !utils.ValidateBase64Size(file, 10240) {
+				if !utils.ValidateBase64Size(file, applicationInfo.MaxFileSize) {
 					return &model.ReelResponse{}, fmt.Errorf("media size exceeds limit")
 				}
 				images = append(images, model.ImageDto{
@@ -199,7 +238,7 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 			}
 		}
 		if args.Thumbnail != nil {
-			if !utils.ValidateBase64Size(*args.Thumbnail, 10240) {
+			if !utils.ValidateBase64Size(*args.Thumbnail, applicationInfo.MaxFileSize) {
 				return &model.ReelResponse{}, fmt.Errorf("media size exceeds limit")
 			}
 			images = append(images, model.ImageDto{

@@ -64,6 +64,9 @@ func (c *applicationInfoImpl) GetApplicationByKey(ctx context.Context, key strin
 	//global.Logger.Info("Applications", zap.Any("Applications", Applications))
 	global.Logger.Info("GetApplicationByKey", zap.Any("time", time.Since(start)))
 	for _, application := range Applications {
+		if application.MaxFileSize == 0 {
+			application.MaxFileSize = 10240
+		}
 		if strings.EqualFold(application.ApiKey, key) {
 			return http.StatusOK, &application, nil
 		}

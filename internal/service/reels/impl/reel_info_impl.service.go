@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"ecom/global"
 	"ecom/internal/httpclient"
 	"ecom/internal/model"
 	"ecom/internal/repo"
@@ -16,6 +17,7 @@ import (
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.uber.org/zap"
 )
 
 type reelInfoServiceImpl struct {
@@ -294,13 +296,13 @@ func (reel *reelInfoServiceImpl) GetReelByID(ctx context.Context, reelID string,
 	return reelsResponse, nil
 }
 
-func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error) {
+func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, userInfo model.JwtPayloadKc) (*model.ReelCursorResponse, error) {
 	reelsResponse := &model.ReelCursorResponse{
 		Reels:   make([]model.ReelResponse, 0),
 		HasMore: false,
 	}
 
-	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID)
+	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID, userInfo)
 	if err != nil {
 		return nil, err
 	}
@@ -359,15 +361,16 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 	return reelsResponse, nil
 }
 
-func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error) {
+func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, userInfo model.JwtPayloadKc) (*model.ReelCursorResponse, error) {
 	reelsResponse := &model.ReelCursorResponse{
 		Reels:   make([]model.ReelResponse, 0),
 		HasMore: false,
 	}
 
-	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID)
+	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID, userInfo)
 	if err != nil {
-		return nil, err
+		global.Logger.Error("failed to get user mapping", zap.Error(err))
+		return reelsResponse, nil
 	}
 
 	params := model.PeerTubeListVideosParams{

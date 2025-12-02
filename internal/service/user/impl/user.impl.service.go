@@ -63,7 +63,6 @@ func (s *userImplService) ListUserByIds(ctx context.Context, ids []string, key s
 	if err != nil {
 		return nil, err
 	}
-	fmt.Println(ids)
 	url := fmt.Sprintf("%s/internal/users/ids", applicationInfo.Url)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,

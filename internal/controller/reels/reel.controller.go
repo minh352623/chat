@@ -156,11 +156,6 @@ func (c *ReelController) UpdateReelForAdmin(ctx *gin.Context) {
 	if form, err := ctx.MultipartForm(); err == nil {
 		if files := form.File["media"]; len(files) > 0 {
 			for _, file := range files {
-				if file.Size > 10240*1024 {
-					response.ErrorResponse(ctx, response.InvalidRequest, "File size exceeds limit")
-					return
-				}
-
 				if !utils.IsValidFileType(file.Filename, "video") {
 					response.ErrorResponse(ctx, response.InvalidRequest,
 						fmt.Sprintf("Invalid media file type. Allowed types"))
@@ -190,11 +185,6 @@ func (c *ReelController) UpdateReelForAdmin(ctx *gin.Context) {
 		}
 		if files := form.File["thumbnail"]; len(files) > 0 {
 			for _, file := range files {
-				if file.Size > 10240*1024 {
-					response.ErrorResponse(ctx, response.InvalidRequest, "File size exceeds limit")
-					return
-				}
-
 				if !utils.IsValidFileType(file.Filename, "image") {
 					response.ErrorResponse(ctx, response.InvalidRequest,
 						fmt.Sprintf("Invalid media file type. Allowed types"))
@@ -223,11 +213,6 @@ func (c *ReelController) UpdateReelForAdmin(ctx *gin.Context) {
 		}
 		if files := form.File["sound"]; len(files) > 0 {
 			for _, file := range files {
-				if file.Size > 10240*1024 {
-					response.ErrorResponse(ctx, response.InvalidRequest, "File size exceeds limit")
-					return
-				}
-
 				if !utils.IsValidFileType(file.Filename, "audio") {
 					response.ErrorResponse(ctx, response.InvalidRequest,
 						fmt.Sprintf("Invalid media file type. Allowed types"))
@@ -568,7 +553,7 @@ func (c *ReelController) Lists(ctx *gin.Context) {
 		return
 	}
 
-	res, err := reels.ReelInfoService().GetReelsWithCursorForUser(ctx, userInfo.Sub.String(), apiKey, cursorParams)
+	res, err := reels.ReelInfoService().GetReelsWithCursorForUser(ctx, userInfo.Sub.String(), apiKey, cursorParams, *userInfo)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -588,7 +573,7 @@ func (c *ReelController) Lists(ctx *gin.Context) {
 // @Param api_key query string true "Api key"
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /reels [get]
+// @Router /reels/my-reels [get]
 func (c *ReelController) MyVideos(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -610,7 +595,7 @@ func (c *ReelController) MyVideos(ctx *gin.Context) {
 		return
 	}
 
-	res, err := reels.ReelInfoService().GetMyReelsWithCursor(ctx, userInfo.Sub.String(), apiKey, cursorParams)
+	res, err := reels.ReelInfoService().GetMyReelsWithCursor(ctx, userInfo.Sub.String(), apiKey, cursorParams, *userInfo)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -701,11 +686,6 @@ func (c *ReelController) CreateReel(ctx *gin.Context) {
 	if form, err := ctx.MultipartForm(); err == nil {
 		if files := form.File["media"]; len(files) > 0 {
 			for _, file := range files {
-				if file.Size > 10240*1024 {
-					response.ErrorResponse(ctx, response.InvalidRequest, "File size exceeds limit")
-					return
-				}
-
 				if !utils.IsValidFileType(file.Filename, "video") {
 					response.ErrorResponse(ctx, response.InvalidRequest,
 						fmt.Sprintf("Invalid media file type. Allowed types"))
@@ -738,11 +718,6 @@ func (c *ReelController) CreateReel(ctx *gin.Context) {
 		}
 		if files := form.File["sound"]; len(files) > 0 {
 			for _, file := range files {
-				if file.Size > 10240*1024 {
-					response.ErrorResponse(ctx, response.InvalidRequest, "File size exceeds limit")
-					return
-				}
-
 				if !utils.IsValidFileType(file.Filename, "audio") {
 					response.ErrorResponse(ctx, response.InvalidRequest,
 						fmt.Sprintf("Invalid media file type. Allowed types"))
@@ -870,11 +845,6 @@ func (c *ReelController) UpdateReel(ctx *gin.Context) {
 	if form, err := ctx.MultipartForm(); err == nil {
 		if files := form.File["media"]; len(files) > 0 {
 			for _, file := range files {
-				if file.Size > 10240*1024 {
-					response.ErrorResponse(ctx, response.InvalidRequest, "File size exceeds limit")
-					return
-				}
-
 				if !utils.IsValidFileType(file.Filename, "video") {
 					response.ErrorResponse(ctx, response.InvalidRequest,
 						fmt.Sprintf("Invalid media file type. Allowed types"))
@@ -904,11 +874,6 @@ func (c *ReelController) UpdateReel(ctx *gin.Context) {
 		}
 		if files := form.File["thumbnail"]; len(files) > 0 {
 			for _, file := range files {
-				if file.Size > 10240*1024 {
-					response.ErrorResponse(ctx, response.InvalidRequest, "File size exceeds limit")
-					return
-				}
-
 				if !utils.IsValidFileType(file.Filename, "image") {
 					response.ErrorResponse(ctx, response.InvalidRequest,
 						fmt.Sprintf("Invalid media file type. Allowed types"))
@@ -937,11 +902,6 @@ func (c *ReelController) UpdateReel(ctx *gin.Context) {
 		}
 		if files := form.File["sound"]; len(files) > 0 {
 			for _, file := range files {
-				if file.Size > 10240*1024 {
-					response.ErrorResponse(ctx, response.InvalidRequest, "File size exceeds limit")
-					return
-				}
-
 				if !utils.IsValidFileType(file.Filename, "audio") {
 					response.ErrorResponse(ctx, response.InvalidRequest,
 						fmt.Sprintf("Invalid media file type. Allowed types"))

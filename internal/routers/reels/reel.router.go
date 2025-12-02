@@ -14,7 +14,7 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 	reelRouter.Use(middlewares.JwtAuthMiddleware())
 	{
 		reelRouter.GET("", reels.Reels.Lists)
-		reelRouter.GET("my-reels", reels.Reels.MyVideos)
+		reelRouter.GET("/my-reels", reels.Reels.MyVideos)
 		reelRouter.POST("", reels.Reels.CreateReel)
 		reelRouter.GET("/:id", reels.Reels.GetReelByID)
 		reelRouter.GET("/:id/comments", reels.Reels.ListCommentsByReelID)

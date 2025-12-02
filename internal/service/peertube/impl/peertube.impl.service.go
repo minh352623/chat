@@ -89,17 +89,23 @@ func (s *peerTubeService) GetOrCreatePeerTubeUser(ctx context.Context, userInfo 
 	return mapping, nil
 }
 
-func (s *peerTubeService) GetPeerTubeUserMapping(ctx context.Context, userID string) (*model.PeerTubeUserMapping, error) {
+func (s *peerTubeService) GetPeerTubeUserMapping(ctx context.Context, userID string, userInfo ...model.JwtPayloadKc) (*model.PeerTubeUserMapping, error) {
 	mapping, err := s.peerTubeUserRepo.FindByUserID(ctx, userID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to find PeerTube user mapping: %w", err)
 	}
 	if mapping == nil {
-		return nil, fmt.Errorf("PeerTube user mapping not found for user %s", userID)
+		if len(userInfo) == 0 {
+			return nil, fmt.Errorf("user info is required")
+		}
+		userMapping, err := s.GetOrCreatePeerTubeUser(ctx, userInfo[0])
+		if err != nil {
+			return nil, fmt.Errorf("failed to get or create PeerTube user: %w", err)
+		}
+		return userMapping, nil
 	}
 	return mapping, nil
 }
-
 func (s *peerTubeService) UploadVideoPeerTube(
 	ctx context.Context,
 	videoFile []byte,
@@ -157,7 +163,8 @@ func (s *peerTubeService) DeleteVideoFromPeerTube(ctx context.Context, reelID st
 func (s *peerTubeService) ListVideos(ctx context.Context, mapping *model.PeerTubeUserMapping, params model.PeerTubeListVideosParams) (*model.PeerTubeListVideosResponse, error) {
 	var token string
 	if mapping != nil {
-		tResp, err := s.peerTubeClient.GetUserToken(ctx, mapping.PeerTubeUsername, mapping.PeerTubePassword)
+		userName := strings.Split(mapping.PeerTubeUsername, "@")[0]
+		tResp, err := s.peerTubeClient.GetUserToken(ctx, userName, mapping.PeerTubePassword)
 		if err != nil {
 			return nil, fmt.Errorf("get user token: %w", err)
 		}
