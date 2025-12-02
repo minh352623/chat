@@ -162,22 +162,15 @@ func (s *peerTubeService) DeleteVideoFromPeerTube(ctx context.Context, reelID st
 }
 
 func (s *peerTubeService) ListVideos(ctx context.Context, mapping *model.PeerTubeUserMapping, params model.PeerTubeListVideosParams) (*model.PeerTubeListVideosResponse, error) {
-	var token string
-	if mapping != nil {
-		userName := strings.Split(mapping.PeerTubeUsername, "@")[0]
-		tResp, err := s.peerTubeClient.GetUserToken(ctx, userName, mapping.PeerTubePassword)
-		if err != nil {
-			return nil, fmt.Errorf("get user token: %w", err)
-		}
-		token = tResp.AccessToken
-		fmt.Println(token, userName)
-	} else {
-		tResp, err := s.peerTubeClient.GetAdminToken(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("get admin token: %w", err)
-		}
-		token = tResp.AccessToken
+	userName := strings.Split(mapping.PeerTubeUsername, "@")[0]
+	tResp, err := s.peerTubeClient.GetUserToken(ctx, userName, mapping.PeerTubePassword)
+
+	if err != nil {
+		return nil, fmt.Errorf("get user token: %w", err)
 	}
+
+	token := tResp.AccessToken
+	fmt.Println(token, userName)
 
 	return s.peerTubeClient.ListVideos(ctx, params, token)
 }

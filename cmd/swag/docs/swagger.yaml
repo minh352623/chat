@@ -3026,6 +3026,10 @@ paths:
         in: formData
         name: media
         type: file
+      - description: Thumbnail files
+        in: formData
+        name: thumbnail
+        type: file
       - description: Sound file
         in: formData
         name: sound

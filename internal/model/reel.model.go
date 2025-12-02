@@ -83,6 +83,7 @@ type FileUpload struct {
 type CreateReelArgs struct {
 	Content      string       `json:"content" binding:"required"`
 	Media        []FileUpload `json:"media,omitempty"`
+	Thumbnail    []FileUpload `json:"thumbnail,omitempty"`
 	Sound        string       `json:"sound,omitempty"`
 	Title        string       `json:"title" bson:"title" binding:"required"`
 	Info         string       `json:"info" bson:"info"`

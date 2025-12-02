@@ -3275,6 +3275,12 @@ const docTemplate = `{
                     },
                     {
                         "type": "file",
+                        "description": "Thumbnail files",
+                        "name": "thumbnail",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
                         "description": "Sound file",
                         "name": "sound",
                         "in": "formData"
