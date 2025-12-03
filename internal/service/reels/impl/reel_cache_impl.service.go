@@ -61,7 +61,7 @@ func (p *reelCacheServiceImpl) GetTotalComments(ctx context.Context, reelID stri
 }
 
 func (p *reelCacheServiceImpl) CacheTotalReels(ctx context.Context, total int64) error {
-	cacheKey := p.GenerateCacheKey("", "total_reel")
+	cacheKey := p.GenerateCacheKey("", "total_reels")
 	serializedData, err := json.Marshal(total)
 	if err != nil {
 		global.Logger.Error("Failed to serialize total_comreel reel", zap.Error(err))
