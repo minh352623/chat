@@ -146,7 +146,7 @@ func (s *peerTubeService) UpdateVideoInPeerTube(ctx context.Context, reelID stri
 		return fmt.Errorf("failed to get user token: %w", err)
 	}
 
-	if err := s.peerTubeClient.UpdateVideo(ctx, reelID, updateReq, tokenResp.AccessToken); err != nil {
+	if err := s.peerTubeClient.UpdateVideoThumbnail(ctx, reelID, updateReq, tokenResp.AccessToken); err != nil {
 		return fmt.Errorf("failed to update PeerTube video: %w", err)
 	}
 
