@@ -526,22 +526,8 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 		params.Start = cursorAct.Start
 	}
 
-	filterPrivacy := int(model.PeerTubePrivacyPublic)
-
-	switch cursorParams.ApprovingStatus {
-	case model.ReelApprovingStatusPending:
-		filterPrivacy = int(model.PeerTubePrivacyPrivate)
-	case model.ReelApprovingStatusRejected:
-		filterPrivacy = int(model.PeerTubePrivacyUnlisted)
-	default:
-		filterPrivacy = int(model.PeerTubePrivacyPublic)
-	}
-
-	if cursorParams.ApprovingStatus == "" {
-		params.Privacy = nil
-	} else {
-		params.Privacy = &filterPrivacy
-	}
+	filterPrivacy := int(model.PeerTubePrivacyPassword)
+	params.Privacy = &filterPrivacy
 
 	listVideos, err := reel.peerTubeService.ListVideos(ctx, userMapping, params)
 	if err != nil {

@@ -575,7 +575,7 @@ func (c *ReelController) GetReelByIDForAdmin(ctx *gin.Context) {
 		return
 	}
 
-	res, err := reels.ReelInfoService().GetReelByIDForUser(ctx, reelID, apiKey, userInfo.Sub.String(), *userInfo)
+	res, err := reels.ReelInfoService().GetReelByIDForUser(ctx, reelID, userInfo.Sub.String(), apiKey, *userInfo)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
