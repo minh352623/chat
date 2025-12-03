@@ -581,7 +581,7 @@ func (pc *PeerTubeClient) ListVideos(ctx context.Context, params model.PeerTubeL
 	endpoint := "/api/v1/videos?" + q.Encode()
 
 	if params.Username != nil {
-		endpoint = fmt.Sprintf("/api/v1/users/me/videos?" + q.Encode())
+		endpoint = fmt.Sprintf("/api/v1/users/me/videos")
 	}
 
 	fmt.Println(endpoint)
