@@ -3435,13 +3435,15 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
-                        "type": "string",
-                        "name": "cursor",
+                        "type": "integer",
+                        "default": 1,
+                        "name": "page",
                         "in": "query"
                     },
                     {
                         "type": "integer",
-                        "name": "limit",
+                        "default": 10,
+                        "name": "page_size",
                         "in": "query"
                     },
                     {
@@ -4226,6 +4228,19 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Description",
                         "name": "description",
+                        "in": "formData"
+                    },
+                    {
+                        "enum": [
+                            "published",
+                            "draft",
+                            "private",
+                            "archived"
+                        ],
+                        "type": "string",
+                        "default": "published",
+                        "description": "Status",
+                        "name": "status",
                         "in": "formData"
                     },
                     {

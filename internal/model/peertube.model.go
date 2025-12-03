@@ -227,6 +227,7 @@ type PeerTubeListVideosParams struct {
 	Search   *string `json:"search,omitempty"`
 	Username *string `json:"username,omitempty"`
 	Privacy  *int    `json:"privacyOneOf,omitempty"`
+	Include  *int    `json:"include,omitempty"`
 	Account  *int    `json:"accountId,omitempty"`
 }
 

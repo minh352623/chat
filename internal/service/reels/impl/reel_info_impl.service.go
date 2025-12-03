@@ -580,29 +580,29 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 	return reelsResponse, nil
 }
 
-func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams) (*model.ReelCursorResponse, error) {
-	var wg sync.WaitGroup
-	reelsResponse := &model.ReelCursorResponse{
-		Reels:   make([]model.ReelResponse, 0),
-		HasMore: false,
+func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context, userID string, apiKey string, cursorParams model.ReelPaginationParams) (*model.ReelPaginationResponse, error) {
+	if cursorParams.PageSize == nil {
+		pageSize := 10
+		cursorParams.PageSize = &pageSize
 	}
+
+	if cursorParams.Page == nil {
+		page := 1
+		cursorParams.Page = &page
+	}
+
+	reelsResponse := &model.ReelPaginationResponse{
+		Reels:    make([]model.ReelResponse, 0),
+		Page:     *cursorParams.Page,
+		PageSize: *cursorParams.PageSize,
+	}
+
+	offset := (*cursorParams.Page - 1) * *cursorParams.PageSize
 
 	params := model.PeerTubeListVideosParams{
 		Sort:  "-createdAt",
-		Count: 10,
-	}
-
-	if cursorParams.Limit != nil {
-		params.Count = *cursorParams.Limit
-	}
-
-	if cursorParams.Cursor != nil && *cursorParams.Cursor != "" {
-		params.Start = 0
-		cursorAct, err := pagination.DecodeReelsCursor(*cursorParams.Cursor)
-		if err != nil {
-			return nil, fmt.Errorf("invalid cursor: %w", err)
-		}
-		params.Start = cursorAct.Start
+		Start: offset,
+		Count: *cursorParams.PageSize,
 	}
 
 	filterPrivacy := int(model.PeerTubePrivacyPublic)
@@ -622,8 +622,13 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 		params.Privacy = &filterPrivacy
 	}
 
-	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID)
+	switch cursorParams.Status {
+	case model.ReelStatusDraft:
+		filterPrivacy = int(model.PeerTubePrivacyInternal)
+		params.Privacy = &filterPrivacy
+	}
 
+	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -633,34 +638,40 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 		return nil, err
 	}
 
-	wg.Add(len(listVideos.Data))
+	type result struct {
+		reel *model.ReelResponse
+		err  error
+	}
+	resultChan := make(chan result, len(listVideos.Data))
+	var wg sync.WaitGroup
+
 	for _, video := range listVideos.Data {
-		go func() {
+		wg.Add(1)
+		go func(video model.PeerTubeVideoItem) {
 			defer wg.Done()
 			reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, video.UUID, &userID, apiKey, userMapping)
 			if err != nil {
+				resultChan <- result{err: err}
 				return
 			}
-			reelsResponse.Reels = append(reelsResponse.Reels, *reelResponse)
-		}()
+			resultChan <- result{reel: reelResponse}
+		}(video)
 	}
-	wg.Wait()
+
+	go func() {
+		wg.Wait()
+		close(resultChan)
+	}()
+
+	for res := range resultChan {
+		if res.err != nil {
+			continue
+		}
+		reelsResponse.Reels = append(reelsResponse.Reels, *res.reel)
+	}
 
 	reelsResponse.Total = listVideos.Total
-
-	if len(reelsResponse.Reels) > 0 {
-		lastItem := reelsResponse.Reels[len(reelsResponse.Reels)-1]
-
-		if reelsResponse.Total-params.Start > len(reelsResponse.Reels) {
-			reelsResponse.HasMore = true
-			reelsResponse.NextCursor, _ = pagination.EncodeCursorForReels(
-				pagination.CursorInfoForReels{
-					ID:    lastItem.ID,
-					Start: params.Start + params.Count,
-				},
-			)
-		}
-	}
+	reelsResponse.TotalPage = (reelsResponse.Total + *cursorParams.PageSize - 1) / *cursorParams.PageSize
 
 	return reelsResponse, nil
 }

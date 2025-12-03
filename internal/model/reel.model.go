@@ -76,8 +76,9 @@ type UpdateReelArgs struct {
 	Title          *string    `json:"title" bson:"title"`
 	Info           *string    `json:"info" bson:"info"`
 	Sound          string     `json:"sound,omitempty"`
+	Status         ReelStatus `json:"status,omitempty"`
 	Value          *string    `json:"value" bson:"value"`
-	Tags           []string   `json:"tags" bson:"tags" binding:"omitempty,min=1,max=5,dive,required,min=2,max=30,unique"`
+	Tags           []string   `json:"tags" bson:"tags" binding:"omitempty,min=1,max=5,min=2,max=30"`
 	Description    *string    `json:"description" bson:"description"`
 	IsAllowComment *bool      `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
 }
@@ -116,6 +117,23 @@ type ReelResponse struct {
 	TotalComments       int                `json:"total_comments"`
 	OldestUnreadComment *int64             `json:"oldest_unread_comment" bson:"oldest_unread_comment" binding:"omitempty"`
 	Liked               bool               `json:"liked"`
+}
+
+type ReelPaginationParams struct {
+	Page            *int                `form:"page" json:"page" binding:"omitempty" default:"1"`
+	PageSize        *int                `form:"page_size" json:"page_size" binding:"omitempty" default:"10"`
+	ApprovingStatus ReelApprovingStatus `form:"approving_status" json:"approving_status,omitempty"`
+	Status          ReelStatus          `form:"status" json:"status,omitempty"`
+	Sort            *string             `form:"sort" json:"sort,omitempty"`
+	Sorted          *ReelSort           `form:"sorted" json:"sorted,omitempty"`
+}
+
+type ReelPaginationResponse struct {
+	Reels     []ReelResponse `json:"reels"`
+	Total     int            `json:"total"`
+	Page      int            `json:"page"`
+	PageSize  int            `json:"page_size"`
+	TotalPage int            `json:"total_page"`
 }
 
 type ReelCursorParams struct {

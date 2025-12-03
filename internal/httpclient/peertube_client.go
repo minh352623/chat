@@ -573,6 +573,9 @@ func (pc *PeerTubeClient) ListVideos(ctx context.Context, params model.PeerTubeL
 	}
 	if params.Privacy != nil {
 		q.Set("privacyOneOf", fmt.Sprintf("%d", *params.Privacy))
+	} else {
+		q.Set("privacyOneOf", fmt.Sprintf("%d", model.PeerTubePrivacyPublic))
+		q.Add("privacyOneOf", fmt.Sprintf("%d", model.PeerTubePrivacyPrivate))
 	}
 	if params.Account != nil {
 		q.Set("accountId", fmt.Sprintf("%d", *params.Account))

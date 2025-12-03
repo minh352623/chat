@@ -3238,6 +3238,16 @@ paths:
         in: formData
         name: description
         type: string
+      - default: published
+        description: Status
+        enum:
+        - published
+        - draft
+        - private
+        - archived
+        in: formData
+        name: status
+        type: string
       - collectionFormat: multi
         description: Video tags (1-5 tags, each 2-30 characters, unique)
         in: formData
@@ -3535,11 +3545,13 @@ paths:
         - ReelApprovingStatusPending
         - ReelApprovingStatusApproved
         - ReelApprovingStatusRejected
-      - in: query
-        name: cursor
-        type: string
-      - in: query
-        name: limit
+      - default: 1
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        in: query
+        name: page_size
         type: integer
       - in: query
         name: sort
