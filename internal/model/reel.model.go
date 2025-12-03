@@ -89,7 +89,7 @@ type CreateReelArgs struct {
 	Info         string       `json:"info" bson:"info"`
 	Value        string       `json:"value" bson:"value"`
 	Description  string       `json:"description" bson:"description"`
-	Tags         []string     `json:"tags" bson:"tags" binding:"required,min=1,max=5,dive,required,min=2,max=30,unique"`
+	Tags         []string     `json:"tags" bson:"tags" binding:"omitempty,min=1,max=5,dive,required,min=2,max=30,unique"`
 	Status       ReelStatus   `bson:"status" json:"status" binding:"oneof=published draft private archived"`
 	Participants []string     `json:"participants" bson:"participants"`
 	//Conditions     ConditionDto `json:"conditions" bson:"conditions"`
