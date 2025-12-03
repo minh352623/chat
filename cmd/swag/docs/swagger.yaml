@@ -3389,6 +3389,10 @@ paths:
         name: comment_id
         required: true
         type: string
+      - description: Cursor for pagination
+        in: query
+        name: cursor
+        type: string
       - description: Api key
         in: query
         name: api_key

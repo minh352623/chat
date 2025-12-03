@@ -180,6 +180,14 @@ type ReelComment struct {
 	Replies []ReelSimpleComment `json:"replied_comments"`
 }
 
+type ReelCommentRepliesResponse struct {
+	Replies      []ReelSimpleComment `json:"replied_comments"`
+	TotalComment int                 `json:"total_comment"`
+	TotalCount   int                 `json:"total_count"`
+	HasNext      bool                `json:"has_next"`
+	NextCursor   string              `json:"next_cursor"`
+}
+
 type ReelCommentResponse struct {
 	Comments     []ReelComment `json:"comments"`
 	TotalComment int           `json:"total_comment"`
