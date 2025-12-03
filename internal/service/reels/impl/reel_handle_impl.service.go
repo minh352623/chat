@@ -149,7 +149,7 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 	}()
 	go func() {
 		defer wg.Done()
-		reels.ReelCacheService().GetTotalLikes(ctx, &totalReels)
+		reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
 	}()
 	wg.Wait()
 
@@ -237,7 +237,8 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		ReelBaseInfo: reelBaseInfo,
 	}
 
-	reels.ReelCacheService().CacheTotalReels(ctx, totalReels+1)
+	totalReels += 1
+	reels.ReelCacheService().CacheTotalReels(ctx, totalReels)
 	return reelResponse, nil
 }
 
