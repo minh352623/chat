@@ -211,6 +211,13 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		IsAllowComment:  reelBaseInfo.IsAllowComment,
 	}
 
+	switch args.Status {
+	case model.ReelStatusDraft:
+		baseReq.Privacy = model.PeerTubePrivacyInternal
+	default:
+		break
+	}
+
 	if len(args.Thumbnail) > 0 {
 		baseReq.ThumbnailFile = args.Thumbnail[0].ByteFile
 	}
@@ -287,6 +294,13 @@ func (reel *reelHandlerServiceImpl) UpdateReelForAdmin(ctx context.Context, user
 	}
 
 	updateReq := reel.BuildPeerTubeUpdateRequest(args)
+
+	switch args.Status {
+	case model.ReelStatusDraft:
+		updateReq.Privacy = model.PeerTubePrivacyInternal
+	default:
+		break
+	}
 
 	if err := reel.peerTubeService.UpdateVideoInPeerTube(ctx, reelID, updateReq, userMapping); err != nil {
 		return fmt.Errorf("failed to update video in PeerTube: %w", err)

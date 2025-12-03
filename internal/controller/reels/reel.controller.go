@@ -632,7 +632,7 @@ func (c *ReelController) DeleteReelForAdmin(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Security bearerToken
-// @Param query query model.ReelCursorParams false "Cursor for pagination"
+// @Param query query model.ReelPaginationParams false "Cursor for pagination"
 // @Param api_key query string true "Api key"
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
@@ -650,7 +650,7 @@ func (c *ReelController) AdminLists(ctx *gin.Context) {
 		return
 	}
 
-	var cursorParams model.ReelCursorParams
+	var cursorParams model.ReelPaginationParams
 
 	if err := ctx.ShouldBindQuery(&cursorParams); err != nil {
 		fmt.Println(err)
@@ -1091,6 +1091,7 @@ func (c *ReelController) CreateReel(ctx *gin.Context) {
 // @Param info formData string false "Additional info"
 // @Param value formData string false "Value"
 // @Param description formData string false "Description"
+// @Param status formData string false "Status" Enums(published, draft, private, archived) default(published)
 // @Param tags formData []string false "Video tags (1-5 tags, each 2-30 characters, unique)" collectionFormat(multi) minItems(1) maxItems(5) minLength(2) maxLength(30) uniqueItems(true)
 // @Param is_allow_comment formData bool false "Allow comments" default(true)
 // @Success 200 {object} model.PostResponse
@@ -1133,6 +1134,9 @@ func (c *ReelController) UpdateReel(ctx *gin.Context) {
 	}
 	if ctx.PostForm("tags") != "" {
 		rawRequest["Tags"] = ctx.PostForm("tags")
+	}
+	if ctx.PostForm("status") != "" {
+		rawRequest["Status"] = ctx.PostForm("status")
 	}
 
 	jsonRawData, err := json.Marshal(rawRequest)
