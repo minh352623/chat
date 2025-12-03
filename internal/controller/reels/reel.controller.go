@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"reflect"
 	"strconv"
 	"time"
 
@@ -275,10 +276,15 @@ func (c *ReelController) CreateComment(ctx *gin.Context) {
 		return
 	}
 
-	rawReplyToID := rawRequest["reply_to_comment_id"]
-	if rawReplyToID != "" {
-		parseInt, _ := strconv.Atoi(rawReplyToID.(string))
-		rawRequest["reply_to_comment_id"] = &parseInt
+	if _, ok := rawRequest["reply_to_comment_id"]; ok {
+		rawReplyToID := rawRequest["reply_to_comment_id"]
+
+		if reflect.TypeOf(rawReplyToID) == reflect.TypeOf(1.0) {
+			rawRequest["reply_to_comment_id"] = int(rawReplyToID.(float64))
+		} else {
+			parseInt, _ := strconv.Atoi(rawReplyToID.(string))
+			rawRequest["reply_to_comment_id"] = &parseInt
+		}
 	}
 
 	jsonRawData, err := json.Marshal(rawRequest)

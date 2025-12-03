@@ -1,7 +1,6 @@
 package impl
 
 import (
-	"bytes"
 	"context"
 	"ecom/global"
 	"ecom/internal/httpclient"
@@ -532,7 +531,7 @@ func (reel *reelHandlerServiceImpl) BuildPeerTubeUpdateRequest(args model.Update
 	}
 
 	if args.Thumbnail.StrBase64 != "" {
-		updateReq.ThumbnailFile = bytes.NewBuffer(args.Thumbnail.ByteFile)
+		updateReq.ThumbnailFile = args.Thumbnail
 	}
 
 	return updateReq
