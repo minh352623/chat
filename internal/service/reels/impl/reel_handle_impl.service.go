@@ -45,6 +45,9 @@ func (reel *reelHandlerServiceImpl) MarkCommentNotificationAsRead(ctx context.Co
 }
 
 func (reel *reelHandlerServiceImpl) UnLikeReel(ctx context.Context, reelID string, userID string, key string, userInfo model.JwtPayloadKc) error {
+	totalLikes := int64(0)
+
+	err := reels.ReelCacheService().GetTotalLikes(ctx, &totalLikes)
 	userMapping, err := reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, userInfo)
 
 	if err != nil {
@@ -59,17 +62,38 @@ func (reel *reelHandlerServiceImpl) UnLikeReel(ctx context.Context, reelID strin
 		return fmt.Errorf("failed to get PeerTube token: %w", err)
 	}
 
-	fmt.Println(tokenResp.AccessToken, "Unlike")
+	isLike, err := reel.reelRepo.UserIsLikeVideo(ctx, reelID, userMapping)
+
+	if !isLike {
+		return nil
+	}
 
 	err = pc.RatingVideo(ctx, reelID, false, tokenResp.AccessToken)
 	if err != nil {
 		return err
 	}
 
+	totalLikes -= 1
+	if totalLikes >= 0 {
+		err = reels.ReelCacheService().CacheTotalLikes(ctx, totalLikes)
+		if err != nil {
+			return err
+		}
+	} else {
+		err = reels.ReelCacheService().CacheTotalLikes(ctx, 0)
+		if err != nil {
+			return err
+		}
+	}
+
 	return nil
 }
 
 func (reel *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string, userID string, key string, userInfo model.JwtPayloadKc) error {
+	totalLikes := int64(0)
+
+	err := reels.ReelCacheService().GetTotalLikes(ctx, &totalLikes)
+
 	userMapping, err := reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, userInfo)
 
 	if err != nil {
@@ -84,7 +108,19 @@ func (reel *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string,
 		return fmt.Errorf("failed to get PeerTube token: %w", err)
 	}
 
+	isLike, err := reel.reelRepo.UserIsLikeVideo(ctx, reelID, userMapping)
+
+	if isLike {
+		return nil
+	}
+
 	err = pc.RatingVideo(ctx, reelID, true, tokenResp.AccessToken)
+	if err != nil {
+		return err
+	}
+
+	totalLikes += 1
+	err = reels.ReelCacheService().CacheTotalLikes(ctx, totalLikes)
 	if err != nil {
 		return err
 	}
@@ -94,11 +130,29 @@ func (reel *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string,
 
 func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelArgs, apiKey string) (*model.ReelResponse, error) {
 	var (
-		reelResponse *model.ReelResponse
-		reelBaseInfo model.ReelBaseInfo
+		reelResponse    *model.ReelResponse
+		reelBaseInfo    model.ReelBaseInfo
+		wg              sync.WaitGroup
+		applicationInfo *types.ApplicationDto
+		err             error
 	)
 
-	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
+	totalReels := int64(0)
+
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		_, applicationInfo, err = application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		reels.ReelCacheService().GetTotalLikes(ctx, &totalReels)
+	}()
+	wg.Wait()
+
 	if err != nil {
 		return nil, err
 	}
@@ -183,6 +237,7 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		ReelBaseInfo: reelBaseInfo,
 	}
 
+	reels.ReelCacheService().CacheTotalReels(ctx, totalReels+1)
 	return reelResponse, nil
 }
 

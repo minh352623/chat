@@ -45,6 +45,13 @@ type ApprovedReelStatusArgs struct {
 	ApprovingStatus ReelApprovingStatus `json:"approving_status" binding:"required"`
 }
 
+type StatsVideos struct {
+	TotalLikes  int64 `json:"total_likes" bson:"total_likes"`
+	TotalViews  int64 `json:"total_views" bson:"total_views"`
+	TotalVideos int64 `json:"total_videos" bson:"total_videos"`
+	TotalShares int64 `json:"total_shares" bson:"total_shares"`
+}
+
 type ApprovedReelsBaseInfo struct {
 	Reason          *string             `json:"reason" bson:"reason" binding:"omitempty"`
 	ApprovingStatus ReelApprovingStatus `json:"approving_status" bson:"approving_status" binding:"required"`

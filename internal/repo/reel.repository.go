@@ -37,6 +37,7 @@ type IReelRepository interface {
 	MarkCommentNotificationAsRead(ctx context.Context, commentIDs []int, userID string) error
 	MarkAllReelNotificationsAsRead(ctx context.Context, reelID string, userID string) (int64, error)
 	ListCommentNotificationByCommentIds(ctx context.Context, commentIds []int, userID string) ([]model.ReelCommentNotification, error)
+	UserIsLikeVideo(ctx context.Context, id string, userMapping *model.PeerTubeUserMapping) (bool, error)
 }
 
 type reelRepository struct {
