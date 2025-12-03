@@ -422,6 +422,23 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 	username := strings.Split(userMail, "@")[0]
 	params.Username = &username
 
+	filterPrivacy := int(model.PeerTubePrivacyPublic)
+
+	switch cursorParams.ApprovingStatus {
+	case model.ReelApprovingStatusPending:
+		filterPrivacy = int(model.PeerTubePrivacyPrivate)
+	case model.ReelApprovingStatusRejected:
+		filterPrivacy = int(model.PeerTubePrivacyUnlisted)
+	default:
+		filterPrivacy = int(model.PeerTubePrivacyPublic)
+	}
+
+	if cursorParams.ApprovingStatus == "" {
+		params.Privacy = nil
+	} else {
+		params.Privacy = &filterPrivacy
+	}
+
 	listVideos, err := reel.peerTubeService.ListVideos(ctx, userMapping, params)
 	if err != nil {
 		return nil, err
@@ -488,6 +505,23 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 			return nil, fmt.Errorf("invalid cursor: %w", err)
 		}
 		params.Start = cursorAct.Start
+	}
+
+	filterPrivacy := int(model.PeerTubePrivacyPublic)
+
+	switch cursorParams.ApprovingStatus {
+	case model.ReelApprovingStatusPending:
+		filterPrivacy = int(model.PeerTubePrivacyPrivate)
+	case model.ReelApprovingStatusRejected:
+		filterPrivacy = int(model.PeerTubePrivacyUnlisted)
+	default:
+		filterPrivacy = int(model.PeerTubePrivacyPublic)
+	}
+
+	if cursorParams.ApprovingStatus == "" {
+		params.Privacy = nil
+	} else {
+		params.Privacy = &filterPrivacy
 	}
 
 	listVideos, err := reel.peerTubeService.ListVideos(ctx, userMapping, params)
@@ -563,7 +597,11 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 		filterPrivacy = int(model.PeerTubePrivacyPublic)
 	}
 
-	params.Privacy = &filterPrivacy
+	if cursorParams.ApprovingStatus == "" {
+		params.Privacy = nil
+	} else {
+		params.Privacy = &filterPrivacy
+	}
 
 	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID)
 

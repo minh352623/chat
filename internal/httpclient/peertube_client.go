@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
 	"net/url"
 	"strings"
@@ -508,79 +507,6 @@ func (pc *PeerTubeClient) UpdateVideoStatus(ctx context.Context, videoID string,
 	return nil
 }
 
-func (pc *PeerTubeClient) UpdateVideoThumbnail(ctx context.Context, videoID string, updateReq model.PeerTubeVideoUpdateRequest, token string) error {
-	endpoint := fmt.Sprintf("%s/api/v1/videos/%s", pc.baseURL, videoID)
-
-	var requestBody bytes.Buffer
-	writer := multipart.NewWriter(&requestBody)
-
-	//if updateReq.Name != "" {
-	//	_ = writer.WriteField("name", updateReq.Name)
-	//}
-	//if updateReq.Description != "" {
-	//	_ = writer.WriteField("description", updateReq.Description)
-	//}
-	//if updateReq.Support != "" {
-	//	_ = writer.WriteField("support", updateReq.Support)
-	//}
-	//if updateReq.Privacy != 0 {
-	//	_ = writer.WriteField("privacy", fmt.Sprintf("%d", updateReq.Privacy))
-	//}
-	//if updateReq.Category != "" {
-	//	_ = writer.WriteField("category", updateReq.Category)
-	//}
-	//if len(updateReq.Tags) > 0 {
-	//	for _, tag := range updateReq.Tags {
-	//		_ = writer.WriteField("tags[]", tag)
-	//	}
-	//}
-	//if updateReq.CommentsPolicy != nil {
-	//	_ = writer.WriteField("commentsPolicy", fmt.Sprintf("%d", *updateReq.CommentsPolicy))
-	//}
-
-	fmt.Println(*updateReq.ThumbnailFile.Filename)
-
-	part, err := writer.CreateFormFile("thumbnailfile", *updateReq.ThumbnailFile.Filename)
-	if err != nil {
-		return fmt.Errorf("failed to create form file: %w", err)
-	}
-
-	_, err = part.Write(*updateReq.ThumbnailFile.RawBytes)
-	if err != nil {
-		return fmt.Errorf("failed to write file: %w", err)
-	}
-
-	if err := writer.Close(); err != nil {
-		return fmt.Errorf("failed to close multipart writer: %w", err)
-	}
-
-	fmt.Println(*updateReq.ThumbnailFile.RawBytes)
-
-	// Create new request
-	req, err := http.NewRequest("PUT", endpoint, &requestBody)
-	if err != nil {
-		return fmt.Errorf("failed to create request: %w", err)
-	}
-
-	// Set headers
-	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
-	req.Header.Set("Content-Type", writer.FormDataContentType())
-
-	// Send request
-	resp, err := pc.httpClient.Do(req.WithContext(ctx))
-	if err != nil {
-		return fmt.Errorf("failed to update video: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusNoContent {
-		body, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
-	}
-
-	return nil
-}
-
 func (pc *PeerTubeClient) UpdateVideo(ctx context.Context, videoID string, updateReq model.PeerTubeVideoUpdateRequest, token string) error {
 	endpoint := fmt.Sprintf("/api/v1/videos/%s", videoID)
 	fmt.Println(updateReq)
@@ -655,7 +581,7 @@ func (pc *PeerTubeClient) ListVideos(ctx context.Context, params model.PeerTubeL
 	endpoint := "/api/v1/videos?" + q.Encode()
 
 	if params.Username != nil {
-		endpoint = fmt.Sprintf("/api/v1/users/me/videos")
+		endpoint = fmt.Sprintf("/api/v1/users/me/videos?" + q.Encode())
 	}
 
 	fmt.Println(endpoint)
