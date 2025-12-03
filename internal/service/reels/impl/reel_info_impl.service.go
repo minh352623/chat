@@ -152,6 +152,10 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 		return nil, err
 	}
 
+	if len(ptComments.Comments) == 0 {
+		return &model.ReelCommentResponse{Comments: make([]model.ReelComment, 0)}, nil
+	}
+
 	if ptComments != nil {
 		usersMapping, err = reel.peerTubeService.FindUsersMapping(ctx, ptComments.AccountIds)
 		if err != nil {
@@ -227,35 +231,35 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 	}
 
 	mappedNotification := make(map[int]model.ReelCommentNotification)
-	for _, notification := range reelCommentNotifications {
-		mappedNotification[notification.NotificationID] = notification
+
+	if len(reelCommentNotifications) > 0 {
+		for _, notification := range reelCommentNotifications {
+			mappedNotification[notification.NotificationID] = notification
+		}
 	}
 
 	for i, comment := range reelComment {
 		reelComment[i].Replies = append(comment.Replies, mappedCommentReplies[comment.ID]...)
-		commentNotification, ok := mappedNotification[comment.ID]
 		isRead := true
-		if ok {
-			isRead = commentNotification.Status == model.NotificationStatusRead
+		if _, ok := mappedNotification[comment.ID]; ok {
+			isRead = mappedNotification[comment.ID].Status == model.NotificationStatusRead
 		}
 		reelComment[i].IsRead = isRead
 
 		for j, reply := range reelComment[i].Replies {
 			if reply.ReplyToCommentID != nil {
-				replyTo, _ := mappedAllComments[*reply.ReplyToCommentID]
 				if _, ok := mappedAllComments[*reply.ReplyToCommentID]; ok {
-					replyToNotification, ok := mappedNotification[replyTo.ID]
+					replyTo, _ := mappedAllComments[*reply.ReplyToCommentID]
 					isReadReplyTo := true
-					if ok {
-						isReadReplyTo = replyToNotification.Status == model.NotificationStatusRead
+					if _, isSent := mappedNotification[replyTo.ID]; isSent {
+						isReadReplyTo = mappedNotification[replyTo.ID].Status == model.NotificationStatusRead
 					}
 					replyTo.IsRead = isReadReplyTo
+					reelComment[i].Replies[j].ReplyToComment = &replyTo
 				}
-				reelComment[i].Replies[j].ReplyToComment = &replyTo
-				replyNotification, ok := mappedNotification[reply.ID]
 				isReadReply := true
-				if ok {
-					isReadReply = replyNotification.Status == model.NotificationStatusRead
+				if _, ok := mappedNotification[reply.ID]; ok {
+					isReadReply = mappedNotification[reply.ID].Status == model.NotificationStatusRead
 				}
 				reelComment[i].Replies[j].IsRead = isReadReply
 			}
