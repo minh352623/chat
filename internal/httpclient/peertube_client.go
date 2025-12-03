@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net/http"
 	"net/url"
 	"strings"
@@ -531,27 +530,11 @@ func (pc *PeerTubeClient) UpdateVideo(ctx context.Context, videoID string, updat
 	return nil
 }
 
-func (pc *PeerTubeClient) UpdateVideoThumbnail(ctx context.Context, videoID string, thumbnail multipart.FileHeader, token string) error {
-	endpoint := fmt.Sprintf("/api/v1/videos/%s", videoID)
-	req, err := pc.NewRequest("PUT", endpoint, nil)
-	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
-	if err != nil {
-		return err
-	}
-
-	resp, err := pc.httpClient.Do(req.WithContext(ctx))
-	if err != nil {
-		return fmt.Errorf("failed to update video thumbnail: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusNoContent {
-		body, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
-	}
-
-	return nil
-}
+//func (pc *PeerTubeClient) UpdateVideoThumbnail(ctx context.Context, videoID string, thumbnail multipart.FileHeader, token string) error {
+//	endpoint := fmt.Sprintf("/api/v1/videos/%s", videoID)
+//
+//	return nil
+//}
 
 func (pc *PeerTubeClient) DeleteVideo(ctx context.Context, videoID string) error {
 	endpoint := fmt.Sprintf("/api/v1/videos/%s", videoID)

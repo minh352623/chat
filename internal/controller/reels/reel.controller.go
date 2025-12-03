@@ -268,7 +268,29 @@ func (c *ReelController) CreateComment(ctx *gin.Context) {
 		response.ErrorResponse(ctx, response.BadRequest, "Reel ID is required")
 		return
 	}
+
+	var rawRequest map[string]interface{}
+	if err := ctx.ShouldBindJSON(&rawRequest); err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, "Invalid request body")
+		return
+	}
+
+	rawReplyToID := rawRequest["reply_to_comment_id"]
+	if rawReplyToID != "" {
+		parseInt, _ := strconv.Atoi(rawReplyToID.(string))
+		rawRequest["reply_to_comment_id"] = &parseInt
+	}
+
+	jsonRawData, err := json.Marshal(rawRequest)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, "Invalid request data")
+		return
+	}
+
+	reader := bytes.NewReader(jsonRawData)
+	ctx.Request.Body = io.NopCloser(reader)
 	var req model.CreateReelComment
+
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, "Invalid request body")
 		return
