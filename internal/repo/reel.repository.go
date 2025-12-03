@@ -36,6 +36,7 @@ type IReelRepository interface {
 	CountUnreadComments(ctx context.Context, reelID string, userID *string, accountID int) (int64, int64, error)
 	MarkCommentNotificationAsRead(ctx context.Context, commentIDs []int, userID string) error
 	MarkAllReelNotificationsAsRead(ctx context.Context, reelID string, userID string) (int64, error)
+	ListCommentNotificationByCommentIds(ctx context.Context, commentIds []int, userID string) ([]model.ReelCommentNotification, error)
 }
 
 type reelRepository struct {
@@ -47,6 +48,26 @@ const (
 	DefaultSort   = "created_at"
 	DefaultSorted = model.ReelSortedDESC
 )
+
+func (reel *reelRepository) ListCommentNotificationByCommentIds(ctx context.Context, commentIds []int, userID string) ([]model.ReelCommentNotification, error) {
+	listNotifications, err := reel.db.Collection("user_notifications").Find(ctx, bson.M{
+		"notification_id": bson.M{
+			"$in": commentIds,
+		},
+		"user_id": userID,
+	})
+	if err != nil {
+		return nil, err
+	}
+	defer listNotifications.Close(ctx)
+
+	var notifications []model.ReelCommentNotification
+	if err = listNotifications.All(ctx, &notifications); err != nil {
+		return nil, err
+	}
+
+	return notifications, nil
+}
 
 func (reel *reelRepository) MarkAllReelNotificationsAsRead(ctx context.Context, reelID string, userID string) (int64, error) {
 	now := time.Now()

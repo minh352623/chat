@@ -19,43 +19,50 @@ import (
 
 type reelInfoServiceImpl struct {
 	reelRepo        repo.IReelRepository
-	commentRepo     repo.ICommentRepository
 	peerTubeService peertube.IPeerTubeService
 }
 
 func NewReelInfoServiceImpl(
 	reelRepo repo.IReelRepository,
-	commentRepo repo.ICommentRepository,
 	peerTubeService peertube.IPeerTubeService,
 ) reels.IReelInfoService {
 	return &reelInfoServiceImpl{
 		reelRepo:        reelRepo,
-		commentRepo:     commentRepo,
 		peerTubeService: peerTubeService,
 	}
 }
 
 func (reel *reelInfoServiceImpl) GetReelCommentByID(ctx context.Context, reelID string, commentID int, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelComment, error) {
-	comments, err := reel.ListCommentsByReelID(ctx, reelID, 1000, nil, apiKey, userInfo)
-	if err != nil {
-		return nil, err
-	}
+	var cursor *string
 
-	for _, comment := range comments.Comments {
-		if comment.ID == commentID {
-			return &comment, nil
+	for {
+		comments, err := reel.ListCommentsByReelID(ctx, reelID, 50, cursor, apiKey, userInfo)
+		if err != nil {
+			return nil, err
 		}
-		for _, reply := range comment.Replies {
-			if reply.ID == commentID {
-				return &model.ReelComment{
-					ReelSimpleComment: reply,
-					Replies:           []model.ReelSimpleComment{},
-				}, nil
+
+		for _, comment := range comments.Comments {
+			if comment.ID == commentID {
+				return &comment, nil
+			}
+			for _, reply := range comment.Replies {
+				if reply.ID == commentID {
+					return &model.ReelComment{
+						ReelSimpleComment: reply,
+						Replies:           []model.ReelSimpleComment{},
+					}, nil
+				}
 			}
 		}
+
+		if !comments.HasNext {
+			break
+		}
+
+		cursor = &comments.NextCursor
 	}
 
-	return nil, fmt.Errorf("comment not found")
+	return nil, fmt.Errorf("comment with ID %d not found", commentID)
 }
 
 func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelID string, limit int, cursor *string, key string, userInfo model.JwtPayloadKc) (*model.ReelCommentResponse, error) {
@@ -127,7 +134,11 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 		}
 	}
 
-	var peerTubeReplies []model.PeerTubeComment
+	var (
+		peerTubeReplies          []model.PeerTubeComment
+		reelCommentNotifications []model.ReelCommentNotification
+		commentIds               []int
+	)
 	mappedAllComments := make(map[int]model.ReelSimpleComment)
 	mappedCommentReplies := make(map[int][]model.ReelSimpleComment)
 
@@ -135,25 +146,63 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 		for _, comment := range ptComments.Comments {
 			commentInfo := reel.convertPeerTubeCommentToCommentReply(&comment.Comment)
 			commentInfo.Commenter = mappedAccountUserInfo[comment.Comment.Account.ID]
+			commentInfo.CommenterID = commentInfo.Commenter.ID.String()
+			commentInfo.ReelID = reelID
 			mappedAllComments[comment.Comment.ID] = commentInfo
 			peerTubeReplies = append(peerTubeReplies, comment.Replies...)
 			reelComment = append(reelComment, model.ReelComment{
 				ReelSimpleComment: commentInfo,
 			})
+			commentIds = append(commentIds, comment.Comment.ID)
 		}
 	}
 	for _, reply := range peerTubeReplies {
 		commentInfo := reel.convertPeerTubeCommentToCommentReply(&reply)
 		commentInfo.Commenter = mappedAccountUserInfo[reply.Account.ID]
+		commentInfo.CommenterID = commentInfo.Commenter.ID.String()
+		commentInfo.ReelID = reelID
 		mappedCommentReplies[reply.ThreadID] = append(mappedCommentReplies[reply.ThreadID], commentInfo)
 		mappedAllComments[reply.ID] = commentInfo
+		commentIds = append(commentIds, reply.ID)
 	}
+
+	reelCommentNotifications, err = reel.reelRepo.ListCommentNotificationByCommentIds(ctx, commentIds, userInfo.Sub.String())
+	if err != nil {
+		return nil, err
+	}
+
+	mappedNotification := make(map[int]model.ReelCommentNotification)
+	for _, notification := range reelCommentNotifications {
+		mappedNotification[notification.NotificationID] = notification
+	}
+
 	for i, comment := range reelComment {
 		reelComment[i].Replies = append(comment.Replies, mappedCommentReplies[comment.ID]...)
+		commentNotification, ok := mappedNotification[comment.ID]
+		isRead := true
+		if ok {
+			isRead = commentNotification.Status == model.NotificationStatusRead
+		}
+		reelComment[i].IsRead = isRead
+
 		for j, reply := range reelComment[i].Replies {
 			if reply.ReplyToCommentID != nil {
 				replyTo, _ := mappedAllComments[*reply.ReplyToCommentID]
+				if _, ok := mappedAllComments[*reply.ReplyToCommentID]; ok {
+					replyToNotification, ok := mappedNotification[replyTo.ID]
+					isReadReplyTo := true
+					if ok {
+						isReadReplyTo = replyToNotification.Status == model.NotificationStatusRead
+					}
+					replyTo.IsRead = isReadReplyTo
+				}
 				reelComment[i].Replies[j].ReplyToComment = &replyTo
+				replyNotification, ok := mappedNotification[reply.ID]
+				isReadReply := true
+				if ok {
+					isReadReply = replyNotification.Status == model.NotificationStatusRead
+				}
+				reelComment[i].Replies[j].IsRead = isReadReply
 			}
 		}
 	}
@@ -194,6 +243,7 @@ func (reel *reelInfoServiceImpl) convertPeerTubeCommentToCommentReply(ptComment 
 		ReplyToCommentID: &ptComment.InReplyToID,
 		CreatedAt:        ptComment.CreatedAt,
 		UpdatedAt:        ptComment.UpdatedAt,
+		Replies:          int64(ptComment.TotalReplies),
 	}
 }
 

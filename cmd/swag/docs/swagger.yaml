@@ -3047,10 +3047,12 @@ paths:
         name: description
         type: string
       - collectionFormat: multi
-        description: Tags
+        description: Video tags (1-5 tags, each 2-30 characters, unique)
         in: formData
         items:
           type: string
+        maxLength: 30
+        minLength: 2
         name: tags
         type: array
       - default: published
@@ -3183,7 +3185,7 @@ paths:
       - reels
     put:
       consumes:
-      - application/json
+      - multipart/form-data
       description: Update a post with the provided content
       parameters:
       - description: Reel ID
@@ -3226,10 +3228,12 @@ paths:
         name: description
         type: string
       - collectionFormat: multi
-        description: Tags
+        description: Video tags (1-5 tags, each 2-30 characters, unique)
         in: formData
         items:
           type: string
+        maxLength: 30
+        minLength: 2
         name: tags
         type: array
       - default: true
@@ -3358,6 +3362,47 @@ paths:
       summary: Create a new comment or reply
       tags:
       - comments
+  /reels/{id}/comments/{comment_id}:
+    get:
+      consumes:
+      - application/json
+      description: Cursor-based reels
+      parameters:
+      - description: Reel id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Comment id
+        in: path
+        name: comment_id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      - description: 'Number of comments to fetch (default: 10, max: 50)'
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Detail reels
+      tags:
+      - reels
   /reels/{id}/like:
     post:
       consumes:

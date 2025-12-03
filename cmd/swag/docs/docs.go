@@ -3304,12 +3304,14 @@ const docTemplate = `{
                         "in": "formData"
                     },
                     {
+                        "maxLength": 30,
+                        "minLength": 2,
                         "type": "array",
                         "items": {
                             "type": "string"
                         },
                         "collectionFormat": "multi",
-                        "description": "Tags",
+                        "description": "Video tags (1-5 tags, each 2-30 characters, unique)",
                         "name": "tags",
                         "in": "formData"
                     },
@@ -4075,7 +4077,7 @@ const docTemplate = `{
                 ],
                 "description": "Update a post with the provided content",
                 "consumes": [
-                    "application/json"
+                    "multipart/form-data"
                 ],
                 "produces": [
                     "application/json"
@@ -4143,12 +4145,14 @@ const docTemplate = `{
                         "in": "formData"
                     },
                     {
+                        "maxLength": 30,
+                        "minLength": 2,
                         "type": "array",
                         "items": {
                             "type": "string"
                         },
                         "collectionFormat": "multi",
-                        "description": "Tags",
+                        "description": "Video tags (1-5 tags, each 2-30 characters, unique)",
                         "name": "tags",
                         "in": "formData"
                     },
@@ -4387,6 +4391,69 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/reels/{id}/comments/{comment_id}": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Cursor-based reels",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Detail reels",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Reel id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Comment id",
+                        "name": "comment_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Number of comments to fetch (default: 10, max: 50)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
                         "schema": {
                             "$ref": "#/definitions/response.ResponseData"
                         }

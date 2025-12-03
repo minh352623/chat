@@ -1,6 +1,7 @@
 package model
 
 import (
+	"bytes"
 	"time"
 )
 
@@ -145,6 +146,7 @@ type PeerTubeVideoUpdateRequest struct {
 	Category       string               `json:"category,omitempty"`
 	Tags           []string             `json:"tags,omitempty"`
 	CommentsPolicy *int                 `json:"commentsPolicy,omitempty"`
+	ThumbnailFile  *bytes.Buffer        `json:"thumbnailfile,omitempty"`
 }
 
 type CommentsPolicy struct {
