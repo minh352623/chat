@@ -452,7 +452,13 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 			if err != nil {
 				return
 			}
-			reelsResponse.Reels = append(reelsResponse.Reels, *reelResponse)
+			if cursorParams.ApprovingStatus != "" {
+				if video.Privacy.ID == filterPrivacy {
+					reelsResponse.Reels = append(reelsResponse.Reels, *reelResponse)
+				}
+			} else {
+				reelsResponse.Reels = append(reelsResponse.Reels, *reelResponse)
+			}
 		}()
 	}
 	wg.Wait()
