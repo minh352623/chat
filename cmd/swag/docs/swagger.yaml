@@ -2972,9 +2972,6 @@ paths:
         name: limit
         type: integer
       - in: query
-        name: privacy
-        type: integer
-      - in: query
         name: sort
         type: string
       - enum:
@@ -2986,6 +2983,21 @@ paths:
         x-enum-varnames:
         - ReelSortedASC
         - ReelSortedDESC
+      - enum:
+        - published
+        - draft
+        - private
+        - deleted
+        - archived
+        in: query
+        name: status
+        type: string
+        x-enum-varnames:
+        - ReelStatusPublished
+        - ReelStatusDraft
+        - ReelStatusPrivate
+        - ReelStatusDeleted
+        - ReelStatusArchived
       - description: Api key
         in: query
         name: api_key
@@ -3015,7 +3027,6 @@ paths:
       - description: Reel content
         in: formData
         name: content
-        required: true
         type: string
       - description: Reel title
         in: formData
@@ -3527,9 +3538,6 @@ paths:
         name: limit
         type: integer
       - in: query
-        name: privacy
-        type: integer
-      - in: query
         name: sort
         type: string
       - enum:
@@ -3541,6 +3549,21 @@ paths:
         x-enum-varnames:
         - ReelSortedASC
         - ReelSortedDESC
+      - enum:
+        - published
+        - draft
+        - private
+        - deleted
+        - archived
+        in: query
+        name: status
+        type: string
+        x-enum-varnames:
+        - ReelStatusPublished
+        - ReelStatusDraft
+        - ReelStatusPrivate
+        - ReelStatusDeleted
+        - ReelStatusArchived
       - description: Api key
         in: query
         name: api_key
@@ -3875,9 +3898,6 @@ paths:
         name: limit
         type: integer
       - in: query
-        name: privacy
-        type: integer
-      - in: query
         name: sort
         type: string
       - enum:
@@ -3889,6 +3909,21 @@ paths:
         x-enum-varnames:
         - ReelSortedASC
         - ReelSortedDESC
+      - enum:
+        - published
+        - draft
+        - private
+        - deleted
+        - archived
+        in: query
+        name: status
+        type: string
+        x-enum-varnames:
+        - ReelStatusPublished
+        - ReelStatusDraft
+        - ReelStatusPrivate
+        - ReelStatusDeleted
+        - ReelStatusArchived
       - description: Api key
         in: query
         name: api_key

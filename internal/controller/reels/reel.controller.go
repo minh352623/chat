@@ -820,7 +820,7 @@ func (c *ReelController) MyVideos(ctx *gin.Context) {
 // @Accept multipart/form-data
 // @Produce json
 // @Security bearerToken
-// @Param content formData string true "Reel content"
+// @Param content formData string false "Reel content"
 // @Param title formData string true "Reel title"
 // @Param media formData file false "Media files"
 // @Param thumbnail formData file false "Thumbnail files"

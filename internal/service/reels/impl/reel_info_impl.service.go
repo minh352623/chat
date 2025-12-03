@@ -493,10 +493,6 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 		params.Start = cursorAct.Start
 	}
 
-	if cursorParams.Privacy != nil {
-		params.Privacy = cursorParams.Privacy
-	}
-
 	filterPrivacy := int(model.PeerTubePrivacyPublic)
 
 	switch cursorParams.ApprovingStatus {
