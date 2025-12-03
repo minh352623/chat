@@ -256,6 +256,8 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 		reelResponse.ApprovingStatus = model.ReelApprovingStatusApproved
 	} else if videoDetails.Privacy.ID == int(model.PeerTubePrivacyUnlisted) {
 		reelResponse.ApprovingStatus = model.ReelApprovingStatusRejected
+	} else if videoDetails.Privacy.ID == int(model.PeerTubePrivacyInternal) {
+		reelResponse.Status = model.ReelStatusDraft
 	}
 
 	reelResponse.TotalUnreadComments = totalUnreadComments
