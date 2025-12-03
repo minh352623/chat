@@ -148,6 +148,10 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 
 	ptComments, err := httpclient.NewPeerTubeClient().GetFlattenedComments(ctx, reelID, token.AccessToken, start, count)
 
+	if err != nil {
+		return nil, err
+	}
+
 	if ptComments != nil {
 		usersMapping, err = reel.peerTubeService.FindUsersMapping(ctx, ptComments.AccountIds)
 		if err != nil {
@@ -215,9 +219,11 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 		commentIds = append(commentIds, reply.ID)
 	}
 
-	reelCommentNotifications, err = reel.reelRepo.ListCommentNotificationByCommentIds(ctx, commentIds, userInfo.Sub.String())
-	if err != nil {
-		return nil, err
+	if len(commentIds) > 0 {
+		reelCommentNotifications, err = reel.reelRepo.ListCommentNotificationByCommentIds(ctx, commentIds, userInfo.Sub.String())
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	mappedNotification := make(map[int]model.ReelCommentNotification)
