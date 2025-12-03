@@ -3190,11 +3190,6 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
-                        "type": "integer",
-                        "name": "privacy",
-                        "in": "query"
-                    },
-                    {
                         "type": "string",
                         "name": "sort",
                         "in": "query"
@@ -3210,6 +3205,25 @@ const docTemplate = `{
                             "ReelSortedDESC"
                         ],
                         "name": "sorted",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "published",
+                            "draft",
+                            "private",
+                            "deleted",
+                            "archived"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "ReelStatusPublished",
+                            "ReelStatusDraft",
+                            "ReelStatusPrivate",
+                            "ReelStatusDeleted",
+                            "ReelStatusArchived"
+                        ],
+                        "name": "status",
                         "in": "query"
                     },
                     {
@@ -3257,8 +3271,7 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Reel content",
                         "name": "content",
-                        "in": "formData",
-                        "required": true
+                        "in": "formData"
                     },
                     {
                         "type": "string",
@@ -3271,6 +3284,12 @@ const docTemplate = `{
                         "type": "file",
                         "description": "Media files",
                         "name": "media",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Thumbnail files",
+                        "name": "thumbnail",
                         "in": "formData"
                     },
                     {
@@ -3298,12 +3317,14 @@ const docTemplate = `{
                         "in": "formData"
                     },
                     {
+                        "maxLength": 30,
+                        "minLength": 2,
                         "type": "array",
                         "items": {
                             "type": "string"
                         },
                         "collectionFormat": "multi",
-                        "description": "Tags",
+                        "description": "Video tags (1-5 tags, each 2-30 characters, unique)",
                         "name": "tags",
                         "in": "formData"
                     },
@@ -3424,11 +3445,6 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
-                        "type": "integer",
-                        "name": "privacy",
-                        "in": "query"
-                    },
-                    {
                         "type": "string",
                         "name": "sort",
                         "in": "query"
@@ -3444,6 +3460,25 @@ const docTemplate = `{
                             "ReelSortedDESC"
                         ],
                         "name": "sorted",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "published",
+                            "draft",
+                            "private",
+                            "deleted",
+                            "archived"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "ReelStatusPublished",
+                            "ReelStatusDraft",
+                            "ReelStatusPrivate",
+                            "ReelStatusDeleted",
+                            "ReelStatusArchived"
+                        ],
+                        "name": "status",
                         "in": "query"
                     },
                     {
@@ -3844,6 +3879,83 @@ const docTemplate = `{
                 }
             }
         },
+        "/reels/comments/notifications/read-all": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Marks all notifications for a specific reel as read for the current user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notifications"
+                ],
+                "summary": "Mark all reel notifications as read",
+                "parameters": [
+                    {
+                        "description": "Reel ID to mark notifications as read",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.MarkAllReelNotificationsReadRequest"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "API Key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success response with count of marked notifications",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.ResponseData"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": true
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/reels/my-reels": {
             "get": {
                 "security": [
@@ -3889,11 +4001,6 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
-                        "type": "integer",
-                        "name": "privacy",
-                        "in": "query"
-                    },
-                    {
                         "type": "string",
                         "name": "sort",
                         "in": "query"
@@ -3909,6 +4016,25 @@ const docTemplate = `{
                             "ReelSortedDESC"
                         ],
                         "name": "sorted",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "published",
+                            "draft",
+                            "private",
+                            "deleted",
+                            "archived"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "ReelStatusPublished",
+                            "ReelStatusDraft",
+                            "ReelStatusPrivate",
+                            "ReelStatusDeleted",
+                            "ReelStatusArchived"
+                        ],
+                        "name": "status",
                         "in": "query"
                     },
                     {
@@ -3992,7 +4118,7 @@ const docTemplate = `{
                 ],
                 "description": "Update a post with the provided content",
                 "consumes": [
-                    "application/json"
+                    "multipart/form-data"
                 ],
                 "produces": [
                     "application/json"
@@ -4060,12 +4186,14 @@ const docTemplate = `{
                         "in": "formData"
                     },
                     {
+                        "maxLength": 30,
+                        "minLength": 2,
                         "type": "array",
                         "items": {
                             "type": "string"
                         },
                         "collectionFormat": "multi",
-                        "description": "Tags",
+                        "description": "Video tags (1-5 tags, each 2-30 characters, unique)",
                         "name": "tags",
                         "in": "formData"
                     },
@@ -4304,6 +4432,69 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/reels/{id}/comments/{comment_id}": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Cursor-based reels",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Detail reels",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Reel id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Comment id",
+                        "name": "comment_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Number of comments to fetch (default: 10, max: 50)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
                         "schema": {
                             "$ref": "#/definitions/response.ResponseData"
                         }
@@ -4960,6 +5151,17 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.MarkAllReelNotificationsReadRequest": {
+            "type": "object",
+            "required": [
+                "reel_id"
+            ],
+            "properties": {
+                "reel_id": {
                     "type": "string"
                 }
             }

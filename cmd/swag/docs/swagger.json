@@ -3179,11 +3179,6 @@
                         "in": "query"
                     },
                     {
-                        "type": "integer",
-                        "name": "privacy",
-                        "in": "query"
-                    },
-                    {
                         "type": "string",
                         "name": "sort",
                         "in": "query"
@@ -3199,6 +3194,25 @@
                             "ReelSortedDESC"
                         ],
                         "name": "sorted",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "published",
+                            "draft",
+                            "private",
+                            "deleted",
+                            "archived"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "ReelStatusPublished",
+                            "ReelStatusDraft",
+                            "ReelStatusPrivate",
+                            "ReelStatusDeleted",
+                            "ReelStatusArchived"
+                        ],
+                        "name": "status",
                         "in": "query"
                     },
                     {
@@ -3246,8 +3260,7 @@
                         "type": "string",
                         "description": "Reel content",
                         "name": "content",
-                        "in": "formData",
-                        "required": true
+                        "in": "formData"
                     },
                     {
                         "type": "string",
@@ -3421,11 +3434,6 @@
                         "in": "query"
                     },
                     {
-                        "type": "integer",
-                        "name": "privacy",
-                        "in": "query"
-                    },
-                    {
                         "type": "string",
                         "name": "sort",
                         "in": "query"
@@ -3441,6 +3449,25 @@
                             "ReelSortedDESC"
                         ],
                         "name": "sorted",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "published",
+                            "draft",
+                            "private",
+                            "deleted",
+                            "archived"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "ReelStatusPublished",
+                            "ReelStatusDraft",
+                            "ReelStatusPrivate",
+                            "ReelStatusDeleted",
+                            "ReelStatusArchived"
+                        ],
+                        "name": "status",
                         "in": "query"
                     },
                     {
@@ -3963,11 +3990,6 @@
                         "in": "query"
                     },
                     {
-                        "type": "integer",
-                        "name": "privacy",
-                        "in": "query"
-                    },
-                    {
                         "type": "string",
                         "name": "sort",
                         "in": "query"
@@ -3983,6 +4005,25 @@
                             "ReelSortedDESC"
                         ],
                         "name": "sorted",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "published",
+                            "draft",
+                            "private",
+                            "deleted",
+                            "archived"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "ReelStatusPublished",
+                            "ReelStatusDraft",
+                            "ReelStatusPrivate",
+                            "ReelStatusDeleted",
+                            "ReelStatusArchived"
+                        ],
+                        "name": "status",
                         "in": "query"
                     },
                     {

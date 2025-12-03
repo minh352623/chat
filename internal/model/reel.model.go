@@ -81,7 +81,7 @@ type FileUpload struct {
 }
 
 type CreateReelArgs struct {
-	Content      string       `json:"content" binding:"required"`
+	Content      string       `json:"content" binding:"omitempty"`
 	Media        []FileUpload `json:"media,omitempty"`
 	Thumbnail    []FileUpload `json:"thumbnail,omitempty"`
 	Sound        string       `json:"sound,omitempty"`
@@ -111,8 +111,8 @@ type ReelResponse struct {
 
 type ReelCursorParams struct {
 	Cursor          *string             `form:"cursor" json:"cursor,omitempty"`
-	Privacy         *int                `form:"privacy" json:"privacy,omitempty"`
 	ApprovingStatus ReelApprovingStatus `form:"approving_status" json:"approving_status,omitempty"`
+	Status          ReelStatus          `form:"status" json:"status,omitempty"`
 	Limit           *int                `form:"limit" json:"limit,omitempty"`
 	Sort            *string             `form:"sort" json:"sort,omitempty"`
 	Sorted          *ReelSort           `form:"sorted" json:"sorted,omitempty"`
@@ -131,7 +131,7 @@ type ReelBaseInfo struct {
 	Type               PostTypes              `json:"type" bson:"type"`
 	Description        string                 `json:"description" bson:"description"`
 	OwnerID            string                 `bson:"owner_id" json:"owner_id"`
-	Content            string                 `bson:"content" json:"content"`
+	Content            string                 `bson:"content" json:"content" binding:"omitempty"`
 	Media              []Media                `bson:"media,omitempty" json:"media,omitempty"`
 	Thumbnail          Media                  `bson:"thumbnail,omitempty" json:"thumbnail,omitempty"`
 	Sound              string                 `json:"sound,omitempty"`

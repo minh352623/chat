@@ -3190,11 +3190,6 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
-                        "type": "integer",
-                        "name": "privacy",
-                        "in": "query"
-                    },
-                    {
                         "type": "string",
                         "name": "sort",
                         "in": "query"
@@ -3210,6 +3205,25 @@ const docTemplate = `{
                             "ReelSortedDESC"
                         ],
                         "name": "sorted",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "published",
+                            "draft",
+                            "private",
+                            "deleted",
+                            "archived"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "ReelStatusPublished",
+                            "ReelStatusDraft",
+                            "ReelStatusPrivate",
+                            "ReelStatusDeleted",
+                            "ReelStatusArchived"
+                        ],
+                        "name": "status",
                         "in": "query"
                     },
                     {
@@ -3257,8 +3271,7 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Reel content",
                         "name": "content",
-                        "in": "formData",
-                        "required": true
+                        "in": "formData"
                     },
                     {
                         "type": "string",
@@ -3432,11 +3445,6 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
-                        "type": "integer",
-                        "name": "privacy",
-                        "in": "query"
-                    },
-                    {
                         "type": "string",
                         "name": "sort",
                         "in": "query"
@@ -3452,6 +3460,25 @@ const docTemplate = `{
                             "ReelSortedDESC"
                         ],
                         "name": "sorted",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "published",
+                            "draft",
+                            "private",
+                            "deleted",
+                            "archived"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "ReelStatusPublished",
+                            "ReelStatusDraft",
+                            "ReelStatusPrivate",
+                            "ReelStatusDeleted",
+                            "ReelStatusArchived"
+                        ],
+                        "name": "status",
                         "in": "query"
                     },
                     {
@@ -3974,11 +4001,6 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
-                        "type": "integer",
-                        "name": "privacy",
-                        "in": "query"
-                    },
-                    {
                         "type": "string",
                         "name": "sort",
                         "in": "query"
@@ -3994,6 +4016,25 @@ const docTemplate = `{
                             "ReelSortedDESC"
                         ],
                         "name": "sorted",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "published",
+                            "draft",
+                            "private",
+                            "deleted",
+                            "archived"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "ReelStatusPublished",
+                            "ReelStatusDraft",
+                            "ReelStatusPrivate",
+                            "ReelStatusDeleted",
+                            "ReelStatusArchived"
+                        ],
+                        "name": "status",
                         "in": "query"
                     },
                     {
