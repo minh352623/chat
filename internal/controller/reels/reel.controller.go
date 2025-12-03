@@ -26,6 +26,52 @@ func NewReelController() *ReelController {
 	return &ReelController{}
 }
 
+// GetCommentByID Detail godoc
+// @Summary Detail reels
+// @Description Cursor-based reels
+// @Tags reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Reel id"
+// @Param comment_id path string true "Comment id"
+// @Param api_key query string true "Api key"
+// @Param limit query int false "Number of comments to fetch (default: 10, max: 50)"
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/{id}/comments/{comment_id} [get]
+func (c *ReelController) GetCommentByID(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	commentStrID := ctx.Param("comment_id")
+	if commentStrID == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "comment_id is required")
+		return
+	}
+
+	reelID := ctx.Param("id")
+
+	commentID, _ := strconv.Atoi(commentStrID)
+
+	res, err := reels.ReelInfoService().GetReelCommentByID(ctx, reelID, commentID, apiKey, *userInfo)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
 // MarkAllReelNotificationsAsRead godoc
 // @Summary Mark all reel notifications as read
 // @Description Marks all notifications for a specific reel as read for the current user
@@ -366,7 +412,10 @@ func (c *ReelController) UpdateReelForAdmin(ctx *gin.Context) {
 				}
 
 				base64String := "data:" + http.DetectContentType(fileBytes) + ";base64," + base64.StdEncoding.EncodeToString(fileBytes)
-				reelArgs.Thumbnail = &base64String
+				reelArgs.Thumbnail = model.FileUpload{
+					StrBase64: base64String,
+					ByteFile:  fileBytes,
+				}
 			}
 		}
 		if files := form.File["sound"]; len(files) > 0 {
@@ -779,7 +828,7 @@ func (c *ReelController) MyVideos(ctx *gin.Context) {
 // @Param info formData string false "Additional info"
 // @Param value formData string false "Value"
 // @Param description formData string false "Description"
-// @Param tags formData []string false "Tags" collectionFormat(multi)
+// @Param tags formData []string false "Video tags (1-5 tags, each 2-30 characters, unique)" collectionFormat(multi) minItems(1) maxItems(5) minLength(2) maxLength(30) uniqueItems(true)
 // @Param status formData string false "Status" Enums(published, draft, private, archived) default(published)
 // @Param participants formData []string false "Participants" collectionFormat(multi)
 // @Param is_allow_comment formData bool false "Allow comments" default(true)
@@ -963,7 +1012,7 @@ func (c *ReelController) CreateReel(ctx *gin.Context) {
 // @Summary Update a reel
 // @Description Update a post with the provided content
 // @Tags posts
-// @Accept json
+// @Accept multipart/form-data
 // @Produce json
 // @Security bearerToken
 // @Param id path string true "Reel ID"
@@ -975,7 +1024,7 @@ func (c *ReelController) CreateReel(ctx *gin.Context) {
 // @Param info formData string false "Additional info"
 // @Param value formData string false "Value"
 // @Param description formData string false "Description"
-// @Param tags formData []string false "Tags" collectionFormat(multi)
+// @Param tags formData []string false "Video tags (1-5 tags, each 2-30 characters, unique)" collectionFormat(multi) minItems(1) maxItems(5) minLength(2) maxLength(30) uniqueItems(true)
 // @Param is_allow_comment formData bool false "Allow comments" default(true)
 // @Success 200 {object} model.PostResponse
 // @Failure 400 {object} response.ResponseData
@@ -1088,8 +1137,11 @@ func (c *ReelController) UpdateReel(ctx *gin.Context) {
 					return
 				}
 
-				base64String := "data:" + http.DetectContentType(fileBytes) + ";base64," + base64.StdEncoding.EncodeToString(fileBytes)
-				reelArgs.Thumbnail = &base64String
+				base64String := base64.StdEncoding.EncodeToString(fileBytes)
+				reelArgs.Thumbnail = model.FileUpload{
+					StrBase64: "data:" + http.DetectContentType(fileBytes) + ";base64," + base64String,
+					ByteFile:  fileBytes,
+				}
 			}
 		}
 		if files := form.File["sound"]; len(files) > 0 {

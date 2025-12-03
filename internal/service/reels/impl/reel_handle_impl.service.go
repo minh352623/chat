@@ -1,6 +1,7 @@
 package impl
 
 import (
+	"bytes"
 	"context"
 	"ecom/global"
 	"ecom/internal/httpclient"
@@ -268,8 +269,16 @@ func (reel *reelHandlerServiceImpl) UpdateReelForUser(ctx context.Context, userI
 		return fmt.Errorf("failed to get PeerTube user mapping: %w", err)
 	}
 
-	if !utils.ValidateBase64Size(args.Media[0], appInfo.MaxFileSize) {
-		return fmt.Errorf("media size exceeds limit")
+	if len(args.Media) > 0 {
+		if !utils.ValidateBase64Size(args.Media[0], appInfo.MaxFileSize) {
+			return fmt.Errorf("media size exceeds limit")
+		}
+	}
+
+	if args.Thumbnail.StrBase64 != "" {
+		if !utils.ValidateBase64Size(args.Thumbnail.StrBase64, appInfo.MaxFileSize) {
+			return fmt.Errorf("thumbnail size exceeds limit")
+		}
 	}
 
 	updateReq := reel.BuildPeerTubeUpdateRequest(args)
@@ -283,8 +292,8 @@ func (reel *reelHandlerServiceImpl) UpdateReelForUser(ctx context.Context, userI
 
 func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string, b bson.M) (*model.ReelResponse, error) {
 	var (
-		media        []model.Media
-		thumbnail    model.Media
+		media []model.Media
+		//thumbnail    model.Media
 		reelResponse *model.ReelResponse
 		reelBaseInfo model.ReelBaseInfo
 		err          error
@@ -310,7 +319,7 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 		return nil, errors.New("you are not allowed to update this reel")
 	}
 
-	if len(args.Media) > 0 || args.Thumbnail != nil {
+	if len(args.Media) > 0 {
 		var fileUrls []string
 		var images []model.ImageDto
 
@@ -327,15 +336,15 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 				})
 			}
 		}
-		if args.Thumbnail != nil {
-			if !utils.ValidateBase64Size(*args.Thumbnail, applicationInfo.MaxFileSize) {
-				return &model.ReelResponse{}, fmt.Errorf("media size exceeds limit")
-			}
-			images = append(images, model.ImageDto{
-				Key:    "thumbnail" + time.Now().String(),
-				Base64: *args.Thumbnail,
-			})
-		}
+		//if args.Thumbnail.StrBase64 != "" {
+		//	if !utils.ValidateBase64Size(*args.Thumbnail, applicationInfo.MaxFileSize) {
+		//		return &model.ReelResponse{}, fmt.Errorf("media size exceeds limit")
+		//	}
+		//	images = append(images, model.ImageDto{
+		//		Key:    "thumbnail" + time.Now().String(),
+		//		Base64: *args.Thumbnail,
+		//	})
+		//}
 
 		if len(images) > 0 {
 			_, uploadResponse, err := web3StorageClient.UploadFile(&model.UploadFileDto{
@@ -349,10 +358,10 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 
 			for _, file := range uploadResponse {
 				if strings.Contains(file.Key, "thumbnail") {
-					thumbnail = model.Media{
-						URL:  file.Url,
-						Type: "image",
-					}
+					//thumbnail = model.Media{
+					//	URL:  file.Url,
+					//	Type: "image",
+					//}
 				} else {
 					fileUrls = append(fileUrls, file.Url)
 				}
@@ -373,9 +382,9 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 		reelBaseInfo.Media = media
 	}
 
-	if args.Thumbnail != nil {
-		reelBaseInfo.Thumbnail = thumbnail
-	}
+	//if args.Thumbnail != nil {
+	//	reelBaseInfo.Thumbnail = thumbnail
+	//}
 
 	if args.Title != nil {
 		reelBaseInfo.Title = *args.Title
@@ -515,11 +524,15 @@ func (reel *reelHandlerServiceImpl) BuildPeerTubeUpdateRequest(args model.Update
 	}
 
 	if args.IsAllowComment != nil {
-		commentsPolicy := 0 // disabled
+		commentsPolicy := 0
 		if *args.IsAllowComment {
-			commentsPolicy = 1 // enabled
+			commentsPolicy = 1
 		}
 		updateReq.CommentsPolicy = &commentsPolicy
+	}
+
+	if args.Thumbnail.StrBase64 != "" {
+		updateReq.ThumbnailFile = bytes.NewBuffer(args.Thumbnail.ByteFile)
 	}
 
 	return updateReq

@@ -92,5 +92,5 @@ func InitServiceInterface() {
 	cache_refresh_trigger.InitCacheRefreshTrigger(cache_refresh_triggerImpl.NewCacheRefreshTriggerImpl())
 	peertube.InitPeerTubeService(impl2.NewPeerTubeService(httpclient.NewPeerTubeClient(), repo.NewPeerTubeUserRepository(db)))
 
-	reels.InitReelService(reelImpl.NewReelInfoServiceImpl(reelRepo, commentRepo, peerTubeRepo), reelImpl.NewReelHandlerServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelCacheService(redis.RedisService()), reelNotificationService)
+	reels.InitReelService(reelImpl.NewReelInfoServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelHandlerServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelCacheService(redis.RedisService()), reelNotificationService)
 }

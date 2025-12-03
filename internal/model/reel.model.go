@@ -63,16 +63,16 @@ type ApprovedReelBaseResponse struct {
 }
 
 type UpdateReelArgs struct {
-	Content        *string  `json:"content,omitempty"`
-	Media          []string `json:"media,omitempty"`
-	Thumbnail      *string  `json:"thumbnail,omitempty"`
-	Title          *string  `json:"title" bson:"title"`
-	Info           *string  `json:"info" bson:"info"`
-	Sound          string   `json:"sound,omitempty"`
-	Value          *string  `json:"value" bson:"value"`
-	Tags           []string `json:"tags" bson:"tags"`
-	Description    *string  `json:"description" bson:"description"`
-	IsAllowComment *bool    `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
+	Content        *string    `json:"content,omitempty"`
+	Media          []string   `json:"media,omitempty"`
+	Thumbnail      FileUpload `json:"thumbnail,omitempty"`
+	Title          *string    `json:"title" bson:"title"`
+	Info           *string    `json:"info" bson:"info"`
+	Sound          string     `json:"sound,omitempty"`
+	Value          *string    `json:"value" bson:"value"`
+	Tags           []string   `json:"tags" bson:"tags" binding:"omitempty,min=1,max=5,dive,required,min=2,max=30,unique"`
+	Description    *string    `json:"description" bson:"description"`
+	IsAllowComment *bool      `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
 }
 
 type FileUpload struct {
@@ -89,7 +89,7 @@ type CreateReelArgs struct {
 	Info         string       `json:"info" bson:"info"`
 	Value        string       `json:"value" bson:"value"`
 	Description  string       `json:"description" bson:"description"`
-	Tags         []string     `json:"tags" bson:"tags"`
+	Tags         []string     `json:"tags" bson:"tags" binding:"required,min=1,max=5,dive,required,min=2,max=30,unique"`
 	Status       ReelStatus   `bson:"status" json:"status" binding:"oneof=published draft private archived"`
 	Participants []string     `json:"participants" bson:"participants"`
 	//Conditions     ConditionDto `json:"conditions" bson:"conditions"`
@@ -167,7 +167,7 @@ type ReelSimpleComment struct {
 	Commenter        AuthorBaseInfoDto  `json:"commenter"`
 	Content          string             `json:"content"`
 	Replies          int64              `json:"replies"`
-	IsRead           *bool              `json:"is_read"`
+	IsRead           bool               `json:"is_read"`
 	ParentCommentID  *int               `json:"parent_comment_id,omitempty" binding:"omitempty"`
 	ReplyToCommentID *int               `json:"reply_to_comment_id,omitempty" binding:"omitempty"`
 	ReplyToComment   *ReelSimpleComment `json:"reply_to_comment" binding:"omitempty"`
