@@ -18,6 +18,7 @@ type (
 		ListCommentsByReelID(ctx context.Context, reelID string, limit int, cursor *string, key string, userInfo model.JwtPayloadKc) (*model.ReelCommentResponse, error)
 		GetReelCommentByID(ctx context.Context, reelID string, commentID int, apiKey string, userInfo model.JwtPayloadKc, limit int, cursor *string) (model.ReelCommentRepliesResponse, error)
 		GetMyReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, userInfo model.JwtPayloadKc) (*model.ReelCursorResponse, error)
+		StatsOverview(ctx context.Context) (*model.StatsVideos, error)
 	}
 
 	IReelHandlerService interface {
@@ -41,6 +42,10 @@ type (
 		GetCachedIsLiked(ctx context.Context, reelID string, userId string, result *bool) error
 		SerializePostData(data interface{}) (string, error)
 		DeserializeData(data string, result interface{}) error
+		GetTotalLikes(ctx context.Context, result *int64) error
+		CacheTotalLikes(ctx context.Context, total int64) error
+		GetTotalReels(ctx context.Context, result *int64) error
+		CacheTotalReels(ctx context.Context, total int64) error
 	}
 
 	IReelNotificationService interface {

@@ -32,6 +32,19 @@ func NewReelInfoServiceImpl(
 	}
 }
 
+func (reel *reelInfoServiceImpl) StatsOverview(ctx context.Context) (*model.StatsVideos, error) {
+	totalLikes := int64(0)
+	totalReels := int64(0)
+
+	reels.ReelCacheService().GetTotalLikes(ctx, &totalLikes)
+	reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
+
+	return &model.StatsVideos{
+		TotalLikes:  totalLikes,
+		TotalVideos: totalReels,
+	}, nil
+}
+
 func (reel *reelInfoServiceImpl) GetReelCommentByID(ctx context.Context, reelID string, commentID int, apiKey string, userInfo model.JwtPayloadKc, limit int, cursor *string) (model.ReelCommentRepliesResponse, error) {
 	var (
 		start        = 0
