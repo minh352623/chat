@@ -35,6 +35,7 @@ func NewReelController() *ReelController {
 // @Security bearerToken
 // @Param id path string true "Reel id"
 // @Param comment_id path string true "Comment id"
+// @Param cursor query string false "Cursor for pagination"
 // @Param api_key query string true "Api key"
 // @Param limit query int false "Number of comments to fetch (default: 10, max: 50)"
 // @Failure 400 {object} response.ResponseData
@@ -63,7 +64,12 @@ func (c *ReelController) GetCommentByID(ctx *gin.Context) {
 
 	commentID, _ := strconv.Atoi(commentStrID)
 
-	res, err := reels.ReelInfoService().GetReelCommentByID(ctx, reelID, commentID, apiKey, *userInfo)
+	cursor := ctx.Query("cursor")
+	limitStr := ctx.Query("limit")
+
+	limit, _ := strconv.Atoi(limitStr)
+
+	res, err := reels.ReelInfoService().GetReelCommentByID(ctx, reelID, commentID, apiKey, *userInfo, limit, &cursor)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return

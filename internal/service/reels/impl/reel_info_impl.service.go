@@ -32,37 +32,86 @@ func NewReelInfoServiceImpl(
 	}
 }
 
-func (reel *reelInfoServiceImpl) GetReelCommentByID(ctx context.Context, reelID string, commentID int, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelComment, error) {
-	var cursor *string
+func (reel *reelInfoServiceImpl) GetReelCommentByID(ctx context.Context, reelID string, commentID int, apiKey string, userInfo model.JwtPayloadKc, limit int, cursor *string) (model.ReelCommentRepliesResponse, error) {
+	var (
+		start        = 0
+		hasNext      = false
+		nextCursor   string
+		totalReplies int
+	)
+
+	replies := make([]model.ReelSimpleComment, 0)
+
+	if cursor != nil && *cursor != "" {
+		cursorInfo, err := pagination.DecodeReelsCursor(*cursor)
+		if err != nil {
+			return model.ReelCommentRepliesResponse{}, fmt.Errorf("invalid cursor: %w", err)
+		}
+		start = cursorInfo.Start
+	}
+
+	if limit <= 0 {
+		limit = 10
+	}
+	var currentCursor *string
+	var found bool
 
 	for {
-		comments, err := reel.ListCommentsByReelID(ctx, reelID, 50, cursor, apiKey, userInfo)
+		comments, err := reel.ListCommentsByReelID(ctx, reelID, 50, currentCursor, apiKey, userInfo)
 		if err != nil {
-			return nil, err
+			return model.ReelCommentRepliesResponse{}, err
 		}
 
 		for _, comment := range comments.Comments {
 			if comment.ID == commentID {
-				return &comment, nil
+				totalReplies = len(comment.Replies)
+				replies = comment.Replies
+				found = true
+				break
 			}
+
 			for _, reply := range comment.Replies {
-				if reply.ID == commentID {
-					return &model.ReelComment{
-						ReelSimpleComment: reply,
-						Replies:           []model.ReelSimpleComment{},
-					}, nil
+				if reply.ReplyToCommentID != nil && *reply.ReplyToCommentID == commentID {
+					replies = append(replies, reply)
 				}
 			}
 		}
 
-		if !comments.HasNext {
+		if found || !comments.HasNext {
 			break
 		}
 
-		cursor = &comments.NextCursor
+		currentCursor = &comments.NextCursor
 	}
 
-	return nil, fmt.Errorf("comment with ID %d not found", commentID)
+	totalReplies = len(replies)
+
+	end := start + limit
+	if end > len(replies) {
+		end = len(replies)
+	}
+
+	if totalReplies-start > limit {
+		hasNext = true
+		lastItem := replies[end-1]
+		nextCursor, _ = pagination.EncodeCursorForReels(
+			pagination.CursorInfoForReels{
+				ID:    string(lastItem.ID),
+				Start: end,
+			},
+		)
+	}
+
+	if start < len(replies) {
+		replies = replies[start:end]
+	}
+	return model.ReelCommentRepliesResponse{
+		Replies:      replies,
+		TotalComment: totalReplies,
+		TotalCount:   len(replies),
+		HasNext:      hasNext,
+		NextCursor:   nextCursor,
+	}, nil
 }
 
 func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelID string, limit int, cursor *string, key string, userInfo model.JwtPayloadKc) (*model.ReelCommentResponse, error) {

@@ -4480,6 +4480,12 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "description": "Cursor for pagination",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
                         "description": "Api key",
                         "name": "api_key",
                         "in": "query",
