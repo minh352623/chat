@@ -111,7 +111,7 @@ type PeerTubeBaseVideoUploadRequest struct {
 	Name            string               `json:"name"`
 	FileName        string               `json:"filename"`
 	FileSize        int64                `json:"-"`
-	ThumbnailFile   []byte               `json:"thumbnailFile,omitempty"`
+	ThumbnailFile   FileUpload           `json:"thumbnailFile,omitempty"`
 	Video           []byte               `json:"video"`
 	Description     string               `json:"description,omitempty"`
 	Support         string               `json:"support,omitempty"`
@@ -135,6 +135,7 @@ type PeerTubeVideoUploadRequest struct {
 	Tags            []string             `json:"tags,omitempty"`
 	CommentsPolicy  int                  `json:"commentsPolicy,omitempty"`
 	WaitTranscoding bool                 `json:"waitTranscoding,omitempty"`
+	ThumbnailFile   FileUpload           `json:"thumbnailfile,omitempty"`
 }
 
 type PeerTubeVideoUpdateRequest struct {

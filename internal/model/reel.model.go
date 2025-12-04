@@ -86,14 +86,13 @@ type UpdateReelArgs struct {
 type FileUpload struct {
 	StrBase64 string  `json:"str_base64" bson:"str_base64"`
 	ByteFile  []byte  `json:"byte_file" bson:"byte_file"`
-	RawBytes  *[]byte `json:"raw_bytes" bson:"raw_bytes"`
 	Filename  *string `json:"filename" bson:"filename" binding:"omitempty"`
 }
 
 type CreateReelArgs struct {
 	Content      string       `json:"content" binding:"omitempty"`
 	Media        []FileUpload `json:"media,omitempty"`
-	Thumbnail    []FileUpload `json:"thumbnail,omitempty"`
+	Thumbnail    FileUpload   `json:"thumbnail,omitempty"`
 	Sound        string       `json:"sound,omitempty"`
 	Title        string       `json:"title" bson:"title" binding:"required"`
 	Info         string       `json:"info" bson:"info"`

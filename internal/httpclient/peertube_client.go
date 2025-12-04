@@ -4,12 +4,16 @@ import (
 	"bytes"
 	"context"
 	"crypto/md5"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
+	"net/textproto"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -411,15 +415,58 @@ func (pc *PeerTubeClient) GetUserByUserID(ctx context.Context, userID int) (*mod
 }
 
 func (pc *PeerTubeClient) InitiateVideoUpload(ctx context.Context, uploadReq model.PeerTubeVideoUploadRequest, token string) (*model.PeerTubeUploadSession, error) {
-	endpoint := fmt.Sprintf("/api/v1/videos/upload-resumable")
+	body := &bytes.Buffer{}
+	writer := multipart.NewWriter(body)
 
-	req, err := pc.NewRequest("POST", endpoint, uploadReq)
+	_ = writer.WriteField("name", uploadReq.Name)
+	_ = writer.WriteField("privacy", strconv.Itoa(int(uploadReq.Privacy)))
+	_ = writer.WriteField("channelId", strconv.Itoa(int(uploadReq.ChannelID)))
+	_ = writer.WriteField("waitTranscoding", "true")
+	_ = writer.WriteField("filename", uploadReq.FileName)
+
+	if uploadReq.Description != "" {
+		_ = writer.WriteField("description", uploadReq.Description)
+	}
+	if uploadReq.Support != "" {
+		_ = writer.WriteField("support", uploadReq.Support)
+	}
+	if len(uploadReq.Tags) > 0 {
+		for _, tag := range uploadReq.Tags {
+			_ = writer.WriteField("tags[]", tag)
+		}
+	}
+
+	if uploadReq.CommentsPolicy != 0 {
+		_ = writer.WriteField("commentsPolicy", strconv.Itoa(uploadReq.CommentsPolicy))
+	}
+
+	if uploadReq.ThumbnailFile.StrBase64 != "" {
+		parts := strings.Split(uploadReq.ThumbnailFile.StrBase64, ",")
+		encoded := uploadReq.ThumbnailFile.StrBase64
+		if len(parts) == 2 {
+			encoded = parts[1]
+		}
+		if data, err := base64.StdEncoding.DecodeString(encoded); err == nil {
+			mimeType := http.DetectContentType(data)
+			err := createThumbnailPart(writer, "thumbnailfile", mimeType, mimeType, data)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	if err := writer.Close(); err != nil {
+		return nil, fmt.Errorf("failed to close multipart writer: %w", err)
+	}
+
+	req, err := http.NewRequest("POST", pc.baseURL+"/api/v1/videos/upload-resumable", body)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
 
 	req.Header.Set("x-upload-content-length", fmt.Sprintf("%d", uploadReq.FileSize))
 	req.Header.Set("x-upload-content-type", "video/mp4")
+	req.Header.Set("Content-Type", writer.FormDataContentType())
 	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
 
 	resp, err := pc.httpClient.Do(req.WithContext(ctx))
@@ -509,7 +556,6 @@ func (pc *PeerTubeClient) UpdateVideoStatus(ctx context.Context, videoID string,
 
 func (pc *PeerTubeClient) UpdateVideo(ctx context.Context, videoID string, updateReq model.PeerTubeVideoUpdateRequest, token string) error {
 	endpoint := fmt.Sprintf("/api/v1/videos/%s", videoID)
-	fmt.Println(updateReq)
 	req, err := pc.NewRequest("PUT", endpoint, updateReq)
 	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
 	if err != nil {
@@ -530,11 +576,76 @@ func (pc *PeerTubeClient) UpdateVideo(ctx context.Context, videoID string, updat
 	return nil
 }
 
-//func (pc *PeerTubeClient) UpdateVideoThumbnail(ctx context.Context, videoID string, thumbnail multipart.FileHeader, token string) error {
-//	endpoint := fmt.Sprintf("/api/v1/videos/%s", videoID)
-//
-//	return nil
-//}
+func (pc *PeerTubeClient) UpdateVideoMultipart(ctx context.Context, videoID string, updateReq model.PeerTubeVideoUpdateRequest, token string) error {
+	body := &bytes.Buffer{}
+	writer := multipart.NewWriter(body)
+
+	if updateReq.Name != "" {
+		_ = writer.WriteField("name", updateReq.Name)
+	}
+	if updateReq.Description != "" {
+		_ = writer.WriteField("description", updateReq.Description)
+	}
+	if updateReq.Support != "" {
+		_ = writer.WriteField("support", updateReq.Support)
+	}
+	if len(updateReq.Tags) > 0 {
+		for _, tag := range updateReq.Tags {
+			_ = writer.WriteField("tags", tag)
+		}
+	}
+	if updateReq.CommentsPolicy != nil {
+		_ = writer.WriteField("commentsPolicy", strconv.Itoa(*updateReq.CommentsPolicy))
+	}
+
+	if updateReq.ThumbnailFile.StrBase64 != "" {
+		parts := strings.Split(updateReq.ThumbnailFile.StrBase64, ",")
+		encoded := updateReq.ThumbnailFile.StrBase64
+		if len(parts) == 2 {
+			encoded = parts[1]
+		}
+		if data, err := base64.StdEncoding.DecodeString(encoded); err == nil {
+			mimeType := http.DetectContentType(data)
+			err := createThumbnailPart(writer, "thumbnailfile", mimeType, mimeType, data)
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	_ = writer.Close()
+
+	req, err := http.NewRequest("PUT", fmt.Sprintf("%s/api/v1/videos/%s", pc.baseURL, videoID), body)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+	req.Header.Set("Authorization", "Bearer "+token)
+
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return fmt.Errorf("failed to update video: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusNoContent && resp.StatusCode != http.StatusOK {
+		respBody, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(respBody))
+	}
+	return nil
+}
+
+func createThumbnailPart(w *multipart.Writer, fieldName, ext, mimeType string, data []byte) error {
+	h := make(textproto.MIMEHeader)
+	h.Set("Content-Disposition", fmt.Sprintf(`form-data; name="%s"; filename="thumbnail%s"`, fieldName, ext))
+	h.Set("Content-Type", mimeType)
+	part, err := w.CreatePart(h)
+	if err != nil {
+		return err
+	}
+	_, err = part.Write(data)
+	return err
+}
 
 func (pc *PeerTubeClient) DeleteVideo(ctx context.Context, videoID string) error {
 	endpoint := fmt.Sprintf("/api/v1/videos/%s", videoID)
@@ -578,6 +689,7 @@ func (pc *PeerTubeClient) ListVideos(ctx context.Context, params model.PeerTubeL
 	} else {
 		q.Set("privacyOneOf", fmt.Sprintf("%d", model.PeerTubePrivacyPublic))
 		q.Add("privacyOneOf", fmt.Sprintf("%d", model.PeerTubePrivacyUnlisted))
+		q.Add("privacyOneOf", fmt.Sprintf("%d", model.PeerTubePrivacyPrivate))
 	}
 	if len(params.Tags) > 0 {
 		for _, tag := range params.Tags {
