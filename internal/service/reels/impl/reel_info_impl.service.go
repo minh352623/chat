@@ -439,9 +439,9 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 
 	switch cursorParams.ApprovingStatus {
 	case model.ReelApprovingStatusPending:
-		filterPrivacy = int(model.PeerTubePrivacyPrivate)
-	case model.ReelApprovingStatusRejected:
 		filterPrivacy = int(model.PeerTubePrivacyUnlisted)
+	case model.ReelApprovingStatusRejected:
+		filterPrivacy = int(model.PeerTubePrivacyPrivate)
 	default:
 		filterPrivacy = int(model.PeerTubePrivacyPublic)
 	}
@@ -595,9 +595,9 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 
 	switch cursorParams.ApprovingStatus {
 	case model.ReelApprovingStatusPending:
-		filterPrivacy = int(model.PeerTubePrivacyPrivate)
-	case model.ReelApprovingStatusRejected:
 		filterPrivacy = int(model.PeerTubePrivacyUnlisted)
+	case model.ReelApprovingStatusRejected:
+		filterPrivacy = int(model.PeerTubePrivacyPrivate)
 	default:
 		filterPrivacy = int(model.PeerTubePrivacyPublic)
 	}
