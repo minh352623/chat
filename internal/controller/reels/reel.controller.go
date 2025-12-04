@@ -991,6 +991,7 @@ func (c *ReelController) CreateReel(ctx *gin.Context) {
 			reelArgs.Media = append(reelArgs.Media, model.FileUpload{
 				StrBase64: "data:" + http.DetectContentType(fileBytes) + ";base64," + base64String,
 				ByteFile:  fileBytes,
+				Filename:  &file.Filename,
 			})
 		}
 		if files := form.File["thumbnail"]; len(files) > 0 {
@@ -1019,10 +1020,10 @@ func (c *ReelController) CreateReel(ctx *gin.Context) {
 			}
 
 			base64String := base64.StdEncoding.EncodeToString(fileBytes)
-			reelArgs.Thumbnail = append(reelArgs.Media, model.FileUpload{
+			reelArgs.Thumbnail = model.FileUpload{
 				StrBase64: "data:" + http.DetectContentType(fileBytes) + ";base64," + base64String,
 				ByteFile:  fileBytes,
-			})
+			}
 		}
 		if files := form.File["sound"]; len(files) > 0 {
 			file := files[0]

@@ -166,9 +166,8 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 	} else {
 		return nil, fmt.Errorf("media is required")
 	}
-	if len(args.Thumbnail) > 0 {
-		file := args.Thumbnail[0]
-		if !utils.ValidateBase64Size(file.StrBase64, applicationInfo.MaxFileSize) {
+	if args.Thumbnail.StrBase64 != "" {
+		if !utils.ValidateBase64Size(args.Thumbnail.StrBase64, applicationInfo.MaxFileSize) {
 			return &model.ReelResponse{}, fmt.Errorf("media size exceeds limit")
 		}
 	}
@@ -217,7 +216,9 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		NotificationStatus: model.NotificationSendStatusSent,
 	}
 
-	fileName := fmt.Sprintf("%s.mp4", bson.NewObjectID())
+	fileName := *args.Media[0].Filename
+
+	fmt.Println(fileName)
 
 	baseReq := model.PeerTubeBaseVideoUploadRequest{
 		Video:           args.Media[0].ByteFile,
@@ -229,6 +230,7 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		FileName:        fileName,
 		FileSize:        int64(len(args.Media[0].ByteFile)),
 		Support:         reelBaseInfo.Description,
+		ThumbnailFile:   args.Thumbnail,
 		IsAllowComment:  reelBaseInfo.IsAllowComment,
 	}
 
@@ -237,10 +239,6 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		baseReq.Privacy = model.PeerTubePrivacyInternal
 	default:
 		break
-	}
-
-	if len(args.Thumbnail) > 0 {
-		baseReq.ThumbnailFile = args.Thumbnail[0].ByteFile
 	}
 
 	if len(args.Media) > 0 {
@@ -296,13 +294,13 @@ func (reel *reelHandlerServiceImpl) UploadToPeerTube(ctx context.Context, baseRe
 		uploadReq.CommentsPolicy = 0
 	}
 
+	if baseReq.ThumbnailFile.StrBase64 != "" {
+		uploadReq.ThumbnailFile = baseReq.ThumbnailFile
+	}
+
 	videoResp, err := reel.peerTubeService.UploadVideoPeerTube(ctx, baseReq.Video, userMapping, uploadReq)
 	if err != nil {
 		return nil, fmt.Errorf("failed to upload to PeerTube: %w", err)
-	}
-
-	if baseReq.ThumbnailFile != nil {
-
 	}
 
 	return videoResp, nil
