@@ -591,6 +591,10 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 		Count: *cursorParams.PageSize,
 	}
 
+	if len(cursorParams.Tags) > 0 {
+		params.Tags = cursorParams.Tags
+	}
+
 	filterPrivacy := int(model.PeerTubePrivacyPublic)
 
 	switch cursorParams.ApprovingStatus {
