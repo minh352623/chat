@@ -202,7 +202,7 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		Video:           args.Media[0].ByteFile,
 		Name:            reelBaseInfo.Title,
 		Description:     reelBaseInfo.Content,
-		Privacy:         model.PeerTubePrivacyPrivate,
+		Privacy:         model.PeerTubePrivacyUnlisted,
 		Tags:            reelBaseInfo.Tags,
 		WaitTranscoding: true,
 		FileName:        fileName,
@@ -528,7 +528,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 		if err := reel.peerTubeService.UpdateVideoStatusInPeerTube(
 			context.Background(),
 			args.ReelID,
-			model.PeerTubePrivacyUnlisted,
+			model.PeerTubePrivacyPrivate,
 			tokenResp.AccessToken,
 		); err != nil {
 			fmt.Printf("Failed to update PeerTube status for reel %s: %v\n", args.ReelID, err)
