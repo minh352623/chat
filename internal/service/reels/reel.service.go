@@ -18,6 +18,7 @@ type (
 		ListCommentsByReelID(ctx context.Context, reelID string, limit int, cursor *string, key string, userInfo model.JwtPayloadKc) (*model.ReelCommentResponse, error)
 		GetReelCommentByID(ctx context.Context, reelID string, commentID int, apiKey string, userInfo model.JwtPayloadKc, limit int, cursor *string) (model.ReelCommentRepliesResponse, error)
 		GetMyReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, userInfo model.JwtPayloadKc) (*model.ReelCursorResponse, error)
+		GetUserLikedReels(ctx context.Context, userID string, apiKey string, pagination interface{}, userInfo model.JwtPayloadKc) (interface{}, error)
 		StatsOverview(ctx context.Context) (*model.StatsVideos, error)
 	}
 

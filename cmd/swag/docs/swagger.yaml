@@ -574,6 +574,34 @@ definitions:
     - ReelApprovingStatusPending
     - ReelApprovingStatusApproved
     - ReelApprovingStatusRejected
+  model.ReelCursorResponse:
+    properties:
+      has_more:
+        type: boolean
+      next_cursor:
+        type: string
+      reels:
+        items:
+          $ref: '#/definitions/model.ReelResponse'
+        type: array
+      total:
+        type: integer
+    type: object
+  model.ReelPaginationResponse:
+    properties:
+      page:
+        type: integer
+      page_size:
+        type: integer
+      reels:
+        items:
+          $ref: '#/definitions/model.ReelResponse'
+        type: array
+      total:
+        type: integer
+      total_page:
+        type: integer
+    type: object
   model.ReelResponse:
     properties:
       approving_status:
@@ -932,6 +960,66 @@ definitions:
 info:
   contact: {}
 paths:
+  /accounts/ratings:
+    get:
+      consumes:
+      - application/json
+      description: Get list of reels that the current user has liked (supports both
+        cursor and page-based pagination)
+      parameters:
+      - description: Cursor for cursor-based pagination (mutually exclusive with page
+          parameters)
+        in: query
+        name: cursor
+        type: string
+      - description: 'Number of reels to fetch for cursor-based pagination (default:
+          10, max: 100)'
+        in: query
+        name: limit
+        type: integer
+      - default: 1
+        description: 'Page number for page-based pagination (default: 1)'
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: 'Number of reels per page for page-based pagination (default:
+          10, max: 100)'
+        in: query
+        maximum: 100
+        minimum: 1
+        name: page_size
+        type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: When using page-based pagination
+          schema:
+            $ref: '#/definitions/model.ReelPaginationResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get user's liked reels
+      tags:
+      - reels
   /activities:
     get:
       consumes:

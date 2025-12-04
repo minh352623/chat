@@ -866,3 +866,51 @@ func (pc *PeerTubeClient) flattenReplies(threads []model.SingleCommentThread) []
 
 	return flattened
 }
+
+type UserRatingsResponse struct {
+	Data []struct {
+		Video model.PeerTubeVideoItem `json:"video"`
+	} `json:"data"`
+	Total int `json:"total"`
+}
+
+func (pc *PeerTubeClient) GetUserRatings(ctx context.Context, username, rating string, start, count int, token string) (*UserRatingsResponse, error) {
+	q := url.Values{}
+	q.Set("rating", rating)
+	if start > 0 {
+		q.Set("start", fmt.Sprintf("%d", start))
+	}
+	if count > 0 {
+		q.Set("count", fmt.Sprintf("%d", count))
+	}
+
+	endpoint := fmt.Sprintf("/api/v1/accounts/%s/ratings?%s", username, q.Encode())
+
+	req, err := pc.NewRequest("GET", endpoint, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	fmt.Println(endpoint)
+
+	var out UserRatingsResponse
+	if err := json.Unmarshal(body, &out); err != nil {
+		return nil, fmt.Errorf("decode user ratings: %w", err)
+	}
+	return &out, nil
+}
