@@ -10,6 +10,7 @@ import (
 	"ecom/internal/service/reels"
 	"ecom/internal/service/user"
 	"ecom/pkg/pagination"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -662,6 +663,185 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 
 	reelsResponse.Total = listVideos.Total
 	reelsResponse.TotalPage = (reelsResponse.Total + *cursorParams.PageSize - 1) / *cursorParams.PageSize
+
+	return reelsResponse, nil
+}
+
+func (reel *reelInfoServiceImpl) GetUserLikedReels(
+	ctx context.Context,
+	userID string,
+	apiKey string,
+	pagination interface{},
+	userInfo model.JwtPayloadKc,
+) (interface{}, error) {
+	if cursorParams, ok := pagination.(model.ReelCursorParams); ok {
+		return reel.getUserLikedReelsWithCursor(ctx, userID, apiKey, cursorParams, userInfo)
+	}
+
+	if pageParams, ok := pagination.(model.ReelPaginationParams); ok {
+		return reel.getUserLikedReelsWithPagination(ctx, userID, apiKey, pageParams, userInfo)
+	}
+
+	return nil, errors.New("invalid pagination parameters")
+}
+
+func (reel *reelInfoServiceImpl) getUserLikedReelsWithPagination(
+	ctx context.Context,
+	userID string,
+	apiKey string,
+	pageParams model.ReelPaginationParams,
+	userInfo model.JwtPayloadKc,
+) (*model.ReelPaginationResponse, error) {
+	page := 1
+	if pageParams.Page != nil {
+		page = *pageParams.Page
+	}
+
+	pageSize := 10
+	if pageParams.PageSize != nil {
+		pageSize = *pageParams.PageSize
+	}
+
+	reelsResponse, err := reel.getPaginatedUserLikedReels(ctx, userID, apiKey, page, pageSize, userInfo)
+	if err != nil {
+		return nil, err
+	}
+
+	return reelsResponse, nil
+}
+
+func (reel *reelInfoServiceImpl) getUserLikedReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, userInfo model.JwtPayloadKc) (*model.ReelCursorResponse, error) {
+	var wg sync.WaitGroup
+	reelsResponse := &model.ReelCursorResponse{
+		Reels:   make([]model.ReelResponse, 0),
+		HasMore: false,
+	}
+
+	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID, userInfo)
+	if err != nil {
+		return nil, err
+	}
+
+	pc := httpclient.NewPeerTubeClient()
+	username := strings.Split(userMapping.PeerTubeUsername, "@")[0]
+	tokenResp, err := pc.GetUserToken(ctx, username, userMapping.PeerTubePassword)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user token: %w", err)
+	}
+
+	start := 0
+	count := 10
+	if cursorParams.Limit != nil && *cursorParams.Limit > 0 {
+		count = *cursorParams.Limit
+	}
+
+	if cursorParams.Cursor != nil && *cursorParams.Cursor != "" {
+		cursorInfo, err := pagination.DecodeReelsCursor(*cursorParams.Cursor)
+		if err != nil {
+			return nil, fmt.Errorf("invalid cursor: %w", err)
+		}
+		start = cursorInfo.Start
+	}
+
+	userRatings, err := pc.GetUserRatings(ctx, username, "like", start, count, tokenResp.AccessToken)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user ratings: %w", err)
+	}
+
+	wg.Add(len(userRatings.Data))
+	for _, video := range userRatings.Data {
+		go func(v model.PeerTubeVideoItem) {
+			defer wg.Done()
+			reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, v.UUID, &userID, apiKey, userMapping)
+			fmt.Println(reelResponse, v.UUID)
+			if err != nil {
+				return
+			}
+			reelsResponse.Reels = append(reelsResponse.Reels, *reelResponse)
+		}(video.Video)
+	}
+	wg.Wait()
+
+	reelsResponse.Total = userRatings.Total
+
+	if len(reelsResponse.Reels) > 0 {
+		lastItem := reelsResponse.Reels[len(reelsResponse.Reels)-1]
+
+		if reelsResponse.Total-start > len(reelsResponse.Reels) {
+			reelsResponse.HasMore = true
+			reelsResponse.NextCursor, _ = pagination.EncodeCursorForReels(
+				pagination.CursorInfoForReels{
+					ID:    lastItem.ID,
+					Start: start + count,
+				},
+			)
+		}
+	}
+
+	return reelsResponse, nil
+}
+
+func (reel *reelInfoServiceImpl) getPaginatedUserLikedReels(ctx context.Context, userID string, apiKey string, page int, limit int, userInfo model.JwtPayloadKc) (*model.ReelPaginationResponse, error) {
+	var wg sync.WaitGroup
+
+	if page == 0 {
+		limit = 10
+		page = 1
+	}
+
+	reelsResponse := &model.ReelPaginationResponse{
+		Reels:    make([]model.ReelResponse, 0),
+		Page:     page,
+		PageSize: limit,
+	}
+
+	offset := (page - 1) * limit
+
+	params := model.PeerTubeListVideosParams{
+		Sort:  "-createdAt",
+		Start: offset,
+		Count: limit,
+	}
+
+	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID, userInfo)
+	if err != nil {
+		return nil, err
+	}
+
+	pc := httpclient.NewPeerTubeClient()
+	username := strings.Split(userMapping.PeerTubeUsername, "@")[0]
+	tokenResp, err := pc.GetUserToken(ctx, username, userMapping.PeerTubePassword)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user token: %w", err)
+	}
+
+	userRatings, err := pc.GetUserRatings(ctx, username, "like", params.Start, params.Count, tokenResp.AccessToken)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user ratings: %w", err)
+	}
+
+	wg.Add(len(userRatings.Data))
+	for _, video := range userRatings.Data {
+		go func(v model.PeerTubeVideoItem) {
+			defer wg.Done()
+			reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, v.UUID, &userID, apiKey, userMapping)
+			fmt.Println(reelResponse, v.UUID)
+			if err != nil {
+				return
+			}
+			reelsResponse.Reels = append(reelsResponse.Reels, *reelResponse)
+		}(video.Video)
+	}
+	wg.Wait()
+
+	reelsResponse.Total = userRatings.Total
+
+	if len(reelsResponse.Reels) > 0 {
+		if reelsResponse.Total-params.Start > len(reelsResponse.Reels) {
+			reelsResponse.Total = reelsResponse.Total
+			reelsResponse.TotalPage = (reelsResponse.Total + limit - 1) / limit
+		}
+	}
 
 	return reelsResponse, nil
 }

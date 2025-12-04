@@ -14,6 +14,7 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 	reelRouter.Use(middlewares.JwtAuthMiddleware())
 	{
 		reelRouter.GET("", reels.Reels.Lists)
+		reelRouter.GET("/reacts", reels.Reels.GetUserLikedReels)
 		reelRouter.GET("/my-reels", reels.Reels.MyVideos)
 		reelRouter.POST("", reels.Reels.CreateReel)
 		reelRouter.POST("/:id/like", reels.Reels.LikeReel)

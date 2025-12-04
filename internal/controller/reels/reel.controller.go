@@ -1272,6 +1272,94 @@ func (c *ReelController) UpdateReel(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusOK, reelResponse)
 }
 
+// GetUserLikedReels godoc
+// @Summary Get user's liked reels
+// @Description Get list of reels that the current user has liked (supports both cursor and page-based pagination)
+// @Tags reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param cursor query string false "Cursor for cursor-based pagination (mutually exclusive with page parameters)"
+// @Param limit query int false "Number of reels to fetch for cursor-based pagination (default: 10, max: 100)"
+// @Param page query int false "Page number for page-based pagination (default: 1)" minimum(1) default(1)
+// @Param page_size query int false "Number of reels per page for page-based pagination (default: 10, max: 100)" minimum(1) maximum(100) default(10)
+// @Param api_key query string true "Api key"
+// @Success 200 {object} model.ReelCursorResponse "When using cursor-based pagination"
+// @Success 200 {object} model.ReelPaginationResponse "When using page-based pagination"
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /accounts/ratings [get]
+func (c *ReelController) GetUserLikedReels(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	if limit := ctx.Query("limit"); limit != "" {
+		var cursorParams model.ReelCursorParams
+		if err := ctx.ShouldBindQuery(&cursorParams); err != nil {
+			response.ErrorResponse(ctx, response.BadRequest, err.Error())
+			return
+		}
+
+		if cursorParams.Limit == nil {
+			defaultLimit := 10
+			cursorParams.Limit = &defaultLimit
+		}
+
+		res, err := reels.ReelInfoService().GetUserLikedReels(
+			ctx,
+			userInfo.Sub.String(),
+			apiKey,
+			cursorParams,
+			*userInfo,
+		)
+		if err != nil {
+			response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+			return
+		}
+		response.SuccessResponse(ctx, http.StatusOK, res)
+		return
+	}
+
+	var pageParams model.ReelPaginationParams
+	if err := ctx.ShouldBindQuery(&pageParams); err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	if pageParams.Page == nil || *pageParams.Page < 1 {
+		defaultPage := 1
+		pageParams.Page = &defaultPage
+	}
+	if pageParams.PageSize == nil || *pageParams.PageSize < 1 {
+		defaultPageSize := 10
+		pageParams.PageSize = &defaultPageSize
+	}
+
+	res, err := reels.ReelInfoService().GetUserLikedReels(
+		ctx,
+		userInfo.Sub.String(),
+		apiKey,
+		pageParams,
+		*userInfo,
+	)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
 // DeleteReel godoc
 // @Summary Delete a reel
 // @Description Delete a reel by its ID
