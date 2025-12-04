@@ -3580,6 +3580,12 @@ paths:
         - ReelStatusPrivate
         - ReelStatusDeleted
         - ReelStatusArchived
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: tags
+        type: array
       - description: Api key
         in: query
         name: api_key

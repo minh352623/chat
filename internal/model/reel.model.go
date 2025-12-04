@@ -99,7 +99,7 @@ type CreateReelArgs struct {
 	Info         string       `json:"info" bson:"info"`
 	Value        string       `json:"value" bson:"value"`
 	Description  string       `json:"description" bson:"description"`
-	Tags         []string     `json:"tags" bson:"tags" binding:"omitempty,min=1,max=5,dive,required,min=2,max=30,unique"`
+	Tags         []string     `json:"tags" bson:"tags" binding:"omitempty,min=1,max=5"`
 	Status       ReelStatus   `bson:"status" json:"status" binding:"oneof=published draft private archived"`
 	Participants []string     `json:"participants" bson:"participants"`
 	//Conditions     ConditionDto `json:"conditions" bson:"conditions"`
@@ -122,6 +122,7 @@ type ReelResponse struct {
 type ReelPaginationParams struct {
 	Page            *int                `form:"page" json:"page" binding:"omitempty" default:"1"`
 	PageSize        *int                `form:"page_size" json:"page_size" binding:"omitempty" default:"10"`
+	Tags            []string            `form:"tags" json:"tags" binding:"omitempty"`
 	ApprovingStatus ReelApprovingStatus `form:"approving_status" json:"approving_status,omitempty"`
 	Status          ReelStatus          `form:"status" json:"status,omitempty"`
 	Sort            *string             `form:"sort" json:"sort,omitempty"`

@@ -221,13 +221,14 @@ const (
 )
 
 type PeerTubeListVideosParams struct {
-	Start    int     `json:"start"`
-	Count    int     `json:"count"`
-	Sort     string  `json:"sort"`
-	Search   *string `json:"search,omitempty"`
-	Username *string `json:"username,omitempty"`
-	Privacy  *int    `json:"privacyOneOf,omitempty"`
-	Account  *int    `json:"accountId,omitempty"`
+	Start    int      `json:"start"`
+	Count    int      `json:"count"`
+	Sort     string   `json:"sort"`
+	Search   *string  `json:"search,omitempty"`
+	Username *string  `json:"username,omitempty"`
+	Privacy  *int     `json:"privacyOneOf,omitempty"`
+	Account  *int     `json:"accountId,omitempty"`
+	Tags     []string `json:"tagsOneOf,omitempty"`
 }
 
 type PeerTubePrivacy struct {

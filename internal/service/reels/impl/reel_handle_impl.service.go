@@ -178,6 +178,27 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		}
 	}
 
+	var tags []string
+	if len(args.Tags) > 0 {
+		tagMap := make(map[string]bool)
+		for _, tag := range args.Tags {
+			tag = strings.TrimSpace(tag)
+			if tag != "" {
+				tagLower := strings.ToLower(tag)
+				if !tagMap[tagLower] {
+					tagMap[tagLower] = true
+				}
+			}
+		}
+		tags = make([]string, 0, len(tagMap))
+		for tag := range tagMap {
+			tags = append(tags, tag)
+			if len(tags) >= 5 {
+				break
+			}
+		}
+	}
+
 	reelBaseInfo = model.ReelBaseInfo{
 		OwnerID:            userID,
 		ApprovingStatus:    model.ReelApprovingStatusPending,
@@ -188,7 +209,7 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		Description:        args.Description,
 		Content:            args.Content,
 		Sound:              args.Sound,
-		Tags:               args.Tags,
+		Tags:               tags,
 		Status:             args.Status,
 		Participants:       args.Participants,
 		IsAllowComment:     args.IsAllowComment,
