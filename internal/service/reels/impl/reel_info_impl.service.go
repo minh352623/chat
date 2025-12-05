@@ -460,7 +460,7 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 
 	wg.Add(len(listVideos.Data))
 	for _, video := range listVideos.Data {
-		go func() {
+		go func(video model.PeerTubeVideoItem) {
 			defer wg.Done()
 			reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, video.UUID, &userID, apiKey, userMapping)
 			if err != nil {
@@ -473,7 +473,7 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 			} else {
 				reelsResponse.Reels = append(reelsResponse.Reels, *reelResponse)
 			}
-		}()
+		}(video)
 	}
 	wg.Wait()
 
@@ -587,7 +587,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 	offset := (*cursorParams.Page - 1) * *cursorParams.PageSize
 
 	params := model.PeerTubeListVideosParams{
-		Sort:  "-best",
+		Sort:  "-createdAt",
 		Start: offset,
 		Count: *cursorParams.PageSize,
 	}
