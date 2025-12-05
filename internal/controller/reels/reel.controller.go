@@ -621,7 +621,7 @@ func (c *ReelController) DeleteReelForAdmin(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{
 		"message": "Reel was deleted successful",
 		"id":      reelID,
-		"status":  model.ReelStatusDeleted,
+		"status":  model.Deleted,
 	})
 }
 
@@ -655,6 +655,16 @@ func (c *ReelController) AdminLists(ctx *gin.Context) {
 	if err := ctx.ShouldBindQuery(&cursorParams); err != nil {
 		fmt.Println(err)
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	if cursorParams.Status == model.Liked {
+		res, err := reels.ReelInfoService().GetUserLikedReels(ctx, userInfo.Sub.String(), apiKey, cursorParams, *userInfo)
+		if err != nil {
+			response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+			return
+		}
+		response.SuccessResponse(ctx, http.StatusOK, res)
 		return
 	}
 
@@ -1398,6 +1408,6 @@ func (c *ReelController) DeleteReel(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{
 		"message": "Reel was deleted successful",
 		"id":      reelID,
-		"status":  model.ReelStatusDeleted,
+		"status":  model.Deleted,
 	})
 }

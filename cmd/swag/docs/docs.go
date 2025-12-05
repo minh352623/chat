@@ -3297,15 +3297,27 @@ const docTemplate = `{
                             "draft",
                             "private",
                             "deleted",
-                            "archived"
+                            "archived",
+                            "liked",
+                            "disliked",
+                            "shared",
+                            "approved",
+                            "rejected",
+                            "pending"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
-                            "ReelStatusPublished",
-                            "ReelStatusDraft",
-                            "ReelStatusPrivate",
-                            "ReelStatusDeleted",
-                            "ReelStatusArchived"
+                            "Published",
+                            "Draft",
+                            "Private",
+                            "Deleted",
+                            "Archived",
+                            "Liked",
+                            "Disliked",
+                            "Shared",
+                            "Approved",
+                            "Rejected",
+                            "Pending"
                         ],
                         "name": "status",
                         "in": "query"
@@ -3554,15 +3566,27 @@ const docTemplate = `{
                             "draft",
                             "private",
                             "deleted",
-                            "archived"
+                            "archived",
+                            "liked",
+                            "disliked",
+                            "shared",
+                            "approved",
+                            "rejected",
+                            "pending"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
-                            "ReelStatusPublished",
-                            "ReelStatusDraft",
-                            "ReelStatusPrivate",
-                            "ReelStatusDeleted",
-                            "ReelStatusArchived"
+                            "Published",
+                            "Draft",
+                            "Private",
+                            "Deleted",
+                            "Archived",
+                            "Liked",
+                            "Disliked",
+                            "Shared",
+                            "Approved",
+                            "Rejected",
+                            "Pending"
                         ],
                         "name": "status",
                         "in": "query"
@@ -4119,15 +4143,27 @@ const docTemplate = `{
                             "draft",
                             "private",
                             "deleted",
-                            "archived"
+                            "archived",
+                            "liked",
+                            "disliked",
+                            "shared",
+                            "approved",
+                            "rejected",
+                            "pending"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
-                            "ReelStatusPublished",
-                            "ReelStatusDraft",
-                            "ReelStatusPrivate",
-                            "ReelStatusDeleted",
-                            "ReelStatusArchived"
+                            "Published",
+                            "Draft",
+                            "Private",
+                            "Deleted",
+                            "Archived",
+                            "Liked",
+                            "Disliked",
+                            "Shared",
+                            "Approved",
+                            "Rejected",
+                            "Pending"
                         ],
                         "name": "status",
                         "in": "query"
@@ -5902,14 +5938,26 @@ const docTemplate = `{
                 "draft",
                 "private",
                 "deleted",
-                "archived"
+                "archived",
+                "liked",
+                "disliked",
+                "shared",
+                "approved",
+                "rejected",
+                "pending"
             ],
             "x-enum-varnames": [
-                "ReelStatusPublished",
-                "ReelStatusDraft",
-                "ReelStatusPrivate",
-                "ReelStatusDeleted",
-                "ReelStatusArchived"
+                "Published",
+                "Draft",
+                "Private",
+                "Deleted",
+                "Archived",
+                "Liked",
+                "Disliked",
+                "Shared",
+                "Approved",
+                "Rejected",
+                "Pending"
             ]
         },
         "model.RepliedComment": {

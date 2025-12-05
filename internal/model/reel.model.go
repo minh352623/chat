@@ -17,11 +17,17 @@ const (
 type ReelStatus string
 
 const (
-	ReelStatusPublished ReelStatus = "published"
-	ReelStatusDraft     ReelStatus = "draft"
-	ReelStatusPrivate   ReelStatus = "private"
-	ReelStatusDeleted   ReelStatus = "deleted"
-	ReelStatusArchived  ReelStatus = "archived"
+	Published ReelStatus = "published"
+	Draft     ReelStatus = "draft"
+	Private   ReelStatus = "private"
+	Deleted   ReelStatus = "deleted"
+	Archived  ReelStatus = "archived"
+	Liked     ReelStatus = "liked"
+	Disliked  ReelStatus = "disliked"
+	Shared    ReelStatus = "shared"
+	Approved  ReelStatus = "approved"
+	Rejected  ReelStatus = "rejected"
+	Pending   ReelStatus = "pending"
 )
 
 type ReelTypes string

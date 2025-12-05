@@ -230,7 +230,7 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 			Tags:               videoDetails.Tags,
 			IsAllowComment:     allowedComment,
 			Type:               model.PostReelType,
-			Status:             model.ReelStatusPublished,
+			Status:             model.Published,
 			CreatedAt:          videoDetails.CreatedAt,
 			UpdatedAt:          videoDetails.UpdatedAt,
 			NotificationStatus: model.NotificationSendStatusSent,
@@ -252,13 +252,13 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 		Liked:         isLike,
 	}
 
-	if videoDetails.Privacy.ID == int(model.PeerTubePrivacyPublic) {
+	if videoDetails.Privacy.ID == int(model.PTPublic) {
 		reelResponse.ApprovingStatus = model.ReelApprovingStatusApproved
-	} else if videoDetails.Privacy.ID == int(model.PeerTubePrivacyUnlisted) {
+	} else if videoDetails.Privacy.ID == int(model.PTUnlisted) {
 		reelResponse.ApprovingStatus = model.ReelApprovingStatusPending
-	} else if videoDetails.Privacy.ID == int(model.PeerTubePrivacyInternal) {
-		reelResponse.Status = model.ReelStatusDraft
-	} else if videoDetails.Privacy.ID == int(model.PeerTubePrivacyPrivate) {
+	} else if videoDetails.Privacy.ID == int(model.PTInternal) {
+		reelResponse.Status = model.Draft
+	} else if videoDetails.Privacy.ID == int(model.PTPrivate) {
 		reelResponse.ApprovingStatus = model.ReelApprovingStatusRejected
 	}
 
@@ -404,7 +404,7 @@ func (reel *reelRepository) DeleteReel(ctx context.Context, reelResponse model.R
 	)
 
 	_ = reel.db.Collection(notificationsCollection).FindOne(ctx, bson.M{"post_id": reelResponse.ID}).Decode(&postNoti)
-	reelResponse.Status = model.ReelStatusDeleted
+	reelResponse.Status = model.Deleted
 	reelResponse.UpdatedAt = time.Now()
 	reelResponse.UpdatedBy = &userID
 
