@@ -621,7 +621,7 @@ func (c *ReelController) DeleteReelForAdmin(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{
 		"message": "Reel was deleted successful",
 		"id":      reelID,
-		"status":  model.ReelStatusDeleted,
+		"status":  model.Deleted,
 	})
 }
 
@@ -655,6 +655,16 @@ func (c *ReelController) AdminLists(ctx *gin.Context) {
 	if err := ctx.ShouldBindQuery(&cursorParams); err != nil {
 		fmt.Println(err)
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	if cursorParams.Status == model.Liked {
+		res, err := reels.ReelInfoService().GetUserLikedReels(ctx, userInfo.Sub.String(), apiKey, cursorParams, *userInfo)
+		if err != nil {
+			response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+			return
+		}
+		response.SuccessResponse(ctx, http.StatusOK, res)
 		return
 	}
 
@@ -895,7 +905,7 @@ func (c *ReelController) MyVideos(ctx *gin.Context) {
 // @Param info formData string false "Additional info"
 // @Param value formData string false "Value"
 // @Param description formData string false "Description"
-// @Param tags formData []string false "Video tags (1-5 tags, each 2-30 characters, unique)" collectionFormat(multi) minItems(1) maxItems(5) minLength(2) maxLength(30) uniqueItems(true)
+// @Param tags formData []string false "Video tags (1-5 tags, each 2-30 characters, unique)" collectionFormat(multi) minItems(1) maxItems(4) minLength(2) maxLength(30) uniqueItems(true)
 // @Param status formData string false "Status" Enums(published, draft, private, archived) default(published)
 // @Param participants formData []string false "Participants" collectionFormat(multi)
 // @Param is_allow_comment formData bool false "Allow comments" default(true)
@@ -1398,6 +1408,6 @@ func (c *ReelController) DeleteReel(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{
 		"message": "Reel was deleted successful",
 		"id":      reelID,
-		"status":  model.ReelStatusDeleted,
+		"status":  model.Deleted,
 	})
 }

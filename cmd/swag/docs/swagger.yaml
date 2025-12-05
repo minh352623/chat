@@ -683,13 +683,25 @@ definitions:
     - private
     - deleted
     - archived
+    - liked
+    - disliked
+    - shared
+    - approved
+    - rejected
+    - pending
     type: string
     x-enum-varnames:
-    - ReelStatusPublished
-    - ReelStatusDraft
-    - ReelStatusPrivate
-    - ReelStatusDeleted
-    - ReelStatusArchived
+    - Published
+    - Draft
+    - Private
+    - Deleted
+    - Archived
+    - Liked
+    - Disliked
+    - Shared
+    - Approved
+    - Rejected
+    - Pending
   model.RepliedComment:
     properties:
       comment_left:
@@ -3077,15 +3089,27 @@ paths:
         - private
         - deleted
         - archived
+        - liked
+        - disliked
+        - shared
+        - approved
+        - rejected
+        - pending
         in: query
         name: status
         type: string
         x-enum-varnames:
-        - ReelStatusPublished
-        - ReelStatusDraft
-        - ReelStatusPrivate
-        - ReelStatusDeleted
-        - ReelStatusArchived
+        - Published
+        - Draft
+        - Private
+        - Deleted
+        - Archived
+        - Liked
+        - Disliked
+        - Shared
+        - Approved
+        - Rejected
+        - Pending
       - description: Api key
         in: query
         name: api_key
@@ -3659,15 +3683,27 @@ paths:
         - private
         - deleted
         - archived
+        - liked
+        - disliked
+        - shared
+        - approved
+        - rejected
+        - pending
         in: query
         name: status
         type: string
         x-enum-varnames:
-        - ReelStatusPublished
-        - ReelStatusDraft
-        - ReelStatusPrivate
-        - ReelStatusDeleted
-        - ReelStatusArchived
+        - Published
+        - Draft
+        - Private
+        - Deleted
+        - Archived
+        - Liked
+        - Disliked
+        - Shared
+        - Approved
+        - Rejected
+        - Pending
       - collectionFormat: csv
         in: query
         items:
@@ -4025,15 +4061,27 @@ paths:
         - private
         - deleted
         - archived
+        - liked
+        - disliked
+        - shared
+        - approved
+        - rejected
+        - pending
         in: query
         name: status
         type: string
         x-enum-varnames:
-        - ReelStatusPublished
-        - ReelStatusDraft
-        - ReelStatusPrivate
-        - ReelStatusDeleted
-        - ReelStatusArchived
+        - Published
+        - Draft
+        - Private
+        - Deleted
+        - Archived
+        - Liked
+        - Disliked
+        - Shared
+        - Approved
+        - Rejected
+        - Pending
       - description: Api key
         in: query
         name: api_key

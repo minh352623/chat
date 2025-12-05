@@ -436,15 +436,15 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 	username := strings.Split(userMail, "@")[0]
 	params.Username = &username
 
-	filterPrivacy := int(model.PeerTubePrivacyPublic)
+	filterPrivacy := int(model.PTPublic)
 
 	switch cursorParams.ApprovingStatus {
 	case model.ReelApprovingStatusPending:
-		filterPrivacy = int(model.PeerTubePrivacyUnlisted)
+		filterPrivacy = int(model.PTUnlisted)
 	case model.ReelApprovingStatusRejected:
-		filterPrivacy = int(model.PeerTubePrivacyPrivate)
+		filterPrivacy = int(model.PTPrivate)
 	default:
-		filterPrivacy = int(model.PeerTubePrivacyPublic)
+		filterPrivacy = int(model.PTPublic)
 	}
 
 	if cursorParams.ApprovingStatus == "" {
@@ -453,7 +453,7 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 		params.Privacy = &filterPrivacy
 	}
 
-	listVideos, err := reel.peerTubeService.ListVideos(ctx, userMapping, params)
+	listVideos, err := reel.peerTubeService.ListVideos(ctx, userMapping, params, apiKey)
 	if err != nil {
 		return nil, err
 	}
@@ -527,10 +527,10 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 		params.Start = cursorAct.Start
 	}
 
-	filterPrivacy := int(model.PeerTubePrivacyPassword)
+	filterPrivacy := int(model.PTPassword)
 	params.Privacy = &filterPrivacy
 
-	listVideos, err := reel.peerTubeService.ListVideos(ctx, userMapping, params)
+	listVideos, err := reel.peerTubeService.ListVideos(ctx, userMapping, params, apiKey)
 	if err != nil {
 		return nil, err
 	}
@@ -596,35 +596,41 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 		params.Tags = cursorParams.Tags
 	}
 
-	filterPrivacy := int(model.PeerTubePrivacyPublic)
+	filter := int(model.PTPublic)
 
 	switch cursorParams.ApprovingStatus {
 	case model.ReelApprovingStatusPending:
-		filterPrivacy = int(model.PeerTubePrivacyUnlisted)
+		filter = int(model.PTUnlisted)
 	case model.ReelApprovingStatusRejected:
-		filterPrivacy = int(model.PeerTubePrivacyPrivate)
+		filter = int(model.PTPrivate)
 	default:
-		filterPrivacy = int(model.PeerTubePrivacyPublic)
+		filter = int(model.PTPublic)
 	}
 
 	if cursorParams.ApprovingStatus == "" {
 		params.Privacy = nil
 	} else {
-		params.Privacy = &filterPrivacy
+		params.Privacy = &filter
 	}
 
 	switch cursorParams.Status {
-	case model.ReelStatusDraft:
-		filterPrivacy = int(model.PeerTubePrivacyInternal)
-		params.Privacy = &filterPrivacy
+	case model.Draft:
+		filter = int(model.PTInternal)
+	case model.Rejected:
+		filter = int(model.PTPrivate)
+	case model.Pending:
+		filter = int(model.PTUnlisted)
+	default:
+		break
 	}
+	params.Privacy = &filter
 
 	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
 
-	listVideos, err := reel.peerTubeService.ListVideos(ctx, userMapping, params)
+	listVideos, err := reel.peerTubeService.ListVideos(ctx, userMapping, params, apiKey)
 	if err != nil {
 		return nil, err
 	}

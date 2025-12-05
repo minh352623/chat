@@ -8,7 +8,7 @@ import (
 type IPeerTubeService interface {
 	GetOrCreatePeerTubeUser(ctx context.Context, userInfo model.JwtPayloadKc) (*model.PeerTubeUserMapping, error)
 	GetPeerTubeUserMapping(ctx context.Context, userID string, userInfo ...model.JwtPayloadKc) (*model.PeerTubeUserMapping, error)
-	ListVideos(ctx context.Context, mapping *model.PeerTubeUserMapping, params model.PeerTubeListVideosParams) (*model.PeerTubeListVideosResponse, error)
+	ListVideos(ctx context.Context, mapping *model.PeerTubeUserMapping, params model.PeerTubeListVideosParams, apiKey string) (*model.PeerTubeListVideosResponse, error)
 	FindUsersMapping(ctx context.Context, accountIDs []int) ([]model.PeerTubeUserMapping, error)
 	FindUserMappingByAccountID(ctx context.Context, accountID int) (*model.PeerTubeUserMapping, error)
 

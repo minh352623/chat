@@ -214,11 +214,11 @@ type PeerTubeVideoMapping struct {
 type PeerTubeVideoPrivacy int
 
 const (
-	PeerTubePrivacyPublic   PeerTubeVideoPrivacy = 1
-	PeerTubePrivacyUnlisted PeerTubeVideoPrivacy = 2
-	PeerTubePrivacyPrivate  PeerTubeVideoPrivacy = 3
-	PeerTubePrivacyInternal PeerTubeVideoPrivacy = 4
-	PeerTubePrivacyPassword PeerTubeVideoPrivacy = 5
+	PTPublic   PeerTubeVideoPrivacy = 1
+	PTUnlisted PeerTubeVideoPrivacy = 2
+	PTPrivate  PeerTubeVideoPrivacy = 3
+	PTInternal PeerTubeVideoPrivacy = 4
+	PTPassword PeerTubeVideoPrivacy = 5
 )
 
 type PeerTubeListVideosParams struct {

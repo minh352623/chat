@@ -197,6 +197,7 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 			}
 		}
 	}
+	tags = append(tags, fmt.Sprintf("#%s", applicationInfo.Slug))
 
 	reelBaseInfo = model.ReelBaseInfo{
 		OwnerID:            userID,
@@ -224,7 +225,7 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		Video:           args.Media[0].ByteFile,
 		Name:            reelBaseInfo.Title,
 		Description:     reelBaseInfo.Content,
-		Privacy:         model.PeerTubePrivacyUnlisted,
+		Privacy:         model.PTUnlisted,
 		Tags:            reelBaseInfo.Tags,
 		WaitTranscoding: true,
 		FileName:        fileName,
@@ -235,8 +236,8 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 	}
 
 	switch args.Status {
-	case model.ReelStatusDraft:
-		baseReq.Privacy = model.PeerTubePrivacyInternal
+	case model.Draft:
+		baseReq.Privacy = model.PTInternal
 	default:
 		break
 	}
@@ -315,8 +316,8 @@ func (reel *reelHandlerServiceImpl) UpdateReelForAdmin(ctx context.Context, user
 	updateReq := reel.BuildPeerTubeUpdateRequest(args)
 
 	switch args.Status {
-	case model.ReelStatusDraft:
-		updateReq.Privacy = model.PeerTubePrivacyInternal
+	case model.Draft:
+		updateReq.Privacy = model.PTInternal
 	default:
 		break
 	}
@@ -538,7 +539,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 		if err := reel.peerTubeService.UpdateVideoStatusInPeerTube(
 			context.Background(),
 			args.ReelID,
-			model.PeerTubePrivacyPublic,
+			model.PTPublic,
 			tokenResp.AccessToken,
 		); err != nil {
 			fmt.Printf("Failed to update PeerTube status for reel %s: %v\n", args.ReelID, err)
@@ -547,7 +548,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 		if err := reel.peerTubeService.UpdateVideoStatusInPeerTube(
 			context.Background(),
 			args.ReelID,
-			model.PeerTubePrivacyPrivate,
+			model.PTPrivate,
 			tokenResp.AccessToken,
 		); err != nil {
 			fmt.Printf("Failed to update PeerTube status for reel %s: %v\n", args.ReelID, err)

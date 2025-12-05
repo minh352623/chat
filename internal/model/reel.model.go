@@ -17,11 +17,17 @@ const (
 type ReelStatus string
 
 const (
-	ReelStatusPublished ReelStatus = "published"
-	ReelStatusDraft     ReelStatus = "draft"
-	ReelStatusPrivate   ReelStatus = "private"
-	ReelStatusDeleted   ReelStatus = "deleted"
-	ReelStatusArchived  ReelStatus = "archived"
+	Published ReelStatus = "published"
+	Draft     ReelStatus = "draft"
+	Private   ReelStatus = "private"
+	Deleted   ReelStatus = "deleted"
+	Archived  ReelStatus = "archived"
+	Liked     ReelStatus = "liked"
+	Disliked  ReelStatus = "disliked"
+	Shared    ReelStatus = "shared"
+	Approved  ReelStatus = "approved"
+	Rejected  ReelStatus = "rejected"
+	Pending   ReelStatus = "pending"
 )
 
 type ReelTypes string
@@ -98,7 +104,7 @@ type CreateReelArgs struct {
 	Info         string       `json:"info" bson:"info"`
 	Value        string       `json:"value" bson:"value"`
 	Description  string       `json:"description" bson:"description"`
-	Tags         []string     `json:"tags" bson:"tags" binding:"omitempty,min=1,max=5"`
+	Tags         []string     `json:"tags" bson:"tags" binding:"omitempty,min=1,max=4"`
 	Status       ReelStatus   `bson:"status" json:"status" binding:"oneof=published draft private archived"`
 	Participants []string     `json:"participants" bson:"participants"`
 	//Conditions     ConditionDto `json:"conditions" bson:"conditions"`

@@ -683,13 +683,13 @@ func (pc *PeerTubeClient) ListVideos(ctx context.Context, params model.PeerTubeL
 		q.Set("search", *params.Search)
 	}
 	if params.Privacy != nil {
-		if *params.Privacy != int(model.PeerTubePrivacyPassword) {
+		if *params.Privacy != int(model.PTPassword) {
 			q.Set("privacyOneOf", fmt.Sprintf("%d", *params.Privacy))
 		}
 	} else {
-		q.Set("privacyOneOf", fmt.Sprintf("%d", model.PeerTubePrivacyPublic))
-		q.Add("privacyOneOf", fmt.Sprintf("%d", model.PeerTubePrivacyUnlisted))
-		q.Add("privacyOneOf", fmt.Sprintf("%d", model.PeerTubePrivacyPrivate))
+		q.Set("privacyOneOf", fmt.Sprintf("%d", model.PTPublic))
+		q.Add("privacyOneOf", fmt.Sprintf("%d", model.PTUnlisted))
+		q.Add("privacyOneOf", fmt.Sprintf("%d", model.PTPrivate))
 	}
 	if len(params.Tags) > 0 {
 		for _, tag := range params.Tags {
