@@ -587,7 +587,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 	offset := (*cursorParams.Page - 1) * *cursorParams.PageSize
 
 	params := model.PeerTubeListVideosParams{
-		Sort:  "-best",
+		Sort:  "-createdAt",
 		Start: offset,
 		Count: *cursorParams.PageSize,
 	}
