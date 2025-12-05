@@ -195,9 +195,9 @@ func (s *peerTubeService) ListVideos(ctx context.Context, mapping *model.PeerTub
 	}
 
 	token := tResp.AccessToken
-	fmt.Println(token, userName)
+	fmt.Println(token, userName, applicationInfo.Slug)
 
-	params.Tags = append(params.Tags, fmt.Sprintf("#%s", applicationInfo.Slug))
+	//params.Tags = append(params.Tags, fmt.Sprintf("#%s", applicationInfo.Slug))
 	return s.peerTubeClient.ListVideos(ctx, params, token)
 }
 
