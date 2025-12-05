@@ -453,7 +453,7 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 		params.Privacy = &filterPrivacy
 	}
 
-	listVideos, err := reel.peerTubeService.ListVideos(ctx, userMapping, params)
+	listVideos, err := reel.peerTubeService.ListVideos(ctx, userMapping, params, apiKey)
 	if err != nil {
 		return nil, err
 	}
@@ -530,7 +530,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 	filterPrivacy := int(model.PTPassword)
 	params.Privacy = &filterPrivacy
 
-	listVideos, err := reel.peerTubeService.ListVideos(ctx, userMapping, params)
+	listVideos, err := reel.peerTubeService.ListVideos(ctx, userMapping, params, apiKey)
 	if err != nil {
 		return nil, err
 	}
@@ -630,7 +630,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 		return nil, err
 	}
 
-	listVideos, err := reel.peerTubeService.ListVideos(ctx, userMapping, params)
+	listVideos, err := reel.peerTubeService.ListVideos(ctx, userMapping, params, apiKey)
 	if err != nil {
 		return nil, err
 	}

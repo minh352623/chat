@@ -6,11 +6,14 @@ import (
 	"ecom/internal/httpclient"
 	"ecom/internal/model"
 	"ecom/internal/repo"
+	"ecom/internal/service/application"
+	"ecom/internal/service/application/types"
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/redis"
 	"fmt"
 	"math/big"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -161,9 +164,31 @@ func (s *peerTubeService) DeleteVideoFromPeerTube(ctx context.Context, reelID st
 	return nil
 }
 
-func (s *peerTubeService) ListVideos(ctx context.Context, mapping *model.PeerTubeUserMapping, params model.PeerTubeListVideosParams) (*model.PeerTubeListVideosResponse, error) {
+func (s *peerTubeService) ListVideos(ctx context.Context, mapping *model.PeerTubeUserMapping, params model.PeerTubeListVideosParams, apiKey string) (*model.PeerTubeListVideosResponse, error) {
 	userName := strings.Split(mapping.PeerTubeUsername, "@")[0]
-	tResp, err := s.peerTubeClient.GetUserToken(ctx, userName, mapping.PeerTubePassword)
+	var (
+		wg              sync.WaitGroup
+		tResp           *model.PeerTubeTokenResponse
+		err             error
+		applicationInfo *types.ApplicationDto
+	)
+
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		tResp, err = s.peerTubeClient.GetUserToken(ctx, userName, mapping.PeerTubePassword)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		_, applicationInfo, err = application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
 
 	if err != nil {
 		return nil, fmt.Errorf("get user token: %w", err)
@@ -172,6 +197,7 @@ func (s *peerTubeService) ListVideos(ctx context.Context, mapping *model.PeerTub
 	token := tResp.AccessToken
 	fmt.Println(token, userName)
 
+	params.Tags = append(params.Tags, fmt.Sprintf("#%s", applicationInfo.Slug))
 	return s.peerTubeClient.ListVideos(ctx, params, token)
 }
 

@@ -197,6 +197,7 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 			}
 		}
 	}
+	tags = append(tags, fmt.Sprintf("#%s", applicationInfo.Slug))
 
 	reelBaseInfo = model.ReelBaseInfo{
 		OwnerID:            userID,
