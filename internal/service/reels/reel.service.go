@@ -47,6 +47,8 @@ type (
 		CacheTotalLikes(ctx context.Context, total int64) error
 		GetTotalReels(ctx context.Context, result *int64) error
 		CacheTotalReels(ctx context.Context, total int64) error
+		GetCachedReelResponse(ctx context.Context, reelID string, result *model.ReelResponse) error
+		CacheReelResponse(ctx context.Context, reelID string, response *model.ReelResponse) error
 	}
 
 	IReelNotificationService interface {

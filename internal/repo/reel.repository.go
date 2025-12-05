@@ -178,6 +178,12 @@ func (reel *reelRepository) CountUnreadComments(ctx context.Context, reelID stri
 }
 
 func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, reelID string, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) (*model.ReelResponse, error) {
+	cachedReelResponse := &model.ReelResponse{}
+	if err := reels.ReelCacheService().GetCachedReelResponse(ctx, reelID, cachedReelResponse); err == nil {
+		fmt.Println("Cached hit for reel")
+		return cachedReelResponse, nil
+	}
+
 	var (
 		wg                    sync.WaitGroup
 		err                   error
@@ -268,6 +274,7 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 	ownerMapping, err := peertube.PeerTubeService().FindUserMappingByAccountID(ctx, videoDetails.Account.ID)
 
 	if err != nil {
+		_ = reels.ReelCacheService().CacheReelResponse(ctx, reelID, reelResponse)
 		return reelResponse, nil
 	} else {
 		owner, err := user.UserService().GetUserByID(ctx, ownerMapping.UserID, apiKey)
@@ -284,6 +291,8 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 			Avatar:    owner.Avatar,
 		}
 	}
+
+	_ = reels.ReelCacheService().CacheReelResponse(ctx, reelID, reelResponse)
 
 	return reelResponse, nil
 }

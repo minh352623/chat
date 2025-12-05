@@ -3,10 +3,12 @@ package impl
 import (
 	"context"
 	"ecom/global"
+	"ecom/internal/model"
 	redisService "ecom/internal/service/redis"
 	"ecom/internal/service/reels"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"go.uber.org/zap"
 )
@@ -140,5 +142,34 @@ func (p *reelCacheServiceImpl) DeserializeData(data string, result interface{}) 
 		global.Logger.Error("Failed to deserialize reels data", zap.Error(err))
 		return fmt.Errorf("failed to deserialize reels data: %w", err)
 	}
+	return nil
+}
+
+func (p *reelCacheServiceImpl) GetCachedReelResponse(ctx context.Context, reelID string, result *model.ReelResponse) error {
+	cacheKey := p.GenerateCacheKey(reelID, "reel_response")
+	cachedData, err := p.redisService.Get(ctx, cacheKey)
+	if err != nil {
+		return fmt.Errorf("failed to get cached reel response: %w", err)
+	}
+
+	if err := p.DeserializeData(cachedData, result); err != nil {
+		return fmt.Errorf("failed to deserialize cached reel response: %w", err)
+	}
+	return nil
+}
+
+func (p *reelCacheServiceImpl) CacheReelResponse(ctx context.Context, reelID string, response *model.ReelResponse) error {
+	cacheKey := p.GenerateCacheKey(reelID, "reel_response")
+	serializedData, err := json.Marshal(response)
+	if err != nil {
+		global.Logger.Error("Failed to serialize reel response", zap.Error(err))
+		return fmt.Errorf("failed to serialize reel response: %w", err)
+	}
+
+	if err := p.redisService.Set(ctx, cacheKey, string(serializedData), 10*time.Second); err != nil {
+		global.Logger.Error("Failed to cache reel response", zap.String("reelID", reelID), zap.Error(err))
+		return fmt.Errorf("failed to cache reel response: %w", err)
+	}
+
 	return nil
 }
