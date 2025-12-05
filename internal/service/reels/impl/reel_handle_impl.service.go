@@ -251,7 +251,7 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 				},
 			}
 			reelBaseInfo.Thumbnail = model.Media{
-				URL:  fmt.Sprintf("%s/%s", global.Config.PeerTube.BaseURL, uploadResp.Details.ThumbnailPath),
+				URL:  fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, uploadResp.Details.ThumbnailPath),
 				Type: "image",
 			}
 			reelBaseInfo.ID = uploadResp.Video.UUID
