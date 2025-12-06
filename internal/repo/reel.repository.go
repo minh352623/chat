@@ -226,6 +226,8 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 		allowedComment = true
 	}
 
+	fmt.Println(videoDetails.PlaylistURL, videoDetails.StreamingPlaylists)
+
 	reelResponse := &model.ReelResponse{
 		ReelBaseInfo: model.ReelBaseInfo{
 			ApprovingStatus:    model.ReelApprovingStatusPending,
