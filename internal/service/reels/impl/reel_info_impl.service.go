@@ -170,11 +170,9 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 		return &model.ReelCommentResponse{Comments: make([]model.ReelComment, 0)}, nil
 	}
 
-	if ptComments != nil {
-		usersMapping, err = reel.peerTubeService.FindUsersMapping(ctx, ptComments.AccountIds)
-		if err != nil {
-			return nil, err
-		}
+	usersMapping, err = reel.peerTubeService.FindUsersMapping(ctx, ptComments.AccountIds)
+	if err != nil {
+		return nil, err
 	}
 
 	mappedUserIDAccountID := make(map[string]int)
@@ -213,19 +211,17 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 	mappedAllComments := make(map[int]model.ReelSimpleComment)
 	mappedCommentReplies := make(map[int][]model.ReelSimpleComment)
 
-	if ptComments != nil {
-		for _, comment := range ptComments.Comments {
-			commentInfo := reel.convertPeerTubeCommentToCommentReply(&comment.Comment)
-			commentInfo.Commenter = mappedAccountUserInfo[comment.Comment.Account.ID]
-			commentInfo.CommenterID = commentInfo.Commenter.ID.String()
-			commentInfo.ReelID = reelID
-			mappedAllComments[comment.Comment.ID] = commentInfo
-			peerTubeReplies = append(peerTubeReplies, comment.Replies...)
-			reelComment = append(reelComment, model.ReelComment{
-				ReelSimpleComment: commentInfo,
-			})
-			commentIds = append(commentIds, comment.Comment.ID)
-		}
+	for _, comment := range ptComments.Comments {
+		commentInfo := reel.convertPeerTubeCommentToCommentReply(&comment.Comment)
+		commentInfo.Commenter = mappedAccountUserInfo[comment.Comment.Account.ID]
+		commentInfo.CommenterID = commentInfo.Commenter.ID.String()
+		commentInfo.ReelID = reelID
+		mappedAllComments[comment.Comment.ID] = commentInfo
+		peerTubeReplies = append(peerTubeReplies, comment.Replies...)
+		reelComment = append(reelComment, model.ReelComment{
+			ReelSimpleComment: commentInfo,
+		})
+		commentIds = append(commentIds, comment.Comment.ID)
 	}
 	for _, reply := range peerTubeReplies {
 		commentInfo := reel.convertPeerTubeCommentToCommentReply(&reply)
@@ -288,21 +284,19 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 		TotalCount:   0,
 	}
 
-	if ptComments != nil {
-		reelsResponse.TotalComment = ptComments.Total
-		reelsResponse.TotalCount = len(ptComments.Comments)
-		if len(ptComments.Comments) > 0 {
-			lastItem := ptComments.Comments[len(ptComments.Comments)-1]
+	reelsResponse.TotalComment = len(commentIds)
+	reelsResponse.TotalCount = len(ptComments.Comments)
+	if len(ptComments.Comments) > 0 {
+		lastItem := ptComments.Comments[len(ptComments.Comments)-1]
 
-			if ptComments.Total-start > len(ptComments.Comments) {
-				reelsResponse.HasNext = true
-				reelsResponse.NextCursor, _ = pagination.EncodeCursorForReels(
-					pagination.CursorInfoForReels{
-						ID:    string(lastItem.Comment.ID),
-						Start: start + count,
-					},
-				)
-			}
+		if ptComments.Total-start > len(ptComments.Comments) {
+			reelsResponse.HasNext = true
+			reelsResponse.NextCursor, _ = pagination.EncodeCursorForReels(
+				pagination.CursorInfoForReels{
+					ID:    string(lastItem.Comment.ID),
+					Start: start + count,
+				},
+			)
 		}
 	}
 

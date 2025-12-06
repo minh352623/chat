@@ -72,13 +72,18 @@ type PeerTubeUserAccount struct {
 	DisplayName string `json:"displayName"`
 }
 
+type AccountAvatar struct {
+	FileURL string `json:"fileUrl"`
+}
+
 type Account struct {
-	ID          int       `json:"id"`
-	CreatedAt   time.Time `json:"createdAt"`
-	DisplayName string    `json:"displayName"`
-	Description *string   `json:"description"`
-	UpdatedAt   time.Time `json:"updatedAt"`
-	UserID      int       `json:"userId"`
+	ID          int             `json:"id"`
+	CreatedAt   time.Time       `json:"createdAt"`
+	DisplayName string          `json:"displayName"`
+	Description *string         `json:"description"`
+	UpdatedAt   time.Time       `json:"updatedAt"`
+	UserID      int             `json:"userId"`
+	Avatar      []AccountAvatar `json:"avatar"`
 }
 
 type PeerTubeUserByUserIDResponse struct {
