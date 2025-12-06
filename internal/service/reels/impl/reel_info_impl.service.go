@@ -432,8 +432,6 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 		params.Start = cursorAct.Start
 	}
 
-	fmt.Println("Cursor: ", *cursorParams.Cursor, params.Start, params.Count)
-
 	userMail := userMapping.PeerTubeUsername
 	username := strings.Split(userMail, "@")[0]
 	params.Username = &username
