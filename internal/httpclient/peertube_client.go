@@ -422,6 +422,7 @@ func (pc *PeerTubeClient) InitiateVideoUpload(ctx context.Context, uploadReq mod
 	_ = writer.WriteField("privacy", strconv.Itoa(int(uploadReq.Privacy)))
 	_ = writer.WriteField("channelId", strconv.Itoa(int(uploadReq.ChannelID)))
 	_ = writer.WriteField("waitTranscoding", "true")
+	_ = writer.WriteField("nsfw", "false")
 	_ = writer.WriteField("filename", uploadReq.FileName)
 
 	if uploadReq.Description != "" {

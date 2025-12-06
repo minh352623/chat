@@ -248,6 +248,8 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 
 	if uploadResp, err := reel.UploadToPeerTube(context.Background(), baseReq, owner); err == nil {
 		totalReels += 1
+		time.Sleep(7 * time.Second)
+		fmt.Println(uploadResp.Video.UUID)
 		result, err := reels.ReelInfoService().GetReelByIDForUser(ctx, uploadResp.Video.UUID, userID, apiKey, owner)
 		if err != nil {
 			return nil, err
