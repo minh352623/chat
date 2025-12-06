@@ -703,7 +703,10 @@ func (pc *PeerTubeClient) ListVideos(ctx context.Context, params model.PeerTubeL
 	endpoint := "/api/v1/videos?" + q.Encode()
 
 	if params.Username != nil {
-		endpoint = fmt.Sprintf("/api/v1/users/me/videos")
+		q.Del("include")
+		q.Del("autoTagOneOf")
+		q.Del("privacyOneOf")
+		endpoint = fmt.Sprintf("/api/v1/users/me/videos?" + q.Encode())
 	}
 
 	fmt.Println(endpoint)
