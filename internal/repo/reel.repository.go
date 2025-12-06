@@ -290,6 +290,10 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 			LastName:  owner.LastName,
 			Avatar:    owner.Avatar,
 		}
+
+		if len(videoDetails.Account.Avatar) > 0 {
+			reelResponse.Owner.Avatar = videoDetails.Account.Avatar[0].FileURL
+		}
 	}
 
 	_ = reels.ReelCacheService().CacheReelResponse(ctx, reelID, reelResponse)

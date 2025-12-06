@@ -130,7 +130,6 @@ func (reel *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string,
 
 func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelArgs, apiKey string) (*model.ReelResponse, error) {
 	var (
-		reelResponse    *model.ReelResponse
 		reelBaseInfo    model.ReelBaseInfo
 		wg              sync.WaitGroup
 		applicationInfo *types.ApplicationDto
@@ -149,7 +148,10 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 	}()
 	go func() {
 		defer wg.Done()
-		reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
+		err := reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
+		if err != nil {
+			return
+		}
 	}()
 	wg.Wait()
 
@@ -219,8 +221,6 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 
 	fileName := *args.Media[0].Filename
 
-	fmt.Println(fileName)
-
 	baseReq := model.PeerTubeBaseVideoUploadRequest{
 		Video:           args.Media[0].ByteFile,
 		Name:            reelBaseInfo.Title,
@@ -242,31 +242,24 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		break
 	}
 
-	if len(args.Media) > 0 {
-		if uploadResp, err := reel.UploadToPeerTube(context.Background(), baseReq, owner); err == nil {
-			reelBaseInfo.Media = []model.Media{
-				{
-					URL:  uploadResp.Details.PlaylistURL,
-					Type: "video",
-				},
-			}
-			reelBaseInfo.Thumbnail = model.Media{
-				URL:  fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, uploadResp.Details.ThumbnailPath),
-				Type: "image",
-			}
-			reelBaseInfo.ID = uploadResp.Video.UUID
-		} else {
+	if len(args.Media) == 0 {
+		return nil, fmt.Errorf("media is required")
+	}
+
+	if uploadResp, err := reel.UploadToPeerTube(context.Background(), baseReq, owner); err == nil {
+		totalReels += 1
+		result, err := reels.ReelInfoService().GetReelByIDForUser(ctx, uploadResp.Video.UUID, userID, apiKey, owner)
+		if err != nil {
 			return nil, err
 		}
+		err = reels.ReelCacheService().CacheTotalReels(ctx, totalReels)
+		if err != nil {
+			return nil, err
+		}
+		return result, nil
+	} else {
+		return nil, err
 	}
-
-	reelResponse = &model.ReelResponse{
-		ReelBaseInfo: reelBaseInfo,
-	}
-
-	totalReels += 1
-	reels.ReelCacheService().CacheTotalReels(ctx, totalReels)
-	return reelResponse, nil
 }
 
 func (reel *reelHandlerServiceImpl) UploadToPeerTube(ctx context.Context, baseReq model.PeerTubeBaseVideoUploadRequest, owner model.JwtPayloadKc) (*model.VideoUploadResponse, error) {
