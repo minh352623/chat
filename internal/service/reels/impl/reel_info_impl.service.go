@@ -452,6 +452,17 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 		return nil, err
 	}
 
+	switch cursorParams.Status {
+	case model.Draft:
+		filterPrivacy = int(model.PTInternal)
+	case model.Rejected:
+		filterPrivacy = int(model.PTPrivate)
+	case model.Pending:
+		filterPrivacy = int(model.PTUnlisted)
+	default:
+		break
+	}
+
 	wg.Add(len(listVideos.Data))
 	for _, video := range listVideos.Data {
 		go func(video model.PeerTubeVideoItem) {

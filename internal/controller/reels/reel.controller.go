@@ -881,6 +881,16 @@ func (c *ReelController) MyVideos(ctx *gin.Context) {
 		return
 	}
 
+	if cursorParams.Status == model.Liked {
+		res, err := reels.ReelInfoService().GetUserLikedReels(ctx, userInfo.Sub.String(), apiKey, cursorParams, *userInfo)
+		if err != nil {
+			response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+			return
+		}
+		response.SuccessResponse(ctx, http.StatusOK, res)
+		return
+	}
+
 	res, err := reels.ReelInfoService().GetMyReelsWithCursor(ctx, userInfo.Sub.String(), apiKey, cursorParams, *userInfo)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
