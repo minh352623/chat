@@ -5489,6 +5489,9 @@ const docTemplate = `{
         "model.Media": {
             "type": "object",
             "properties": {
+                "duration": {
+                    "type": "integer"
+                },
                 "type": {
                     "description": "image, video, etc.",
                     "type": "string"

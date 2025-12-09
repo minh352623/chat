@@ -244,8 +244,9 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 			NotificationStatus: model.NotificationSendStatusSent,
 			Media: []model.Media{
 				{
-					URL:  videoDetails.PlaylistURL,
-					Type: "video",
+					URL:      videoDetails.PlaylistURL,
+					Type:     "video",
+					Duration: &videoDetails.Duration,
 				},
 			},
 			Thumbnail: model.Media{

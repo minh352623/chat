@@ -12,6 +12,7 @@ type DetailSimpleVideoResponse struct {
 	Dislikes           int                 `json:"dislikes,omitempty"`
 	Views              int                 `json:"views,omitempty"`
 	Comments           int                 `json:"comments,omitempty"`
+	Duration           int                 `json:"duration,omitempty"`
 	UUID               string              `json:"uuid"`
 	ShortUUID          string              `json:"shortUUID"`
 	Name               string              `json:"name"`
@@ -252,6 +253,7 @@ type PeerTubeVideoItem struct {
 	Name                 string          `json:"name"`
 	ThumbnailPath        string          `json:"thumbnailPath"`
 	PreviewPath          string          `json:"previewPath"`
+	Duration             int             `json:"duration"`
 	PublishedAt          time.Time       `json:"publishedAt"`
 	UpdatedAt            time.Time       `json:"updatedAt"`
 	Privacy              PeerTubePrivacy `json:"privacy"`
