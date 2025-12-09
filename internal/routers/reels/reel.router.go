@@ -22,7 +22,7 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		reelRouter.GET("/:id", reels.Reels.GetReelByID)
 		reelRouter.GET("/:id/comments", reels.Reels.ListCommentsByReelID)
 		reelRouter.POST("/:id/comments", reels.Reels.CreateComment)
-		reelRouter.GET("/:id/comments/:comment_id", reels.Reels.GetCommentByID)
+		reelRouter.POST("/:id/notify-view", reels.Reels.NotifyVideoView)
 		reelRouter.PUT("/:id", reels.Reels.UpdateReel)
 		reelRouter.DELETE("/:id", reels.Reels.DeleteReel)
 	}

@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 type ReelApprovingStatus string
@@ -65,9 +66,11 @@ type ApprovedReelsBaseInfo struct {
 	CreatedAt       time.Time           `json:"created_at" bson:"created_at" binding:"required"`
 	UpdatedAt       time.Time           `json:"updated_at" bson:"updated_at" binding:"required"`
 	ReelID          string              `json:"reel_id" bson:"reel_id" binding:"required"`
+	ID              bson.ObjectID       `bson:"_id,omitempty" json:"id" binding:"omitempty"`
 }
 
 type ApprovedReelBaseResponse struct {
+	ID              bson.ObjectID       `bson:"_id,omitempty" json:"id" binding:"omitempty"`
 	Reason          *string             `json:"reason" binding:"omitempty"`
 	ApprovingStatus ReelApprovingStatus `json:"approving_status" binding:"required"`
 	ApprovedBy      uuid.UUID           `json:"approved_by" binding:"required"`
@@ -131,6 +134,7 @@ type ReelPaginationParams struct {
 	ApprovingStatus ReelApprovingStatus `form:"approving_status" json:"approving_status,omitempty"`
 	Status          ReelStatus          `form:"status" json:"status,omitempty"`
 	Sort            *string             `form:"sort" json:"sort,omitempty"`
+	Search          *string             `form:"search" json:"search,omitempty"`
 	Sorted          *ReelSort           `form:"sorted" json:"sorted,omitempty"`
 }
 
@@ -148,6 +152,7 @@ type ReelCursorParams struct {
 	Status          ReelStatus          `form:"status" json:"status,omitempty"`
 	Limit           *int                `form:"limit" json:"limit,omitempty"`
 	Sort            *string             `form:"sort" json:"sort,omitempty"`
+	Search          *string             `form:"search" json:"search,omitempty"`
 	Sorted          *ReelSort           `form:"sorted" json:"sorted,omitempty"`
 }
 
@@ -235,4 +240,8 @@ type MarkReelCommentNotificationsReadRequest struct {
 
 type MarkAllReelNotificationsReadRequest struct {
 	ReelID string `json:"reel_id" binding:"required"`
+}
+
+type NotifyVideoViewRequest struct {
+	CurrentTime int `json:"current_time" binding:"required,min=0"`
 }

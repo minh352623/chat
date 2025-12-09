@@ -15,6 +15,7 @@ var (
 	TransactionTypeClaimInterest       = "claim-interest"
 	TransactionTypeChat                = "chat"
 	TransactionTypeCommentNotification = "comment_notification"
+	ApprovedReelNotification           = "approved_reel_notification"
 	TransactionTypePostNotification    = "post_notification"
 )
 

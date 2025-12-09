@@ -60,7 +60,7 @@ func InitServiceInterface() {
 	notificationRepo := repo.NewNotificationRepositoryImpl(db)
 	reelRepo := repo.NewReelRepo(db)
 	peerTubeRepo := impl2.NewPeerTubeService(httpclient.NewPeerTubeClient(), repo.NewPeerTubeUserRepository(db))
-	reelNotificationService := reelImpl.NewCommentNotificationImpl(reelRepo, peerTubeRepo)
+	reelNotificationService := reelImpl.NewNotificationImpl(reelRepo, peerTubeRepo)
 
 	application.InitApplicationInfo(applicationImpl.NewApplicationInfoImpl(cmsClient))
 

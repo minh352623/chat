@@ -20,23 +20,121 @@ import (
 	"go.uber.org/zap"
 )
 
-type reelCommentNotification struct {
+type reelNotification struct {
 	reelRepo        repo.IReelRepository
 	peerTubeService peertube.IPeerTubeService
 }
 
-func NewCommentNotificationImpl(reelRepo repo.IReelRepository, peerTubeService peertube.IPeerTubeService) reels.IReelNotificationService {
-	return &reelCommentNotification{
+func NewNotificationImpl(reelRepo repo.IReelRepository, peerTubeService peertube.IPeerTubeService) reels.IReelNotificationService {
+	return &reelNotification{
 		reelRepo:        reelRepo,
 		peerTubeService: peerTubeService,
 	}
 }
 
-func (c *reelCommentNotification) SendCommentNotifications(ctx context.Context, comment *model.PeerTubeComment, reel *model.ReelResponse, key string, userID string) error {
+func (c *reelNotification) SendApprovedReelNotification(ctx context.Context, reel *model.ReelResponse, key string, approveRes model.ApprovedReelsBaseInfo) error {
+	var (
+		wg              sync.WaitGroup
+		err             error
+		ownerMapping    *model.PeerTubeUserMapping
+		approverMapping *model.PeerTubeUserMapping
+		approver        *vo.UserDto
+		dataOnline      types.UsersOnlineRes
+	)
+
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		approver, err = user.UserService().GetUserByID(ctx, approveRes.ApprovedBy, key)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		ownerMapping, err = c.peerTubeService.GetPeerTubeUserMapping(ctx, reel.OwnerID)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		dataOnline, err = notification.NotificationHandler().GetListUserOnline(ctx, "online:index", false)
+		if err != nil {
+			global.Logger.Error("Failed to get online users", zap.Error(err))
+			return
+		}
+	}()
+	wg.Wait()
+
+	if err != nil {
+		global.Logger.Error("Failed to get post participants", zap.Error(err))
+		return err
+	}
+
+	approverMapping, err = c.peerTubeService.GetPeerTubeUserMapping(ctx, approver.ID.String())
+	if err != nil {
+		global.Logger.Error("Failed to get post participants", zap.Error(err))
+		return err
+	}
+
+	err = c.notifyApproveReelToUser(ctx, &approveRes, reel, reel.OwnerID, dataOnline.Users, approver)
+	if err != nil {
+		return err
+	}
+
+	if err := notification.NotificationService().CreateReelApproveNotification(context.Background(), approveRes.ID.Hex(),
+		[]string{reel.OwnerID}, ownerMapping.AccountID,
+		approverMapping.AccountID, reel.ID); err != nil {
+		return err
+	}
+
+	global.Logger.Info("Approve reel notifications sent successfully")
+	return nil
+}
+
+func (c *reelNotification) notifyApproveReelToUser(ctx context.Context, approveReel *model.ApprovedReelsBaseInfo, reel *model.ReelResponse, participantID string, onlineUsers []string, approver *vo.UserDto) error {
+	_, err := uuid.Parse(participantID)
+	if err == nil {
+		notificationPayload := c.BuildApproveNotificationPayload(approveReel, reel, participantID, approver)
+
+		if slices.Contains(onlineUsers, participantID) {
+			// User is online - send real-time WebSocket notification
+			notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
+				"channel": "user:" + participantID,
+				"data": map[string]interface{}{
+					"transaction_type": consts.ApprovedReelNotification,
+					"owner":            *reel.Owner,
+					"approver": model.AuthorBaseInfoDto{
+						ID:        approver.ID,
+						Email:     approver.Email,
+						FirstName: approver.FirstName,
+						LastName:  approver.LastName,
+						Avatar:    approver.Avatar,
+					},
+					"reel_id":      reel.ID,
+					"reel_title":   reel.Title,
+					"reel_content": reel.Content,
+					"message":      fmt.Sprintf("New comment on \"%s\"", reel.Title),
+					"success":      true,
+				},
+			})
+		} else {
+			notification.NotificationHandler().SendNotificationToUserDevices(&types.FcmSendNotificationToUserDevicesDto{
+				SubscriberIDs: []uuid.UUID{uuid.MustParse(notificationPayload.ChannelName)},
+				Title:         notificationPayload.Title,
+				Body:          notificationPayload.Message.Message,
+			})
+		}
+	}
+	return nil
+}
+
+func (c *reelNotification) SendCommentNotifications(ctx context.Context, comment *model.PeerTubeComment, reel *model.ReelResponse, key string, userID string) error {
 	var (
 		wg                         sync.WaitGroup
 		err                        error
-		replyToCommentNotification *model.ReelCommentNotification
+		replyToCommentNotification *model.ReelNotification
 		owner                      *vo.UserDto
 		ownerMapping               *model.PeerTubeUserMapping
 		commenter                  *vo.UserDto
@@ -144,13 +242,13 @@ func (c *reelCommentNotification) SendCommentNotifications(ctx context.Context, 
 		for _, participant := range batchParticipants {
 			go func(p string) {
 				defer wg.Done()
-				c.sendNotificationToParticipant(ctx, comment, reel, p, dataOnline.Users, commenter)
+				c.notifyNewCommentToUser(ctx, comment, reel, p, dataOnline.Users, commenter)
 			}(participant)
 		}
 		wg.Wait()
 	}
 
-	if err := notification.NotificationService().CreateReelCommentNotification(context.Background(), comment,
+	if err := notification.NotificationService().CreateReelNotification(context.Background(), comment.ID,
 		filteredParticipants, parentCommenterMapping.AccountID,
 		commenterMapping.AccountID, reel.ID); err != nil {
 	}
@@ -159,7 +257,7 @@ func (c *reelCommentNotification) SendCommentNotifications(ctx context.Context, 
 	return nil
 }
 
-func (c *reelCommentNotification) sendNotificationToParticipant(ctx context.Context, comment *model.PeerTubeComment, post *model.ReelResponse, participantID string, onlineUsers []string, commenter *vo.UserDto) {
+func (c *reelNotification) notifyNewCommentToUser(ctx context.Context, comment *model.PeerTubeComment, post *model.ReelResponse, participantID string, onlineUsers []string, commenter *vo.UserDto) {
 	_, err := uuid.Parse(participantID)
 	if err == nil {
 		notificationPayload := c.BuildCommentNotificationPayload(comment, post, participantID, commenter)
@@ -204,7 +302,40 @@ func (c *reelCommentNotification) sendNotificationToParticipant(ctx context.Cont
 		}
 	}
 }
-func (c *reelCommentNotification) BuildCommentNotificationPayload(comment *model.PeerTubeComment, post *model.ReelResponse, recipientID string, commenter *vo.UserDto) types.NotificationData {
+
+func (c *reelNotification) BuildApproveNotificationPayload(approve *model.ApprovedReelsBaseInfo, post *model.ReelResponse, recipientID string, approver *vo.UserDto) types.NotificationData {
+	var eventName string
+	var title string
+	var message string
+
+	eventName = "new_approve"
+	title = "New Alert"
+	message = fmt.Sprintf("New approved reel on \"%s\"", post.Title)
+
+	return types.NotificationData{
+		ChannelName: recipientID,
+		EventName:   eventName,
+		Title:       title,
+		Message: types.SendNotificationMessage{
+			Data: map[string]interface{}{
+				"reel_id":     post.ID,
+				"reel_title":  post.Title,
+				"approved_at": approve.CreatedAt,
+				"approver": model.AuthorBaseInfoDto{
+					ID:        approver.ID,
+					Email:     approver.Email,
+					FirstName: approver.FirstName,
+					LastName:  approver.LastName,
+					Avatar:    approver.Avatar,
+				},
+				"content": post.Content,
+			},
+			Message: message,
+		},
+	}
+}
+
+func (c *reelNotification) BuildCommentNotificationPayload(comment *model.PeerTubeComment, post *model.ReelResponse, recipientID string, commenter *vo.UserDto) types.NotificationData {
 	var eventName string
 	var title string
 	var message string

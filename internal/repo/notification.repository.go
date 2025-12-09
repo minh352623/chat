@@ -25,9 +25,10 @@ type INotificationRepository interface {
 	MarkAllNotificationsAsRead(ctx context.Context, userID string) error
 	MarkAllCommentNotificationsAsRead(ctx context.Context, userID string, commentID string, roleSlug string) (*int64, error)
 	CountUserNotifications(ctx context.Context, userID string, status model.NotificationStatus) (int, error)
-	GetReelCommentNotificationByCommentID(ctx context.Context, commentID int) (*model.ReelCommentNotification, error)
-	CreateReelCommentNotification(ctx context.Context, comment *model.ReelCommentNotification) error
-	CreateReelCommentNotifications(ctx context.Context, comments []model.ReelCommentNotification) error
+	GetReelCommentNotificationByCommentID(ctx context.Context, commentID int) (*model.ReelNotification, error)
+	CreateReelCommentNotification(ctx context.Context, comment *model.ReelNotification) error
+	CreateReelCommentNotifications(ctx context.Context, comments []model.ReelNotification) error
+	CreateReelApproveNotifications(ctx context.Context, reelApprove []model.ReelApproveNotification) error
 }
 
 type notificationRepositoryImpl struct{ db *mongo.Database }
@@ -64,12 +65,26 @@ func (r *notificationRepositoryImpl) CreateUserNotifications(ctx context.Context
 	return err
 }
 
-func (r *notificationRepositoryImpl) CreateReelCommentNotification(ctx context.Context, comment *model.ReelCommentNotification) error {
+func (r *notificationRepositoryImpl) CreateReelCommentNotification(ctx context.Context, comment *model.ReelNotification) error {
 	_, err := r.db.Collection(userNotificationsCollection).InsertOne(ctx, comment)
 	return err
 }
 
-func (r *notificationRepositoryImpl) CreateReelCommentNotifications(ctx context.Context, comments []model.ReelCommentNotification) error {
+func (r *notificationRepositoryImpl) CreateReelApproveNotifications(ctx context.Context, reelApprove []model.ReelApproveNotification) error {
+	if len(reelApprove) == 0 {
+		return nil
+	}
+
+	docs := make([]interface{}, len(reelApprove))
+	for i, reelApprove := range reelApprove {
+		docs[i] = reelApprove
+	}
+
+	_, err := r.db.Collection(userNotificationsCollection).InsertMany(ctx, docs)
+	return err
+}
+
+func (r *notificationRepositoryImpl) CreateReelCommentNotifications(ctx context.Context, comments []model.ReelNotification) error {
 	if len(comments) == 0 {
 		return nil
 	}
@@ -267,8 +282,8 @@ func (r *notificationRepositoryImpl) MarkAllCommentNotificationsAsRead(ctx conte
 	return &result.MatchedCount, err
 }
 
-func (r *notificationRepositoryImpl) GetReelCommentNotificationByCommentID(ctx context.Context, commentID int) (*model.ReelCommentNotification, error) {
-	var commentNotification model.ReelCommentNotification
+func (r *notificationRepositoryImpl) GetReelCommentNotificationByCommentID(ctx context.Context, commentID int) (*model.ReelNotification, error) {
+	var commentNotification model.ReelNotification
 	err := r.db.Collection(userNotificationsCollection).FindOne(ctx, bson.M{"notification_id": commentID}).Decode(&commentNotification)
 	if err != nil {
 		return nil, err

@@ -205,7 +205,7 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 
 	var (
 		peerTubeReplies          []model.PeerTubeComment
-		reelCommentNotifications []model.ReelCommentNotification
+		reelCommentNotifications []model.ReelNotification
 		commentIds               []int
 	)
 	mappedAllComments := make(map[int]model.ReelSimpleComment)
@@ -240,7 +240,7 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 		}
 	}
 
-	mappedNotification := make(map[int]model.ReelCommentNotification)
+	mappedNotification := make(map[int]model.ReelNotification)
 
 	if len(reelCommentNotifications) > 0 {
 		for _, notification := range reelCommentNotifications {
@@ -409,8 +409,9 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 	}
 
 	params := model.PeerTubeListVideosParams{
-		Sort:  "-createdAt",
-		Count: 10,
+		Sort:   "-createdAt",
+		Count:  10,
+		Search: cursorParams.Search,
 	}
 
 	if cursorParams.Limit != nil {
@@ -515,8 +516,9 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 	}
 
 	params := model.PeerTubeListVideosParams{
-		Sort:  "-best",
-		Count: 10,
+		Sort:   "-best",
+		Count:  10,
+		Search: cursorParams.Search,
 	}
 
 	if cursorParams.Limit != nil {
@@ -592,9 +594,10 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 	offset := (*cursorParams.Page - 1) * *cursorParams.PageSize
 
 	params := model.PeerTubeListVideosParams{
-		Sort:  "-createdAt",
-		Start: offset,
-		Count: *cursorParams.PageSize,
+		Sort:   "-createdAt",
+		Start:  offset,
+		Count:  *cursorParams.PageSize,
+		Search: cursorParams.Search,
 	}
 
 	if len(cursorParams.Tags) > 0 {

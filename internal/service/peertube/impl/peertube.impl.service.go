@@ -32,6 +32,24 @@ func NewPeerTubeService(
 	}
 }
 
+func (s *peerTubeService) NotifyVideoView(ctx context.Context, videoID string, currentTime int, userMapping *model.PeerTubeUserMapping) error {
+	var token string
+
+	if userMapping != nil {
+		tokenResp, err := s.peerTubeClient.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
+		if err != nil {
+			return fmt.Errorf("failed to get user token: %w", err)
+		}
+		token = tokenResp.AccessToken
+	}
+
+	if err := s.peerTubeClient.NotifyVideoView(ctx, videoID, currentTime, token); err != nil {
+		return fmt.Errorf("failed to notify video view: %w", err)
+	}
+
+	return nil
+}
+
 func (s *peerTubeService) FindUsersMapping(ctx context.Context, accountIDs []int) ([]model.PeerTubeUserMapping, error) {
 	return s.peerTubeUserRepo.FindByUsersIDs(ctx, accountIDs)
 }

@@ -36,7 +36,7 @@ type IReelRepository interface {
 	CountUnreadComments(ctx context.Context, reelID string, userID *string, accountID int) (int64, int64, error)
 	MarkCommentNotificationAsRead(ctx context.Context, commentIDs []int, userID string) error
 	MarkAllReelNotificationsAsRead(ctx context.Context, reelID string, userID string) (int64, error)
-	ListCommentNotificationByCommentIds(ctx context.Context, commentIds []int, userID string) ([]model.ReelCommentNotification, error)
+	ListCommentNotificationByCommentIds(ctx context.Context, commentIds []int, userID string) ([]model.ReelNotification, error)
 	UserIsLikeVideo(ctx context.Context, id string, userMapping *model.PeerTubeUserMapping) (bool, error)
 }
 
@@ -50,7 +50,7 @@ const (
 	DefaultSorted = model.ReelSortedDESC
 )
 
-func (reel *reelRepository) ListCommentNotificationByCommentIds(ctx context.Context, commentIds []int, userID string) ([]model.ReelCommentNotification, error) {
+func (reel *reelRepository) ListCommentNotificationByCommentIds(ctx context.Context, commentIds []int, userID string) ([]model.ReelNotification, error) {
 	listNotifications, err := reel.db.Collection("user_notifications").Find(ctx, bson.M{
 		"notification_id": bson.M{
 			"$in": commentIds,
@@ -62,7 +62,7 @@ func (reel *reelRepository) ListCommentNotificationByCommentIds(ctx context.Cont
 	}
 	defer listNotifications.Close(ctx)
 
-	var notifications []model.ReelCommentNotification
+	var notifications []model.ReelNotification
 	if err = listNotifications.All(ctx, &notifications); err != nil {
 		return nil, err
 	}
@@ -130,7 +130,7 @@ func (reel *reelRepository) CountUnreadComments(ctx context.Context, reelID stri
 	totalUnreadComments := 0
 	oldestUnreadCommentID := 0
 	var (
-		notifications []model.ReelCommentNotification
+		notifications []model.ReelNotification
 		err           error
 	)
 

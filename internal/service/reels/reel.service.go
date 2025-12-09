@@ -54,6 +54,8 @@ type (
 	IReelNotificationService interface {
 		SendCommentNotifications(ctx context.Context, comment *model.PeerTubeComment, reel *model.ReelResponse, key string, userID string) error
 		BuildCommentNotificationPayload(comment *model.PeerTubeComment, post *model.ReelResponse, recipientID string, commenter *vo.UserDto) types.NotificationData
+		SendApprovedReelNotification(ctx context.Context, reel *model.ReelResponse, key string, approveRes model.ApprovedReelsBaseInfo) error
+		BuildApproveNotificationPayload(approve *model.ApprovedReelsBaseInfo, post *model.ReelResponse, recipientID string, approver *vo.UserDto) types.NotificationData
 	}
 )
 

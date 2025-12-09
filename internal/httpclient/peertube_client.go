@@ -40,6 +40,32 @@ func NewPeerTubeClient() *PeerTubeClient {
 	}
 }
 
+func (pc *PeerTubeClient) NotifyVideoView(ctx context.Context, videoID string, currentTime int, token string) error {
+	endpoint := fmt.Sprintf("/api/v1/videos/%s/views", videoID)
+
+	req, err := pc.NewRequest("PUT", endpoint, map[string]interface{}{"currentTime": currentTime})
+	if err != nil {
+		return fmt.Errorf("failed to create view notification request: %w", err)
+	}
+
+	if token != "" {
+		req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
+	}
+
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return fmt.Errorf("failed to send view notification: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusNoContent && resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	return nil
+}
+
 func (pc *PeerTubeClient) RatingVideo(ctx context.Context, videoID string, isLike bool, token string) error {
 	rateReq := map[string]interface{}{
 		"rating": "dislike",
