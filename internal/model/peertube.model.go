@@ -2,6 +2,8 @@ package model
 
 import (
 	"time"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
 type DetailSimpleVideoResponse struct {
@@ -266,6 +268,24 @@ type PeerTubeListVideosResponse struct {
 
 type PeerTubeCommentThread struct {
 	Comment PeerTubeComment `json:"comment"`
+}
+
+type NotifyApproveRequest struct {
+	Post        ReelResponse         `json:"post"`
+	OwnerID     string               `json:"owner_id"`
+	OnlineUsers []string             `json:"online_users"`
+	Approver    *PeerTubeUserMapping `json:"approver"`
+}
+
+type ApproveReelNotification struct {
+	ID         bson.ObjectID      `bson:"_id" json:"_id"`
+	ReelID     string             `json:"reel_id" bson:"reel_id"`
+	OwnerID    string             `json:"owner_id" bson:"owner_id"`
+	ApproverID string             `json:"approver_id" bson:"approver_id"`
+	Status     NotificationStatus `json:"status" bson:"status"`
+	SentAt     time.Time          `json:"sent_at" bson:"sent_at"`
+	CreatedAt  time.Time          `json:"created_at" bson:"created_at"`
+	UpdatedAt  time.Time          `json:"updated_at" bson:"updated_at"`
 }
 
 type PeerTubeComment struct {

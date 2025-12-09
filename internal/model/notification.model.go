@@ -44,7 +44,20 @@ type UserNotification struct {
 	UpdatedAt      time.Time          `bson:"updated_at" json:"updated_at"`
 }
 
-type ReelCommentNotification struct {
+type ReelApproveNotification struct {
+	UserID                    string             `bson:"user_id" json:"user_id"`
+	Status                    NotificationStatus `bson:"status" json:"status"`
+	ReadAt                    *time.Time         `bson:"read_at,omitempty" json:"read_at,omitempty"`
+	CreatedAt                 time.Time          `bson:"created_at" json:"created_at"`
+	UpdatedAt                 time.Time          `bson:"updated_at" json:"updated_at"`
+	ID                        bson.ObjectID      `bson:"_id,omitempty" json:"id"`
+	ReelID                    string             `bson:"reel_id" json:"reel_id"`
+	NotificationID            string             `bson:"notification_id" json:"notification_id"`
+	PeerTubeReceivedAccountID int                `bson:"peertube_receiver_account_id" json:"peertube_receiver_account_id"`
+	PeerTubeSenderAccountID   int                `bson:"peertube_sender_account_id" json:"peertube_sender_account_id"`
+}
+
+type ReelNotification struct {
 	UserID                    string             `bson:"user_id" json:"user_id"`
 	Status                    NotificationStatus `bson:"status" json:"status"`
 	ReadAt                    *time.Time         `bson:"read_at,omitempty" json:"read_at,omitempty"`

@@ -3,6 +3,7 @@ package reels
 import (
 	"bytes"
 	"ecom/internal/model"
+	"ecom/internal/service/peertube"
 	"ecom/internal/service/reels"
 	"ecom/internal/utils"
 	"ecom/internal/utils/auth"
@@ -25,6 +26,64 @@ type ReelController struct{}
 
 func NewReelController() *ReelController {
 	return &ReelController{}
+}
+
+// NotifyVideoView godoc
+// @Summary Notify video view
+// @Description Notify that a user is watching a video
+// @Tags reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Reel ID"
+// @Param request body model.NotifyVideoViewRequest true "View notification request"
+// @Success 200 {object} response.ResponseData
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/{id}/notify-view [post]
+// @Param api_key query string true "Api key"
+func (c *ReelController) NotifyVideoView(ctx *gin.Context) {
+	// Get user info from context
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusUnauthorized, "Unauthorized")
+		return
+	}
+
+	// Get reel ID from path
+	reelID := ctx.Param("id")
+	if reelID == "" {
+		response.ErrorResponse(ctx, http.StatusBadRequest, "Reel ID is required")
+		return
+	}
+
+	// Parse request body
+	var req model.NotifyVideoViewRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, "Invalid request body")
+		return
+	}
+
+	// Get PeerTube user mapping
+	userMapping, err := peertube.PeerTubeService().GetPeerTubeUserMapping(ctx, userInfo.Sub.String(), *userInfo)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, "Failed to get user mapping")
+		return
+	}
+
+	// Call service to notify video view
+	if err := peertube.PeerTubeService().NotifyVideoView(
+		ctx,
+		reelID,
+		req.CurrentTime,
+		userMapping,
+	); err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, "Failed to notify video view: "+err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, "View notification sent")
 }
 
 // StatsVideos Detail godoc

@@ -28,17 +28,39 @@ func NewNotificationServiceImpl(notificationRepo repo.INotificationRepository, c
 	}
 }
 
-func (s *notificationServiceImpl) CreateReelCommentNotification(ctx context.Context, comment *model.PeerTubeComment, participants []string, receiverID int, senderID int, reelID string) error {
-	var userReelNotifications []model.ReelCommentNotification
+func (s *notificationServiceImpl) CreateReelApproveNotification(ctx context.Context, notificationID string, participants []string, receiverID int, senderID int, reelID string) error {
+	var userReelNotifications []model.ReelApproveNotification
 
 	for _, participantID := range participants {
-		userReelNotifications = append(userReelNotifications, model.ReelCommentNotification{
+
+		userReelNotifications = append(userReelNotifications, model.ReelApproveNotification{
 			ID:                        bson.NewObjectID(),
 			UserID:                    participantID,
 			Status:                    model.NotificationStatusUnread,
 			CreatedAt:                 time.Now(),
 			UpdatedAt:                 time.Now(),
-			NotificationID:            comment.ID,
+			NotificationID:            notificationID,
+			PeerTubeReceivedAccountID: receiverID,
+			PeerTubeSenderAccountID:   senderID,
+			ReelID:                    reelID,
+		})
+	}
+
+	return s.notificationRepo.CreateReelApproveNotifications(ctx, userReelNotifications)
+}
+
+func (s *notificationServiceImpl) CreateReelNotification(ctx context.Context, notificationID int, participants []string, receiverID int, senderID int, reelID string) error {
+	var userReelNotifications []model.ReelNotification
+
+	for _, participantID := range participants {
+
+		userReelNotifications = append(userReelNotifications, model.ReelNotification{
+			ID:                        bson.NewObjectID(),
+			UserID:                    participantID,
+			Status:                    model.NotificationStatusUnread,
+			CreatedAt:                 time.Now(),
+			UpdatedAt:                 time.Now(),
+			NotificationID:            notificationID,
 			PeerTubeReceivedAccountID: receiverID,
 			PeerTubeSenderAccountID:   senderID,
 			ReelID:                    reelID,
@@ -48,7 +70,7 @@ func (s *notificationServiceImpl) CreateReelCommentNotification(ctx context.Cont
 	return s.notificationRepo.CreateReelCommentNotifications(ctx, userReelNotifications)
 }
 
-func (s *notificationServiceImpl) GetReelCommentNotificationByCommentID(ctx context.Context, commentID int) (*model.ReelCommentNotification, error) {
+func (s *notificationServiceImpl) GetReelCommentNotificationByCommentID(ctx context.Context, commentID int) (*model.ReelNotification, error) {
 	return s.notificationRepo.GetReelCommentNotificationByCommentID(ctx, commentID)
 }
 

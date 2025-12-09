@@ -526,6 +526,15 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 		return nil, err
 	}
 
+	reelBaseInfo, err := reels.ReelInfoService().GetReelByIDForUser(ctx, args.ReelID, userID, apiKey, userInfo)
+	if err != nil {
+		return nil, err
+	}
+
+	if reelBaseInfo.ApprovingStatus == model.ReelApprovingStatusApproved {
+		return nil, fmt.Errorf("reel %s is already update %s", args.ReelID, reelBaseInfo.ApprovingStatus)
+	}
+
 	if err != nil {
 		return nil, fmt.Errorf("failed to get user token: %w", err)
 	}
@@ -556,17 +565,17 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 		ApprovedBy:      userID,
 		CreatedAt:       time.Now(),
 		UpdatedAt:       time.Now(),
+		ID:              bson.NewObjectID(),
 	}
 
-	_, err = reel.reelRepo.NewApprovedReelRecord(ctx, approvedReelStatusArgs)
+	reelApprove, err := reel.reelRepo.NewApprovedReelRecord(ctx, approvedReelStatusArgs)
 
 	if err != nil {
 		return nil, err
 	}
 
-	reelBaseInfo, err := reels.ReelInfoService().GetReelByIDForUser(ctx, args.ReelID, userID, apiKey, userInfo)
-	if err != nil {
-		return nil, err
+	if err := reels.ReelNotificationService().SendApprovedReelNotification(ctx, reelBaseInfo, apiKey, reelApprove); err != nil {
+		global.Logger.Error("Failed to send comment notifications", zap.Error(err))
 	}
 
 	return reelBaseInfo, nil
