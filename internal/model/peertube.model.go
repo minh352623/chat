@@ -196,6 +196,7 @@ type PeerTubeUploadSession struct {
 type PeerTubeUserMapping struct {
 	UserID             string    `bson:"user_id" json:"user_id"` // Your SSO user ID
 	AccountID          int       `bson:"account_id" json:"account_id"`
+	Role               string    `bson:"role" json:"role"`
 	PeerTubeUsername   string    `bson:"peertube_username" json:"peertube_username"`
 	PeerTubeUserID     int       `bson:"peertube_user_id" json:"peertube_user_id"`
 	PeerTubeChannelIDs []int     `bson:"peertube_channel_ids" json:"peertube_channel_ids"`
@@ -302,6 +303,10 @@ type PeerTubeCommentThreadResponse struct {
 type CreatePeerTubeCommentRequest struct {
 	Text        string `json:"text" binding:"required"`
 	InReplyToID *int   `json:"inReplyToCommentId,omitempty"`
+}
+
+type UpdateUserRequest struct {
+	Role int `json:"role" binding:"required"`
 }
 
 type UpdatePeerTubeCommentRequest struct {

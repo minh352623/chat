@@ -630,7 +630,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 	}
 	params.Privacy = &filter
 
-	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID, userInfo)
+	userMapping, err := reel.peerTubeService.GetPeerTubeUserMappingForAdmin(ctx, userID, userInfo)
 	if err != nil {
 		return nil, err
 	}

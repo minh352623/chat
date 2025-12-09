@@ -850,6 +850,53 @@ func (pc *PeerTubeClient) GetCommentReplies(ctx context.Context, videoID string,
 	return &result, nil
 }
 
+func (pc *PeerTubeClient) UpdateUser(ctx context.Context, userId int, req model.UpdateUserRequest, mapping model.PeerTubeUserMapping) error {
+	tokenResp, err := pc.GetAdminToken(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to get user token: %w", err)
+	}
+	endpoint := fmt.Sprintf("/api/v1/users/%d", userId)
+	reqBody, err := json.Marshal(req)
+	if err != nil {
+		return fmt.Errorf("failed to marshal request: %w", err)
+	}
+
+	httpReq, err := http.NewRequest("PUT", fmt.Sprintf("%s%s", pc.baseURL, endpoint), bytes.NewBuffer(reqBody))
+	if err != nil {
+		return fmt.Errorf("failed to create request: %w", err)
+	}
+
+	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("Authorization", fmt.Sprintf("Bearer %s", tokenResp.AccessToken))
+
+	resp, err := pc.httpClient.Do(httpReq.WithContext(ctx))
+	if err != nil {
+		return fmt.Errorf("failed to update comment: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusNoContent && resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	cacheKey := pc.generateTokenCacheKey(mapping.PeerTubeUsername)
+	second := 60 * 10
+	err = redisService.RedisService().WithDistributedLock(ctx, cacheKey, int64(second), func(ctx context.Context) error {
+		err = pc.redisClient.Del(ctx, cacheKey)
+		if err != nil {
+			return err
+		}
+		return err
+	})
+
+	if resp.StatusCode == http.StatusNoContent {
+		return nil
+	}
+
+	return nil
+}
+
 func (pc *PeerTubeClient) UpdateComment(ctx context.Context, videoID string, commentID int, req model.UpdatePeerTubeCommentRequest, token string) (*model.PeerTubeComment, error) {
 	endpoint := fmt.Sprintf("/api/v1/videos/%s/comments/%d", videoID, commentID)
 	reqBody, err := json.Marshal(req)

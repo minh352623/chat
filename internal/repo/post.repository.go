@@ -356,7 +356,7 @@ func (r *postRepository) GetPostByID(ctx context.Context, id bson.ObjectID, user
 	go func() {
 		defer wg.Done()
 		//var cachedData map[string]interface{}
-		//err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, rawPost.ID.Hex(), &cachedData, userInfo.RoleID.String())
+		//err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, rawPost.ID.Hex(), &cachedData, userInfo.Role.String())
 		//if err != nil {
 		//	return
 		//}

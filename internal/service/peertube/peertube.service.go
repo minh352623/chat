@@ -11,6 +11,7 @@ type IPeerTubeService interface {
 	ListVideos(ctx context.Context, mapping *model.PeerTubeUserMapping, params model.PeerTubeListVideosParams, apiKey string) (*model.PeerTubeListVideosResponse, error)
 	FindUsersMapping(ctx context.Context, accountIDs []int) ([]model.PeerTubeUserMapping, error)
 	FindUserMappingByAccountID(ctx context.Context, accountID int) (*model.PeerTubeUserMapping, error)
+	GetPeerTubeUserMappingForAdmin(ctx context.Context, userID string, userInfo ...model.JwtPayloadKc) (*model.PeerTubeUserMapping, error)
 
 	UploadVideoPeerTube(ctx context.Context, videoFile []byte, userMapping *model.PeerTubeUserMapping, uploadReq model.PeerTubeVideoUploadRequest) (*model.VideoUploadResponse, error)
 	UpdateVideoStatusInPeerTube(ctx context.Context, reelID string, privacy model.PeerTubeVideoPrivacy, token string) error
