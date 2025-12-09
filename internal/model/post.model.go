@@ -84,8 +84,9 @@ type PostWithComments struct {
 }
 
 type Media struct {
-	Type string `bson:"type" json:"type"` // image, video, etc.
-	URL  string `bson:"url" json:"url"`
+	Type     string `bson:"type" json:"type"` // image, video, etc.
+	URL      string `bson:"url" json:"url"`
+	Duration *int   `bson:"duration" json:"duration"`
 }
 
 type PostLike struct {
