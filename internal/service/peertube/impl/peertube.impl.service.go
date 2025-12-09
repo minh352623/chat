@@ -92,6 +92,36 @@ func (s *peerTubeService) GetOrCreatePeerTubeUser(ctx context.Context, userInfo 
 	return mapping, nil
 }
 
+func (s *peerTubeService) GetPeerTubeUserMappingForAdmin(ctx context.Context, userID string, userInfo ...model.JwtPayloadKc) (*model.PeerTubeUserMapping, error) {
+	mapping, err := s.peerTubeUserRepo.FindByUserID(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to find PeerTube user mapping: %w", err)
+	}
+	if mapping == nil {
+		if len(userInfo) == 0 {
+			return nil, fmt.Errorf("user info is required")
+		}
+		mapping, err = s.GetOrCreatePeerTubeUser(ctx, userInfo[0])
+		if err != nil {
+			return nil, fmt.Errorf("failed to get or create PeerTube user: %w", err)
+		}
+	}
+
+	if mapping.Role != "admin" {
+		err = httpclient.NewPeerTubeClient().UpdateUser(ctx, mapping.PeerTubeUserID, model.UpdateUserRequest{Role: 0}, *mapping)
+		if err != nil {
+			return nil, err
+		}
+
+		mapping.Role = "admin"
+		if err := s.peerTubeUserRepo.Update(ctx, mapping); err != nil {
+			return nil, fmt.Errorf("failed to update PeerTube user mapping: %w", err)
+		}
+	}
+
+	return mapping, nil
+}
+
 func (s *peerTubeService) GetPeerTubeUserMapping(ctx context.Context, userID string, userInfo ...model.JwtPayloadKc) (*model.PeerTubeUserMapping, error) {
 	mapping, err := s.peerTubeUserRepo.FindByUserID(ctx, userID)
 	if err != nil {

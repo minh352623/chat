@@ -494,11 +494,11 @@ func (s *postServiceImpl) ListPostsByAdmin(ctx context.Context, req vo.ListPostR
 			oldestUnreadCommentID string
 			//cachedData            map[string]interface{}
 		)
-		//err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, postItem.ID, &cachedData, userInfo.RoleID.String())
+		//err = post.PostCacheService().GetCachedTotalUnreadComments(ctx, postItem.ID, &cachedData, userInfo.Role.String())
 
 		//if _, ok := cachedData["total_unread_comment"]; !ok {
 		totalUnreadComments, oldestUnreadCommentID, _ = s.commentRepo.CountUnreadComments(ctx, postItem.ID, userID, userInfo.Role.Slug)
-		//post.PostCacheService().CacheTotalUnreadComments(ctx, postItem.ID, map[string]interface{}{"total_unread_comment": totalUnreadComments, "oldest_unread_comment": oldestUnreadCommentID}, userInfo.RoleID.String())
+		//post.PostCacheService().CacheTotalUnreadComments(ctx, postItem.ID, map[string]interface{}{"total_unread_comment": totalUnreadComments, "oldest_unread_comment": oldestUnreadCommentID}, userInfo.Role.String())
 		//} else {
 		//	totalUnreadComments = int64(cachedData["total_unread_comment"].(float64))
 		//	oldestUnreadCommentID = cachedData["oldest_unread_comment"].(string)

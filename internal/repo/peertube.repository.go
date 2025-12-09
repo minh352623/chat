@@ -19,6 +19,7 @@ type IPeerTubeUserRepository interface {
 	FindByUserID(ctx context.Context, userID string) (*model.PeerTubeUserMapping, error)
 	FindByUsersIDs(ctx context.Context, accountIDs []int) ([]model.PeerTubeUserMapping, error)
 	FindByAccountID(ctx context.Context, accountID int) (*model.PeerTubeUserMapping, error)
+	Update(ctx context.Context, mapping *model.PeerTubeUserMapping) error
 }
 
 type PeerTubeUserRepositoryImpl struct {
@@ -100,4 +101,10 @@ func (p *PeerTubeUserRepositoryImpl) FindByUserID(ctx context.Context, userID st
 	mappedUserJSON, _ := json.Marshal(mapping)
 	_ = p.redisClient.Set(ctx, cacheKey, string(mappedUserJSON), 0)
 	return &mapping, nil
+}
+
+func (p *PeerTubeUserRepositoryImpl) Update(ctx context.Context, mapping *model.PeerTubeUserMapping) error {
+	collection := p.db.Collection("peertube_user_mappings")
+	_, err := collection.UpdateOne(ctx, bson.M{"user_id": mapping.UserID}, bson.M{"$set": mapping})
+	return err
 }
