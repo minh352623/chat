@@ -668,7 +668,7 @@ func (c *ReelController) AdminLists(ctx *gin.Context) {
 		return
 	}
 
-	res, err := reels.ReelInfoService().GetReelsWithCursorForAdmin(ctx, userInfo.Sub.String(), apiKey, cursorParams)
+	res, err := reels.ReelInfoService().GetReelsWithCursorForAdmin(ctx, userInfo.Sub.String(), apiKey, cursorParams, *userInfo)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
