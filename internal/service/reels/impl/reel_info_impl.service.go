@@ -572,7 +572,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 	return reelsResponse, nil
 }
 
-func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context, userID string, apiKey string, cursorParams model.ReelPaginationParams) (*model.ReelPaginationResponse, error) {
+func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context, userID string, apiKey string, cursorParams model.ReelPaginationParams, userInfo model.JwtPayloadKc) (*model.ReelPaginationResponse, error) {
 	if cursorParams.PageSize == nil {
 		pageSize := 10
 		cursorParams.PageSize = &pageSize
@@ -630,7 +630,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 	}
 	params.Privacy = &filter
 
-	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID)
+	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID, userInfo)
 	if err != nil {
 		return nil, err
 	}
