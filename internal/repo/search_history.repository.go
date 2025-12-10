@@ -1,0 +1,123 @@
+package repo
+
+import (
+	"context"
+	"time"
+
+	"ecom/internal/model"
+
+	"go.mongodb.org/mongo-driver/bson/primitive"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+)
+
+const searchHistoryCollection = "search_history"
+
+type ISearchHistoryRepository interface {
+	Create(ctx context.Context, history *model.SearchHistory) error
+	List(ctx context.Context, filter model.SearchHistoryFilter, extraFilter *bson.M) ([]model.SearchHistory, int64, error)
+	DeleteByID(ctx context.Context, id string, userID string) error
+	DeleteAllForUser(ctx context.Context, userID string) error
+}
+
+type searchHistoryRepository struct {
+	db *mongo.Database
+}
+
+func NewSearchHistoryRepository(db *mongo.Database) ISearchHistoryRepository {
+	return &searchHistoryRepository{db: db}
+}
+
+func (r *searchHistoryRepository) Create(ctx context.Context, history *model.SearchHistory) error {
+	now := time.Now()
+	history.CreatedAt = now
+	history.UpdatedAt = now
+
+	result, err := r.db.Collection(searchHistoryCollection).InsertOne(ctx, history)
+	if err != nil {
+		return err
+	}
+
+	if oid, ok := result.InsertedID.(bson.ObjectID); ok {
+		history.ID = oid
+	}
+
+	return nil
+}
+
+func (r *searchHistoryRepository) List(ctx context.Context, filter model.SearchHistoryFilter, extraFilter *bson.M) ([]model.SearchHistory, int64, error) {
+	query := bson.M{"user_id": filter.UserID}
+
+	if filter.SearchType != nil {
+		query["search_type"] = *filter.SearchType
+	}
+
+	if filter.FromDate != nil {
+		query["created_at"] = bson.M{"$gte": filter.FromDate}
+	}
+
+	if filter.ToDate != nil {
+		if query["created_at"] == nil {
+			query["created_at"] = bson.M{"$lte": filter.ToDate}
+		} else {
+			query["created_at"].(bson.M)["$lte"] = filter.ToDate
+		}
+	}
+
+	total, err := r.db.Collection(searchHistoryCollection).CountDocuments(ctx, query)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	opts := options.Find().
+		SetSort(bson.D{{"created_at", -1}})
+
+	if filter.Limit > 0 {
+		opts.SetLimit(filter.Limit)
+	}
+	if filter.Offset > 0 {
+		opts.SetSkip(filter.Offset)
+	}
+
+	if extraFilter != nil {
+		for k, v := range *extraFilter {
+			query[k] = v
+		}
+	}
+
+	cursor, err := r.db.Collection(searchHistoryCollection).Find(ctx, query, opts)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer cursor.Close(ctx)
+
+	var results []model.SearchHistory
+	if err := cursor.All(ctx, &results); err != nil {
+		return nil, 0, err
+	}
+
+	return results, total, nil
+}
+
+func (r *searchHistoryRepository) DeleteByID(ctx context.Context, id string, userID string) error {
+	objID, err := primitive.ObjectIDFromHex(id)
+	if err != nil {
+		return err
+	}
+
+	_, err = r.db.Collection(searchHistoryCollection).DeleteOne(ctx, bson.M{
+		"_id":     objID,
+		"user_id": userID,
+	})
+
+	return err
+}
+
+func (r *searchHistoryRepository) DeleteAllForUser(ctx context.Context, userID string) error {
+	_, err := r.db.Collection(searchHistoryCollection).DeleteMany(ctx, bson.M{
+		"user_id": userID,
+	})
+
+	return err
+}

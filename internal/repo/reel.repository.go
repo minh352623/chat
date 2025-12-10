@@ -19,6 +19,7 @@ import (
 
 const (
 	reelCollection               = "posts"
+	reelSearchHistoryCollection  = "reel_search_history"
 	reelApprovedStatusCollection = "reels_approved_status"
 )
 
