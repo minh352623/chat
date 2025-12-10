@@ -69,7 +69,7 @@ func (n *notificationHandlerImpl) ProcessSendNotification(ctx context.Context, u
 		// 	EventName:   notiType,
 		// 	Title:       title,
 		// 	Message: notificationTypes.SendNotificationMessage{
-		// 		Data:    nil,
+		// 		History:    nil,
 		// 		Message: content,
 		// 	},
 		// })

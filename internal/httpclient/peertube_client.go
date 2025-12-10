@@ -283,8 +283,11 @@ func (pc *PeerTubeClient) GetUserToken(ctx context.Context, username, password s
 	if err == nil && cachedToken != "" {
 		var tokenResp model.PeerTubeTokenResponse
 		if err := json.Unmarshal([]byte(cachedToken), &tokenResp); err == nil {
+			fmt.Sprintf("PeerTube token cache hit %s", username)
 			if time.Now().Unix() < (time.Now().Unix() + int64(tokenResp.ExpiresIn) - 60) {
 				return &tokenResp, nil
+			} else {
+				fmt.Sprintf("PeerTube token cache expired %s", username)
 			}
 		}
 	}
@@ -326,6 +329,7 @@ func (pc *PeerTubeClient) GetUserToken(ctx context.Context, username, password s
 		return nil, fmt.Errorf("failed to decode token response: %w", err)
 	}
 
+	fmt.Sprintf("PeerTube token cache miss %s", username)
 	if tokenResp.ExpiresIn > 60 {
 		tokenJSON, _ := json.Marshal(tokenResp)
 		expiration := time.Duration(tokenResp.ExpiresIn-60) * time.Second

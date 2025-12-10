@@ -4,6 +4,90 @@
         "contact": {}
     },
     "paths": {
+        "/accounts/ratings": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get list of reels that the current user has liked (supports both cursor and page-based pagination)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Get user's liked reels",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Cursor for cursor-based pagination (mutually exclusive with page parameters)",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Number of reels to fetch for cursor-based pagination (default: 10, max: 100)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Page number for page-based pagination (default: 1)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 10,
+                        "description": "Number of reels per page for page-based pagination (default: 10, max: 100)",
+                        "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "When using page-based pagination",
+                        "schema": {
+                            "$ref": "#/definitions/model.ReelPaginationResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/activities": {
             "get": {
                 "security": [
@@ -3180,6 +3264,11 @@
                     },
                     {
                         "type": "string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
                         "name": "sort",
                         "in": "query"
                     },
@@ -3202,15 +3291,27 @@
                             "draft",
                             "private",
                             "deleted",
-                            "archived"
+                            "archived",
+                            "liked",
+                            "disliked",
+                            "shared",
+                            "approved",
+                            "rejected",
+                            "pending"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
-                            "ReelStatusPublished",
-                            "ReelStatusDraft",
-                            "ReelStatusPrivate",
-                            "ReelStatusDeleted",
-                            "ReelStatusArchived"
+                            "Published",
+                            "Draft",
+                            "Private",
+                            "Deleted",
+                            "Archived",
+                            "Liked",
+                            "Disliked",
+                            "Shared",
+                            "Approved",
+                            "Rejected",
+                            "Pending"
                         ],
                         "name": "status",
                         "in": "query"
@@ -3424,13 +3525,20 @@
                         "in": "query"
                     },
                     {
-                        "type": "string",
-                        "name": "cursor",
+                        "type": "integer",
+                        "default": 1,
+                        "name": "page",
                         "in": "query"
                     },
                     {
                         "type": "integer",
-                        "name": "limit",
+                        "default": 10,
+                        "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "search",
                         "in": "query"
                     },
                     {
@@ -3457,17 +3565,38 @@
                             "draft",
                             "private",
                             "deleted",
-                            "archived"
+                            "archived",
+                            "liked",
+                            "disliked",
+                            "shared",
+                            "approved",
+                            "rejected",
+                            "pending"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
-                            "ReelStatusPublished",
-                            "ReelStatusDraft",
-                            "ReelStatusPrivate",
-                            "ReelStatusDeleted",
-                            "ReelStatusArchived"
+                            "Published",
+                            "Draft",
+                            "Private",
+                            "Deleted",
+                            "Archived",
+                            "Liked",
+                            "Disliked",
+                            "Shared",
+                            "Approved",
+                            "Rejected",
+                            "Pending"
                         ],
                         "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "tags",
                         "in": "query"
                     },
                     {
@@ -3991,6 +4120,11 @@
                     },
                     {
                         "type": "string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
                         "name": "sort",
                         "in": "query"
                     },
@@ -4013,19 +4147,74 @@
                             "draft",
                             "private",
                             "deleted",
-                            "archived"
+                            "archived",
+                            "liked",
+                            "disliked",
+                            "shared",
+                            "approved",
+                            "rejected",
+                            "pending"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
-                            "ReelStatusPublished",
-                            "ReelStatusDraft",
-                            "ReelStatusPrivate",
-                            "ReelStatusDeleted",
-                            "ReelStatusArchived"
+                            "Published",
+                            "Draft",
+                            "Private",
+                            "Deleted",
+                            "Archived",
+                            "Liked",
+                            "Disliked",
+                            "Shared",
+                            "Approved",
+                            "Rejected",
+                            "Pending"
                         ],
                         "name": "status",
                         "in": "query"
                     },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/reels/stats/overview": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Cursor-based reels",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Detail reels",
+                "parameters": [
                     {
                         "type": "string",
                         "description": "Api key",
@@ -4172,6 +4361,19 @@
                         "type": "string",
                         "description": "Description",
                         "name": "description",
+                        "in": "formData"
+                    },
+                    {
+                        "enum": [
+                            "published",
+                            "draft",
+                            "private",
+                            "archived"
+                        ],
+                        "type": "string",
+                        "default": "published",
+                        "description": "Status",
+                        "name": "status",
                         "in": "formData"
                     },
                     {
@@ -4469,6 +4671,12 @@
                     },
                     {
                         "type": "string",
+                        "description": "Cursor for pagination",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
                         "description": "Api key",
                         "name": "api_key",
                         "in": "query",
@@ -4578,6 +4786,77 @@
                 }
             }
         },
+        "/reels/{id}/notify-view": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Notify that a user is watching a video",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Notify video view",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Reel ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "View notification request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.NotifyVideoViewRequest"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/reels/{id}/unlike": {
             "post": {
                 "security": [
@@ -4655,6 +4934,145 @@
                         "schema": {
                             "$ref": "#/definitions/response.ResponseData"
                         }
+                    }
+                }
+            }
+        },
+        "/search-history": {
+            "get": {
+                "description": "Get paginated search history for the authenticated user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "search-history"
+                ],
+                "summary": "Get user's search history",
+                "parameters": [
+                    {
+                        "enum": [
+                            "reel"
+                        ],
+                        "type": "string",
+                        "description": "Filter by search type",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by start date (RFC3339 format)",
+                        "name": "from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by end date (RFC3339 format)",
+                        "name": "to",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 10,
+                        "description": "Page size",
+                        "name": "size",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.SearchHistoryListResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Record a search query in the user's search history",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "search-history"
+                ],
+                "summary": "Record a search",
+                "parameters": [
+                    {
+                        "description": "Search details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.RecordSearchRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    }
+                }
+            },
+            "delete": {
+                "description": "Delete all search history for the authenticated user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "search-history"
+                ],
+                "summary": "Clear all search history",
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/search-history/{id}": {
+            "delete": {
+                "description": "Delete a specific search history item for the authenticated user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "search-history"
+                ],
+                "summary": "Delete a search history item",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Search history ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
                     }
                 }
             }
@@ -5199,6 +5617,9 @@
         "model.Media": {
             "type": "object",
             "properties": {
+                "duration": {
+                    "type": "integer"
+                },
                 "type": {
                     "description": "image, video, etc.",
                     "type": "string"
@@ -5310,6 +5731,18 @@
                 "NotificationSendStatusSent",
                 "NotificationSendStatusDeleted"
             ]
+        },
+        "model.NotifyVideoViewRequest": {
+            "type": "object",
+            "required": [
+                "current_time"
+            ],
+            "properties": {
+                "current_time": {
+                    "type": "integer",
+                    "minimum": 0
+                }
+            }
         },
         "model.PostListResponse": {
             "type": "object",
@@ -5561,6 +5994,25 @@
                 }
             }
         },
+        "model.RecordSearchRequest": {
+            "type": "object",
+            "required": [
+                "query",
+                "type"
+            ],
+            "properties": {
+                "metadata": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "query": {
+                    "type": "string"
+                },
+                "type": {
+                    "$ref": "#/definitions/model.SearchHistoryType"
+                }
+            }
+        },
         "model.ReelApprovingStatus": {
             "type": "string",
             "enum": [
@@ -5573,6 +6025,49 @@
                 "ReelApprovingStatusApproved",
                 "ReelApprovingStatusRejected"
             ]
+        },
+        "model.ReelCursorResponse": {
+            "type": "object",
+            "properties": {
+                "has_more": {
+                    "type": "boolean"
+                },
+                "next_cursor": {
+                    "type": "string"
+                },
+                "reels": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.ReelResponse"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "model.ReelPaginationResponse": {
+            "type": "object",
+            "properties": {
+                "page": {
+                    "type": "integer"
+                },
+                "page_size": {
+                    "type": "integer"
+                },
+                "reels": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.ReelResponse"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                },
+                "total_page": {
+                    "type": "integer"
+                }
+            }
         },
         "model.ReelResponse": {
             "type": "object",
@@ -5691,14 +6186,26 @@
                 "draft",
                 "private",
                 "deleted",
-                "archived"
+                "archived",
+                "liked",
+                "disliked",
+                "shared",
+                "approved",
+                "rejected",
+                "pending"
             ],
             "x-enum-varnames": [
-                "ReelStatusPublished",
-                "ReelStatusDraft",
-                "ReelStatusPrivate",
-                "ReelStatusDeleted",
-                "ReelStatusArchived"
+                "Published",
+                "Draft",
+                "Private",
+                "Deleted",
+                "Archived",
+                "Liked",
+                "Disliked",
+                "Shared",
+                "Approved",
+                "Rejected",
+                "Pending"
             ]
         },
         "model.RepliedComment": {
@@ -5794,6 +6301,56 @@
                     "type": "string"
                 }
             }
+        },
+        "model.SearchHistoryListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.SearchHistoryResponse"
+                    }
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "size": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "model.SearchHistoryResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "metadata": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "query": {
+                    "type": "string"
+                },
+                "type": {
+                    "$ref": "#/definitions/model.SearchHistoryType"
+                }
+            }
+        },
+        "model.SearchHistoryType": {
+            "type": "string",
+            "enum": [
+                "reel"
+            ],
+            "x-enum-varnames": [
+                "ReelSearchHistoryType"
+            ]
         },
         "model.UpdateCommentRequest": {
             "type": "object",

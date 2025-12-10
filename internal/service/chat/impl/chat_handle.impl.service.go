@@ -265,7 +265,7 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 						// 	EventName:   "new_message",
 						// 	Title:       roomChat.Name,
 						// 	Message: types.SendNotificationMessage{
-						// 		Data:    message,
+						// 		History:    message,
 						// 		Message: data.Message,
 						// 	},
 						// })

@@ -4949,6 +4949,194 @@ const docTemplate = `{
                 }
             }
         },
+        "/search-history": {
+            "get": {
+                "description": "Get paginated search history for the authenticated user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "search-history"
+                ],
+                "summary": "Get user's search history",
+                "parameters": [
+                    {
+                        "enum": [
+                            "reel"
+                        ],
+                        "type": "string",
+                        "description": "Filter by search type",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by start date (RFC3339 format)",
+                        "name": "from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by end date (RFC3339 format)",
+                        "name": "to",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 10,
+                        "description": "Page size",
+                        "name": "size",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.SearchHistoryListResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Record a search query in the user's search history",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "search-history"
+                ],
+                "summary": "Record a search",
+                "parameters": [
+                    {
+                        "description": "Search details",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.RecordSearchRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    }
+                }
+            },
+            "delete": {
+                "description": "Delete all search history for the authenticated user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "search-history"
+                ],
+                "summary": "Clear all search history",
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/search-history/me": {
+            "get": {
+                "description": "Get paginated search history for the authenticated user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "search-history"
+                ],
+                "summary": "Get user's search history",
+                "parameters": [
+                    {
+                        "enum": [
+                            "reel"
+                        ],
+                        "type": "string",
+                        "description": "Filter by search type",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by cursor",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 10,
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.SearchHistoryListResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/search-history/{id}": {
+            "delete": {
+                "description": "Delete a specific search history item for the authenticated user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "search-history"
+                ],
+                "summary": "Delete a search history item",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Search history ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/settings/application-by-key": {
             "get": {
                 "description": "Get application info",
@@ -5866,6 +6054,25 @@ const docTemplate = `{
                 }
             }
         },
+        "model.RecordSearchRequest": {
+            "type": "object",
+            "required": [
+                "query",
+                "type"
+            ],
+            "properties": {
+                "metadata": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "query": {
+                    "type": "string"
+                },
+                "type": {
+                    "$ref": "#/definitions/model.SearchHistoryType"
+                }
+            }
+        },
         "model.ReelApprovingStatus": {
             "type": "string",
             "enum": [
@@ -6154,6 +6361,56 @@ const docTemplate = `{
                     "type": "string"
                 }
             }
+        },
+        "model.SearchHistoryListResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.SearchHistoryResponse"
+                    }
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "size": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "model.SearchHistoryResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "metadata": {
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "query": {
+                    "type": "string"
+                },
+                "type": {
+                    "$ref": "#/definitions/model.SearchHistoryType"
+                }
+            }
+        },
+        "model.SearchHistoryType": {
+            "type": "string",
+            "enum": [
+                "reel"
+            ],
+            "x-enum-varnames": [
+                "ReelSearchHistoryType"
+            ]
         },
         "model.UpdateCommentRequest": {
             "type": "object",

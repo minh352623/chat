@@ -58,7 +58,7 @@ func BuildQueryParams(data map[string]string) string {
 }
 
 func CallHttpWithInternal(requestData RequestInternal, basicAuth string) (interface{}, error) {
-	//global.Logger.Info("CallHttpWithInternal", zap.Any("requestData", requestData.Data))
+	//global.Logger.Info("CallHttpWithInternal", zap.Any("requestData", requestData.History))
 	var request *http.Request
 	var err error
 	switch requestData.Method {

@@ -320,6 +320,8 @@ definitions:
     type: object
   model.Media:
     properties:
+      duration:
+        type: integer
       type:
         description: image, video, etc.
         type: string
@@ -395,6 +397,14 @@ definitions:
     - NotificationSendStatusUnsent
     - NotificationSendStatusSent
     - NotificationSendStatusDeleted
+  model.NotifyVideoViewRequest:
+    properties:
+      current_time:
+        minimum: 0
+        type: integer
+    required:
+    - current_time
+    type: object
   model.PostListResponse:
     properties:
       has_next:
@@ -564,6 +574,19 @@ definitions:
     - description
     - participants
     type: object
+  model.RecordSearchRequest:
+    properties:
+      metadata:
+        additionalProperties: true
+        type: object
+      query:
+        type: string
+      type:
+        $ref: '#/definitions/model.SearchHistoryType'
+    required:
+    - query
+    - type
+    type: object
   model.ReelApprovingStatus:
     enum:
     - pending
@@ -574,6 +597,34 @@ definitions:
     - ReelApprovingStatusPending
     - ReelApprovingStatusApproved
     - ReelApprovingStatusRejected
+  model.ReelCursorResponse:
+    properties:
+      has_more:
+        type: boolean
+      next_cursor:
+        type: string
+      reels:
+        items:
+          $ref: '#/definitions/model.ReelResponse'
+        type: array
+      total:
+        type: integer
+    type: object
+  model.ReelPaginationResponse:
+    properties:
+      page:
+        type: integer
+      page_size:
+        type: integer
+      reels:
+        items:
+          $ref: '#/definitions/model.ReelResponse'
+        type: array
+      total:
+        type: integer
+      total_page:
+        type: integer
+    type: object
   model.ReelResponse:
     properties:
       approving_status:
@@ -655,13 +706,25 @@ definitions:
     - private
     - deleted
     - archived
+    - liked
+    - disliked
+    - shared
+    - approved
+    - rejected
+    - pending
     type: string
     x-enum-varnames:
-    - ReelStatusPublished
-    - ReelStatusDraft
-    - ReelStatusPrivate
-    - ReelStatusDeleted
-    - ReelStatusArchived
+    - Published
+    - Draft
+    - Private
+    - Deleted
+    - Archived
+    - Liked
+    - Disliked
+    - Shared
+    - Approved
+    - Rejected
+    - Pending
   model.RepliedComment:
     properties:
       comment_left:
@@ -725,6 +788,39 @@ definitions:
       updated_at:
         type: string
     type: object
+  model.SearchHistoryListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/model.SearchHistoryResponse'
+        type: array
+      page:
+        type: integer
+      size:
+        type: integer
+      total:
+        type: integer
+    type: object
+  model.SearchHistoryResponse:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      metadata:
+        additionalProperties: true
+        type: object
+      query:
+        type: string
+      type:
+        $ref: '#/definitions/model.SearchHistoryType'
+    type: object
+  model.SearchHistoryType:
+    enum:
+    - reel
+    type: string
+    x-enum-varnames:
+    - ReelSearchHistoryType
   model.UpdateCommentRequest:
     properties:
       content:
@@ -932,6 +1028,66 @@ definitions:
 info:
   contact: {}
 paths:
+  /accounts/ratings:
+    get:
+      consumes:
+      - application/json
+      description: Get list of reels that the current user has liked (supports both
+        cursor and page-based pagination)
+      parameters:
+      - description: Cursor for cursor-based pagination (mutually exclusive with page
+          parameters)
+        in: query
+        name: cursor
+        type: string
+      - description: 'Number of reels to fetch for cursor-based pagination (default:
+          10, max: 100)'
+        in: query
+        name: limit
+        type: integer
+      - default: 1
+        description: 'Page number for page-based pagination (default: 1)'
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: 'Number of reels per page for page-based pagination (default:
+          10, max: 100)'
+        in: query
+        maximum: 100
+        minimum: 1
+        name: page_size
+        type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: When using page-based pagination
+          schema:
+            $ref: '#/definitions/model.ReelPaginationResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get user's liked reels
+      tags:
+      - reels
   /activities:
     get:
       consumes:
@@ -2972,6 +3128,9 @@ paths:
         name: limit
         type: integer
       - in: query
+        name: search
+        type: string
+      - in: query
         name: sort
         type: string
       - enum:
@@ -2989,15 +3148,27 @@ paths:
         - private
         - deleted
         - archived
+        - liked
+        - disliked
+        - shared
+        - approved
+        - rejected
+        - pending
         in: query
         name: status
         type: string
         x-enum-varnames:
-        - ReelStatusPublished
-        - ReelStatusDraft
-        - ReelStatusPrivate
-        - ReelStatusDeleted
-        - ReelStatusArchived
+        - Published
+        - Draft
+        - Private
+        - Deleted
+        - Archived
+        - Liked
+        - Disliked
+        - Shared
+        - Approved
+        - Rejected
+        - Pending
       - description: Api key
         in: query
         name: api_key
@@ -3238,6 +3409,16 @@ paths:
         in: formData
         name: description
         type: string
+      - default: published
+        description: Status
+        enum:
+        - published
+        - draft
+        - private
+        - archived
+        in: formData
+        name: status
+        type: string
       - collectionFormat: multi
         description: Video tags (1-5 tags, each 2-30 characters, unique)
         in: formData
@@ -3389,6 +3570,10 @@ paths:
         name: comment_id
         required: true
         type: string
+      - description: Cursor for pagination
+        in: query
+        name: cursor
+        type: string
       - description: Api key
         in: query
         name: api_key
@@ -3464,6 +3649,52 @@ paths:
       summary: Like a post
       tags:
       - posts
+  /reels/{id}/notify-view:
+    post:
+      consumes:
+      - application/json
+      description: Notify that a user is watching a video
+      parameters:
+      - description: Reel ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: View notification request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.NotifyVideoViewRequest'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Notify video view
+      tags:
+      - reels
   /reels/{id}/unlike:
     post:
       consumes:
@@ -3531,12 +3762,17 @@ paths:
         - ReelApprovingStatusPending
         - ReelApprovingStatusApproved
         - ReelApprovingStatusRejected
-      - in: query
-        name: cursor
-        type: string
-      - in: query
-        name: limit
+      - default: 1
+        in: query
+        name: page
         type: integer
+      - default: 10
+        in: query
+        name: page_size
+        type: integer
+      - in: query
+        name: search
+        type: string
       - in: query
         name: sort
         type: string
@@ -3555,15 +3791,33 @@ paths:
         - private
         - deleted
         - archived
+        - liked
+        - disliked
+        - shared
+        - approved
+        - rejected
+        - pending
         in: query
         name: status
         type: string
         x-enum-varnames:
-        - ReelStatusPublished
-        - ReelStatusDraft
-        - ReelStatusPrivate
-        - ReelStatusDeleted
-        - ReelStatusArchived
+        - Published
+        - Draft
+        - Private
+        - Deleted
+        - Archived
+        - Liked
+        - Disliked
+        - Shared
+        - Approved
+        - Rejected
+        - Pending
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: tags
+        type: array
       - description: Api key
         in: query
         name: api_key
@@ -3898,6 +4152,9 @@ paths:
         name: limit
         type: integer
       - in: query
+        name: search
+        type: string
+      - in: query
         name: sort
         type: string
       - enum:
@@ -3915,15 +4172,27 @@ paths:
         - private
         - deleted
         - archived
+        - liked
+        - disliked
+        - shared
+        - approved
+        - rejected
+        - pending
         in: query
         name: status
         type: string
         x-enum-varnames:
-        - ReelStatusPublished
-        - ReelStatusDraft
-        - ReelStatusPrivate
-        - ReelStatusDeleted
-        - ReelStatusArchived
+        - Published
+        - Draft
+        - Private
+        - Deleted
+        - Archived
+        - Liked
+        - Disliked
+        - Shared
+        - Approved
+        - Rejected
+        - Pending
       - description: Api key
         in: query
         name: api_key
@@ -3945,6 +4214,126 @@ paths:
       summary: List reels
       tags:
       - reels
+  /reels/stats/overview:
+    get:
+      consumes:
+      - application/json
+      description: Cursor-based reels
+      parameters:
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Detail reels
+      tags:
+      - reels
+  /search-history:
+    delete:
+      consumes:
+      - application/json
+      description: Delete all search history for the authenticated user
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+      summary: Clear all search history
+      tags:
+      - search-history
+    get:
+      consumes:
+      - application/json
+      description: Get paginated search history for the authenticated user
+      parameters:
+      - description: Filter by search type
+        enum:
+        - reel
+        in: query
+        name: type
+        type: string
+      - description: Filter by start date (RFC3339 format)
+        in: query
+        name: from
+        type: string
+      - description: Filter by end date (RFC3339 format)
+        in: query
+        name: to
+        type: string
+      - default: 1
+        description: Page number
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: Page size
+        in: query
+        maximum: 100
+        minimum: 1
+        name: size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.SearchHistoryListResponse'
+      summary: Get user's search history
+      tags:
+      - search-history
+    post:
+      consumes:
+      - application/json
+      description: Record a search query in the user's search history
+      parameters:
+      - description: Search details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.RecordSearchRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+      summary: Record a search
+      tags:
+      - search-history
+  /search-history/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete a specific search history item for the authenticated user
+      parameters:
+      - description: Search history ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+      summary: Delete a search history item
+      tags:
+      - search-history
   /settings/application-by-key:
     get:
       consumes:

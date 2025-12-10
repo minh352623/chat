@@ -574,6 +574,19 @@ definitions:
     - description
     - participants
     type: object
+  model.RecordSearchRequest:
+    properties:
+      metadata:
+        additionalProperties: true
+        type: object
+      query:
+        type: string
+      type:
+        $ref: '#/definitions/model.SearchHistoryType'
+    required:
+    - query
+    - type
+    type: object
   model.ReelApprovingStatus:
     enum:
     - pending
@@ -775,6 +788,39 @@ definitions:
       updated_at:
         type: string
     type: object
+  model.SearchHistoryListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/model.SearchHistoryResponse'
+        type: array
+      page:
+        type: integer
+      size:
+        type: integer
+      total:
+        type: integer
+    type: object
+  model.SearchHistoryResponse:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      metadata:
+        additionalProperties: true
+        type: object
+      query:
+        type: string
+      type:
+        $ref: '#/definitions/model.SearchHistoryType'
+    type: object
+  model.SearchHistoryType:
+    enum:
+    - reel
+    type: string
+    x-enum-varnames:
+    - ReelSearchHistoryType
   model.UpdateCommentRequest:
     properties:
       content:
@@ -4195,6 +4241,132 @@ paths:
       summary: Detail reels
       tags:
       - reels
+  /search-history:
+    delete:
+      consumes:
+      - application/json
+      description: Delete all search history for the authenticated user
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+      summary: Clear all search history
+      tags:
+      - search-history
+    get:
+      consumes:
+      - application/json
+      description: Get paginated search history for the authenticated user
+      parameters:
+      - description: Filter by search type
+        enum:
+        - reel
+        in: query
+        name: type
+        type: string
+      - description: Filter by start date (RFC3339 format)
+        in: query
+        name: from
+        type: string
+      - description: Filter by end date (RFC3339 format)
+        in: query
+        name: to
+        type: string
+      - default: 1
+        description: Page number
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: Page size
+        in: query
+        maximum: 100
+        minimum: 1
+        name: size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.SearchHistoryListResponse'
+      summary: Get user's search history
+      tags:
+      - search-history
+    post:
+      consumes:
+      - application/json
+      description: Record a search query in the user's search history
+      parameters:
+      - description: Search details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.RecordSearchRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+      summary: Record a search
+      tags:
+      - search-history
+  /search-history/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete a specific search history item for the authenticated user
+      parameters:
+      - description: Search history ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+      summary: Delete a search history item
+      tags:
+      - search-history
+  /search-history/me:
+    get:
+      consumes:
+      - application/json
+      description: Get paginated search history for the authenticated user
+      parameters:
+      - description: Filter by search type
+        enum:
+        - reel
+        in: query
+        name: type
+        type: string
+      - description: Filter by cursor
+        in: query
+        name: cursor
+        type: string
+      - default: 10
+        description: Limit
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.SearchHistoryListResponse'
+      summary: Get user's search history
+      tags:
+      - search-history
   /settings/application-by-key:
     get:
       consumes:

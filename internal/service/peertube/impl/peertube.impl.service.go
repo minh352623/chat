@@ -10,6 +10,7 @@ import (
 	"ecom/internal/service/application/types"
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/redis"
+	searchHistory "ecom/internal/service/search"
 	"fmt"
 	"math/big"
 	"strings"
@@ -246,6 +247,21 @@ func (s *peerTubeService) ListVideos(ctx context.Context, mapping *model.PeerTub
 	fmt.Println(token, userName, applicationInfo.Slug)
 
 	//params.Tags = append(params.Tags, fmt.Sprintf("#%s", applicationInfo.Slug))
+	if params.Search != nil && *params.Search != "" {
+		go func() {
+			bgCtx := context.Background()
+			_ = searchHistory.SearchHistoryService().RecordSearch(
+				bgCtx,
+				mapping.UserID,
+				*params.Search,
+				model.ReelSearchHistoryType,
+				map[string]interface{}{
+					"application": applicationInfo.Name,
+					"api_key":     apiKey,
+				},
+			)
+		}()
+	}
 	return s.peerTubeClient.ListVideos(ctx, params, token)
 }
 

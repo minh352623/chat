@@ -28,6 +28,7 @@ import (
 	"ecom/internal/service/redis"
 	redisImpl "ecom/internal/service/redis/impl"
 	"ecom/internal/service/reels"
+	searchHistory "ecom/internal/service/search"
 	"ecom/internal/service/user"
 	userImpl "ecom/internal/service/user/impl"
 	"ecom/internal/service/web3_storage"
@@ -37,6 +38,7 @@ import (
 	cache_refresh_triggerImpl "ecom/internal/service/cache_refresh_trigger/impl"
 
 	reelImpl "ecom/internal/service/reels/impl"
+	searchHistoryImpl "ecom/internal/service/search/impl"
 )
 
 func InitServiceInterface() {
@@ -61,6 +63,7 @@ func InitServiceInterface() {
 	reelRepo := repo.NewReelRepo(db)
 	peerTubeRepo := impl2.NewPeerTubeService(httpclient.NewPeerTubeClient(), repo.NewPeerTubeUserRepository(db))
 	reelNotificationService := reelImpl.NewNotificationImpl(reelRepo, peerTubeRepo)
+	searchHistoryRepo := repo.NewSearchHistoryRepository(db)
 
 	application.InitApplicationInfo(applicationImpl.NewApplicationInfoImpl(cmsClient))
 
@@ -91,6 +94,8 @@ func InitServiceInterface() {
 
 	cache_refresh_trigger.InitCacheRefreshTrigger(cache_refresh_triggerImpl.NewCacheRefreshTriggerImpl())
 	peertube.InitPeerTubeService(impl2.NewPeerTubeService(httpclient.NewPeerTubeClient(), repo.NewPeerTubeUserRepository(db)))
+
+	searchHistory.InitSearchHistory(searchHistoryImpl.NewSearchHistoryService(searchHistoryRepo))
 
 	reels.InitReelService(reelImpl.NewReelInfoServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelHandlerServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelCacheService(redis.RedisService()), reelNotificationService)
 }
