@@ -105,6 +105,7 @@ func (c *reelNotification) notifyApproveReelToUser(ctx context.Context, approveR
 				"data": map[string]interface{}{
 					"transaction_type": consts.ApprovedReelNotification,
 					"owner":            *reel.Owner,
+					"detail":           *reel,
 					"approver": model.AuthorBaseInfoDto{
 						ID:        approver.ID,
 						Email:     approver.Email,
