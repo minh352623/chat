@@ -788,6 +788,19 @@ definitions:
       updated_at:
         type: string
     type: object
+  model.SearchHistoryCursorResponse:
+    properties:
+      cursor:
+        type: string
+      has_next:
+        type: boolean
+      history:
+        items:
+          $ref: '#/definitions/model.SearchHistoryResponse'
+        type: array
+      total:
+        type: integer
+    type: object
   model.SearchHistoryListResponse:
     properties:
       data:
@@ -3169,6 +3182,12 @@ paths:
         - Approved
         - Rejected
         - Pending
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: tags
+        type: array
       - description: Api key
         in: query
         name: api_key
@@ -4193,6 +4212,12 @@ paths:
         - Approved
         - Rejected
         - Pending
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: tags
+        type: array
       - description: Api key
         in: query
         name: api_key
@@ -4332,6 +4357,39 @@ paths:
         "204":
           description: No Content
       summary: Delete a search history item
+      tags:
+      - search-history
+  /search-history/me:
+    get:
+      consumes:
+      - application/json
+      description: Get paginated search history for the authenticated user
+      parameters:
+      - description: Filter by search type
+        enum:
+        - reel
+        in: query
+        name: type
+        type: string
+      - description: Filter by cursor
+        in: query
+        name: cursor
+        type: string
+      - default: 10
+        description: Limit
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.SearchHistoryCursorResponse'
+      summary: Get user's search history
       tags:
       - search-history
   /settings/application-by-key:

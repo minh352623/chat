@@ -153,6 +153,7 @@ type ReelCursorParams struct {
 	Limit           *int                `form:"limit" json:"limit,omitempty"`
 	Sort            *string             `form:"sort" json:"sort,omitempty"`
 	Search          *string             `form:"search" json:"search,omitempty"`
+	Tags            []string            `form:"tags" json:"tags,omitempty"`
 	Sorted          *ReelSort           `form:"sorted" json:"sorted,omitempty"`
 }
 

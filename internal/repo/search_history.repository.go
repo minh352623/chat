@@ -6,7 +6,6 @@ import (
 
 	"ecom/internal/model"
 
-	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
@@ -101,7 +100,7 @@ func (r *searchHistoryRepository) List(ctx context.Context, filter model.SearchH
 }
 
 func (r *searchHistoryRepository) DeleteByID(ctx context.Context, id string, userID string) error {
-	objID, err := primitive.ObjectIDFromHex(id)
+	objID, err := bson.ObjectIDFromHex(id)
 	if err != nil {
 		return err
 	}

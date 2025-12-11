@@ -3328,6 +3328,15 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "tags",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "description": "Api key",
                         "name": "api_key",
@@ -4181,6 +4190,15 @@ const docTemplate = `{
                             "Pending"
                         ],
                         "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "tags",
                         "in": "query"
                     },
                     {
@@ -5102,7 +5120,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.SearchHistoryListResponse"
+                            "$ref": "#/definitions/model.SearchHistoryCursorResponse"
                         }
                     }
                 }
@@ -6359,6 +6377,26 @@ const docTemplate = `{
                 },
                 "updated_at": {
                     "type": "string"
+                }
+            }
+        },
+        "model.SearchHistoryCursorResponse": {
+            "type": "object",
+            "properties": {
+                "cursor": {
+                    "type": "string"
+                },
+                "has_next": {
+                    "type": "boolean"
+                },
+                "history": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.SearchHistoryResponse"
+                    }
+                },
+                "total": {
+                    "type": "integer"
                 }
             }
         },
