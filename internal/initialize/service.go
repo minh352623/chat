@@ -25,6 +25,7 @@ import (
 	impl2 "ecom/internal/service/peertube/impl"
 	"ecom/internal/service/post"
 	postImpl "ecom/internal/service/post/impl"
+	"ecom/internal/service/recommendation"
 	"ecom/internal/service/redis"
 	redisImpl "ecom/internal/service/redis/impl"
 	"ecom/internal/service/reels"
@@ -39,6 +40,8 @@ import (
 
 	reelImpl "ecom/internal/service/reels/impl"
 	searchHistoryImpl "ecom/internal/service/search/impl"
+
+	recommendationImpl "ecom/internal/service/recommendation/impl"
 )
 
 func InitServiceInterface() {
@@ -64,6 +67,12 @@ func InitServiceInterface() {
 	peerTubeRepo := impl2.NewPeerTubeService(httpclient.NewPeerTubeClient(), repo.NewPeerTubeUserRepository(db))
 	reelNotificationService := reelImpl.NewNotificationImpl(reelRepo, peerTubeRepo)
 	searchHistoryRepo := repo.NewSearchHistoryRepository(db)
+
+	newKeywordStatsRepo := repo.NewKeywordStatsRepository(db)
+	newKeywordRelationRepo := repo.NewKeywordRelationRepository(db)
+	newUserProfileRepo := repo.NewUserProfileRepository(db)
+	newSimilarityMatrixRepo := repo.NewSimilarityMatrixRepository(db)
+	newSearchHistoryRepo := repo.NewSearchHistoryRepository(db)
 
 	application.InitApplicationInfo(applicationImpl.NewApplicationInfoImpl(cmsClient))
 
@@ -98,4 +107,15 @@ func InitServiceInterface() {
 	searchHistory.InitSearchHistory(searchHistoryImpl.NewSearchHistoryService(searchHistoryRepo))
 
 	reels.InitReelService(reelImpl.NewReelInfoServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelHandlerServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelCacheService(redis.RedisService()), reelNotificationService)
+
+	cbfService := recommendationImpl.NewCBFService(newKeywordStatsRepo, newKeywordRelationRepo, newSimilarityMatrixRepo)
+	cfService := recommendationImpl.NewCFService(newKeywordStatsRepo, newKeywordRelationRepo, newUserProfileRepo, newSearchHistoryRepo)
+	keywordLoggingService := recommendationImpl.NewKeywordLoggingService(newSearchHistoryRepo, newKeywordStatsRepo, newUserProfileRepo)
+
+	recommendation.InitRecommendationService(
+		cbfService,
+		cfService,
+		keywordLoggingService,
+		recommendationImpl.NewRecommendationRankingService(cbfService, cfService, newKeywordStatsRepo, newUserProfileRepo, searchHistoryRepo),
+	)
 }

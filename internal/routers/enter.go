@@ -9,6 +9,7 @@ import (
 	"ecom/internal/routers/messages"
 	"ecom/internal/routers/notification"
 	"ecom/internal/routers/post"
+	"ecom/internal/routers/recommendation"
 	"ecom/internal/routers/reels"
 	"ecom/internal/routers/search"
 	"ecom/internal/routers/setting"
@@ -16,18 +17,19 @@ import (
 )
 
 type RouterGroup struct {
-	ChatRoomRouterGroup     chatroom.ChatRoomRouterGroup
-	MessagesRouterGroup     messages.MessagesRouterGroup
-	ContactsRouterGroup     contacts.ContactsRouterGroup
-	LogsRouterGroup         logs.LogsRouterGroup
-	PostRouterGroup         post.PostRouterGroup
-	CommentRouterGroup      comment.CommentRouterGroup
-	UserRouterGroup         users.UserRouterGroup
-	ActivitiesRouterGroup   activities.ActivitiesRouterGroup
-	NotificationRouterGroup notification.NotificationRouterGroup
-	SettingRouterGroup      setting.SettingRouterGroup
-	ReelRouterGroup         reels.ReelRouterGroup
-	SearchRouterGroup       search.SearchRouterGroup
+	ChatRoomRouterGroup       chatroom.ChatRoomRouterGroup
+	MessagesRouterGroup       messages.MessagesRouterGroup
+	ContactsRouterGroup       contacts.ContactsRouterGroup
+	LogsRouterGroup           logs.LogsRouterGroup
+	PostRouterGroup           post.PostRouterGroup
+	CommentRouterGroup        comment.CommentRouterGroup
+	UserRouterGroup           users.UserRouterGroup
+	ActivitiesRouterGroup     activities.ActivitiesRouterGroup
+	NotificationRouterGroup   notification.NotificationRouterGroup
+	SettingRouterGroup        setting.SettingRouterGroup
+	ReelRouterGroup           reels.ReelRouterGroup
+	SearchRouterGroup         search.SearchRouterGroup
+	RecommendationRouterGroup recommendation.RecommendationRouterGroup
 }
 
 var RouterGroupApp = new(RouterGroup)

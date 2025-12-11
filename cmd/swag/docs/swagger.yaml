@@ -272,6 +272,25 @@ definitions:
     required:
     - content
     type: object
+  model.KeywordRecommendation:
+    properties:
+      cbf_score:
+        type: number
+      cf_score:
+        type: number
+      frequency:
+        type: integer
+      keyword:
+        type: string
+      reason:
+        type: string
+      recency:
+        type: number
+      score:
+        type: number
+      trending_score:
+        type: number
+    type: object
   model.Log:
     properties:
       action:
@@ -573,6 +592,44 @@ definitions:
     required:
     - description
     - participants
+    type: object
+  model.RecommendationRequest:
+    properties:
+      include_cbf:
+        type: boolean
+      include_cf:
+        type: boolean
+      include_trend:
+        type: boolean
+      keyword:
+        type: string
+      limit:
+        type: integer
+    required:
+    - keyword
+    type: object
+  model.RecommendationResponse:
+    properties:
+      all_recommendations:
+        items:
+          $ref: '#/definitions/model.KeywordRecommendation'
+        type: array
+      cbf_recommendations:
+        items:
+          $ref: '#/definitions/model.KeywordRecommendation'
+        type: array
+      cf_recommendations:
+        items:
+          $ref: '#/definitions/model.KeywordRecommendation'
+        type: array
+      keyword:
+        type: string
+      requested_at:
+        type: string
+      trending_keywords:
+        items:
+          $ref: '#/definitions/model.KeywordRecommendation'
+        type: array
     type: object
   model.RecordSearchRequest:
     properties:
@@ -3117,6 +3174,205 @@ paths:
       summary: List posts by admin
       tags:
       - posts
+  /recommendation:
+    post:
+      consumes:
+      - application/json
+      description: recommendation that a user is watching a video
+      parameters:
+      - description: Get recommendations request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.RecommendationRequest'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.RecommendationResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Recommendations
+      tags:
+      - recommendation
+  /recommendation/cbf:
+    get:
+      consumes:
+      - application/json
+      description: recommendation that a user is watching a video
+      parameters:
+      - description: Keyword
+        in: query
+        name: keyword
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.KeywordRecommendation'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: CBF Recommendations
+      tags:
+      - recommendation
+  /recommendation/cf:
+    get:
+      consumes:
+      - application/json
+      description: recommendation that a user is watching a video
+      parameters:
+      - description: Keyword
+        in: query
+        name: keyword
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.KeywordRecommendation'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: CF Recommendations
+      tags:
+      - recommendation
+  /recommendation/trending:
+    get:
+      consumes:
+      - application/json
+      description: recommendation that a user is watching a video
+      parameters:
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.KeywordRecommendation'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Trending Keywords
+      tags:
+      - recommendation
+  /recommendation/user-search-history:
+    get:
+      consumes:
+      - application/json
+      description: recommendation that a user is watching a video
+      parameters:
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.KeywordRecommendation'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: User Search History
+      tags:
+      - recommendation
   /reels:
     get:
       consumes:
@@ -4311,6 +4567,11 @@ paths:
         minimum: 1
         name: size
         type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -4351,6 +4612,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -4384,6 +4650,11 @@ paths:
         minimum: 1
         name: limit
         type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
