@@ -29,7 +29,7 @@ func NewSearchController() *Controller {
 // @Param type query string false "Filter by search type" Enums(reel)
 // @Param cursor query string false "Filter by cursor"
 // @Param limit query int false "Limit" default(10) minimum(1) maximum(100)
-// @Success 200 {object} model.SearchHistoryListResponse
+// @Success 200 {object} model.SearchHistoryCursorResponse
 // @Router /search-history/me [get]
 func (c *Controller) MySearchHistory(ctx *gin.Context) {
 	userID := ctx.GetString("user_id")
