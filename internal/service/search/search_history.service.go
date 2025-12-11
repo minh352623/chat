@@ -13,6 +13,7 @@ type (
 		CursorSearchHistory(ctx context.Context, userID string, searchType *model.SearchHistoryType, cursor *string, limit int) ([]model.SearchHistory, string, error)
 		DeleteSearchHistory(ctx context.Context, id, userID string) error
 		ClearSearchHistory(ctx context.Context, userID string) error
+		GetSearchHistoryByID(ctx context.Context, id string) (model.SearchHistory, error)
 	}
 )
 

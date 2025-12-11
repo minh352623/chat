@@ -102,3 +102,7 @@ func (s *service) DeleteSearchHistory(ctx context.Context, id, userID string) er
 func (s *service) ClearSearchHistory(ctx context.Context, userID string) error {
 	return s.repo.DeleteAllForUser(ctx, userID)
 }
+
+func (s *service) GetSearchHistoryByID(ctx context.Context, id string) (model.SearchHistory, error) {
+	return s.repo.GetSearchHistoryByID(ctx, id)
+}

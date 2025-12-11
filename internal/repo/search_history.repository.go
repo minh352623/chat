@@ -18,6 +18,7 @@ type ISearchHistoryRepository interface {
 	List(ctx context.Context, filter model.SearchHistoryFilter, extraFilter *bson.M) ([]model.SearchHistory, int64, error)
 	DeleteByID(ctx context.Context, id string, userID string) error
 	DeleteAllForUser(ctx context.Context, userID string) error
+	GetSearchHistoryByID(ctx context.Context, id string) (model.SearchHistory, error)
 }
 
 type searchHistoryRepository struct {
@@ -119,4 +120,21 @@ func (r *searchHistoryRepository) DeleteAllForUser(ctx context.Context, userID s
 	})
 
 	return err
+}
+
+func (r *searchHistoryRepository) GetSearchHistoryByID(ctx context.Context, id string) (model.SearchHistory, error) {
+	objID, err := bson.ObjectIDFromHex(id)
+	if err != nil {
+		return model.SearchHistory{}, err
+	}
+
+	var result model.SearchHistory
+	err = r.db.Collection(searchHistoryCollection).FindOne(ctx, bson.M{
+		"_id": objID,
+	}).Decode(&result)
+	if err != nil {
+		return model.SearchHistory{}, err
+	}
+
+	return result, nil
 }
