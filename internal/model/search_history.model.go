@@ -15,6 +15,7 @@ const (
 type SearchHistory struct {
 	ID         bson.ObjectID          `bson:"_id,omitempty" json:"id"`
 	UserID     string                 `bson:"user_id" json:"user_id"`
+	APIKey     string                 `bson:"api_key" json:"api_key"`
 	Query      string                 `bson:"query" json:"query"`
 	SearchType SearchHistoryType      `bson:"search_type" json:"search_type"`
 	Metadata   map[string]interface{} `bson:"metadata,omitempty" json:"metadata"`

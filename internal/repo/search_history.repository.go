@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"ecom/internal/model"
@@ -30,17 +31,29 @@ func NewSearchHistoryRepository(db *mongo.Database) ISearchHistoryRepository {
 }
 
 func (r *searchHistoryRepository) Create(ctx context.Context, history *model.SearchHistory) error {
+	trimmedQuery := strings.TrimSpace(history.Query)
+	if trimmedQuery == "" {
+		return nil
+	}
+
+	existing, err := r.db.Collection(searchHistoryCollection).CountDocuments(ctx, bson.M{
+		"user_id": history.UserID,
+		"query":   trimmedQuery,
+	})
+	if err != nil {
+		return err
+	}
+	if existing > 0 {
+		return nil
+	}
+
 	now := time.Now()
 	history.CreatedAt = now
 	history.UpdatedAt = now
 
-	result, err := r.db.Collection(searchHistoryCollection).InsertOne(ctx, history)
+	_, err = r.db.Collection(searchHistoryCollection).InsertOne(ctx, history)
 	if err != nil {
 		return err
-	}
-
-	if oid, ok := result.InsertedID.(bson.ObjectID); ok {
-		history.ID = oid
 	}
 
 	return nil

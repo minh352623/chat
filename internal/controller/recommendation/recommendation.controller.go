@@ -1,0 +1,228 @@
+package recommendation
+
+import (
+	"ecom/internal/service/recommendation"
+	"ecom/internal/utils/auth"
+	"net/http"
+
+	"ecom/internal/model"
+	"ecom/pkg/response"
+
+	"github.com/gin-gonic/gin"
+)
+
+var Recommendation = new(RecommendationController)
+
+type RecommendationController struct{}
+
+func NewRecommendationController() *RecommendationController {
+	return &RecommendationController{}
+}
+
+// GetRecommendations godoc
+// @Summary Recommendations
+// @Description recommendation that a user is watching a video
+// @Tags recommendation
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param request body model.RecommendationRequest true "Get recommendations request"
+// @Success 200 {object} model.RecommendationResponse
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /recommendation [post]
+// @Param api_key query string true "Api key"
+func (rc *RecommendationController) GetRecommendations(c *gin.Context) {
+	userInfo, err := auth.BindUserInfo(c)
+	if err != nil {
+		response.ErrorResponse(c, response.BadRequest, err.Error())
+		return
+	}
+	apiKey := c.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(c, response.BadRequest, "Api key is required")
+		return
+	}
+
+	var req model.RecommendationRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	if req.Limit == 0 {
+		req.Limit = 10
+	}
+
+	if !req.IncludeCBF && !req.IncludeCF && !req.IncludeTrend {
+		req.IncludeCBF = true
+		req.IncludeCF = true
+		req.IncludeTrend = true
+	}
+
+	recommendationArgs := model.RecommendationArgs{
+		UserID:       userInfo.Sub.String(),
+		APIKey:       apiKey,
+		Keyword:      req.Keyword,
+		Limit:        req.Limit,
+		IncludeCBF:   req.IncludeCBF,
+		IncludeCF:    req.IncludeCF,
+		IncludeTrend: req.IncludeTrend,
+	}
+
+	result, err := recommendation.GetRecommendationRankingService().GetRecommendations(c, recommendationArgs)
+	if err != nil {
+		response.ErrorResponse(c, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(c, http.StatusOK, result)
+}
+
+// GetCBFRecommendations godoc
+// @Summary CBF Recommendations
+// @Description recommendation that a user is watching a video
+// @Tags recommendation
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param keyword query string true "Keyword"
+// @Param api_key query string true "Api key"
+// @Success 200 {object} []model.KeywordRecommendation
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /recommendation/cbf [get]
+func (rc *RecommendationController) GetCBFRecommendations(c *gin.Context) {
+	keyword := c.Query("keyword")
+	apiKey := c.Query("api_key")
+	limit := 10
+
+	if keyword == "" || apiKey == "" {
+		response.ErrorResponse(c, http.StatusBadRequest, "keyword and api_key are required")
+		return
+	}
+
+	recs, err := recommendation.GetCBFService().GetRelatedKeywords(c, keyword, apiKey, limit)
+	if err != nil {
+		response.ErrorResponse(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	response.SuccessResponse(c, http.StatusOK, gin.H{
+		"keyword":             keyword,
+		"recommendations":     recs,
+		"recommendation_type": "content_based",
+	})
+}
+
+// GetCFRecommendations godoc
+// @Summary CF Recommendations
+// @Description recommendation that a user is watching a video
+// @Tags recommendation
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param keyword query string true "Keyword"
+// @Param api_key query string true "Api key"
+// @Success 200 {object} []model.KeywordRecommendation
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /recommendation/cf [get]
+func (rc *RecommendationController) GetCFRecommendations(c *gin.Context) {
+	keyword := c.Query("keyword")
+	apiKey := c.Query("api_key")
+	limit := 10
+
+	if keyword == "" || apiKey == "" {
+		response.ErrorResponse(c, http.StatusBadRequest, "keyword and api_key are required")
+		return
+	}
+
+	recs, err := recommendation.GetCFService().GetCoOccurrenceBasedRecommendations(c, keyword, apiKey, limit)
+	if err != nil {
+		response.ErrorResponse(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	response.SuccessResponse(c, http.StatusOK, gin.H{
+		"keyword":             keyword,
+		"recommendations":     recs,
+		"recommendation_type": "collaborative_filtering",
+	})
+}
+
+// GetTrendingKeywords godoc
+// @Summary Trending Keywords
+// @Description recommendation that a user is watching a video
+// @Tags recommendation
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param api_key query string true "Api key"
+// @Success 200 {object} []model.KeywordRecommendation
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /recommendation/trending [get]
+func (rc *RecommendationController) GetTrendingKeywords(c *gin.Context) {
+	apiKey := c.Query("api_key")
+	limit := 10
+
+	if apiKey == "" {
+		response.ErrorResponse(c, http.StatusBadRequest, "api_key is required")
+		return
+	}
+
+	recs, err := recommendation.GetCFService().GetFrequentlySearchedByAPIKey(c, apiKey, limit)
+	if err != nil {
+		response.ErrorResponse(c, http.StatusNotFound, err.Error())
+		return
+	}
+
+	response.SuccessResponse(c, http.StatusOK, gin.H{
+		"trending_keywords": recs,
+	})
+}
+
+// GetUserSearchHistory godoc
+// @Summary User Search History
+// @Description recommendation that a user is watching a video
+// @Tags recommendation
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param api_key query string true "Api key"
+// @Success 200 {object} []model.KeywordRecommendation
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /recommendation/user-search-history [get]
+func (rc *RecommendationController) GetUserSearchHistory(c *gin.Context) {
+	userInfo, err := auth.BindUserInfo(c)
+	if err != nil {
+		response.ErrorResponse(c, response.BadRequest, err.Error())
+		return
+	}
+	userID := userInfo.Sub.String()
+	apiKey := c.Query("api_key")
+	limit := 10
+
+	if userID == "" || apiKey == "" {
+		response.ErrorResponse(c, http.StatusBadRequest, "user_id and api_key are required")
+		return
+	}
+
+	recs, err := recommendation.GetCFService().GetUserSearchHistory(c, userID, apiKey, limit)
+	if err != nil {
+		response.ErrorResponse(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	response.SuccessResponse(c, http.StatusOK, gin.H{
+		"user_id":        userID,
+		"search_history": recs,
+	})
+}

@@ -1,0 +1,226 @@
+package impl
+
+import (
+	"context"
+	"ecom/internal/service/recommendation"
+	"math"
+	"sort"
+
+	"ecom/internal/model"
+	"ecom/internal/repo"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
+)
+
+type CFService struct {
+	keywordStatsRepo    repo.IKeywordStatsRepository
+	keywordRelationRepo repo.IKeywordRelationRepository
+	userProfileRepo     repo.IUserProfileRepository
+	searchHistoryRepo   repo.ISearchHistoryRepository
+}
+
+func NewCFService(
+	keywordStatsRepo repo.IKeywordStatsRepository,
+	keywordRelationRepo repo.IKeywordRelationRepository,
+	userProfileRepo repo.IUserProfileRepository,
+	searchHistoryRepo repo.ISearchHistoryRepository,
+) recommendation.ICFService {
+	return &CFService{
+		keywordStatsRepo:    keywordStatsRepo,
+		keywordRelationRepo: keywordRelationRepo,
+		userProfileRepo:     userProfileRepo,
+		searchHistoryRepo:   searchHistoryRepo,
+	}
+}
+
+func (s *CFService) GetFrequentlySearchedByAPIKey(ctx context.Context, apiKey string, limit int) ([]model.KeywordRecommendation, error) {
+	keywords, err := s.keywordStatsRepo.GetTopKeywordsByAPIKey(ctx, apiKey, int64(limit*2))
+	if err != nil {
+		return nil, err
+	}
+
+	var recommendations []model.KeywordRecommendation
+
+	if len(keywords) > 0 {
+		for i, kw := range keywords {
+			if i >= limit {
+				break
+			}
+
+			score := s.computePopularityScore(kw.TotalSearches, kw.UniqueUsers)
+			recommendations = append(recommendations, model.KeywordRecommendation{
+				Keyword:       kw.Keyword,
+				Score:         score,
+				CFScore:       score,
+				Frequency:     kw.TotalSearches,
+				TrendingScore: score,
+				Reason:        "Popular in your group",
+			})
+		}
+	}
+
+	return recommendations, nil
+}
+
+func (s *CFService) GetCoOccurrenceBasedRecommendations(ctx context.Context, keyword, apiKey string, limit int) ([]model.KeywordRecommendation, error) {
+	relations, err := s.keywordRelationRepo.GetRelatedKeywords(ctx, keyword, apiKey, int64(limit*2))
+	if err != nil {
+		return nil, err
+	}
+
+	var recommendations []model.KeywordRecommendation
+	seen := make(map[string]bool)
+
+	for _, rel := range relations {
+		relatedKw := rel.Keyword2
+		if rel.Keyword1 == keyword {
+			relatedKw = rel.Keyword2
+		} else {
+			relatedKw = rel.Keyword1
+		}
+
+		if !seen[relatedKw] && relatedKw != keyword {
+			coOccScore := s.computeCoOccurrenceScore(rel.CoOccurrences, rel.SimilarityScore)
+			recommendations = append(recommendations, model.KeywordRecommendation{
+				Keyword:   relatedKw,
+				Score:     coOccScore,
+				CFScore:   coOccScore,
+				Frequency: rel.CoOccurrences,
+				Reason:    "Frequently searched together",
+			})
+			seen[relatedKw] = true
+		}
+	}
+
+	sort.Slice(recommendations, func(i, j int) bool {
+		return recommendations[i].Score > recommendations[j].Score
+	})
+
+	if len(recommendations) > limit {
+		recommendations = recommendations[:limit]
+	}
+
+	return recommendations, nil
+}
+
+func (s *CFService) ComputeUserKeywordMatrix(ctx context.Context, userID, apiKey string) (map[string]int64, error) {
+	profile, err := s.userProfileRepo.GetByUserID(ctx, userID, apiKey)
+	if err != nil {
+		return nil, err
+	}
+
+	keywordFreq := make(map[string]int64)
+
+	if profile != nil {
+		for _, kw := range profile.SearchKeywords {
+			keywordFreq[kw]++
+		}
+	}
+
+	return keywordFreq, nil
+}
+
+func (s *CFService) GetUserSearchHistory(ctx context.Context, userID, apiKey string, limit int) ([]model.KeywordRecommendation, error) {
+	filter := model.SearchHistoryFilter{
+		UserID: userID,
+		Limit:  int64(limit * 2),
+		Offset: 0,
+	}
+
+	extraFilter := &bson.M{
+		"api_key": apiKey,
+	}
+
+	histories, _, err := s.searchHistoryRepo.List(ctx, filter, extraFilter)
+	if err != nil {
+		return nil, err
+	}
+
+	keywordFreq := make(map[string]int64)
+	for _, history := range histories {
+		keywordFreq[history.Query]++
+	}
+
+	var recommendations []model.KeywordRecommendation
+	for keyword, freq := range keywordFreq {
+		recommendations = append(recommendations, model.KeywordRecommendation{
+			Keyword:   keyword,
+			Score:     float64(freq),
+			CFScore:   float64(freq),
+			Frequency: freq,
+			Reason:    "Your search history",
+		})
+	}
+
+	sort.Slice(recommendations, func(i, j int) bool {
+		return recommendations[i].Score > recommendations[j].Score
+	})
+
+	if len(recommendations) > limit {
+		recommendations = recommendations[:limit]
+	}
+
+	return recommendations, nil
+}
+
+func (s *CFService) ComputeKeywordCoOccurrence(ctx context.Context, apiKey string) error {
+	filter := model.SearchHistoryFilter{
+		Limit:  10000,
+		Offset: 0,
+	}
+
+	extraFilter := &bson.M{
+		"api_key": apiKey,
+	}
+
+	histories, _, err := s.searchHistoryRepo.List(ctx, filter, extraFilter)
+	if err != nil {
+		return err
+	}
+
+	userKeywords := make(map[string][]string)
+	for _, history := range histories {
+		userKeywords[history.UserID] = append(userKeywords[history.UserID], history.Query)
+	}
+
+	for _, keywords := range userKeywords {
+		for i := 0; i < len(keywords); i++ {
+			for j := i + 1; j < len(keywords); j++ {
+				kw1, kw2 := keywords[i], keywords[j]
+				if kw1 > kw2 {
+					kw1, kw2 = kw2, kw1
+				}
+
+				coOccSimilarity := 0.7
+				err := s.keywordRelationRepo.UpdateOrCreate(ctx, kw1, kw2, apiKey, coOccSimilarity)
+				if err != nil {
+					continue
+				}
+			}
+		}
+	}
+
+	return nil
+}
+
+func (s *CFService) computePopularityScore(totalSearches, uniqueUsers int64) float64 {
+	if totalSearches == 0 {
+		return 0.0
+	}
+
+	frequencyScore := math.Log(float64(totalSearches) + 1)
+
+	userDiversityScore := 1.0
+	if totalSearches > 0 {
+		userDiversityScore = float64(uniqueUsers) / float64(totalSearches)
+	}
+
+	maxFreqScore := math.Log(10000.0)
+
+	return (frequencyScore / maxFreqScore * 0.6) + (userDiversityScore * 0.4)
+}
+
+func (s *CFService) computeCoOccurrenceScore(coOccurrences int64, similarity float64) float64 {
+	coOccScore := math.Log(float64(coOccurrences+1)) / math.Log(10.0)
+	return (coOccScore * 0.6) + (similarity * 0.4)
+}

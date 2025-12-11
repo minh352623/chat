@@ -250,7 +250,7 @@ func (s *peerTubeService) ListVideos(ctx context.Context, mapping *model.PeerTub
 	if params.Search != nil && *params.Search != "" {
 		go func() {
 			bgCtx := context.Background()
-			_ = searchHistory.SearchHistoryService().RecordSearch(
+			_ = searchHistory.SearchHistoryService().SearchWithRecommendations(
 				bgCtx,
 				mapping.UserID,
 				*params.Search,
@@ -259,6 +259,7 @@ func (s *peerTubeService) ListVideos(ctx context.Context, mapping *model.PeerTub
 					"application": applicationInfo.Name,
 					"api_key":     apiKey,
 				},
+				apiKey,
 			)
 		}()
 	}

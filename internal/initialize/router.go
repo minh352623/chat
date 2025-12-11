@@ -42,6 +42,7 @@ func InitRouter() *gin.Engine {
 	settingRouter := routers.RouterGroupApp.SettingRouterGroup
 	reelRouter := routers.RouterGroupApp.ReelRouterGroup
 	searchRouter := routers.RouterGroupApp.SearchRouterGroup
+	recommendationRouter := routers.RouterGroupApp.RecommendationRouterGroup
 	MainGroup := r.Group("api/v1")
 	{
 		MainGroup.GET("checkStatus", func(ctx *gin.Context) {
@@ -61,6 +62,7 @@ func InitRouter() *gin.Engine {
 		settingRouter.InitSettingRouter(MainGroup)
 		reelRouter.InitReelRouter(MainGroup)
 		searchRouter.InitSearchHistoryRoutes(MainGroup)
+		recommendationRouter.InitRecommendationRoutes(MainGroup)
 	}
 
 	return r

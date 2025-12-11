@@ -29,6 +29,7 @@ func NewSearchController() *Controller {
 // @Param type query string false "Filter by search type" Enums(reel)
 // @Param cursor query string false "Filter by cursor"
 // @Param limit query int false "Limit" default(10) minimum(1) maximum(100)
+// @Param api_key query string true "Api key"
 // @Success 200 {object} model.SearchHistoryCursorResponse
 // @Router /search-history/me [get]
 func (c *Controller) MySearchHistory(ctx *gin.Context) {
@@ -89,6 +90,7 @@ func (c *Controller) MySearchHistory(ctx *gin.Context) {
 // @Param to query string false "Filter by end date (RFC3339 format)"
 // @Param page query int false "Page number" default(1) minimum(1)
 // @Param size query int false "Page size" default(10) minimum(1) maximum(100)
+// @Param api_key query string true "Api key"
 // @Success 200 {object} model.SearchHistoryListResponse
 // @Router /search-history [get]
 func (c *Controller) GetSearchHistory(ctx *gin.Context) {
@@ -161,6 +163,7 @@ func (c *Controller) GetSearchHistory(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Param id path string true "Search history ID"
+// @Param api_key query string true "Api key"
 // @Success 200 {object} model.SearchHistoryResponse
 // @Router /search-history/{id} [delete]
 func (c *Controller) DeleteSearchHistory(ctx *gin.Context) {
@@ -223,12 +226,19 @@ func (c *Controller) RecordSearch(ctx *gin.Context) {
 		return
 	}
 
-	if err := searchHistory.SearchHistoryService().RecordSearch(
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, http.StatusBadRequest, "Api key is required")
+		return
+	}
+
+	if err := searchHistory.SearchHistoryService().SearchWithRecommendations(
 		ctx.Request.Context(),
 		userID,
 		req.Query,
 		req.Type,
 		req.Metadata,
+		apiKey,
 	); err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, "Failed to record search")
 		return

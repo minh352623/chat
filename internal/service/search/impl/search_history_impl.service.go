@@ -4,6 +4,7 @@ import (
 	"context"
 	"ecom/internal/model"
 	"ecom/internal/repo"
+	"ecom/internal/service/recommendation"
 	searchHistory "ecom/internal/service/search"
 	"ecom/pkg/pagination"
 	"fmt"
@@ -20,12 +21,48 @@ func NewSearchHistoryService(repo repo.ISearchHistoryRepository) searchHistory.I
 	return &service{repo: repo}
 }
 
-func (s *service) RecordSearch(ctx context.Context, userID, query string, searchType model.SearchHistoryType, metadata map[string]interface{}) error {
+func (s *service) SearchWithRecommendations(ctx context.Context, userID, query string, searchType model.SearchHistoryType, metadata map[string]interface{}, apiKey string) error {
+	// 1. Log the search
+	err := recommendation.GetKeywordLoggingService().LogKeyword(ctx, query, userID, apiKey, map[string]interface{}{
+		"ip": "192.168.1.1",
+	})
+	if err != nil {
+		return err
+	}
+
+	// 2. Get recommendations
+	req := model.RecommendationArgs{
+		Keyword:      query,
+		UserID:       userID,
+		APIKey:       apiKey,
+		Limit:        10,
+		IncludeCBF:   true,
+		IncludeCF:    true,
+		IncludeTrend: true,
+	}
+
+	resp, err := recommendation.GetRecommendationRankingService().GetRecommendations(ctx, req)
+	if err != nil {
+		return err
+	}
+
+	// 3. Use recommendations
+	fmt.Printf("Query: %s\n", resp.Keyword)
+	fmt.Println("All Recommendations:")
+	for _, rec := range resp.AllRecommendations {
+		fmt.Printf("  - %s (score: %.2f, reason: %s)\n", rec.Keyword, rec.Score, rec.Reason)
+	}
+
+	return nil
+}
+
+func (s *service) RecordSearch(ctx context.Context, userID, query string, searchType model.SearchHistoryType, metadata map[string]interface{}, apiKey string) error {
 	history := &model.SearchHistory{
 		UserID:     userID,
 		Query:      query,
 		SearchType: searchType,
 		Metadata:   metadata,
+		APIKey:     apiKey,
 	}
 
 	return s.repo.Create(ctx, history)
