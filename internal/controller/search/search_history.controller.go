@@ -161,18 +161,29 @@ func (c *Controller) GetSearchHistory(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Param id path string true "Search history ID"
-// @Success 204 "No Content"
+// @Success 200 {object} model.SearchHistoryResponse
 // @Router /search-history/{id} [delete]
 func (c *Controller) DeleteSearchHistory(ctx *gin.Context) {
 	userID := ctx.GetString("user_id")
 	id := ctx.Param("id")
 
+	searchItem, err := searchHistory.SearchHistoryService().GetSearchHistoryByID(ctx, id)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, "Failed to get search history")
+		return
+	}
 	if err := searchHistory.SearchHistoryService().DeleteSearchHistory(ctx.Request.Context(), id, userID); err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, "Failed to delete search history")
 		return
 	}
 
-	ctx.Status(http.StatusNoContent)
+	response.SuccessResponse(ctx, http.StatusOK, model.SearchHistoryResponse{
+		ID:        id,
+		Query:     searchItem.Query,
+		Type:      searchItem.SearchType,
+		Metadata:  searchItem.Metadata,
+		CreatedAt: searchItem.CreatedAt,
+	})
 }
 
 // ClearSearchHistory godoc
@@ -181,7 +192,7 @@ func (c *Controller) DeleteSearchHistory(ctx *gin.Context) {
 // @Tags search-history
 // @Accept json
 // @Produce json
-// @Success 204 "No Content"
+// @Success 200 "Search Deleted"
 // @Router /search-history [delete]
 func (c *Controller) ClearSearchHistory(ctx *gin.Context) {
 	userID := ctx.GetString("user_id")
@@ -191,7 +202,7 @@ func (c *Controller) ClearSearchHistory(ctx *gin.Context) {
 		return
 	}
 
-	ctx.Status(http.StatusNoContent)
+	response.SuccessResponse(ctx, http.StatusOK, "Search history cleared")
 }
 
 // RecordSearch godoc

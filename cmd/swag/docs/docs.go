@@ -5071,8 +5071,8 @@ const docTemplate = `{
                 ],
                 "summary": "Clear all search history",
                 "responses": {
-                    "204": {
-                        "description": "No Content"
+                    "200": {
+                        "description": "Search Deleted"
                     }
                 }
             }
@@ -5149,8 +5149,11 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "204": {
-                        "description": "No Content"
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.SearchHistoryResponse"
+                        }
                     }
                 }
             }
