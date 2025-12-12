@@ -464,8 +464,10 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 		break
 	}
 
+	listReels := make([]model.ReelResponse, len(listVideos.Data))
+
 	wg.Add(len(listVideos.Data))
-	for _, video := range listVideos.Data {
+	for idx, video := range listVideos.Data {
 		go func(video model.PeerTubeVideoItem) {
 			defer wg.Done()
 			reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, video.UUID, &userID, apiKey, userMapping)
@@ -474,16 +476,17 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 			}
 			if cursorParams.ApprovingStatus != "" {
 				if video.Privacy.ID == filterPrivacy {
-					reelsResponse.Reels = append(reelsResponse.Reels, *reelResponse)
+					listReels[idx] = *reelResponse
 				}
 			} else {
-				reelsResponse.Reels = append(reelsResponse.Reels, *reelResponse)
+				listReels[idx] = *reelResponse
 			}
 		}(video)
 	}
 	wg.Wait()
 
 	reelsResponse.Total = listVideos.Total
+	reelsResponse.Reels = listReels
 
 	if len(reelsResponse.Reels) > 0 {
 		lastItem := reelsResponse.Reels[len(reelsResponse.Reels)-1]
@@ -542,20 +545,23 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 		return nil, err
 	}
 
+	listReels := make([]model.ReelResponse, len(listVideos.Data))
+
 	wg.Add(len(listVideos.Data))
-	for _, video := range listVideos.Data {
+	for idx, video := range listVideos.Data {
 		go func() {
 			defer wg.Done()
 			reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, video.UUID, &userID, apiKey, userMapping)
 			if err != nil {
 				return
 			}
-			reelsResponse.Reels = append(reelsResponse.Reels, *reelResponse)
+			listReels[idx] = *reelResponse
 		}()
 	}
 	wg.Wait()
 
 	reelsResponse.Total = listVideos.Total
+	reelsResponse.Reels = listReels
 
 	if len(reelsResponse.Reels) > 0 {
 		lastItem := reelsResponse.Reels[len(reelsResponse.Reels)-1]
