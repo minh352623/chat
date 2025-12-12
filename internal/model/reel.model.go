@@ -160,7 +160,7 @@ type ReelCursorParams struct {
 type ReelCursorResponse struct {
 	Reels      []ReelResponse `json:"reels"`
 	Total      int            `json:"total"`
-	HasMore    bool           `json:"has_more"`
+	HasNext    bool           `json:"has_next"`
 	NextCursor string         `json:"next_cursor"`
 }
 
