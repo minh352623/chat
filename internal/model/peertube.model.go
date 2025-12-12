@@ -28,6 +28,7 @@ type DetailSimpleVideoResponse struct {
 	CommentsPolicy     CommentsPolicy      `json:"commentsPolicy,omitempty"`
 	Account            Account             `json:"account,omitempty"`
 	Privacy            PeerTubePrivacy     `json:"privacy,omitempty"`
+	State              VideoState          `json:"state,omitempty"`
 }
 
 type VideoState struct {
