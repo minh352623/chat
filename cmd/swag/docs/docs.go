@@ -6528,7 +6528,7 @@ const docTemplate = `{
         "model.ReelCursorResponse": {
             "type": "object",
             "properties": {
-                "has_more": {
+                "has_next": {
                     "type": "boolean"
                 },
                 "next_cursor": {

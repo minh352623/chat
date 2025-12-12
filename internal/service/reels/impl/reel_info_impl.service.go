@@ -400,7 +400,7 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 	var wg sync.WaitGroup
 	reelsResponse := &model.ReelCursorResponse{
 		Reels:   make([]model.ReelResponse, 0),
-		HasMore: false,
+		HasNext: false,
 	}
 
 	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID, userInfo)
@@ -489,7 +489,7 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 		lastItem := reelsResponse.Reels[len(reelsResponse.Reels)-1]
 
 		if reelsResponse.Total-params.Start > len(reelsResponse.Reels) {
-			reelsResponse.HasMore = true
+			reelsResponse.HasNext = true
 			reelsResponse.NextCursor, _ = pagination.EncodeCursorForReels(
 				pagination.CursorInfoForReels{
 					ID:    lastItem.ID,
@@ -506,7 +506,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 	var wg sync.WaitGroup
 	reelsResponse := &model.ReelCursorResponse{
 		Reels:   make([]model.ReelResponse, 0),
-		HasMore: false,
+		HasNext: false,
 	}
 
 	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID, userInfo)
@@ -561,7 +561,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 		lastItem := reelsResponse.Reels[len(reelsResponse.Reels)-1]
 
 		if reelsResponse.Total-params.Start > len(reelsResponse.Reels) {
-			reelsResponse.HasMore = true
+			reelsResponse.HasNext = true
 			reelsResponse.NextCursor, _ = pagination.EncodeCursorForReels(
 				pagination.CursorInfoForReels{
 					ID:    lastItem.ID,
@@ -728,7 +728,7 @@ func (reel *reelInfoServiceImpl) getUserLikedReelsWithCursor(ctx context.Context
 	var wg sync.WaitGroup
 	reelsResponse := &model.ReelCursorResponse{
 		Reels:   make([]model.ReelResponse, 0),
-		HasMore: false,
+		HasNext: false,
 	}
 
 	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID, userInfo)
@@ -782,7 +782,7 @@ func (reel *reelInfoServiceImpl) getUserLikedReelsWithCursor(ctx context.Context
 		lastItem := reelsResponse.Reels[len(reelsResponse.Reels)-1]
 
 		if reelsResponse.Total-start > len(reelsResponse.Reels) {
-			reelsResponse.HasMore = true
+			reelsResponse.HasNext = true
 			reelsResponse.NextCursor, _ = pagination.EncodeCursorForReels(
 				pagination.CursorInfoForReels{
 					ID:    lastItem.ID,

@@ -656,7 +656,7 @@ definitions:
     - ReelApprovingStatusRejected
   model.ReelCursorResponse:
     properties:
-      has_more:
+      has_next:
         type: boolean
       next_cursor:
         type: string
