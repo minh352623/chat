@@ -158,10 +158,11 @@ type ReelCursorParams struct {
 }
 
 type ReelCursorResponse struct {
-	Reels      []ReelResponse `json:"reels"`
-	Total      int            `json:"total"`
-	HasNext    bool           `json:"has_next"`
-	NextCursor string         `json:"next_cursor"`
+	Reels         []ReelResponse `json:"reels"`
+	Total         int            `json:"total"`
+	NumberOfItems int            `json:"number_of_items"`
+	HasNext       bool           `json:"has_next"`
+	NextCursor    string         `json:"next_cursor"`
 }
 
 type ReelBaseInfo struct {

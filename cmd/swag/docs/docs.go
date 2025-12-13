@@ -6534,6 +6534,9 @@ const docTemplate = `{
                 "next_cursor": {
                     "type": "string"
                 },
+                "number_of_items": {
+                    "type": "integer"
+                },
                 "reels": {
                     "type": "array",
                     "items": {

@@ -9,6 +9,8 @@ import (
 	"ecom/internal/service/reels"
 	"ecom/internal/service/user"
 	"fmt"
+	"reflect"
+	"strconv"
 	"sync"
 	"time"
 
@@ -173,7 +175,18 @@ func (reel *reelRepository) CountUnreadComments(ctx context.Context, reelID stri
 
 	totalUnreadComments = len(notifications)
 	if len(notifications) > 0 {
-		oldestUnreadCommentID = notifications[0].NotificationID
+		parseInt, err := strconv.Atoi(notifications[0].NotificationID.(string))
+		if err == nil && parseInt != 0 {
+			oldestUnreadCommentID = parseInt
+		}
+
+		for _, noti := range notifications {
+			if reflect.TypeOf(noti.NotificationID) == reflect.TypeOf("") {
+				if totalUnreadComments > 0 {
+					totalUnreadComments -= 1
+				}
+			}
+		}
 	}
 	return int64(totalUnreadComments), int64(oldestUnreadCommentID), nil
 }
@@ -227,7 +240,7 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 		allowedComment = true
 	}
 
-	fmt.Println(videoDetails.PlaylistURL, videoDetails.StreamingPlaylists)
+	//fmt.Println(videoDetails.PlaylistURL, videoDetails.StreamingPlaylists)
 
 	reelResponse := &model.ReelResponse{
 		ReelBaseInfo: model.ReelBaseInfo{

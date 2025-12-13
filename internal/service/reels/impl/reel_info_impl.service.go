@@ -12,6 +12,7 @@ import (
 	"ecom/pkg/pagination"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -244,7 +245,10 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 
 	if len(reelCommentNotifications) > 0 {
 		for _, notification := range reelCommentNotifications {
-			mappedNotification[notification.NotificationID] = notification
+			parseInt, err := strconv.Atoi(notification.NotificationID.(string))
+			if err == nil && parseInt != 0 {
+				mappedNotification[parseInt] = notification
+			}
 		}
 	}
 
@@ -431,41 +435,43 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 	username := strings.Split(userMail, "@")[0]
 	params.Username = &username
 
-	filterPrivacy := int(model.PTPublic)
+	filter := int(model.PTPublic)
 
 	switch cursorParams.ApprovingStatus {
 	case model.ReelApprovingStatusPending:
-		filterPrivacy = int(model.PTUnlisted)
+		filter = int(model.PTUnlisted)
 	case model.ReelApprovingStatusRejected:
-		filterPrivacy = int(model.PTPrivate)
+		filter = int(model.PTPrivate)
 	default:
-		filterPrivacy = int(model.PTPublic)
+		filter = int(model.PTPublic)
 	}
 
 	if cursorParams.ApprovingStatus == "" {
 		params.Privacy = nil
 	} else {
-		params.Privacy = &filterPrivacy
-	}
-
-	listVideos, err := reel.peerTubeService.ListVideos(ctx, userMapping, params, apiKey)
-	if err != nil {
-		return nil, err
+		params.Privacy = &filter
 	}
 
 	switch cursorParams.Status {
 	case model.Draft:
-		filterPrivacy = int(model.PTInternal)
+		filter = int(model.PTInternal)
 	case model.Rejected:
-		filterPrivacy = int(model.PTPrivate)
+		filter = int(model.PTPrivate)
 	case model.Pending:
-		filterPrivacy = int(model.PTUnlisted)
+		filter = int(model.PTUnlisted)
 	default:
 		break
 	}
+	params.Privacy = &filter
+
+	params.Username = &strings.Split(userMapping.PeerTubeUsername, "@")[0]
+
+	listVideos, err := reel.peerTubeService.ListVideos(ctx, nil, params, apiKey)
+	if err != nil {
+		return nil, err
+	}
 
 	listReels := make([]model.ReelResponse, len(listVideos.Data))
-	newLen := 0
 
 	wg.Add(len(listVideos.Data))
 	for idx, video := range listVideos.Data {
@@ -473,29 +479,19 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 			defer wg.Done()
 			reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, video.UUID, &userID, apiKey, userMapping)
 			if err != nil {
+				fmt.Println(err)
 				return
 			}
-			if cursorParams.ApprovingStatus != "" {
-				if video.Privacy.ID == filterPrivacy {
-					listReels[idx] = *reelResponse
-					newLen++
-				}
-			} else {
-				listReels[idx] = *reelResponse
-				newLen++
-			}
+			listReels[idx] = *reelResponse
 		}(video)
 	}
 	wg.Wait()
 
 	reelsResponse.Total = listVideos.Total
-
-	if newLen != len(listVideos.Data) {
-		listReels = listReels[:newLen]
-		reelsResponse.Total = newLen
-	}
+	fmt.Println(listVideos.Total, len(listVideos.Data), "Total")
 
 	reelsResponse.Reels = listReels
+	reelsResponse.NumberOfItems = len(listReels)
 
 	if len(reelsResponse.Reels) > 0 {
 		lastItem := reelsResponse.Reels[len(reelsResponse.Reels)-1]

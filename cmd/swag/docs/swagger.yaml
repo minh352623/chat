@@ -660,6 +660,8 @@ definitions:
         type: boolean
       next_cursor:
         type: string
+      number_of_items:
+        type: integer
       reels:
         items:
           $ref: '#/definitions/model.ReelResponse'
