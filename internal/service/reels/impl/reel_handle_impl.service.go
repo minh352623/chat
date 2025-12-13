@@ -578,6 +578,8 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 		global.Logger.Error("Failed to send comment notifications", zap.Error(err))
 	}
 
+	reelBaseInfo.ApprovingStatus = args.ApprovingStatus
+
 	return reelBaseInfo, nil
 }
 
