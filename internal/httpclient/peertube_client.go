@@ -163,6 +163,7 @@ func (pc *PeerTubeClient) GetVideoDetails(ctx context.Context, videoUUID, token 
 	resp, err := pc.httpClient.Do(req.WithContext(ctx))
 
 	if err != nil {
+		fmt.Println(err)
 		return nil, fmt.Errorf("failed to fetch video details: %w", err)
 	}
 	defer resp.Body.Close()
@@ -727,17 +728,17 @@ func (pc *PeerTubeClient) ListVideos(ctx context.Context, params model.PeerTubeL
 			q.Add("tagsOneOf", tag)
 		}
 	}
-	if params.Account != nil {
-		q.Set("accountId", fmt.Sprintf("%d", *params.Account))
-	}
+	//if params.Account != nil {
+	//	q.Set("accountId", fmt.Sprintf("%d", *params.Account))
+	//}
 
 	endpoint := "/api/v1/videos?" + q.Encode()
 
 	if params.Username != nil {
-		q.Del("include")
-		q.Del("autoTagOneOf")
-		q.Del("privacyOneOf")
-		endpoint = fmt.Sprintf("/api/v1/users/me/videos?" + q.Encode())
+		//q.Del("include")
+		//q.Del("autoTagOneOf")
+		//q.Del("privacyOneOf")
+		endpoint = fmt.Sprintf("/api/v1/accounts/%s/videos?%s", *params.Username, q.Encode())
 	}
 
 	fmt.Println(endpoint)

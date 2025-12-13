@@ -65,7 +65,7 @@ type ReelNotification struct {
 	UpdatedAt                 time.Time          `bson:"updated_at" json:"updated_at"`
 	ID                        bson.ObjectID      `bson:"_id,omitempty" json:"id"`
 	ReelID                    string             `bson:"reel_id" json:"reel_id"`
-	NotificationID            int                `bson:"notification_id" json:"notification_id"`
+	NotificationID            any                `bson:"notification_id" json:"notification_id"`
 	PeerTubeReceivedAccountID int                `bson:"peertube_receiver_account_id" json:"peertube_receiver_account_id"`
 	PeerTubeSenderAccountID   int                `bson:"peertube_sender_account_id" json:"peertube_sender_account_id"`
 }

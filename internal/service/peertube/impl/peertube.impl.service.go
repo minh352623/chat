@@ -242,7 +242,10 @@ func (s *peerTubeService) DeleteVideoFromPeerTube(ctx context.Context, reelID st
 }
 
 func (s *peerTubeService) ListVideos(ctx context.Context, mapping *model.PeerTubeUserMapping, params model.PeerTubeListVideosParams, apiKey string) (*model.PeerTubeListVideosResponse, error) {
-	userName := strings.Split(mapping.PeerTubeUsername, "@")[0]
+	userName := ""
+	if mapping != nil {
+		userName = strings.Split(mapping.PeerTubeUsername, "@")[0]
+	}
 	var (
 		wg              sync.WaitGroup
 		tResp           *model.PeerTubeTokenResponse
@@ -253,7 +256,11 @@ func (s *peerTubeService) ListVideos(ctx context.Context, mapping *model.PeerTub
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		tResp, err = s.peerTubeClient.GetUserToken(ctx, userName, mapping.PeerTubePassword)
+		if mapping != nil {
+			tResp, err = s.peerTubeClient.GetUserToken(ctx, userName, mapping.PeerTubePassword)
+		} else {
+			tResp, err = s.peerTubeClient.GetAdminToken(ctx)
+		}
 		if err != nil {
 			return
 		}
