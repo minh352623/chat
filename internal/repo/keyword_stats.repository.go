@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"ecom/pkg/pagination"
 	"time"
 
 	"ecom/internal/model"
@@ -17,7 +18,7 @@ type IKeywordStatsRepository interface {
 	Create(ctx context.Context, stats *model.KeywordStats) error
 	GetByKeywordAndAPIKey(ctx context.Context, keyword, apiKey string) (*model.KeywordStats, error)
 	UpdateOrCreate(ctx context.Context, keyword, apiKey string, increment int64) error
-	GetTopKeywordsByAPIKey(ctx context.Context, apiKey string, limit int64) ([]model.KeywordStats, error)
+	GetTopKeywordsByAPIKey(ctx context.Context, apiKey string, cursor *pagination.CursorInfo, limit int64) ([]model.KeywordStats, error)
 	IncrementSearchCount(ctx context.Context, keyword, apiKey string) error
 	GetKeywordsByFrequency(ctx context.Context, apiKey string, minCount int64) ([]model.KeywordStats, error)
 }
@@ -89,22 +90,24 @@ func (r *keywordStatsRepository) UpdateOrCreate(ctx context.Context, keyword, ap
 	return err
 }
 
-func (r *keywordStatsRepository) GetTopKeywordsByAPIKey(ctx context.Context, apiKey string, limit int64) ([]model.KeywordStats, error) {
+func (r *keywordStatsRepository) GetTopKeywordsByAPIKey(ctx context.Context, apiKey string, cursor *pagination.CursorInfo, limit int64) ([]model.KeywordStats, error) {
+	filter := bson.M{"api_key": apiKey}
+	if cursor != nil && !cursor.ID.IsZero() && !cursor.CreatedAt.IsZero() {
+		filter = pagination.BuildCursorFilter(cursor, filter)
+	}
+
 	opts := options.Find().
-		SetSort(bson.D{{Key: "total_searches", Value: -1}}).
+		SetSort(bson.D{{Key: "total_searches", Value: -1}, {Key: "_id", Value: 1}}).
 		SetLimit(limit)
 
-	cursor, err := r.db.Collection(keywordStatsCollection).Find(ctx,
-		bson.M{"api_key": apiKey},
-		opts,
-	)
+	cursorAll, err := r.db.Collection(keywordStatsCollection).Find(ctx, filter, opts)
 	if err != nil {
 		return nil, err
 	}
-	defer cursor.Close(ctx)
+	defer cursorAll.Close(ctx)
 
 	var results []model.KeywordStats
-	if err := cursor.All(ctx, &results); err != nil {
+	if err := cursorAll.All(ctx, &results); err != nil {
 		return nil, err
 	}
 

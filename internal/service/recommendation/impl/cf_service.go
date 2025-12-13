@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"ecom/internal/service/recommendation"
+	"ecom/pkg/pagination"
 	"math"
 	"sort"
 
@@ -33,10 +34,15 @@ func NewCFService(
 	}
 }
 
-func (s *CFService) GetFrequentlySearchedByAPIKey(ctx context.Context, apiKey string, limit int) ([]model.KeywordRecommendation, error) {
-	keywords, err := s.keywordStatsRepo.GetTopKeywordsByAPIKey(ctx, apiKey, int64(limit*2))
+func (s *CFService) GetFrequentlySearchedByAPIKey(ctx context.Context, apiKey string, cursor *pagination.CursorInfo, limit int) ([]model.KeywordRecommendation, string, error) {
+	keywords, err := s.keywordStatsRepo.GetTopKeywordsByAPIKey(ctx, apiKey, cursor, int64(limit+1))
 	if err != nil {
-		return nil, err
+		return nil, "", err
+	}
+
+	hasMore := len(keywords) > limit
+	if hasMore {
+		keywords = keywords[:limit]
 	}
 
 	var recommendations []model.KeywordRecommendation
@@ -59,7 +65,17 @@ func (s *CFService) GetFrequentlySearchedByAPIKey(ctx context.Context, apiKey st
 		}
 	}
 
-	return recommendations, nil
+	var nextCursor string
+	if hasMore && len(keywords) > 0 {
+		lastKeyword := keywords[len(keywords)-1]
+		cursorInfo := pagination.CursorInfo{
+			ID:        lastKeyword.ID,
+			CreatedAt: lastKeyword.UpdatedAt,
+		}
+		nextCursor, _ = pagination.EncodeCursor(cursorInfo)
+	}
+
+	return recommendations, nextCursor, nil
 }
 
 func (s *CFService) GetCoOccurrenceBasedRecommendations(ctx context.Context, keyword, apiKey string, limit int) ([]model.KeywordRecommendation, error) {

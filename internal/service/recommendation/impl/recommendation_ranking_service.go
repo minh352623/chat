@@ -88,7 +88,7 @@ func (s *RecommendationRankingService) GetRecommendations(ctx context.Context, r
 			cfRecs = []model.KeywordRecommendation{}
 		}
 
-		trendingRecs, err := s.cfService.GetFrequentlySearchedByAPIKey(ctx, req.APIKey, limit)
+		trendingRecs, _, err := s.cfService.GetFrequentlySearchedByAPIKey(ctx, req.APIKey, nil, limit)
 		if err != nil {
 			trendingRecs = []model.KeywordRecommendation{}
 		}
@@ -97,7 +97,7 @@ func (s *RecommendationRankingService) GetRecommendations(ctx context.Context, r
 	}
 
 	if req.IncludeTrend && len(trendingRecs) == 0 {
-		trendingRecs, err = s.cfService.GetFrequentlySearchedByAPIKey(ctx, req.APIKey, limit)
+		trendingRecs, _, err = s.cfService.GetFrequentlySearchedByAPIKey(ctx, req.APIKey, nil, limit)
 		if err != nil {
 			trendingRecs = []model.KeywordRecommendation{}
 		}

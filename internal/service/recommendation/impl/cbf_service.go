@@ -39,7 +39,7 @@ func (s *CBFService) GenerateSimilarities(ctx context.Context, keyword string, a
 		return []model.KeywordRelation{}, nil
 	}
 
-	allKeywords, err := s.keywordStatsRepo.GetTopKeywordsByAPIKey(ctx, apiKey, 500)
+	allKeywords, err := s.keywordStatsRepo.GetTopKeywordsByAPIKey(ctx, apiKey, nil, 500)
 	if err != nil {
 		return nil, err
 	}
@@ -154,7 +154,7 @@ func (s *CBFService) GetRelatedKeywords(ctx context.Context, keyword, apiKey str
 }
 
 func (s *CBFService) ComputeSimilarityMatrix(ctx context.Context, apiKey string) error {
-	keywords, err := s.keywordStatsRepo.GetTopKeywordsByAPIKey(ctx, apiKey, 1000)
+	keywords, err := s.keywordStatsRepo.GetTopKeywordsByAPIKey(ctx, apiKey, nil, 1000)
 	if err != nil {
 		return err
 	}

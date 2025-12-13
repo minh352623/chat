@@ -3312,6 +3312,14 @@ paths:
         name: api_key
         required: true
         type: string
+      - description: Limit
+        in: query
+        name: limit
+        type: integer
+      - description: Cursor
+        in: query
+        name: cursor
+        type: string
       produces:
       - application/json
       responses:

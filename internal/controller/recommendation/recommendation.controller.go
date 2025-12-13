@@ -3,7 +3,10 @@ package recommendation
 import (
 	"ecom/internal/service/recommendation"
 	"ecom/internal/utils/auth"
+	"ecom/pkg/pagination"
+	"log"
 	"net/http"
+	"strconv"
 
 	"ecom/internal/model"
 	"ecom/pkg/response"
@@ -162,6 +165,8 @@ func (rc *RecommendationController) GetCFRecommendations(c *gin.Context) {
 // @Produce json
 // @Security bearerToken
 // @Param api_key query string true "Api key"
+// @Param limit query int false "Limit"
+// @Param cursor query string false "Cursor"
 // @Success 200 {object} []model.KeywordRecommendation
 // @Failure 400 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
@@ -169,22 +174,48 @@ func (rc *RecommendationController) GetCFRecommendations(c *gin.Context) {
 // @Router /recommendation/trending [get]
 func (rc *RecommendationController) GetTrendingKeywords(c *gin.Context) {
 	apiKey := c.Query("api_key")
-	limit := 10
+	cursor := c.Query("cursor")
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
 
 	if apiKey == "" {
 		response.ErrorResponse(c, http.StatusBadRequest, "api_key is required")
 		return
 	}
 
-	recs, err := recommendation.GetCFService().GetFrequentlySearchedByAPIKey(c, apiKey, limit)
+	var cursorInfo *pagination.CursorInfo
+	var err error
+	if cursor != "" {
+		cursorInfo, err = pagination.DecodeCursor(cursor)
+		if err != nil {
+			log.Printf("Invalid cursor: %v", err)
+			response.ErrorResponse(c, http.StatusBadRequest, "invalid cursor")
+			return
+		}
+	}
+
+	recs, nextCursor, err := recommendation.GetCFService().GetFrequentlySearchedByAPIKey(c, apiKey, cursorInfo, limit)
 	if err != nil {
 		response.ErrorResponse(c, http.StatusNotFound, err.Error())
 		return
 	}
 
-	response.SuccessResponse(c, http.StatusOK, gin.H{
+	for idx, rc := range recs {
+		recs[idx] = model.KeywordRecommendation{
+			Keyword: rc.Keyword,
+			Score:   rc.Score,
+		}
+	}
+
+	responseData := gin.H{
 		"trending_keywords": recs,
-	})
+		"has_next":          nextCursor != "",
+	}
+
+	if nextCursor != "" {
+		responseData["next_cursor"] = nextCursor
+	}
+
+	response.SuccessResponse(c, http.StatusOK, responseData)
 }
 
 // GetUserSearchHistory godoc
