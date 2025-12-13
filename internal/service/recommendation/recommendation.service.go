@@ -3,6 +3,7 @@ package recommendation
 import (
 	"context"
 	"ecom/internal/model"
+	"ecom/pkg/pagination"
 )
 
 type (
@@ -14,7 +15,7 @@ type (
 	}
 
 	ICFService interface {
-		GetFrequentlySearchedByAPIKey(ctx context.Context, apiKey string, limit int) ([]model.KeywordRecommendation, error)
+		GetFrequentlySearchedByAPIKey(ctx context.Context, apiKey string, cursor *pagination.CursorInfo, limit int) ([]model.KeywordRecommendation, string, error)
 		GetCoOccurrenceBasedRecommendations(ctx context.Context, keyword, apiKey string, limit int) ([]model.KeywordRecommendation, error)
 		ComputeUserKeywordMatrix(ctx context.Context, userID, apiKey string) (map[string]int64, error)
 		GetUserSearchHistory(ctx context.Context, userID, apiKey string, limit int) ([]model.KeywordRecommendation, error)
