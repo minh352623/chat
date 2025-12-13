@@ -684,37 +684,25 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 		return nil, err
 	}
 
-	type result struct {
-		reel *model.ReelResponse
-		err  error
-	}
-	resultChan := make(chan result, len(listVideos.Data))
 	var wg sync.WaitGroup
 
-	for _, video := range listVideos.Data {
-		wg.Add(1)
+	listReels := make([]model.ReelResponse, len(listVideos.Data))
+
+	wg.Add(len(listVideos.Data))
+	for idx, video := range listVideos.Data {
 		go func(video model.PeerTubeVideoItem) {
 			defer wg.Done()
 			reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, video.UUID, &userID, apiKey, userMapping)
 			if err != nil {
-				resultChan <- result{err: err}
+				fmt.Println(err)
 				return
 			}
-			resultChan <- result{reel: reelResponse}
+			listReels[idx] = *reelResponse
 		}(video)
 	}
+	wg.Wait()
 
-	go func() {
-		wg.Wait()
-		close(resultChan)
-	}()
-
-	for res := range resultChan {
-		if res.err != nil {
-			continue
-		}
-		reelsResponse.Reels = append(reelsResponse.Reels, *res.reel)
-	}
+	reelsResponse.Reels = listReels
 
 	reelsResponse.Total = listVideos.Total
 	reelsResponse.TotalPage = (reelsResponse.Total + *cursorParams.PageSize - 1) / *cursorParams.PageSize
