@@ -346,3 +346,10 @@ type PeerTubeFlattenedCommentsResponse struct {
 	AccountIds []int                      `json:"account_ids"`
 	Total      int                        `json:"total"`
 }
+
+type PeerTubeServerStats struct {
+	TotalViews    int64 `json:"totalLocalVideoViews"`
+	TotalVideos   int64 `json:"totalVideos"`
+	TotalUsers    int64 `json:"totalUsers"`
+	TotalComments int64 `json:"totalComments"`
+}

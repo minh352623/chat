@@ -195,6 +195,36 @@ func (pc *PeerTubeClient) GetVideoDetails(ctx context.Context, videoUUID, token 
 	return &response, nil
 }
 
+func (pc *PeerTubeClient) GetServerStats(ctx context.Context) (*model.PeerTubeServerStats, error) {
+	endpoint := "/api/v1/server/stats"
+	req, err := pc.NewRequest("GET", endpoint, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch server stats: %w", err)
+	}
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read response body: %w", err)
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("failed to get server stats (status %d): %s", resp.StatusCode, string(body))
+	}
+
+	var result model.PeerTubeServerStats
+	if err := json.Unmarshal(body, &result); err != nil {
+		return nil, fmt.Errorf("failed to decode server stats: %v, body: %s", err, string(body))
+	}
+
+	return &result, nil
+}
+
 func (pc *PeerTubeClient) NewRequest(method, endpoint string, body interface{}) (*http.Request, error) {
 	var reqBody io.Reader
 	if body != nil {

@@ -35,15 +35,45 @@ func NewReelInfoServiceImpl(
 }
 
 func (reel *reelInfoServiceImpl) StatsOverview(ctx context.Context) (*model.StatsVideos, error) {
-	totalLikes := int64(0)
-	totalReels := int64(0)
+	var (
+		totalLikes  int64
+		totalReels  int64
+		totalViews  int64
+		totalShares int64
+		wg          sync.WaitGroup
+	)
 
-	reels.ReelCacheService().GetTotalLikes(ctx, &totalLikes)
-	reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
+	wg.Add(3)
+
+	go func() {
+		defer wg.Done()
+		reels.ReelCacheService().GetTotalLikes(ctx, &totalLikes)
+	}()
+
+	go func() {
+		defer wg.Done()
+		reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
+	}()
+
+	go func() {
+		defer wg.Done()
+		serverStats, err := httpclient.NewPeerTubeClient().GetServerStats(ctx)
+		if err != nil {
+			global.Logger.Warn("failed to get server stats", zap.Error(err))
+			return
+		}
+		if serverStats != nil {
+			totalViews = serverStats.TotalViews
+		}
+	}()
+
+	wg.Wait()
 
 	return &model.StatsVideos{
 		TotalLikes:  totalLikes,
 		TotalVideos: totalReels,
+		TotalViews:  totalViews,
+		TotalShares: totalShares,
 	}, nil
 }
 
