@@ -465,6 +465,7 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 	}
 
 	listReels := make([]model.ReelResponse, len(listVideos.Data))
+	newLen := 0
 
 	wg.Add(len(listVideos.Data))
 	for idx, video := range listVideos.Data {
@@ -477,15 +478,23 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 			if cursorParams.ApprovingStatus != "" {
 				if video.Privacy.ID == filterPrivacy {
 					listReels[idx] = *reelResponse
+					newLen++
 				}
 			} else {
 				listReels[idx] = *reelResponse
+				newLen++
 			}
 		}(video)
 	}
 	wg.Wait()
 
 	reelsResponse.Total = listVideos.Total
+
+	if newLen != len(listVideos.Data) {
+		listReels = listReels[:newLen]
+		reelsResponse.Total = newLen
+	}
+
 	reelsResponse.Reels = listReels
 
 	if len(reelsResponse.Reels) > 0 {
