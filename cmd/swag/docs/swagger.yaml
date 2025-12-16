@@ -3934,52 +3934,6 @@ paths:
       summary: Like a post
       tags:
       - posts
-  /reels/{id}/notify-view:
-    post:
-      consumes:
-      - application/json
-      description: Notify that a user is watching a video
-      parameters:
-      - description: Reel ID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: View notification request
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/model.NotifyVideoViewRequest'
-      - description: Api key
-        in: query
-        name: api_key
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-      security:
-      - bearerToken: []
-      summary: Notify video view
-      tags:
-      - reels
   /reels/{id}/unlike:
     post:
       consumes:
@@ -4503,6 +4457,52 @@ paths:
       security:
       - bearerToken: []
       summary: List reels
+      tags:
+      - reels
+  /reels/notify-view/{id}:
+    post:
+      consumes:
+      - application/json
+      description: Notify that a user is watching a video
+      parameters:
+      - description: Reel ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: View notification request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.NotifyVideoViewRequest'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Notify video view
       tags:
       - reels
   /reels/stats/overview:
