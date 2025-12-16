@@ -245,5 +245,5 @@ type MarkAllReelNotificationsReadRequest struct {
 }
 
 type NotifyVideoViewRequest struct {
-	CurrentTime int `json:"current_time" binding:"required,min=0"`
+	CurrentTime int `json:"current_time"`
 }
