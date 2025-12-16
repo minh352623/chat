@@ -42,7 +42,7 @@ func NewReelController() *ReelController {
 // @Failure 401 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Param api_key query string true "Api key"
-// @Router /reels/notify-view/{id} [post]
+// @Router /reels/{id}/notify-views [post]
 func (c *ReelController) NotifyVideoView(ctx *gin.Context) {
 	// Get user info from context
 	userInfo, err := auth.BindUserInfo(ctx)
