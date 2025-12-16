@@ -41,8 +41,8 @@ func NewReelController() *ReelController {
 // @Failure 400 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /reels/{id}/notify-view [post]
 // @Param api_key query string true "Api key"
+// @Router /reels/notify-view/{id} [post]
 func (c *ReelController) NotifyVideoView(ctx *gin.Context) {
 	// Get user info from context
 	userInfo, err := auth.BindUserInfo(ctx)
@@ -68,7 +68,7 @@ func (c *ReelController) NotifyVideoView(ctx *gin.Context) {
 	// Get PeerTube user mapping
 	userMapping, err := peertube.PeerTubeService().GetPeerTubeUserMapping(ctx, userInfo.Sub.String(), *userInfo)
 	if err != nil {
-		response.ErrorResponse(ctx, http.StatusInternalServerError, "Failed to get user mapping")
+		response.ErrorResponse(ctx, http.StatusNotFound, "Failed to get user mapping")
 		return
 	}
 
@@ -79,7 +79,7 @@ func (c *ReelController) NotifyVideoView(ctx *gin.Context) {
 		req.CurrentTime,
 		userMapping,
 	); err != nil {
-		response.ErrorResponse(ctx, http.StatusInternalServerError, "Failed to notify video view: "+err.Error())
+		response.ErrorResponse(ctx, http.StatusNotFound, "Failed to notify video view: "+err.Error())
 		return
 	}
 
