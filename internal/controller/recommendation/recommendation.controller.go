@@ -176,7 +176,7 @@ func (rc *RecommendationController) GetCFRecommendations(c *gin.Context) {
 func (rc *RecommendationController) GetTrendingKeywords(c *gin.Context) {
 	apiKey := c.Query("api_key")
 	cursor := c.Query("cursor")
-	search := c.Query("search")
+	//search := c.Query("search")
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
 
 	if apiKey == "" {
