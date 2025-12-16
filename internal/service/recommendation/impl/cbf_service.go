@@ -4,6 +4,7 @@ import (
 	"context"
 	"ecom/internal/service/recommendation"
 	"math"
+	"sort"
 
 	"ecom/internal/model"
 	"ecom/internal/repo"
@@ -80,6 +81,10 @@ func (s *CBFService) GenerateSimilarities(ctx context.Context, keyword string, a
 			relations = append(relations, relation)
 		}
 	}
+
+	sort.Slice(relations, func(i, j int) bool {
+		return relations[i].SimilarityScore > relations[j].SimilarityScore
+	})
 
 	neighbors := make(map[string]float64)
 	for _, rel := range relations {

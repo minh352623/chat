@@ -3312,6 +3312,10 @@ paths:
         name: api_key
         required: true
         type: string
+      - description: Search
+        in: query
+        name: search
+        type: string
       - description: Limit
         in: query
         name: limit

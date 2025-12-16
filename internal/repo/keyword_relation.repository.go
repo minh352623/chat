@@ -53,8 +53,8 @@ func (r *keywordRelationRepository) GetRelatedKeywords(ctx context.Context, keyw
 
 	query := bson.M{
 		"$or": []bson.M{
-			{"keyword1": keyword},
-			{"keyword2": keyword},
+			{"keyword1": bson.M{"$regex": keyword, "$options": "i"}},
+			{"keyword2": bson.M{"$regex": keyword, "$options": "i"}},
 		},
 		"api_key": apiKey,
 	}

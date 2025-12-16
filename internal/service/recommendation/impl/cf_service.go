@@ -6,6 +6,7 @@ import (
 	"ecom/pkg/pagination"
 	"math"
 	"sort"
+	"strings"
 
 	"ecom/internal/model"
 	"ecom/internal/repo"
@@ -95,7 +96,9 @@ func (s *CFService) GetCoOccurrenceBasedRecommendations(ctx context.Context, key
 			relatedKw = rel.Keyword1
 		}
 
-		if !seen[relatedKw] && relatedKw != keyword {
+		isIncludeKeyword := strings.Contains(strings.ToLower(strings.TrimSpace(relatedKw)), strings.ToLower(strings.TrimSpace(keyword)))
+
+		if !seen[relatedKw] && relatedKw != keyword && isIncludeKeyword {
 			coOccScore := s.computeCoOccurrenceScore(rel.CoOccurrences, rel.SimilarityScore)
 			recommendations = append(recommendations, model.KeywordRecommendation{
 				Keyword:   relatedKw,

@@ -2,28 +2,78 @@ package impl
 
 import (
 	"context"
+	"ecom/global"
+	"ecom/internal/service/application"
+	"ecom/internal/service/application/types"
 	"ecom/internal/service/recommendation"
 	"time"
 
 	"ecom/internal/model"
 	"ecom/internal/repo"
+
+	"go.uber.org/zap"
 )
 
 type KeywordLoggingService struct {
 	searchHistoryRepo repo.ISearchHistoryRepository
 	keywordStatsRepo  repo.IKeywordStatsRepository
 	userProfileRepo   repo.IUserProfileRepository
+	cbfService        recommendation.ICBFService
+	cfService         recommendation.ICFService
 }
 
 func NewKeywordLoggingService(
 	searchHistoryRepo repo.ISearchHistoryRepository,
 	keywordStatsRepo repo.IKeywordStatsRepository,
 	userProfileRepo repo.IUserProfileRepository,
+	cbfService recommendation.ICBFService,
+	cfService recommendation.ICFService,
 ) recommendation.IKeywordLoggingService {
 	return &KeywordLoggingService{
 		searchHistoryRepo: searchHistoryRepo,
 		keywordStatsRepo:  keywordStatsRepo,
 		userProfileRepo:   userProfileRepo,
+		cbfService:        cbfService,
+		cfService:         cfService,
+	}
+}
+
+func (s *KeywordLoggingService) SyncRecommendations() {
+	_, applications, err := application.ApplicationInfo().GetApplicationInfo(context.Background(), &types.GetAcademicYearWithPaginationParams{
+		PaginationRequest: model.PaginationRequest{
+			Page:  nil,
+			Limit: nil,
+		},
+		Q: "",
+	}, true)
+
+	if err != nil {
+		global.Logger.Error("❌ Failed to fetch applications", zap.Error(err))
+		return
+	}
+
+	for _, app := range applications {
+		if app.ApiKey == "" {
+			continue
+		}
+
+		err := s.cbfService.ComputeSimilarityMatrix(context.Background(), app.ApiKey)
+		if err != nil {
+			global.Logger.Error("❌ Failed to compute similarity matrix",
+				zap.String("api_key", app.ApiKey),
+				zap.String("app_name", app.Name),
+				zap.Error(err),
+			)
+		}
+
+		err = s.cfService.ComputeKeywordCoOccurrence(context.Background(), app.ApiKey)
+		if err != nil {
+			global.Logger.Error("❌ Failed to compute co-occurrence",
+				zap.String("api_key", app.ApiKey),
+				zap.String("app_name", app.Name),
+				zap.Error(err),
+			)
+		}
 	}
 }
 

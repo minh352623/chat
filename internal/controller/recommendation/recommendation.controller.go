@@ -165,6 +165,7 @@ func (rc *RecommendationController) GetCFRecommendations(c *gin.Context) {
 // @Produce json
 // @Security bearerToken
 // @Param api_key query string true "Api key"
+// @Param search query string false "Search"
 // @Param limit query int false "Limit"
 // @Param cursor query string false "Cursor"
 // @Success 200 {object} []model.KeywordRecommendation
@@ -175,6 +176,7 @@ func (rc *RecommendationController) GetCFRecommendations(c *gin.Context) {
 func (rc *RecommendationController) GetTrendingKeywords(c *gin.Context) {
 	apiKey := c.Query("api_key")
 	cursor := c.Query("cursor")
+	search := c.Query("search")
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
 
 	if apiKey == "" {
@@ -194,6 +196,7 @@ func (rc *RecommendationController) GetTrendingKeywords(c *gin.Context) {
 	}
 
 	recs, nextCursor, err := recommendation.GetCFService().GetFrequentlySearchedByAPIKey(c, apiKey, cursorInfo, limit)
+	res, _ := recommendation.GetCBFService().GenerateSimilarities(c, search, apiKey)
 	if err != nil {
 		response.ErrorResponse(c, http.StatusNotFound, err.Error())
 		return
@@ -207,7 +210,7 @@ func (rc *RecommendationController) GetTrendingKeywords(c *gin.Context) {
 	}
 
 	responseData := gin.H{
-		"trending_keywords": recs,
+		"trending_keywords": res,
 		"has_next":          nextCursor != "",
 	}
 

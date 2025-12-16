@@ -27,29 +27,8 @@ func NewRecommendationRankingService(
 	searchHistoryRepo repo.ISearchHistoryRepository,
 ) recommendation.IRecommendationRankingService {
 	//cronService := cronjob.NewCronjobService()
-	//apiKey := "CTUSTAGE"
-	//jobName1 := "similarity_matrix_update_" + apiKey
-	//cronService.AddInterval(jobName1, 3*1000, func() {
-	//	err := cbfService.ComputeSimilarityMatrix(context.Background(), apiKey)
-	//	if err != nil {
-	//		global.Logger.Error("❌ Failed to compute co-occurrence",
-	//			zap.String("api_key", apiKey),
-	//			zap.Error(err),
-	//		)
-	//	}
-	//	fmt.Print(jobName1)
-	//})
-	//
-	//jobName2 := "co_occurrence_update_" + apiKey
-	//cronService.AddInterval(jobName2, 3*1000, func() {
-	//	err := cfService.ComputeKeywordCoOccurrence(context.Background(), apiKey)
-	//	if err != nil {
-	//		global.Logger.Error("❌ Failed to compute co-occurrence",
-	//			zap.String("api_key", apiKey),
-	//			zap.Error(err),
-	//		)
-	//	}
-	//	fmt.Print(jobName2)
+	//cronService.AddInterval("recommendation_updates", 10*1000, func() {
+	//	SyncRecommendations()
 	//})
 	return &RecommendationRankingService{
 		cbfService:        cbfService,

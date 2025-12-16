@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"ecom/internal/model"
@@ -49,12 +50,12 @@ func (r *similarityMatrixRepository) Create(ctx context.Context, matrix *model.K
 func (r *similarityMatrixRepository) GetByKeyword(ctx context.Context, keyword, apiKey string) (*model.KeywordSimilarityMatrix, error) {
 	var matrix model.KeywordSimilarityMatrix
 	err := r.db.Collection(similarityMatrixCollection).FindOne(ctx, bson.M{
-		"keyword": keyword,
+		"keyword": bson.M{"$regex": keyword, "$options": "i"},
 		"api_key": apiKey,
 	}).Decode(&matrix)
 
 	if err != nil {
-		if err == mongo.ErrNoDocuments {
+		if errors.Is(mongo.ErrNoDocuments, err) {
 			return nil, nil
 		}
 		return nil, err
