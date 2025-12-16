@@ -73,14 +73,16 @@ func (c *ReelController) NotifyVideoView(ctx *gin.Context) {
 	}
 
 	// Call service to notify video view
-	if err := peertube.PeerTubeService().NotifyVideoView(
-		ctx,
-		reelID,
-		req.CurrentTime,
-		userMapping,
-	); err != nil {
-		response.ErrorResponse(ctx, http.StatusNotFound, "Failed to notify video view: "+err.Error())
-		return
+	if req.CurrentTime > 0 {
+		if err := peertube.PeerTubeService().NotifyVideoView(
+			ctx,
+			reelID,
+			req.CurrentTime,
+			userMapping,
+		); err != nil {
+			response.ErrorResponse(ctx, http.StatusNotFound, "Failed to notify video view: "+err.Error())
+			return
+		}
 	}
 
 	response.SuccessResponse(ctx, http.StatusOK, "View notification sent")
