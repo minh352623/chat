@@ -196,7 +196,7 @@ func (rc *RecommendationController) GetTrendingKeywords(c *gin.Context) {
 	}
 
 	recs, nextCursor, err := recommendation.GetCFService().GetFrequentlySearchedByAPIKey(c, apiKey, cursorInfo, limit)
-	res, _ := recommendation.GetCBFService().GenerateSimilarities(c, search, apiKey)
+	//res, _ := recommendation.GetCBFService().GenerateSimilarities(c, search, apiKey)
 	if err != nil {
 		response.ErrorResponse(c, http.StatusNotFound, err.Error())
 		return
@@ -210,7 +210,7 @@ func (rc *RecommendationController) GetTrendingKeywords(c *gin.Context) {
 	}
 
 	responseData := gin.H{
-		"trending_keywords": res,
+		"trending_keywords": recs,
 		"has_next":          nextCursor != "",
 	}
 
