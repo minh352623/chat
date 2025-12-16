@@ -245,5 +245,11 @@ type MarkAllReelNotificationsReadRequest struct {
 }
 
 type NotifyVideoViewRequest struct {
-	CurrentTime int `json:"current_time"`
+	CurrentTime int    `json:"current_time"`
+	ViewEvent   string `json:"view_event"`
+}
+
+type CachedVideoSession struct {
+	CurrentTime int64  `json:"currentTime"`
+	SessionID   string `json:"sessionId"`
 }

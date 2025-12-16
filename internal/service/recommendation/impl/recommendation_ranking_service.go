@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"ecom/internal/service/recommendation"
+	"ecom/pkg/pagination"
 	"math"
 	"sort"
 	"time"
@@ -54,29 +55,23 @@ func (s *RecommendationRankingService) GetRecommendations(ctx context.Context, r
 	var err error
 
 	if req.IncludeCBF {
-		cbfRecs, err = s.cbfService.GetRelatedKeywords(ctx, req.Keyword, req.APIKey, limit)
+		cbfRecs, _, err = s.cbfService.GetRelatedKeywords(ctx, req.Keyword, req.APIKey, 0, nil)
 		if err != nil {
 			cbfRecs = []model.KeywordRecommendation{}
 		}
-		response.CBFRecommendations = cbfRecs
+		//response.CBFRecommendations = cbfRecs
 	}
 
 	if req.IncludeCF {
-		cfRecs, err = s.cfService.GetCoOccurrenceBasedRecommendations(ctx, req.Keyword, req.APIKey, limit)
+		cfRecs, _, _, err = s.cfService.GetCoOccurrenceBasedRecommendations(ctx, req.Keyword, req.APIKey, 0, nil)
 		if err != nil {
 			cfRecs = []model.KeywordRecommendation{}
 		}
-
-		trendingRecs, _, err := s.cfService.GetFrequentlySearchedByAPIKey(ctx, req.APIKey, nil, limit)
-		if err != nil {
-			trendingRecs = []model.KeywordRecommendation{}
-		}
-		response.CFRecommendations = cfRecs
-		response.TrendingKeywords = trendingRecs
+		//response.CFRecommendations = cfRecs
 	}
 
-	if req.IncludeTrend && len(trendingRecs) == 0 {
-		trendingRecs, _, err = s.cfService.GetFrequentlySearchedByAPIKey(ctx, req.APIKey, nil, limit)
+	if req.IncludeTrend {
+		trendingRecs, _, err = s.cfService.GetFrequentlySearchedByAPIKey(ctx, req.APIKey, nil, 0)
 		if err != nil {
 			trendingRecs = []model.KeywordRecommendation{}
 		}
@@ -84,6 +79,48 @@ func (s *RecommendationRankingService) GetRecommendations(ctx context.Context, r
 	}
 
 	finalRecs := s.RankRecommendations(ctx, req.Keyword, req.UserID, req.APIKey, cbfRecs, cfRecs)
+	response.Total = int64(len(finalRecs))
+	take := limit
+
+	if len(finalRecs) == 0 {
+		return response, nil
+	}
+
+	if req.Cursor != nil {
+		cursorInfo, err := pagination.DecodeReelsCursor(*req.Cursor)
+		if err != nil {
+			return nil, err
+		}
+		take = limit + cursorInfo.Start + 1
+		if cursorInfo.Start > len(finalRecs) {
+			return response, nil
+		} else {
+			if take > len(finalRecs) {
+				take = len(finalRecs)
+				finalRecs = finalRecs[cursorInfo.Start-1:]
+			} else {
+				finalRecs = finalRecs[cursorInfo.Start:take]
+			}
+		}
+	}
+
+	hasMore := len(finalRecs) > limit
+	var nextCursor string
+	if hasMore {
+		finalRecs = finalRecs[:limit]
+		if len(finalRecs) == limit {
+			cursorInfo := pagination.CursorInfoForReels{
+				ID:    "",
+				Start: take,
+			}
+			nextCursor, _ = pagination.EncodeCursorForReels(cursorInfo)
+			response.NextCursor = &nextCursor
+			response.HasNext = true
+		}
+	} else {
+		response.HasNext = false
+	}
+
 	response.AllRecommendations = finalRecs
 
 	return response, nil

@@ -419,10 +419,9 @@ definitions:
   model.NotifyVideoViewRequest:
     properties:
       current_time:
-        minimum: 0
         type: integer
-    required:
-    - current_time
+      view_event:
+        type: string
     type: object
   model.PostListResponse:
     properties:
@@ -593,21 +592,6 @@ definitions:
     - description
     - participants
     type: object
-  model.RecommendationRequest:
-    properties:
-      include_cbf:
-        type: boolean
-      include_cf:
-        type: boolean
-      include_trend:
-        type: boolean
-      keyword:
-        type: string
-      limit:
-        type: integer
-    required:
-    - keyword
-    type: object
   model.RecommendationResponse:
     properties:
       all_recommendations:
@@ -622,10 +606,16 @@ definitions:
         items:
           $ref: '#/definitions/model.KeywordRecommendation'
         type: array
+      has_next:
+        type: boolean
       keyword:
+        type: string
+      next_cursor:
         type: string
       requested_at:
         type: string
+      total:
+        type: integer
       trending_keywords:
         items:
           $ref: '#/definitions/model.KeywordRecommendation'
@@ -656,10 +646,12 @@ definitions:
     - ReelApprovingStatusRejected
   model.ReelCursorResponse:
     properties:
-      has_more:
+      has_next:
         type: boolean
       next_cursor:
         type: string
+      number_of_items:
+        type: integer
       reels:
         items:
           $ref: '#/definitions/model.ReelResponse'
@@ -3175,17 +3167,30 @@ paths:
       tags:
       - posts
   /recommendation:
-    post:
+    get:
       consumes:
       - application/json
       description: recommendation that a user is watching a video
       parameters:
-      - description: Get recommendations request
-        in: body
-        name: request
+      - in: query
+        name: cursor
+        type: string
+      - in: query
+        name: include_cbf
+        type: boolean
+      - in: query
+        name: include_cf
+        type: boolean
+      - in: query
+        name: include_trend
+        type: boolean
+      - in: query
+        name: keyword
         required: true
-        schema:
-          $ref: '#/definitions/model.RecommendationRequest'
+        type: string
+      - in: query
+        name: limit
+        type: integer
       - description: Api key
         in: query
         name: api_key
@@ -3273,6 +3278,14 @@ paths:
         name: api_key
         required: true
         type: string
+      - description: Cursor
+        in: query
+        name: cursor
+        type: string
+      - description: Limit
+        in: query
+        name: limit
+        type: string
       produces:
       - application/json
       responses:
@@ -3310,6 +3323,18 @@ paths:
         name: api_key
         required: true
         type: string
+      - description: Search
+        in: query
+        name: search
+        type: string
+      - description: Limit
+        in: query
+        name: limit
+        type: integer
+      - description: Cursor
+        in: query
+        name: cursor
+        type: string
       produces:
       - application/json
       responses:
@@ -3342,11 +3367,6 @@ paths:
       - application/json
       description: recommendation that a user is watching a video
       parameters:
-      - description: User ID
-        in: query
-        name: user_id
-        required: true
-        type: string
       - description: Api key
         in: query
         name: api_key
@@ -3929,7 +3949,7 @@ paths:
       summary: Like a post
       tags:
       - posts
-  /reels/{id}/notify-view:
+  /reels/{id}/notify-views:
     post:
       consumes:
       - application/json
@@ -3938,6 +3958,11 @@ paths:
       - description: Reel ID
         in: path
         name: id
+        required: true
+        type: string
+      - description: Reel ID
+        in: path
+        name: api_key
         required: true
         type: string
       - description: View notification request
@@ -4572,6 +4597,11 @@ paths:
         minimum: 1
         name: size
         type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -4612,6 +4642,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -4645,6 +4680,11 @@ paths:
         minimum: 1
         name: limit
         type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:

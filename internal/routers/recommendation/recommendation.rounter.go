@@ -14,7 +14,7 @@ func (rcmd *RecommendationRouter) InitRecommendationRoutes(Router *gin.RouterGro
 	rcmdRouter.Use(middlewares.JwtAuthMiddleware())
 	{
 		// Combined recommendations
-		rcmdRouter.POST("", recommendation.Recommendation.GetRecommendations)
+		rcmdRouter.GET("", recommendation.Recommendation.GetRecommendations)
 
 		// Content-based filtering
 		rcmdRouter.GET("/cbf", recommendation.Recommendation.GetCBFRecommendations)

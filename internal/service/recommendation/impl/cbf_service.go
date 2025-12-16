@@ -99,10 +99,10 @@ func (s *CBFService) GenerateSimilarities(ctx context.Context, keyword string, a
 	return relations, nil
 }
 
-func (s *CBFService) GetRelatedKeywords(ctx context.Context, keyword, apiKey string, limit int) ([]model.KeywordRecommendation, error) {
+func (s *CBFService) GetRelatedKeywords(ctx context.Context, keyword, apiKey string, limit int, cursor *string) ([]model.KeywordRecommendation, *string, error) {
 	matrix, err := s.similarityMatrixRepo.GetByKeyword(ctx, keyword, apiKey)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	var recommendations []model.KeywordRecommendation
@@ -118,34 +118,32 @@ func (s *CBFService) GetRelatedKeywords(ctx context.Context, keyword, apiKey str
 		}
 	}
 
-	if len(recommendations) < limit {
-		relations, err := s.keywordRelationRepo.GetRelatedKeywords(ctx, keyword, apiKey, int64(limit*2))
-		if err != nil {
-			return nil, err
+	relations, _, _, err := s.keywordRelationRepo.GetRelatedKeywords(ctx, keyword, apiKey, int64(limit*2), nil)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	seen := make(map[string]bool)
+	for _, rec := range recommendations {
+		seen[rec.Keyword] = true
+	}
+
+	for _, rel := range relations {
+		relatedKw := rel.Keyword2
+		if rel.Keyword1 == keyword {
+			relatedKw = rel.Keyword2
+		} else {
+			relatedKw = rel.Keyword1
 		}
 
-		seen := make(map[string]bool)
-		for _, rec := range recommendations {
-			seen[rec.Keyword] = true
-		}
-
-		for _, rel := range relations {
-			relatedKw := rel.Keyword2
-			if rel.Keyword1 == keyword {
-				relatedKw = rel.Keyword2
-			} else {
-				relatedKw = rel.Keyword1
-			}
-
-			if !seen[relatedKw] {
-				recommendations = append(recommendations, model.KeywordRecommendation{
-					Keyword:  relatedKw,
-					Score:    rel.SimilarityScore,
-					CBFScore: rel.SimilarityScore,
-					Reason:   "Related keyword",
-				})
-				seen[relatedKw] = true
-			}
+		if !seen[relatedKw] {
+			recommendations = append(recommendations, model.KeywordRecommendation{
+				Keyword:  relatedKw,
+				Score:    rel.SimilarityScore,
+				CBFScore: rel.SimilarityScore,
+				//Reason:   "Related keyword",
+			})
+			seen[relatedKw] = true
 		}
 	}
 
@@ -155,7 +153,7 @@ func (s *CBFService) GetRelatedKeywords(ctx context.Context, keyword, apiKey str
 		recommendations = recommendations[:limit]
 	}
 
-	return recommendations, nil
+	return recommendations, nil, nil
 }
 
 func (s *CBFService) ComputeSimilarityMatrix(ctx context.Context, apiKey string) error {

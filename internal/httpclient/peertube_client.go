@@ -40,8 +40,9 @@ func NewPeerTubeClient() *PeerTubeClient {
 	}
 }
 
-func (pc *PeerTubeClient) NotifyVideoView(ctx context.Context, videoID string, currentTime int, token string) error {
+func (pc *PeerTubeClient) NotifyVideoView(ctx context.Context, videoID string, currentTime int64, token string, sessionId string) error {
 	endpoint := fmt.Sprintf("/api/v1/videos/%s/views", videoID)
+	fmt.Println("Notify video view", videoID, currentTime, sessionId)
 
 	req, err := pc.NewRequest("PUT", endpoint, map[string]interface{}{"currentTime": currentTime})
 	if err != nil {
