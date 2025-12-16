@@ -25,6 +25,7 @@ type (
 	IKeywordLoggingService interface {
 		LogKeyword(ctx context.Context, keyword, userID, apiKey string, metadata map[string]interface{}) error
 		UpdateStats(ctx context.Context, keyword, apiKey string) error
+		SyncRecommendations()
 	}
 
 	IRecommendationRankingService interface {

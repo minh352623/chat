@@ -110,7 +110,7 @@ func InitServiceInterface() {
 
 	cbfService := recommendationImpl.NewCBFService(newKeywordStatsRepo, newKeywordRelationRepo, newSimilarityMatrixRepo)
 	cfService := recommendationImpl.NewCFService(newKeywordStatsRepo, newKeywordRelationRepo, newUserProfileRepo, newSearchHistoryRepo)
-	keywordLoggingService := recommendationImpl.NewKeywordLoggingService(newSearchHistoryRepo, newKeywordStatsRepo, newUserProfileRepo)
+	keywordLoggingService := recommendationImpl.NewKeywordLoggingService(newSearchHistoryRepo, newKeywordStatsRepo, newUserProfileRepo, cbfService, cfService)
 
 	recommendation.InitRecommendationService(
 		cbfService,

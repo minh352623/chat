@@ -283,20 +283,18 @@ func (s *peerTubeService) ListVideos(ctx context.Context, mapping *model.PeerTub
 
 	//params.Tags = append(params.Tags, fmt.Sprintf("#%s", applicationInfo.Slug))
 	if params.Search != nil && *params.Search != "" {
-		go func() {
-			bgCtx := context.Background()
-			_ = searchHistory.SearchHistoryService().SearchWithRecommendations(
-				bgCtx,
-				mapping.UserID,
-				*params.Search,
-				model.ReelSearchHistoryType,
-				map[string]interface{}{
-					"application": applicationInfo.Name,
-					"api_key":     apiKey,
-				},
-				apiKey,
-			)
-		}()
+		bgCtx := context.Background()
+		_ = searchHistory.SearchHistoryService().SearchWithRecommendations(
+			bgCtx,
+			mapping.UserID,
+			*params.Search,
+			model.ReelSearchHistoryType,
+			map[string]interface{}{
+				"application": applicationInfo.Name,
+				"api_key":     apiKey,
+			},
+			apiKey,
+		)
 	}
 	return s.peerTubeClient.ListVideos(ctx, params, token)
 }

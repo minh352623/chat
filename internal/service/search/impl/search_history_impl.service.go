@@ -8,6 +8,7 @@ import (
 	searchHistory "ecom/internal/service/search"
 	"ecom/pkg/pagination"
 	"fmt"
+	"sync"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -23,9 +24,24 @@ func NewSearchHistoryService(repo repo.ISearchHistoryRepository) searchHistory.I
 
 func (s *service) SearchWithRecommendations(ctx context.Context, userID, query string, searchType model.SearchHistoryType, metadata map[string]interface{}, apiKey string) error {
 	// 1. Log the search
-	err := recommendation.GetKeywordLoggingService().LogKeyword(ctx, query, userID, apiKey, map[string]interface{}{
-		"ip": "192.168.1.1",
-	})
+	var (
+		wg  sync.WaitGroup
+		err error
+	)
+
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		err = recommendation.GetKeywordLoggingService().LogKeyword(ctx, query, userID, apiKey, map[string]interface{}{
+			"ip": "",
+		})
+	}()
+	go func() {
+		defer wg.Done()
+		recommendation.GetKeywordLoggingService().SyncRecommendations()
+	}()
+	wg.Wait()
+
 	if err != nil {
 		return err
 	}

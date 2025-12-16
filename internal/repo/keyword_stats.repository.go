@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"ecom/pkg/pagination"
+	"errors"
 	"time"
 
 	"ecom/internal/model"
@@ -51,12 +52,12 @@ func (r *keywordStatsRepository) Create(ctx context.Context, stats *model.Keywor
 func (r *keywordStatsRepository) GetByKeywordAndAPIKey(ctx context.Context, keyword, apiKey string) (*model.KeywordStats, error) {
 	var stats model.KeywordStats
 	err := r.db.Collection(keywordStatsCollection).FindOne(ctx, bson.M{
-		"keyword": keyword,
+		"keyword": bson.M{"$regex": keyword, "$options": "i"},
 		"api_key": apiKey,
 	}).Decode(&stats)
 
 	if err != nil {
-		if err == mongo.ErrNoDocuments {
+		if errors.Is(mongo.ErrNoDocuments, err) {
 			return nil, nil
 		}
 		return nil, err
