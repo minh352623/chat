@@ -80,8 +80,22 @@ func (rc *RecommendationController) GetRecommendations(c *gin.Context) {
 		response.ErrorResponse(c, http.StatusBadRequest, err.Error())
 		return
 	}
+	var res []map[string]interface{}
 
-	response.SuccessResponse(c, http.StatusOK, result)
+	for _, rec := range result.AllRecommendations {
+		res = append(res, map[string]interface{}{
+			"keyword": rec.Keyword,
+			"score":   rec.Score,
+		})
+	}
+
+	response.SuccessResponse(c, http.StatusOK, map[string]interface{}{
+		"all_recommendations": res,
+		"requested_at":        result.RequestedAt,
+		"next_cursor":         result.NextCursor,
+		"has_next":            result.HasNext,
+		"total":               result.Total,
+	})
 }
 
 // GetCBFRecommendations godoc

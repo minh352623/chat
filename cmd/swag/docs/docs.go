@@ -3271,8 +3271,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "name": "keyword",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     },
                     {
                         "type": "integer",
