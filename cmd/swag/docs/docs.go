@@ -5204,9 +5204,9 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Reel ID",
+                        "description": "api_key",
                         "name": "api_key",
-                        "in": "path",
+                        "in": "query",
                         "required": true
                     },
                     {

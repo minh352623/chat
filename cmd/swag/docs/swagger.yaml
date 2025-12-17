@@ -3959,8 +3959,8 @@ paths:
         name: id
         required: true
         type: string
-      - description: Reel ID
-        in: path
+      - description: api_key
+        in: query
         name: api_key
         required: true
         type: string

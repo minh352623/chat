@@ -40,7 +40,7 @@ func NewReelController() *ReelController {
 // @Produce json
 // @Security bearerToken
 // @Param id path string true "Reel ID"
-// @Param api_key path string true "Reel ID"
+// @Param api_key query string true "api_key"
 // @Param request body model.NotifyVideoViewRequest true "View notification request"
 // @Success 200 {object} response.ResponseData
 // @Failure 400 {object} response.ResponseData
@@ -56,9 +56,14 @@ func (c *ReelController) NotifyVideoView(ctx *gin.Context) {
 		return
 	}
 
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
 	// Get reel ID from path
 	reelID := ctx.Param("id")
-	apiKey := ctx.Param("api_key")
 	if reelID == "" {
 		response.ErrorResponse(ctx, http.StatusBadRequest, "Reel ID is required")
 		return
