@@ -29,13 +29,13 @@ func NewRecommendationController() *RecommendationController {
 // @Accept json
 // @Produce json
 // @Security bearerToken
-// @Param request body model.RecommendationRequest true "Get recommendations request"
+// @Param request query model.RecommendationRequest false "Get recommendations request"
 // @Success 200 {object} model.RecommendationResponse
 // @Failure 400 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /recommendation [post]
 // @Param api_key query string true "Api key"
+// @Router /recommendation [get]
 func (rc *RecommendationController) GetRecommendations(c *gin.Context) {
 	userInfo, err := auth.BindUserInfo(c)
 	if err != nil {
@@ -49,7 +49,7 @@ func (rc *RecommendationController) GetRecommendations(c *gin.Context) {
 	}
 
 	var req model.RecommendationRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := c.ShouldBindQuery(&req); err != nil {
 		response.ErrorResponse(c, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -61,7 +61,7 @@ func (rc *RecommendationController) GetRecommendations(c *gin.Context) {
 	if !req.IncludeCBF && !req.IncludeCF && !req.IncludeTrend {
 		req.IncludeCBF = true
 		req.IncludeCF = true
-		req.IncludeTrend = true
+		//req.IncludeTrend = true
 	}
 
 	recommendationArgs := model.RecommendationArgs{
@@ -69,6 +69,7 @@ func (rc *RecommendationController) GetRecommendations(c *gin.Context) {
 		APIKey:       apiKey,
 		Keyword:      req.Keyword,
 		Limit:        req.Limit,
+		Cursor:       req.Cursor,
 		IncludeCBF:   req.IncludeCBF,
 		IncludeCF:    req.IncludeCF,
 		IncludeTrend: req.IncludeTrend,
@@ -107,7 +108,7 @@ func (rc *RecommendationController) GetCBFRecommendations(c *gin.Context) {
 		return
 	}
 
-	recs, err := recommendation.GetCBFService().GetRelatedKeywords(c, keyword, apiKey, limit)
+	recs, _, err := recommendation.GetCBFService().GetRelatedKeywords(c, keyword, apiKey, limit, nil)
 	if err != nil {
 		response.ErrorResponse(c, http.StatusInternalServerError, err.Error())
 		return
@@ -129,6 +130,8 @@ func (rc *RecommendationController) GetCBFRecommendations(c *gin.Context) {
 // @Security bearerToken
 // @Param keyword query string true "Keyword"
 // @Param api_key query string true "Api key"
+// @Param cursor query string false "Cursor"
+// @Param limit query string false "Limit"
 // @Success 200 {object} []model.KeywordRecommendation
 // @Failure 400 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
@@ -137,14 +140,20 @@ func (rc *RecommendationController) GetCBFRecommendations(c *gin.Context) {
 func (rc *RecommendationController) GetCFRecommendations(c *gin.Context) {
 	keyword := c.Query("keyword")
 	apiKey := c.Query("api_key")
-	limit := 10
+	cursor := c.Query("cursor")
+	limit := c.Query("limit")
+	limitInt, _ := strconv.Atoi(limit)
+
+	if limit == "" {
+		limitInt = 10
+	}
 
 	if keyword == "" || apiKey == "" {
 		response.ErrorResponse(c, http.StatusBadRequest, "keyword and api_key are required")
 		return
 	}
 
-	recs, err := recommendation.GetCFService().GetCoOccurrenceBasedRecommendations(c, keyword, apiKey, limit)
+	recs, total, nextCursor, err := recommendation.GetCFService().GetCoOccurrenceBasedRecommendations(c, keyword, apiKey, limitInt, &cursor)
 	if err != nil {
 		response.ErrorResponse(c, http.StatusInternalServerError, err.Error())
 		return
@@ -153,6 +162,9 @@ func (rc *RecommendationController) GetCFRecommendations(c *gin.Context) {
 	response.SuccessResponse(c, http.StatusOK, gin.H{
 		"keyword":             keyword,
 		"recommendations":     recs,
+		"next_cursor":         nextCursor,
+		"has_next":            nextCursor != nil,
+		"total":               total,
 		"recommendation_type": "collaborative_filtering",
 	})
 }
@@ -176,7 +188,6 @@ func (rc *RecommendationController) GetCFRecommendations(c *gin.Context) {
 func (rc *RecommendationController) GetTrendingKeywords(c *gin.Context) {
 	apiKey := c.Query("api_key")
 	cursor := c.Query("cursor")
-	//search := c.Query("search")
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
 
 	if apiKey == "" {

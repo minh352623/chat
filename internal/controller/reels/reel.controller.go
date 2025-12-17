@@ -2,8 +2,10 @@ package reels
 
 import (
 	"bytes"
+	"ecom/global"
 	"ecom/internal/model"
 	"ecom/internal/service/peertube"
+	"ecom/internal/service/redis"
 	"ecom/internal/service/reels"
 	"ecom/internal/utils"
 	"ecom/internal/utils/auth"
@@ -18,6 +20,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+	"go.uber.org/zap"
 )
 
 var Reels = new(ReelController)
@@ -36,6 +40,7 @@ func NewReelController() *ReelController {
 // @Produce json
 // @Security bearerToken
 // @Param id path string true "Reel ID"
+// @Param api_key path string true "Reel ID"
 // @Param request body model.NotifyVideoViewRequest true "View notification request"
 // @Success 200 {object} response.ResponseData
 // @Failure 400 {object} response.ResponseData
@@ -53,31 +58,62 @@ func (c *ReelController) NotifyVideoView(ctx *gin.Context) {
 
 	// Get reel ID from path
 	reelID := ctx.Param("id")
+	apiKey := ctx.Param("api_key")
 	if reelID == "" {
 		response.ErrorResponse(ctx, http.StatusBadRequest, "Reel ID is required")
 		return
 	}
 
-	// Parse request body
-	var req model.NotifyVideoViewRequest
+	var (
+		req         model.NotifyVideoViewRequest
+		detailVideo *model.ReelResponse
+	)
+	cacheKey := fmt.Sprintf("video_session:%s:%s", userInfo.Sub.String(), reelID)
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		response.ErrorResponse(ctx, http.StatusBadRequest, "Invalid request body")
 		return
 	}
 
-	// Get PeerTube user mapping
 	userMapping, err := peertube.PeerTubeService().GetPeerTubeUserMapping(ctx, userInfo.Sub.String(), *userInfo)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusNotFound, "Failed to get user mapping")
 		return
 	}
 
-	// Call service to notify video view
+	detailVideo, _ = reels.ReelInfoService().GetReelByID(ctx, reelID, userInfo.Sub.String(), apiKey, *userInfo)
+	if detailVideo == nil {
+		response.ErrorResponse(ctx, http.StatusNotFound, "Failed to get reel detail")
+		return
+	}
+	sessionID := uuid.New().String()
+	currentTime := int64(0)
+	cacheValue, err := redis.RedisService().Get(ctx, cacheKey)
+	if err == nil && cacheValue != "" {
+		var data model.CachedVideoSession
+		if err := json.Unmarshal([]byte(cacheValue), &data); err == nil {
+			now := time.Now().Unix()
+			currentTime = now - data.CurrentTime
+			sessionID = data.SessionID
+		}
+	} else {
+		duration := *detailVideo.Media[0].Duration
+		fmt.Println(time.Second*time.Duration(duration), "CachedSeconds")
+		jsonRes, _ := json.Marshal(model.CachedVideoSession{
+			SessionID:   sessionID,
+			CurrentTime: time.Now().Unix(),
+		})
+
+		if err := redis.RedisService().Set(ctx, cacheKey, string(jsonRes), time.Second*time.Duration(duration)); err != nil {
+			global.Logger.Error("Failed to cache session ID", zap.Error(err))
+		}
+	}
+
 	if err := peertube.PeerTubeService().NotifyVideoView(
 		ctx,
 		reelID,
-		req.CurrentTime,
+		currentTime,
 		userMapping,
+		sessionID,
 	); err != nil {
 		response.ErrorResponse(ctx, http.StatusNotFound, "Failed to notify video view: "+err.Error())
 		return

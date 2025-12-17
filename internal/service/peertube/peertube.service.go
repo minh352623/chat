@@ -12,7 +12,7 @@ type IPeerTubeService interface {
 	FindUsersMapping(ctx context.Context, accountIDs []int) ([]model.PeerTubeUserMapping, error)
 	FindUserMappingByAccountID(ctx context.Context, accountID int) (*model.PeerTubeUserMapping, error)
 	GetPeerTubeUserMappingForAdmin(ctx context.Context, userID string, userInfo ...model.JwtPayloadKc) (*model.PeerTubeUserMapping, error)
-	NotifyVideoView(ctx context.Context, videoID string, currentTime int, userMapping *model.PeerTubeUserMapping) error
+	NotifyVideoView(ctx context.Context, videoID string, currentTime int64, userMapping *model.PeerTubeUserMapping, sessionId string) error
 	UploadVideoPeerTube(ctx context.Context, videoFile []byte, userMapping *model.PeerTubeUserMapping, uploadReq model.PeerTubeVideoUploadRequest) (*model.VideoUploadResponse, error)
 	UpdateVideoStatusInPeerTube(ctx context.Context, reelID string, privacy model.PeerTubeVideoPrivacy, token string) error
 	UpdateVideoInPeerTube(ctx context.Context, reelID string, updateReq model.PeerTubeVideoUpdateRequest, userMapping *model.PeerTubeUserMapping) error

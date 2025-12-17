@@ -3230,7 +3230,7 @@ const docTemplate = `{
             }
         },
         "/recommendation": {
-            "post": {
+            "get": {
                 "security": [
                     {
                         "bearerToken": []
@@ -3249,13 +3249,35 @@ const docTemplate = `{
                 "summary": "Recommendations",
                 "parameters": [
                     {
-                        "description": "Get recommendations request",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/model.RecommendationRequest"
-                        }
+                        "type": "string",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "name": "include_cbf",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "name": "include_cf",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "name": "include_trend",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "keyword",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "name": "limit",
+                        "in": "query"
                     },
                     {
                         "type": "string",
@@ -3390,6 +3412,18 @@ const docTemplate = `{
                         "name": "api_key",
                         "in": "query",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Cursor",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -3448,6 +3482,24 @@ const docTemplate = `{
                         "name": "api_key",
                         "in": "query",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Cursor",
+                        "name": "cursor",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -3500,13 +3552,6 @@ const docTemplate = `{
                 ],
                 "summary": "User Search History",
                 "parameters": [
-                    {
-                        "type": "string",
-                        "description": "User ID",
-                        "name": "user_id",
-                        "in": "query",
-                        "required": true
-                    },
                     {
                         "type": "string",
                         "description": "Api key",
@@ -5132,7 +5177,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/reels/{id}/notify-view": {
+        "/reels/{id}/notify-views": {
             "post": {
                 "security": [
                     {
@@ -5155,6 +5200,13 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Reel ID",
                         "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Reel ID",
+                        "name": "api_key",
                         "in": "path",
                         "required": true
                     },
@@ -5335,6 +5387,13 @@ const docTemplate = `{
                         "description": "Page size",
                         "name": "size",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -5431,6 +5490,13 @@ const docTemplate = `{
                         "description": "Limit",
                         "name": "limit",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -5462,6 +5528,13 @@ const docTemplate = `{
                         "description": "Search history ID",
                         "name": "id",
                         "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
                         "required": true
                     }
                 ],
@@ -6161,13 +6234,12 @@ const docTemplate = `{
         },
         "model.NotifyVideoViewRequest": {
             "type": "object",
-            "required": [
-                "current_time"
-            ],
             "properties": {
                 "current_time": {
-                    "type": "integer",
-                    "minimum": 0
+                    "type": "integer"
+                },
+                "view_event": {
+                    "type": "string"
                 }
             }
         },
@@ -6421,29 +6493,6 @@ const docTemplate = `{
                 }
             }
         },
-        "model.RecommendationRequest": {
-            "type": "object",
-            "required": [
-                "keyword"
-            ],
-            "properties": {
-                "include_cbf": {
-                    "type": "boolean"
-                },
-                "include_cf": {
-                    "type": "boolean"
-                },
-                "include_trend": {
-                    "type": "boolean"
-                },
-                "keyword": {
-                    "type": "string"
-                },
-                "limit": {
-                    "type": "integer"
-                }
-            }
-        },
         "model.RecommendationResponse": {
             "type": "object",
             "properties": {
@@ -6465,11 +6514,20 @@ const docTemplate = `{
                         "$ref": "#/definitions/model.KeywordRecommendation"
                     }
                 },
+                "has_next": {
+                    "type": "boolean"
+                },
                 "keyword": {
+                    "type": "string"
+                },
+                "next_cursor": {
                     "type": "string"
                 },
                 "requested_at": {
                     "type": "string"
+                },
+                "total": {
+                    "type": "integer"
                 },
                 "trending_keywords": {
                     "type": "array",
@@ -6514,11 +6572,14 @@ const docTemplate = `{
         "model.ReelCursorResponse": {
             "type": "object",
             "properties": {
-                "has_more": {
+                "has_next": {
                     "type": "boolean"
                 },
                 "next_cursor": {
                     "type": "string"
+                },
+                "number_of_items": {
+                    "type": "integer"
                 },
                 "reels": {
                     "type": "array",

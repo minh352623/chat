@@ -33,7 +33,7 @@ func NewPeerTubeService(
 	}
 }
 
-func (s *peerTubeService) NotifyVideoView(ctx context.Context, videoID string, currentTime int, userMapping *model.PeerTubeUserMapping) error {
+func (s *peerTubeService) NotifyVideoView(ctx context.Context, videoID string, currentTime int64, userMapping *model.PeerTubeUserMapping, sessionId string) error {
 	var token string
 
 	if userMapping != nil {
@@ -44,7 +44,7 @@ func (s *peerTubeService) NotifyVideoView(ctx context.Context, videoID string, c
 		token = tokenResp.AccessToken
 	}
 
-	if err := s.peerTubeClient.NotifyVideoView(ctx, videoID, currentTime, token); err != nil {
+	if err := s.peerTubeClient.NotifyVideoView(ctx, videoID, currentTime, token, sessionId); err != nil {
 		return fmt.Errorf("failed to notify video view: %w", err)
 	}
 
@@ -283,18 +283,20 @@ func (s *peerTubeService) ListVideos(ctx context.Context, mapping *model.PeerTub
 
 	//params.Tags = append(params.Tags, fmt.Sprintf("#%s", applicationInfo.Slug))
 	if params.Search != nil && *params.Search != "" {
-		bgCtx := context.Background()
-		_ = searchHistory.SearchHistoryService().SearchWithRecommendations(
-			bgCtx,
-			mapping.UserID,
-			*params.Search,
-			model.ReelSearchHistoryType,
-			map[string]interface{}{
-				"application": applicationInfo.Name,
-				"api_key":     apiKey,
-			},
-			apiKey,
-		)
+		go func(searchTerm string, userID string, appName string, apiKey string) {
+			bgCtx := context.Background()
+			_ = searchHistory.SearchHistoryService().SearchWithRecommendations(
+				bgCtx,
+				userID,
+				searchTerm,
+				model.ReelSearchHistoryType,
+				map[string]interface{}{
+					"application": appName,
+					"api_key":     apiKey,
+				},
+				apiKey,
+			)
+		}(*params.Search, mapping.UserID, applicationInfo.Name, apiKey)
 	}
 	return s.peerTubeClient.ListVideos(ctx, params, token)
 }

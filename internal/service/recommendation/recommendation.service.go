@@ -9,14 +9,14 @@ import (
 type (
 	ICBFService interface {
 		GenerateSimilarities(ctx context.Context, keyword string, apiKey string) ([]model.KeywordRelation, error)
-		GetRelatedKeywords(ctx context.Context, keyword, apiKey string, limit int) ([]model.KeywordRecommendation, error)
+		GetRelatedKeywords(ctx context.Context, keyword, apiKey string, limit int, cursor *string) ([]model.KeywordRecommendation, *string, error)
 		ComputeSimilarityMatrix(ctx context.Context, apiKey string) error
 		UpdateSimilarities(ctx context.Context, keyword, apiKey string) error
 	}
 
 	ICFService interface {
 		GetFrequentlySearchedByAPIKey(ctx context.Context, apiKey string, cursor *pagination.CursorInfo, limit int) ([]model.KeywordRecommendation, string, error)
-		GetCoOccurrenceBasedRecommendations(ctx context.Context, keyword, apiKey string, limit int) ([]model.KeywordRecommendation, error)
+		GetCoOccurrenceBasedRecommendations(ctx context.Context, keyword, apiKey string, limit int, cursor *string) ([]model.KeywordRecommendation, int64, *string, error)
 		ComputeUserKeywordMatrix(ctx context.Context, userID, apiKey string) (map[string]int64, error)
 		GetUserSearchHistory(ctx context.Context, userID, apiKey string, limit int) ([]model.KeywordRecommendation, error)
 		ComputeKeywordCoOccurrence(ctx context.Context, apiKey string) error

@@ -17,6 +17,7 @@ const searchHistoryCollection = "search_history"
 type ISearchHistoryRepository interface {
 	Create(ctx context.Context, history *model.SearchHistory) error
 	List(ctx context.Context, filter model.SearchHistoryFilter, extraFilter *bson.M) ([]model.SearchHistory, int64, error)
+	TotalSearchHistory(ctx context.Context, apiKey string) (int64, error)
 	DeleteByID(ctx context.Context, id string, userID string) error
 	DeleteAllForUser(ctx context.Context, userID string) error
 	GetSearchHistoryByID(ctx context.Context, id string) (model.SearchHistory, error)
@@ -28,6 +29,19 @@ type searchHistoryRepository struct {
 
 func NewSearchHistoryRepository(db *mongo.Database) ISearchHistoryRepository {
 	return &searchHistoryRepository{db: db}
+}
+
+func (r *searchHistoryRepository) TotalSearchHistory(ctx context.Context, apiKey string) (int64, error) {
+	query := bson.M{
+		"api_key": apiKey,
+	}
+
+	total, err := r.db.Collection(searchHistoryCollection).CountDocuments(ctx, query)
+	if err != nil {
+		return 0, err
+	}
+
+	return total, nil
 }
 
 func (r *searchHistoryRepository) Create(ctx context.Context, history *model.SearchHistory) error {

@@ -2,14 +2,14 @@ package impl
 
 import (
 	"context"
+	"ecom/internal/model"
+	"ecom/internal/repo"
 	"ecom/internal/service/recommendation"
 	"ecom/pkg/pagination"
+	"fmt"
 	"math"
 	"sort"
 	"strings"
-
-	"ecom/internal/model"
-	"ecom/internal/repo"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
@@ -79,13 +79,15 @@ func (s *CFService) GetFrequentlySearchedByAPIKey(ctx context.Context, apiKey st
 	return recommendations, nextCursor, nil
 }
 
-func (s *CFService) GetCoOccurrenceBasedRecommendations(ctx context.Context, keyword, apiKey string, limit int) ([]model.KeywordRecommendation, error) {
-	relations, err := s.keywordRelationRepo.GetRelatedKeywords(ctx, keyword, apiKey, int64(limit*2))
+func (s *CFService) GetCoOccurrenceBasedRecommendations(ctx context.Context, keyword, apiKey string, limit int, cursor *string) ([]model.KeywordRecommendation, int64, *string, error) {
+	relations, _, _, err := s.keywordRelationRepo.GetRelatedKeywords(ctx, keyword, apiKey, int64(limit*2), cursor)
 	if err != nil {
-		return nil, err
+		return nil, 0, nil, err
 	}
 
-	var recommendations []model.KeywordRecommendation
+	var (
+		recommendations []model.KeywordRecommendation
+	)
 	seen := make(map[string]bool)
 
 	for _, rel := range relations {
@@ -93,33 +95,26 @@ func (s *CFService) GetCoOccurrenceBasedRecommendations(ctx context.Context, key
 		if rel.Keyword1 == keyword {
 			relatedKw = rel.Keyword2
 		} else {
-			relatedKw = rel.Keyword1
+			isIncludeKeyword := strings.Contains(strings.ToLower(strings.TrimSpace(relatedKw)), strings.ToLower(strings.TrimSpace(keyword)))
+			if !isIncludeKeyword {
+				relatedKw = rel.Keyword1
+			}
 		}
 
-		isIncludeKeyword := strings.Contains(strings.ToLower(strings.TrimSpace(relatedKw)), strings.ToLower(strings.TrimSpace(keyword)))
-
-		if !seen[relatedKw] && relatedKw != keyword && isIncludeKeyword {
+		if !seen[relatedKw] && relatedKw != keyword {
 			coOccScore := s.computeCoOccurrenceScore(rel.CoOccurrences, rel.SimilarityScore)
 			recommendations = append(recommendations, model.KeywordRecommendation{
 				Keyword:   relatedKw,
 				Score:     coOccScore,
 				CFScore:   coOccScore,
 				Frequency: rel.CoOccurrences,
-				Reason:    "Frequently searched together",
+				//Reason:    "Frequently searched together",
 			})
 			seen[relatedKw] = true
 		}
 	}
 
-	sort.Slice(recommendations, func(i, j int) bool {
-		return recommendations[i].Score > recommendations[j].Score
-	})
-
-	if len(recommendations) > limit {
-		recommendations = recommendations[:limit]
-	}
-
-	return recommendations, nil
+	return recommendations, 0, nil, nil
 }
 
 func (s *CFService) ComputeUserKeywordMatrix(ctx context.Context, userID, apiKey string) (map[string]int64, error) {
@@ -182,40 +177,75 @@ func (s *CFService) GetUserSearchHistory(ctx context.Context, userID, apiKey str
 	return recommendations, nil
 }
 
-func (s *CFService) ComputeKeywordCoOccurrence(ctx context.Context, apiKey string) error {
-	filter := model.SearchHistoryFilter{
-		Limit:  10000,
-		Offset: 0,
-	}
+func (s *CFService) processSearchHistoryBatch(ctx context.Context, histories []model.SearchHistory, apiKey string) error {
+	coOccurrences := make(map[string]map[string]int)
 
-	extraFilter := &bson.M{
-		"api_key": apiKey,
-	}
-
-	histories, _, err := s.searchHistoryRepo.List(ctx, filter, extraFilter)
-	if err != nil {
-		return err
-	}
-
-	userKeywords := make(map[string][]string)
 	for _, history := range histories {
-		userKeywords[history.UserID] = append(userKeywords[history.UserID], history.Query)
+		query := strings.TrimSpace(history.Query)
+		if query == "" {
+			continue
+		}
+
+		keywords := strings.Fields(query)
+		if len(keywords) < 2 {
+			continue
+		}
+
+		for i := 0; i < len(keywords); i++ {
+			kw1 := strings.ToLower(keywords[i])
+			if coOccurrences[kw1] == nil {
+				coOccurrences[kw1] = make(map[string]int)
+			}
+
+			for j := i + 1; j < len(keywords); j++ {
+				kw2 := strings.ToLower(keywords[j])
+				coOccurrences[kw1][kw2]++
+				if coOccurrences[kw2] == nil {
+					coOccurrences[kw2] = make(map[string]int)
+				}
+				coOccurrences[kw2][kw1]++
+			}
+		}
 	}
 
-	for _, keywords := range userKeywords {
-		for i := 0; i < len(keywords); i++ {
-			for j := i + 1; j < len(keywords); j++ {
-				kw1, kw2 := keywords[i], keywords[j]
-				if kw1 > kw2 {
-					kw1, kw2 = kw2, kw1
-				}
-
-				coOccSimilarity := 0.7
-				err := s.keywordRelationRepo.UpdateOrCreate(ctx, kw1, kw2, apiKey, coOccSimilarity)
-				if err != nil {
-					continue
-				}
+	for kw1, related := range coOccurrences {
+		for kw2, count := range related {
+			if kw1 >= kw2 {
+				continue
 			}
+			if err := s.keywordRelationRepo.UpdateOrCreate(ctx, kw1, kw2, apiKey, float64(count)); err != nil {
+				return fmt.Errorf("failed to update co-occurrence for %s-%s: %w", kw1, kw2, err)
+			}
+		}
+	}
+
+	return nil
+}
+
+func (s *CFService) ComputeKeywordCoOccurrence(ctx context.Context, apiKey string) error {
+	total, err := s.searchHistoryRepo.TotalSearchHistory(ctx, apiKey)
+	if err != nil {
+		return fmt.Errorf("failed to get total search history: %w", err)
+	}
+
+	batchSize := int64(500)
+	totalBatches := (total + batchSize - 1) / batchSize
+
+	for i := int64(0); i < totalBatches; i++ {
+		offset := i * batchSize
+
+		filter := model.SearchHistoryFilter{
+			Limit:  batchSize,
+			Offset: offset,
+		}
+
+		searchHistories, _, err := s.searchHistoryRepo.List(ctx, filter, &bson.M{"api_key": apiKey})
+		if err != nil {
+			return fmt.Errorf("failed to get search history batch %d: %w", i+1, err)
+		}
+
+		if err := s.processSearchHistoryBatch(ctx, searchHistories, apiKey); err != nil {
+			return fmt.Errorf("failed to process batch %d: %w", i+1, err)
 		}
 	}
 

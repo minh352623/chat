@@ -82,21 +82,23 @@ type KeywordRecommendation struct {
 }
 
 type RecommendationRequest struct {
-	Keyword      string `json:"keyword" binding:"required"`
-	Limit        int    `json:"limit"`
-	IncludeCBF   bool   `json:"include_cbf"`
-	IncludeCF    bool   `json:"include_cf"`
-	IncludeTrend bool   `json:"include_trend"`
+	Keyword      string  `form:"keyword" binding:"required"`
+	Limit        int     `form:"limit"`
+	Cursor       *string `form:"cursor"`
+	IncludeCBF   bool    `form:"include_cbf"`
+	IncludeCF    bool    `form:"include_cf"`
+	IncludeTrend bool    `form:"include_trend"`
 }
 
 type RecommendationArgs struct {
-	Keyword      string `json:"keyword" binding:"required"`
-	UserID       string `json:"user_id" binding:"required"`
-	APIKey       string `json:"api_key" binding:"required"`
-	Limit        int    `json:"limit"`
-	IncludeCBF   bool   `json:"include_cbf"`
-	IncludeCF    bool   `json:"include_cf"`
-	IncludeTrend bool   `json:"include_trend"`
+	Keyword      string  `json:"keyword" binding:"required"`
+	UserID       string  `json:"user_id" binding:"required"`
+	APIKey       string  `json:"api_key" binding:"required"`
+	Limit        int     `json:"limit"`
+	Cursor       *string `json:"cursor"`
+	IncludeCBF   bool    `json:"include_cbf"`
+	IncludeCF    bool    `json:"include_cf"`
+	IncludeTrend bool    `json:"include_trend"`
 }
 
 type RecommendationResponse struct {
@@ -106,6 +108,9 @@ type RecommendationResponse struct {
 	TrendingKeywords   []KeywordRecommendation `json:"trending_keywords,omitempty"`
 	AllRecommendations []KeywordRecommendation `json:"all_recommendations"`
 	RequestedAt        time.Time               `json:"requested_at"`
+	NextCursor         *string                 `json:"next_cursor,omitempty"`
+	HasNext            bool                    `json:"has_next"`
+	Total              int64                   `json:"total"`
 }
 
 type KeywordTokens struct {
