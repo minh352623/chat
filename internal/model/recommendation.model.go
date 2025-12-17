@@ -82,7 +82,7 @@ type KeywordRecommendation struct {
 }
 
 type RecommendationRequest struct {
-	Keyword      string  `form:"keyword" binding:"required"`
+	Keyword      string  `form:"keyword"`
 	Limit        int     `form:"limit"`
 	Cursor       *string `form:"cursor"`
 	IncludeCBF   bool    `form:"include_cbf"`
