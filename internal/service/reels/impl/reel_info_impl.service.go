@@ -384,10 +384,12 @@ func (reel *reelInfoServiceImpl) GetReelByID(ctx context.Context, reelID string,
 	}()
 	go func() {
 		defer wg.Done()
-		err = reels.ReelCacheService().GetCachedIsLiked(ctx, reelID, userID, &reelIsLiked)
+		userIsLike := map[string]interface{}{}
+		err = reels.ReelCacheService().GetCachedIsLiked(ctx, reelID, userID, &userIsLike)
 		if err != nil {
 			return
 		}
+		reelIsLiked = userIsLike["is_liked"].(bool)
 	}()
 	go func() {
 		defer wg.Done()

@@ -944,6 +944,7 @@ func (c *ReelController) Lists(ctx *gin.Context) {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
+	res.NumberOfItems = len(res.Reels)
 
 	response.SuccessResponse(ctx, http.StatusOK, res)
 }
