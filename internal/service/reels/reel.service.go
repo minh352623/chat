@@ -40,7 +40,8 @@ type (
 	IReelCacheService interface {
 		CacheTotalComments(ctx context.Context, reelID string, total int64) error
 		GetTotalComments(ctx context.Context, reelID string, total int64) error
-		GetCachedIsLiked(ctx context.Context, reelID string, userId string, result *bool) error
+		GetCachedIsLiked(ctx context.Context, reelID string, userId string, result *map[string]interface{}) error
+		CachedIsLiked(ctx context.Context, reelID string, isLiked bool, userID string) error
 		SerializePostData(data interface{}) (string, error)
 		DeserializeData(data string, result interface{}) error
 		GetTotalLikes(ctx context.Context, result *int64) error

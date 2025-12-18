@@ -110,7 +110,23 @@ func (p *reelCacheServiceImpl) CacheTotalComments(ctx context.Context, reelID st
 	return nil
 }
 
-func (p *reelCacheServiceImpl) GetCachedIsLiked(ctx context.Context, reelID string, userId string, result *bool) error {
+func (p *reelCacheServiceImpl) CachedIsLiked(ctx context.Context, reelID string, isLiked bool, userID string) error {
+	cacheKey := p.GenerateCacheKey(reelID, fmt.Sprintf("is_liked:%s", userID))
+	serializedData, err := json.Marshal(map[string]bool{"is_liked": isLiked})
+	if err != nil {
+		global.Logger.Error("Failed to serialize is_liked reel", zap.Error(err))
+		return fmt.Errorf("failed to serialize is_liked reel: %w", err)
+	}
+
+	if err := p.redisService.Set(ctx, cacheKey, string(serializedData), 0); err != nil {
+		global.Logger.Error("Failed to cache is_liked reel", zap.String("reelID", ""), zap.Error(err))
+		return fmt.Errorf("failed to cache is_liked reel: %w", err)
+	}
+
+	return nil
+}
+
+func (p *reelCacheServiceImpl) GetCachedIsLiked(ctx context.Context, reelID string, userId string, result *map[string]interface{}) error {
 	cacheKey := p.GenerateCacheKey(reelID, fmt.Sprintf("is_liked:%s", userId))
 	cachedData, err := p.redisService.Get(ctx, cacheKey)
 	if err != nil {

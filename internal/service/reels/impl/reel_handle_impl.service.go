@@ -73,6 +73,8 @@ func (reel *reelHandlerServiceImpl) UnLikeReel(ctx context.Context, reelID strin
 		return err
 	}
 
+	reels.ReelCacheService().CachedIsLiked(ctx, reelID, false, userID)
+
 	totalLikes -= 1
 	if totalLikes >= 0 {
 		err = reels.ReelCacheService().CacheTotalLikes(ctx, totalLikes)
@@ -118,6 +120,8 @@ func (reel *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string,
 	if err != nil {
 		return err
 	}
+
+	reels.ReelCacheService().CachedIsLiked(ctx, reelID, true, userID)
 
 	totalLikes += 1
 	err = reels.ReelCacheService().CacheTotalLikes(ctx, totalLikes)
