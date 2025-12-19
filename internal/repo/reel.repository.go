@@ -175,9 +175,12 @@ func (reel *reelRepository) CountUnreadComments(ctx context.Context, reelID stri
 
 	totalUnreadComments = len(notifications)
 	if len(notifications) > 0 {
-		parseInt, err := strconv.Atoi(notifications[0].NotificationID.(string))
-		if err == nil && parseInt != 0 {
-			oldestUnreadCommentID = parseInt
+		if reflect.TypeOf(notifications[0].NotificationID) == reflect.TypeOf("") {
+			totalUnreadComments -= 1
+			parseInt, err := strconv.Atoi(notifications[0].NotificationID.(string))
+			if err == nil && parseInt != 0 {
+				oldestUnreadCommentID = parseInt
+			}
 		}
 
 		for _, noti := range notifications {
