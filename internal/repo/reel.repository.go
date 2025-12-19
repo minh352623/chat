@@ -239,8 +239,14 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 		allowedComment = true
 	}
 
-	//fmt.Println(videoDetails.PlaylistURL, videoDetails.StreamingPlaylists)
+	for _, playlist := range videoDetails.StreamingPlaylists {
+		fmt.Println(playlist)
+	}
 
+	downloadURL := ""
+	if len(videoDetails.StreamingPlaylists) > 0 && len(videoDetails.StreamingPlaylists[0].Files) > 0 {
+		downloadURL = videoDetails.StreamingPlaylists[0].Files[0].FileDownloadURL
+	}
 	reelResponse := &model.ReelResponse{
 		ReelBaseInfo: model.ReelBaseInfo{
 			ApprovingStatus:    model.ReelApprovingStatusPending,
@@ -257,9 +263,11 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 			NotificationStatus: model.NotificationSendStatusSent,
 			Media: []model.Media{
 				{
-					URL:      videoDetails.PlaylistURL,
-					Type:     "video",
-					Duration: &videoDetails.Duration,
+					URL:         videoDetails.PlaylistURL,
+					Type:        "video",
+					Duration:    &videoDetails.Duration,
+					Poster:      fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.PreviewPath),
+					DownloadURL: fmt.Sprintf("%s", downloadURL),
 				},
 			},
 			Thumbnail: model.Media{
