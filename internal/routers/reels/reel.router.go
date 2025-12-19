@@ -25,6 +25,7 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		reelRouter.POST("/:id/notify-views", reels.Reels.NotifyVideoView)
 		reelRouter.PUT("/:id", reels.Reels.UpdateReel)
 		reelRouter.DELETE("/:id", reels.Reels.DeleteReel)
+		reelRouter.GET("/:id/comments/:comment_id", reels.Reels.GetCommentByID)
 	}
 
 	reelStatsRouter := Router.Group("reels/stats")

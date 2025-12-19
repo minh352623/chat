@@ -6116,8 +6116,14 @@ const docTemplate = `{
         "model.Media": {
             "type": "object",
             "properties": {
+                "download_url": {
+                    "type": "string"
+                },
                 "duration": {
                     "type": "integer"
+                },
+                "poster": {
+                    "type": "string"
                 },
                 "type": {
                     "description": "image, video, etc.",

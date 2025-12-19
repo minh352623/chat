@@ -339,8 +339,12 @@ definitions:
     type: object
   model.Media:
     properties:
+      download_url:
+        type: string
       duration:
         type: integer
+      poster:
+        type: string
       type:
         description: image, video, etc.
         type: string
@@ -3186,7 +3190,6 @@ paths:
         type: boolean
       - in: query
         name: keyword
-        required: true
         type: string
       - in: query
         name: limit
@@ -3960,8 +3963,8 @@ paths:
         name: id
         required: true
         type: string
-      - description: Reel ID
-        in: path
+      - description: api_key
+        in: query
         name: api_key
         required: true
         type: string

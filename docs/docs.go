@@ -3271,8 +3271,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "name": "keyword",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     },
                     {
                         "type": "integer",
@@ -5205,9 +5204,9 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Reel ID",
+                        "description": "api_key",
                         "name": "api_key",
-                        "in": "path",
+                        "in": "query",
                         "required": true
                     },
                     {
@@ -6117,8 +6116,14 @@ const docTemplate = `{
         "model.Media": {
             "type": "object",
             "properties": {
+                "download_url": {
+                    "type": "string"
+                },
                 "duration": {
                     "type": "integer"
+                },
+                "poster": {
+                    "type": "string"
                 },
                 "type": {
                     "description": "image, video, etc.",

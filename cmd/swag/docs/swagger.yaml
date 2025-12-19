@@ -339,8 +339,12 @@ definitions:
     type: object
   model.Media:
     properties:
+      download_url:
+        type: string
       duration:
         type: integer
+      poster:
+        type: string
       type:
         description: image, video, etc.
         type: string

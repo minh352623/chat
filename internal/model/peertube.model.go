@@ -50,10 +50,11 @@ type StreamingPlaylist struct {
 }
 
 type PlaylistFile struct {
-	ID          int        `json:"id"`
-	Resolution  Resolution `json:"resolution"`
-	FileUrl     string     `json:"fileUrl"`
-	PlaylistUrl string     `json:"playlistUrl"`
+	ID              int        `json:"id"`
+	Resolution      Resolution `json:"resolution"`
+	FileUrl         string     `json:"fileUrl"`
+	PlaylistUrl     string     `json:"playlistUrl"`
+	FileDownloadURL string     `json:"fileDownloadUrl"`
 }
 
 type PeerTubeOAuthClientResponse struct {
