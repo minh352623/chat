@@ -46,7 +46,7 @@ func (s *CFService) GetFrequentlySearchedByAPIKey(ctx context.Context, apiKey st
 		keywords = keywords[:limit]
 	}
 
-	var recommendations []model.KeywordRecommendation
+	recommendations := make([]model.KeywordRecommendation, len(keywords))
 
 	if len(keywords) > 0 {
 		for i, kw := range keywords {
