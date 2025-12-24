@@ -156,9 +156,11 @@ func (c *reelNotification) SendCommentNotifications(ctx context.Context, comment
 	}()
 	go func() {
 		defer wg.Done()
-		ownerMapping, err = c.peerTubeService.GetPeerTubeUserMapping(ctx, reel.Owner.ID.String())
-		if err != nil {
-			return
+		if reel.Owner != nil {
+			ownerMapping, err = c.peerTubeService.GetPeerTubeUserMapping(ctx, reel.Owner.ID.String())
+			if err != nil {
+				return
+			}
 		}
 	}()
 	go func() {
@@ -211,9 +213,11 @@ func (c *reelNotification) SendCommentNotifications(ctx context.Context, comment
 			}
 		}
 	} else {
-		parentCommenterMapping = ownerMapping
-		if comment.Account.ID != ownerMapping.AccountID {
-			filteredParticipants = append(filteredParticipants, owner.ID.String())
+		if ownerMapping != nil {
+			parentCommenterMapping = ownerMapping
+			if comment.Account.ID != ownerMapping.AccountID {
+				filteredParticipants = append(filteredParticipants, owner.ID.String())
+			}
 		}
 	}
 
