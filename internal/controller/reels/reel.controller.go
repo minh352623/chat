@@ -7,8 +7,10 @@ import (
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/redis"
 	"ecom/internal/service/reels"
+	"ecom/internal/service/user"
 	"ecom/internal/utils"
 	"ecom/internal/utils/auth"
+	"ecom/internal/vo"
 	"ecom/pkg/response"
 	"encoding/base64"
 	"encoding/json"
@@ -17,6 +19,7 @@ import (
 	"net/http"
 	"reflect"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -441,13 +444,45 @@ func (c *ReelController) CreateComment(ctx *gin.Context) {
 		Content:          req.Content,
 	}
 
-	commentItem, err := reels.ReelHandlerService().CreateReelCommentInPeerTube(ctx, reelId, &createReq, userInfo.Sub.String(), apiKey, *userInfo)
+	var (
+		wg            sync.WaitGroup
+		commenterInfo *vo.UserDto
+		commentItem   *model.PeerTubeComment
+	)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		commenterInfo, err = user.UserService().GetUserByID(ctx, userInfo.Sub.String(), apiKey)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		commentItem, err = reels.ReelHandlerService().CreateReelCommentInPeerTube(ctx, reelId, &createReq, userInfo.Sub.String(), apiKey, *userInfo)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
-	response.SuccessResponse(ctx, http.StatusCreated, commentItem)
+	commentResponse := reels.ReelInfoService().ConvertPeerTubeCommentToCommentReply(commentItem)
+	commentResponse.Commenter = model.AuthorBaseInfoDto{
+		ID:        commenterInfo.ID,
+		Email:     commenterInfo.Email,
+		FirstName: commenterInfo.FirstName,
+		LastName:  commenterInfo.LastName,
+		Avatar:    commenterInfo.Avatar,
+	}
+	commentResponse.ReelID = reelId
+	commentResponse.CommenterID = commenterInfo.ID.String()
+
+	response.SuccessResponse(ctx, http.StatusCreated, commentResponse)
 }
 
 // UpdateReelForAdmin godoc
