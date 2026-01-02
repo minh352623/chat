@@ -11,6 +11,7 @@ import (
 
 type (
 	IReelInfoService interface {
+		ConvertPeerTubeCommentToCommentReply(ptComment *model.PeerTubeComment) model.ReelSimpleComment
 		GetReelByID(ctx context.Context, reelID string, userID string, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelResponse, error)
 		GetReelByIDForUser(ctx context.Context, reelID string, userID string, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelResponse, error)
 		GetReelsWithCursorForAdmin(ctx context.Context, userID string, apiKey string, cursorParams model.ReelPaginationParams, userInfo model.JwtPayloadKc) (*model.ReelPaginationResponse, error)

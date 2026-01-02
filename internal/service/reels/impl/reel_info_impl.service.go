@@ -243,7 +243,7 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 	mappedCommentReplies := make(map[int][]model.ReelSimpleComment)
 
 	for _, comment := range ptComments.Comments {
-		commentInfo := reel.convertPeerTubeCommentToCommentReply(&comment.Comment)
+		commentInfo := reel.ConvertPeerTubeCommentToCommentReply(&comment.Comment)
 		commentInfo.Commenter = mappedAccountUserInfo[comment.Comment.Account.ID]
 		commentInfo.CommenterID = commentInfo.Commenter.ID.String()
 		commentInfo.ReelID = reelID
@@ -255,7 +255,7 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 		commentIds = append(commentIds, comment.Comment.ID)
 	}
 	for _, reply := range peerTubeReplies {
-		commentInfo := reel.convertPeerTubeCommentToCommentReply(&reply)
+		commentInfo := reel.ConvertPeerTubeCommentToCommentReply(&reply)
 		commentInfo.Commenter = mappedAccountUserInfo[reply.Account.ID]
 		commentInfo.CommenterID = commentInfo.Commenter.ID.String()
 		commentInfo.ReelID = reelID
@@ -337,7 +337,7 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 	return &reelsResponse, nil
 }
 
-func (reel *reelInfoServiceImpl) convertPeerTubeCommentToCommentReply(ptComment *model.PeerTubeComment) model.ReelSimpleComment {
+func (reel *reelInfoServiceImpl) ConvertPeerTubeCommentToCommentReply(ptComment *model.PeerTubeComment) model.ReelSimpleComment {
 	return model.ReelSimpleComment{
 		ID:               ptComment.ID,
 		Content:          ptComment.Text,
