@@ -1002,6 +1002,19 @@ definitions:
     - messages
     - total
     type: object
+  ecom_internal_vo.GetOrCreateChatRoomReq:
+    properties:
+      logo:
+        type: string
+      name:
+        type: string
+      participants:
+        items:
+          type: string
+        type: array
+    required:
+    - participants
+    type: object
   ecom_internal_vo.Order:
     enum:
     - pre
@@ -1393,6 +1406,30 @@ paths:
       security:
       - bearerToken: []
       summary: Get detail participant chat by room chat
+      tags:
+      - Chat Rooms
+  /chat-rooms/internal/get-or-create:
+    post:
+      consumes:
+      - application/json
+      description: Get existing chat room or create a new one if not exists
+      parameters:
+      - description: Chat room data
+        in: body
+        name: chat_room
+        required: true
+        schema:
+          $ref: '#/definitions/ecom_internal_vo.GetOrCreateChatRoomReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_internal_model.ChatRoom'
+      security:
+      - BasicAuth: []
+      summary: Get or create a chat room
       tags:
       - Chat Rooms
   /chat-rooms/participants:

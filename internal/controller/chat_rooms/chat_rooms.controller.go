@@ -209,3 +209,28 @@ func (c *ChatRoomsController) CheckLastSeenRoomAdmin(ctx *gin.Context) {
 	}
 	response.SuccessResponse(ctx, http.StatusOK, "OK")
 }
+
+// @Summary Get or create a chat room
+// @Description Get existing chat room or create a new one if not exists
+// @Tags Chat Rooms
+// @Accept json
+// @Produce json
+// @Param chat_room body vo.GetOrCreateChatRoomReq true "Chat room data"
+// @Success 200 {object} model.ChatRoom
+// @Router /chat-rooms/internal/get-or-create [post]
+// @Security BasicAuth
+func (c *ChatRoomsController) GetOrCreateChatRoom(ctx *gin.Context) {
+	var data vo.GetOrCreateChatRoomReq
+	if err := ctx.ShouldBindJSON(&data); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	room, err := chat.ChatRoomUserService().GetOrCreateChatRoom(ctx, data)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, room)
+}

@@ -419,6 +419,45 @@ const docTemplate = `{
                 }
             }
         },
+        "/chat-rooms/internal/get-or-create": {
+            "post": {
+                "security": [
+                    {
+                        "BasicAuth": []
+                    }
+                ],
+                "description": "Get existing chat room or create a new one if not exists",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Chat Rooms"
+                ],
+                "summary": "Get or create a chat room",
+                "parameters": [
+                    {
+                        "description": "Chat room data",
+                        "name": "chat_room",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_vo.GetOrCreateChatRoomReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_model.ChatRoom"
+                        }
+                    }
+                }
+            }
+        },
         "/chat-rooms/participants": {
             "get": {
                 "security": [
@@ -7142,6 +7181,26 @@ const docTemplate = `{
                 },
                 "total": {
                     "type": "integer"
+                }
+            }
+        },
+        "ecom_internal_vo.GetOrCreateChatRoomReq": {
+            "type": "object",
+            "required": [
+                "participants"
+            ],
+            "properties": {
+                "logo": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "participants": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
