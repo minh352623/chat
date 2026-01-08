@@ -17,6 +17,12 @@ type Config struct {
 	Web3Storage     Web3StorageSetting    `mapstructure:"web3_storage"`
 	Directus        DirectusSetting       `mapstructure:"directus"`
 	PeerTube        PeerTubeSetting       `mapstructure:"peertube"`
+	BasicAuth       BasicAuthSetting      `mapstructure:"basic_auth"`
+}
+
+type BasicAuthSetting struct {
+	Username string `mapstructure:"username"`
+	Password string `mapstructure:"password"`
 }
 
 type PeerTubeSetting struct {

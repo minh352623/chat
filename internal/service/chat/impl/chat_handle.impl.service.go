@@ -337,6 +337,39 @@ func (c *chatHandleImpl) SendMessageByAdmin(ctx context.Context, data vo.SendMes
 	return nil
 }
 
+func (c *chatHandleImpl) SendMessageByAdminAuto(ctx context.Context, data vo.SendMessageByAdminAutoReq, key string) error {
+	// get user by id
+	user, err := user.UserService().GetUserByID(ctx, data.UserID, key)
+	if err != nil {
+		return err
+	}
+	data.UserID = user.Role.Slug
+	// check last seen room
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.Logger.Error("CheckLastSeenRoomAdmin", zap.Any("error", r))
+			}
+		}()
+		err = c.CheckLastSeenRoom(ctx, vo.CheckLastSeenRoomReq{RoomChatID: data.RoomChatID, UserID: data.UserID, IsInRoom: true})
+		if err != nil {
+			global.Logger.Error("error checking last seen room", zap.Error(err))
+		}
+	}()
+
+	err = c.SendMessage(ctx, vo.SendMessageReq{
+		RoomChatID:  data.RoomChatID,
+		UserID:      data.UserID,
+		Message:     data.Message,
+		Key:         data.Key,
+		TypeMessage: data.TypeMessage,
+	})
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
 func (c *chatHandleImpl) CreateChatRoom(ctx context.Context, data model.ChatRoom) (model.ChatRoom, error) {
 	room, err := c.roomChatRepo.CreateChatRoomOneToOne(&data)
 	if err != nil {

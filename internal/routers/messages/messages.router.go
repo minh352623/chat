@@ -26,4 +26,10 @@ func (ur *MessagesRouter) InitMessagesRouter(Router *gin.RouterGroup) {
 		messagesRouterBearer.GET("/new-messages-from-point", messages.Messages.GetNewMessagesFromPoint)
 		messagesRouterBearer.GET("/:message_id/detail", messages.Messages.GetMessageById)
 	}
+
+	messagesRouterBasicAuto := Router.Group("messages")
+	messagesRouterBasicAuto.Use(middlewares.BasicAuthMiddleware())
+	{
+		messagesRouterBasicAuto.POST("/send-by-admin-auto", messages.Messages.SendMessageByAdminAuto)
+	}
 }
