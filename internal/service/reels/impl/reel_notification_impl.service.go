@@ -136,24 +136,24 @@ func (c *reelNotification) SendCommentNotifications(ctx context.Context, comment
 		wg                         sync.WaitGroup
 		err                        error
 		replyToCommentNotification *model.ReelNotification
-		owner                      *vo.UserDto
-		ownerMapping               *model.PeerTubeUserMapping
-		commenter                  *vo.UserDto
-		commenterMapping           *model.PeerTubeUserMapping
-		parentCommenterMapping     *model.PeerTubeUserMapping
-		dataOnline                 types.UsersOnlineRes
+		//owner                      *vo.UserDto
+		ownerMapping           *model.PeerTubeUserMapping
+		commenter              *vo.UserDto
+		commenterMapping       *model.PeerTubeUserMapping
+		parentCommenterMapping *model.PeerTubeUserMapping
+		dataOnline             types.UsersOnlineRes
 	)
 
 	filteredParticipants := make([]string, 0)
 
-	wg.Add(6)
-	go func() {
-		defer wg.Done()
-		owner, err = user.UserService().GetUserByID(ctx, reel.OwnerID, key)
-		if err != nil {
-			return
-		}
-	}()
+	wg.Add(5)
+	//go func() {
+	//	defer wg.Done()
+	//	owner, err = user.UserService().GetUserByID(ctx, reel.OwnerID, key)
+	//	if err != nil {
+	//		return
+	//	}
+	//}()
 	go func() {
 		defer wg.Done()
 		if reel.Owner != nil {
@@ -216,7 +216,7 @@ func (c *reelNotification) SendCommentNotifications(ctx context.Context, comment
 		if ownerMapping != nil {
 			parentCommenterMapping = ownerMapping
 			if comment.Account.ID != ownerMapping.AccountID {
-				filteredParticipants = append(filteredParticipants, owner.ID.String())
+				filteredParticipants = append(filteredParticipants, reel.OwnerID)
 			}
 		}
 	}
