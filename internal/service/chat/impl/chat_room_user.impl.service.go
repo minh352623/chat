@@ -7,8 +7,10 @@ import (
 	"ecom/internal/repo"
 	"ecom/internal/service/chat"
 	"ecom/internal/service/redis"
+	"ecom/internal/vo"
 	"encoding/json"
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/google/uuid"
@@ -18,12 +20,16 @@ import (
 
 type chatRoomUserImplService struct {
 	chatRoomUserRepo repo.IChatRoomUserRepository
+	chatRoomRepo     repo.IChatRoomRepository
 }
 
 var cacheKeyMessageNew = "chat_room_user_number_message_new_%s"
 
-func NewChatRoomUserImplService(chatRoomUserRepo repo.IChatRoomUserRepository) chat.IChatRoomUserService {
-	return &chatRoomUserImplService{chatRoomUserRepo: chatRoomUserRepo}
+func NewChatRoomUserImplService(chatRoomUserRepo repo.IChatRoomUserRepository, chatRoomRepo repo.IChatRoomRepository) chat.IChatRoomUserService {
+	return &chatRoomUserImplService{
+		chatRoomUserRepo: chatRoomUserRepo,
+		chatRoomRepo:     chatRoomRepo,
+	}
 }
 
 func (s *chatRoomUserImplService) GetNumberOfMessageNew(ctx context.Context, roomID string, userID string) (messageNew int, err error) {
@@ -114,4 +120,54 @@ func (s *chatRoomUserImplService) CreateChatRoomUser(ctx context.Context, roomID
 		CreatedAt:       time.Now(),
 		UpdatedAt:       time.Now(),
 	})
+}
+
+func (s *chatRoomUserImplService) GetOrCreateChatRoom(ctx context.Context, data vo.GetOrCreateChatRoomReq) (model.ChatRoom, error) {
+	// Sort participants to ensure consistent lookup
+	sortedParticipants := make([]string, len(data.Participants))
+	copy(sortedParticipants, data.Participants)
+	sort.Strings(sortedParticipants)
+
+	// Try to find existing chat room with exact participants
+	existingRooms, err := s.chatRoomRepo.GetChatRoomByParticipants(sortedParticipants)
+	if err != nil {
+		global.Logger.Error("Error getting chat room by participants", zap.Error(err))
+		return model.ChatRoom{}, err
+	}
+
+	// Check for exact match (same participants count)
+	if existingRooms != nil {
+		for _, room := range *existingRooms {
+			if len(room.Participants) == len(sortedParticipants) {
+				// Found exact match, return existing room
+				return room, nil
+			}
+		}
+	}
+
+	// No existing room found, create new one
+	newRoom := model.ChatRoom{
+		ID:           uuid.New().String(),
+		Name:         data.Name,
+		Logo:         data.Logo,
+		Participants: sortedParticipants,
+		CreatedAt:    time.Now(),
+		UpdatedAt:    time.Now(),
+	}
+
+	createdRoom, err := s.chatRoomRepo.CreateChatRoomOneToOne(&newRoom)
+	if err != nil {
+		global.Logger.Error("Error creating chat room", zap.Error(err))
+		return model.ChatRoom{}, err
+	}
+
+	// Create chat room user entries for all participants
+	for _, participant := range sortedParticipants {
+		err = s.CreateChatRoomUser(ctx, createdRoom.ID, participant)
+		if err != nil {
+			global.Logger.Error("Error creating chat room user", zap.Error(err), zap.String("participant", participant))
+		}
+	}
+
+	return *createdRoom, nil
 }

@@ -25,4 +25,10 @@ func (ur *ChatRoomRouter) InitChatRoomRouter(Router *gin.RouterGroup) {
 		chatRoomsRouterBearer.GET("/check-last-seen-room-admin", chatrooms.ChatRooms.CheckLastSeenRoomAdmin)
 	}
 
+	chatRoomsRouterInternal := Router.Group("chat-rooms/internal")
+	chatRoomsRouterInternal.Use(middlewares.BasicAuthMiddleware())
+	{
+		chatRoomsRouterInternal.POST("/get-or-create", chatrooms.ChatRooms.GetOrCreateChatRoom)
+
+	}
 }

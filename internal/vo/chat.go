@@ -115,3 +115,9 @@ type GetMessageByIdReq struct {
 	UpdatedAt          time.Time    `json:"updated_at" bson:"updated_at"`
 	Timestamp          time.Time    `json:"timestamp" bson:"timestamp"`
 }
+
+type GetOrCreateChatRoomReq struct {
+	Participants []string `json:"participants" binding:"required"`
+	Name         string   `json:"name" binding:"omitempty"`
+	Logo         string   `json:"logo" binding:"omitempty"`
+}
