@@ -155,6 +155,35 @@ func (c *MessagesController) SendMessageByAdmin(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusOK, "Đang gửi tin nhắn")
 }
 
+// @Summary Send message by admin
+// @Description Send message by admin
+// @Tags Messages
+// @Accept json
+// @Produce json
+// @Param body body vo.SendMessageByAdminAutoReq true "body"
+// @Success 200 {object} vo.SendMessageByAdminReq
+// @Router /messages/send-by-admin-auto [post]
+// @Param api_key query string true "Api key"
+// @Security BasicAuth
+func (c *MessagesController) SendMessageByAdminAuto(ctx *gin.Context) {
+	var data vo.SendMessageByAdminAutoReq
+	if err := ctx.ShouldBindJSON(&data); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+	err := chat.ChatHandle().SendMessageByAdminAuto(ctx, data, apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, "Đang gửi tin nhắn")
+}
+
 // @Summary Get total message new
 // @Description Get total message new
 // @Tags Messages
