@@ -4089,6 +4089,167 @@ const docTemplate = `{
                 }
             }
         },
+        "/reels/admin/admin": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    },
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Create a new reel with the provided content and media files",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Create a new reel",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Reel content",
+                        "name": "content",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Reel title",
+                        "name": "title",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Media files",
+                        "name": "media",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Thumbnail files",
+                        "name": "thumbnail",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "file",
+                        "description": "Sound file",
+                        "name": "sound",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Additional info",
+                        "name": "info",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Approve status info",
+                        "name": "approved_status",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Value",
+                        "name": "value",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Description",
+                        "name": "description",
+                        "in": "formData"
+                    },
+                    {
+                        "maxLength": 30,
+                        "minLength": 2,
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "multi",
+                        "description": "Video tags (1-5 tags, each 2-30 characters, unique)",
+                        "name": "tags",
+                        "in": "formData"
+                    },
+                    {
+                        "enum": [
+                            "published",
+                            "draft",
+                            "private",
+                            "archived"
+                        ],
+                        "type": "string",
+                        "default": "published",
+                        "description": "Status",
+                        "name": "status",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "multi",
+                        "description": "Participants",
+                        "name": "participants",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "boolean",
+                        "default": true,
+                        "description": "Allow comments",
+                        "name": "is_allow_comment",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Scheduled at (RFC3339 format)",
+                        "name": "scheduled_at",
+                        "in": "formData"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/model.ReelResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/reels/admin/approved-status": {
             "post": {
                 "security": [

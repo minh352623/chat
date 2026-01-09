@@ -205,9 +205,15 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 	}
 	tags = append(tags, fmt.Sprintf("#%s", applicationInfo.Slug))
 
+	if args.ApprovedStatus != nil {
+		reelBaseInfo.ApprovingStatus = *args.ApprovedStatus
+	} else {
+		reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusPending
+	}
+
 	reelBaseInfo = model.ReelBaseInfo{
 		OwnerID:            userID,
-		ApprovingStatus:    model.ReelApprovingStatusPending,
+		ApprovingStatus:    *args.ApprovedStatus,
 		CreatedAt:          time.Now(),
 		UpdatedAt:          time.Now(),
 		Title:              args.Title,
@@ -225,11 +231,17 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 
 	fileName := *args.Media[0].Filename
 
+	ptStatus := model.PTUnlisted
+
+	if *args.ApprovedStatus == model.ReelApprovingStatusApproved {
+		ptStatus = model.PTPublic
+	}
+
 	baseReq := model.PeerTubeBaseVideoUploadRequest{
 		Video:           args.Media[0].ByteFile,
 		Name:            reelBaseInfo.Title,
 		Description:     reelBaseInfo.Content,
-		Privacy:         model.PTUnlisted,
+		Privacy:         ptStatus,
 		Tags:            reelBaseInfo.Tags,
 		WaitTranscoding: true,
 		FileName:        fileName,

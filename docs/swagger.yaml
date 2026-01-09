@@ -4393,6 +4393,114 @@ paths:
       summary: Update a reel
       tags:
       - posts
+  /reels/admin/admin:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Create a new reel with the provided content and media files
+      parameters:
+      - description: Reel content
+        in: formData
+        name: content
+        type: string
+      - description: Reel title
+        in: formData
+        name: title
+        required: true
+        type: string
+      - description: Media files
+        in: formData
+        name: media
+        type: file
+      - description: Thumbnail files
+        in: formData
+        name: thumbnail
+        type: file
+      - description: Sound file
+        in: formData
+        name: sound
+        type: file
+      - description: Additional info
+        in: formData
+        name: info
+        type: string
+      - description: Approve status info
+        in: formData
+        name: approved_status
+        type: string
+      - description: Value
+        in: formData
+        name: value
+        type: string
+      - description: Description
+        in: formData
+        name: description
+        type: string
+      - collectionFormat: multi
+        description: Video tags (1-5 tags, each 2-30 characters, unique)
+        in: formData
+        items:
+          type: string
+        maxLength: 30
+        minLength: 2
+        name: tags
+        type: array
+      - default: published
+        description: Status
+        enum:
+        - published
+        - draft
+        - private
+        - archived
+        in: formData
+        name: status
+        type: string
+      - collectionFormat: multi
+        description: Participants
+        in: formData
+        items:
+          type: string
+        name: participants
+        type: array
+      - default: true
+        description: Allow comments
+        in: formData
+        name: is_allow_comment
+        type: boolean
+      - description: Scheduled at (RFC3339 format)
+        in: formData
+        name: scheduled_at
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.ReelResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      - bearerToken: []
+      summary: Create a new reel
+      tags:
+      - reels
   /reels/admin/approved-status:
     post:
       consumes:

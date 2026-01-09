@@ -35,6 +35,205 @@ func NewReelController() *ReelController {
 	return &ReelController{}
 }
 
+// CreateReelForAdmin CreatePost godoc
+// @Summary Create a new reel
+// @Description Create a new reel with the provided content and media files
+// @Tags reels
+// @Accept multipart/form-data
+// @Produce json
+// @Security bearerToken
+// @Param content formData string false "Reel content"
+// @Param title formData string true "Reel title"
+// @Param media formData file false "Media files"
+// @Param thumbnail formData file false "Thumbnail files"
+// @Param sound formData file false "Sound file"
+// @Param info formData string false "Additional info"
+// @Param approved_status formData string false "Approve status info"
+// @Param value formData string false "Value"
+// @Param description formData string false "Description"
+// @Param tags formData []string false "Video tags (1-5 tags, each 2-30 characters, unique)" collectionFormat(multi) minItems(1) maxItems(4) minLength(2) maxLength(30) uniqueItems(true)
+// @Param status formData string false "Status" Enums(published, draft, private, archived) default(published)
+// @Param participants formData []string false "Participants" collectionFormat(multi)
+// @Param is_allow_comment formData bool false "Allow comments" default(true)
+// @Param scheduled_at formData string false "Scheduled at (RFC3339 format)"
+// @Param api_key query string true "Api key"
+// @Success 201 {object} model.ReelResponse
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/admin [post]
+// @Security bearerToken
+func (c *ReelController) CreateReelForAdmin(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	rawRequest := map[string]interface{}{
+		"Content":         ctx.PostForm("content"),
+		"Title":           ctx.PostForm("title"),
+		"Info":            ctx.PostForm("info"),
+		"Value":           ctx.PostForm("value"),
+		"Description":     ctx.PostForm("description"),
+		"approved_status": ctx.PostForm("approved_status"),
+		"ScheduledAt":     ctx.PostForm("scheduled_at"),
+		"Tags":            ctx.PostFormArray("tags"),
+		"Status":          model.ReelStatus(ctx.DefaultPostForm("status", "published")),
+		"Participants":    ctx.PostFormArray("participants"),
+		"IsAllowComment":  ctx.PostForm("is_allow_comment") != "false",
+	}
+
+	if scheduledAt, exists := rawRequest["scheduled_at"]; exists && scheduledAt == "" {
+		delete(rawRequest, "scheduled_at")
+	}
+
+	jsonRawData, err := json.Marshal(rawRequest)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, "Invalid request data")
+		return
+	}
+	reader := bytes.NewReader(jsonRawData)
+	ctx.Request.Body = io.NopCloser(reader)
+
+	var reelArgs model.CreateReelArgs
+
+	if err := ctx.ShouldBindJSON(&reelArgs); err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	if reelArgs.ScheduledAt != nil {
+		parsedTime := *reelArgs.ScheduledAt
+		t, err := time.Parse(time.RFC3339, parsedTime.String())
+		if err != nil {
+			fmt.Println("Error parsing time:", err)
+			return
+		}
+		reelArgs.ScheduledAt = &t
+	}
+
+	if form, err := ctx.MultipartForm(); err == nil {
+		if files := form.File["media"]; len(files) > 0 {
+			file := files[0]
+
+			if !utils.IsValidFileType(file.Filename, "video") {
+				response.ErrorResponse(ctx, response.InvalidRequest,
+					fmt.Sprintf("Invalid media file type. Allowed types"))
+				return
+			}
+
+			src, err := file.Open()
+			if err != nil {
+				response.ErrorResponse(ctx, response.InternalServerError, "Failed to process file")
+				return
+			}
+
+			fileBytes, err := io.ReadAll(src)
+			if closeErr := src.Close(); closeErr != nil {
+				fmt.Printf("Warning: failed to close file: %v\n", closeErr)
+			}
+
+			if err != nil {
+				response.ErrorResponse(ctx, response.InternalServerError, "Failed to read file")
+				return
+			}
+
+			base64String := base64.StdEncoding.EncodeToString(fileBytes)
+
+			reelArgs.Media = append(reelArgs.Media, model.FileUpload{
+				StrBase64: "data:" + http.DetectContentType(fileBytes) + ";base64," + base64String,
+				ByteFile:  fileBytes,
+				Filename:  &file.Filename,
+			})
+		}
+		if files := form.File["thumbnail"]; len(files) > 0 {
+			file := files[0]
+
+			if !utils.IsValidFileType(file.Filename, "image") {
+				response.ErrorResponse(ctx, response.InvalidRequest,
+					fmt.Sprintf("Invalid media file type. Allowed types"))
+				return
+			}
+
+			src, err := file.Open()
+			if err != nil {
+				response.ErrorResponse(ctx, response.InternalServerError, "Failed to process file")
+				return
+			}
+
+			fileBytes, err := io.ReadAll(src)
+			if closeErr := src.Close(); closeErr != nil {
+				fmt.Printf("Warning: failed to close file: %v\n", closeErr)
+			}
+
+			if err != nil {
+				response.ErrorResponse(ctx, response.InternalServerError, "Failed to read file")
+				return
+			}
+
+			base64String := base64.StdEncoding.EncodeToString(fileBytes)
+			reelArgs.Thumbnail = model.FileUpload{
+				StrBase64: "data:" + http.DetectContentType(fileBytes) + ";base64," + base64String,
+				ByteFile:  fileBytes,
+			}
+		}
+		if files := form.File["sound"]; len(files) > 0 {
+			file := files[0]
+
+			if !utils.IsValidFileType(file.Filename, "audio") {
+				response.ErrorResponse(ctx, response.InvalidRequest,
+					fmt.Sprintf("Invalid media file type. Allowed types"))
+				return
+			}
+
+			src, err := file.Open()
+			if err != nil {
+				response.ErrorResponse(ctx, response.InternalServerError, "Failed to process file")
+				return
+			}
+
+			fileBytes, err := io.ReadAll(src)
+			if closeErr := src.Close(); closeErr != nil {
+				fmt.Printf("Warning: failed to close file: %v\n", closeErr)
+			}
+
+			if err != nil {
+				response.ErrorResponse(ctx, response.InternalServerError, "Failed to read file")
+				return
+			}
+
+			base64String := base64.StdEncoding.EncodeToString(fileBytes)
+			reelArgs.Sound = "data:" + http.DetectContentType(fileBytes) + ";base64," + base64String
+		}
+	}
+
+	jsonData, err := json.Marshal(reelArgs)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, "Error processing request")
+		return
+	}
+
+	var req model.CreateReelArgs
+	if err := json.Unmarshal(jsonData, &req); err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, "Invalid request format")
+		return
+	}
+
+	newReal, err := reels.ReelHandlerService().CreateReel(ctx, *userInfo, req, apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusCreated, newReal)
+}
+
 // NotifyVideoView godoc
 // @Summary Notify video view
 // @Description Notify that a user is watching a video

@@ -45,6 +45,7 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 	reelAdminRouter.Use(middlewares.JwtAuthMiddleware())
 	{
 		reelAdminRouter.GET("", reels.Reels.AdminLists)
+		reelAdminRouter.POST("", reels.Reels.CreateReelForAdmin)
 		reelAdminRouter.POST("/approved-status", reels.Reels.ApprovedReelStatus)
 		reelAdminRouter.GET("/:id", reels.Reels.GetReelByIDForAdmin)
 		reelAdminRouter.PUT("/:id", reels.Reels.UpdateReelForAdmin)
