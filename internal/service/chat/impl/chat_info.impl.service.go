@@ -180,17 +180,29 @@ func (s *chatInfoImplService) GetRoomsChatByUserForAdminOnlyUnread(ctx context.C
 func (s *chatInfoImplService) GetRoomsChatByUserForAdmin(ctx context.Context, data vo.GetRoomsChatByUserReq, key string) (dataRes []vo.GetRoomsChatByUserRes, err error) {
 	// find role of user
 	// get user by id
-	user, err := user.UserService().GetUserByID(ctx, data.UserID, key)
-	if err != nil {
-		return nil, err
-	}
-	if data.OnlyUnread {
-		dataRes, err = s.GetRoomsChatByUserForAdminOnlyUnread(ctx, vo.GetRoomsChatByUserReq{UserID: user.Role.Slug})
+	// check if user id is uuid, if is uuid, then get user by id, if not, then get role by slug
+	var userInfo *vo.UserDto
+	if _, err := uuid.Parse(data.UserID); err == nil {
+		userInfo, err = user.UserService().GetUserByID(ctx, data.UserID, key)
 		if err != nil {
 			return nil, err
 		}
 	} else {
-		dataRes, err = s.GetRoomsChatByUser(ctx, vo.GetRoomsChatByUserReq{UserID: user.Role.Slug})
+		roleInfo, err := user.UserService().GetRoleBySlug(ctx, data.UserID, key)
+		if err != nil {
+			return nil, err
+		}
+		userInfo = &vo.UserDto{
+			Role: roleInfo,
+		}
+	}
+	if data.OnlyUnread {
+		dataRes, err = s.GetRoomsChatByUserForAdminOnlyUnread(ctx, vo.GetRoomsChatByUserReq{UserID: userInfo.Role.Slug})
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		dataRes, err = s.GetRoomsChatByUser(ctx, vo.GetRoomsChatByUserReq{UserID: userInfo.Role.Slug})
 		if err != nil {
 			return nil, err
 		}
