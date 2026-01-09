@@ -99,17 +99,18 @@ type FileUpload struct {
 }
 
 type CreateReelArgs struct {
-	Content      string       `json:"content" binding:"omitempty"`
-	Media        []FileUpload `json:"media,omitempty"`
-	Thumbnail    FileUpload   `json:"thumbnail,omitempty"`
-	Sound        string       `json:"sound,omitempty"`
-	Title        string       `json:"title" bson:"title" binding:"required"`
-	Info         string       `json:"info" bson:"info"`
-	Value        string       `json:"value" bson:"value"`
-	Description  string       `json:"description" bson:"description"`
-	Tags         []string     `json:"tags" bson:"tags" binding:"omitempty,min=1,max=4"`
-	Status       ReelStatus   `bson:"status" json:"status" binding:"oneof=published draft private archived"`
-	Participants []string     `json:"participants" bson:"participants"`
+	Content        string               `json:"content" binding:"omitempty"`
+	Media          []FileUpload         `json:"media,omitempty"`
+	Thumbnail      FileUpload           `json:"thumbnail,omitempty"`
+	Sound          string               `json:"sound,omitempty"`
+	Title          string               `json:"title" bson:"title" binding:"required"`
+	Info           string               `json:"info" bson:"info"`
+	Value          string               `json:"value" bson:"value"`
+	Description    string               `json:"description" bson:"description"`
+	Tags           []string             `json:"tags" bson:"tags" binding:"omitempty,min=1,max=4"`
+	Status         ReelStatus           `bson:"status" json:"status" binding:"oneof=published draft private archived"`
+	ApprovedStatus *ReelApprovingStatus `json:"approved_status" bson:"approved_status" binding:"omitempty"`
+	Participants   []string             `json:"participants" bson:"participants"`
 	//Conditions     ConditionDto `json:"conditions" bson:"conditions"`
 	ScheduledAt    *time.Time `json:"scheduled_at" bson:"scheduled_at" binding:"omitempty"`
 	IsAllowComment bool       `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
