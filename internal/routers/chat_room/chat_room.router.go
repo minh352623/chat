@@ -29,6 +29,5 @@ func (ur *ChatRoomRouter) InitChatRoomRouter(Router *gin.RouterGroup) {
 	chatRoomsRouterInternal.Use(middlewares.BasicAuthMiddleware())
 	{
 		chatRoomsRouterInternal.POST("/get-or-create", chatrooms.ChatRooms.GetOrCreateChatRoom)
-
 	}
 }
