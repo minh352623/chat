@@ -1141,42 +1141,6 @@ func (c *ReelController) GetReelByID(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusOK, res)
 }
 
-// PublishedLists ListActivities godoc
-// @Summary List reels
-// @Description Cursor-based reels
-// @Tags reels
-// @Accept json
-// @Produce json
-// @Param query query model.ReelCursorParams false "Cursor for pagination"
-// @Param api_key query string true "Api key"
-// @Failure 400 {object} response.ResponseData
-// @Failure 500 {object} response.ResponseData
-// @Router /reels/published [get]
-func (c *ReelController) PublishedLists(ctx *gin.Context) {
-	apiKey := ctx.Query("api_key")
-	if apiKey == "" {
-		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
-		return
-	}
-
-	var cursorParams model.ReelCursorParams
-
-	if err := ctx.ShouldBindQuery(&cursorParams); err != nil {
-		fmt.Println(err)
-		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
-		return
-	}
-
-	res, err := reels.ReelInfoService().GetReelsWithCursorForUser(ctx, nil, apiKey, cursorParams, nil)
-	if err != nil {
-		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
-		return
-	}
-	res.NumberOfItems = len(res.Reels)
-
-	response.SuccessResponse(ctx, http.StatusOK, res)
-}
-
 // Lists ListActivities godoc
 // @Summary List reels
 // @Description Cursor-based reels
