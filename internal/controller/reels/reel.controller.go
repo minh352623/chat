@@ -24,6 +24,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.uber.org/zap"
 )
 
@@ -1173,7 +1174,15 @@ func (c *ReelController) Lists(ctx *gin.Context) {
 		return
 	}
 
-	res, err := reels.ReelInfoService().GetReelsWithCursorForUser(ctx, userInfo.Sub.String(), apiKey, cursorParams, *userInfo)
+	userID := userInfo.Sub.String()
+	objectID, _ := bson.ObjectIDFromHex(userInfo.Sub.String())
+
+	var res *model.ReelCursorResponse
+	if !bson.ObjectID.IsZero(objectID) {
+		res, err = reels.ReelInfoService().GetReelsWithCursorForUser(ctx, &userID, apiKey, cursorParams, userInfo)
+	} else {
+		res, err = reels.ReelInfoService().GetReelsWithCursorForUser(ctx, nil, apiKey, cursorParams, nil)
+	}
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return

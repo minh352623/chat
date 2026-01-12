@@ -219,15 +219,23 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 	}()
 	go func() {
 		defer wg.Done()
-		isLike, err = reel.UserIsLikeVideo(ctx, reelID, userMapping)
-		if err != nil {
+		if userMapping != nil {
+			isLike, err = reel.UserIsLikeVideo(ctx, reelID, userMapping)
+			if err != nil {
+				return
+			}
+		} else {
 			return
 		}
 	}()
 	go func() {
 		defer wg.Done()
-		totalUnreadComments, oldestUnreadCommentID, err = reel.CountUnreadComments(ctx, reelID, userID, userMapping.AccountID)
-		if err != nil {
+		if userMapping != nil {
+			totalUnreadComments, oldestUnreadCommentID, err = reel.CountUnreadComments(ctx, reelID, userID, userMapping.AccountID)
+			if err != nil {
+				return
+			}
+		} else {
 			return
 		}
 	}()
