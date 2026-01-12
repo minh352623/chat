@@ -731,7 +731,7 @@ func (pc *PeerTubeClient) DeleteVideo(ctx context.Context, videoID string) error
 	return nil
 }
 
-func (pc *PeerTubeClient) ListVideos(ctx context.Context, params model.PeerTubeListVideosParams, token string) (*model.PeerTubeListVideosResponse, error) {
+func (pc *PeerTubeClient) ListVideos(ctx context.Context, params model.PeerTubeListVideosParams, token *string) (*model.PeerTubeListVideosResponse, error) {
 	q := url.Values{}
 	if params.Start > 0 {
 		q.Set("start", fmt.Sprintf("%d", params.Start))
@@ -745,18 +745,21 @@ func (pc *PeerTubeClient) ListVideos(ctx context.Context, params model.PeerTubeL
 	if params.Search != nil {
 		q.Set("search", *params.Search)
 	}
-	if params.Privacy != nil {
-		if *params.Privacy != int(model.PTPassword) {
-			q.Set("privacyOneOf", fmt.Sprintf("%d", *params.Privacy))
+
+	if token != nil {
+		if params.Privacy != nil {
+			if *params.Privacy != int(model.PTPassword) {
+				q.Set("privacyOneOf", fmt.Sprintf("%d", *params.Privacy))
+			}
+		} else {
+			q.Set("privacyOneOf", fmt.Sprintf("%d", model.PTPublic))
+			q.Add("privacyOneOf", fmt.Sprintf("%d", model.PTUnlisted))
+			q.Add("privacyOneOf", fmt.Sprintf("%d", model.PTPrivate))
 		}
-	} else {
-		q.Set("privacyOneOf", fmt.Sprintf("%d", model.PTPublic))
-		q.Add("privacyOneOf", fmt.Sprintf("%d", model.PTUnlisted))
-		q.Add("privacyOneOf", fmt.Sprintf("%d", model.PTPrivate))
-	}
-	if len(params.Tags) > 0 {
-		for _, tag := range params.Tags {
-			q.Add("tagsOneOf", tag)
+		if len(params.Tags) > 0 {
+			for _, tag := range params.Tags {
+				q.Add("tagsOneOf", tag)
+			}
 		}
 	}
 	//if params.Account != nil {
@@ -779,7 +782,9 @@ func (pc *PeerTubeClient) ListVideos(ctx context.Context, params model.PeerTubeL
 		return nil, err
 	}
 
-	req.Header.Set("Authorization", "Bearer "+token)
+	if token != nil {
+		req.Header.Set("Authorization", "Bearer "+*token)
+	}
 
 	resp, err := pc.httpClient.Do(req.WithContext(ctx))
 	if err != nil {

@@ -18,14 +18,19 @@ import (
 	"go.uber.org/zap"
 )
 
-func JwtAuthMiddleware() gin.HandlerFunc {
+func JwtAuthMiddleware(isTokenRequireds ...bool) gin.HandlerFunc {
 
 	return func(c *gin.Context) {
+		isTokenRequired := true
+		if len(isTokenRequireds) > 0 {
+			isTokenRequired = isTokenRequireds[0]
+		}
+
 		start := time.Now()
 
 		jwtToken := auth.ExtractBearerToken(c)
 
-		if jwtToken == "" {
+		if jwtToken == "" && isTokenRequired {
 			response.ErrorResponse(c, http.StatusUnauthorized, "Token not found")
 			c.Abort()
 			return
@@ -40,35 +45,37 @@ func JwtAuthMiddleware() gin.HandlerFunc {
 
 		var validationResp vo.TokenValidationResponse
 
-		if resultBytes, err := global.Rdb.Get(context.Background(), cacheKey).Bytes(); err == nil {
-			data := vo.TokenValidationResponse{}
-			if err := json.Unmarshal(resultBytes, &data); err == nil {
-				validationResp = data
-			}
-		} else {
-			codeResult, validationResponse, err := TokenVerification(validationReq)
-			if err != nil {
-				global.Logger.Error("Token verification failed", zap.Error(err))
-				msg := err.Error()
-				if msg == "token stale" {
-					msg = "token_terminated"
+		if jwtToken != "" {
+			if resultBytes, err := global.Rdb.Get(context.Background(), cacheKey).Bytes(); err == nil {
+				data := vo.TokenValidationResponse{}
+				if err := json.Unmarshal(resultBytes, &data); err == nil {
+					validationResp = data
 				}
-				response.ErrorResponse(c, codeResult, msg)
-				c.Abort()
-				return
-			}
-			validationResp = *validationResponse
-		}
-
-		go func() {
-			if resultBytes, err := json.Marshal(validationResp); err == nil {
-				err = global.Rdb.Set(context.Background(), cacheKey, resultBytes, time.Minute*2).Err()
+			} else {
+				codeResult, validationResponse, err := TokenVerification(validationReq)
 				if err != nil {
-					global.Logger.Error("Set cache error", zap.Error(err))
+					global.Logger.Error("Token verification failed", zap.Error(err))
+					msg := err.Error()
+					if msg == "token stale" {
+						msg = "token_terminated"
+					}
+					response.ErrorResponse(c, codeResult, msg)
+					c.Abort()
+					return
 				}
+				validationResp = *validationResponse
 			}
-		}()
-		// Store user in context
+
+			go func() {
+				if resultBytes, err := json.Marshal(validationResp); err == nil {
+					err = global.Rdb.Set(context.Background(), cacheKey, resultBytes, time.Minute*2).Err()
+					if err != nil {
+						global.Logger.Error("Set cache error", zap.Error(err))
+					}
+				}
+			}()
+			// Store user in context
+		}
 		c.Set("user_id", validationResp.Result.Sub.String())
 		c.Set("payload", validationResp.Result)
 		fmt.Println("Validate token success", time.Since(start))

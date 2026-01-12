@@ -542,17 +542,23 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 	return reelsResponse, nil
 }
 
-func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, userInfo model.JwtPayloadKc) (*model.ReelCursorResponse, error) {
-	var wg sync.WaitGroup
+func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, userID *string, apiKey string, cursorParams model.ReelCursorParams, userInfo *model.JwtPayloadKc) (*model.ReelCursorResponse, error) {
+	var (
+		wg          sync.WaitGroup
+		userMapping *model.PeerTubeUserMapping
+		err         error
+	)
 	reelsResponse := &model.ReelCursorResponse{
 		Reels:   make([]model.ReelResponse, 0),
 		HasNext: false,
 	}
 
-	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID, userInfo)
-	if err != nil {
-		global.Logger.Error("failed to get user mapping", zap.Error(err))
-		return reelsResponse, nil
+	if userInfo != nil && userID != nil {
+		userMapping, err = reel.peerTubeService.GetPeerTubeUserMapping(ctx, *userID, *userInfo)
+		if err != nil {
+			global.Logger.Error("failed to get user mapping", zap.Error(err))
+			return reelsResponse, nil
+		}
 	}
 
 	params := model.PeerTubeListVideosParams{
@@ -588,7 +594,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 	for idx, video := range listVideos.Data {
 		go func() {
 			defer wg.Done()
-			reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, video.UUID, &userID, apiKey, userMapping)
+			reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, video.UUID, userID, apiKey, userMapping)
 			if err != nil {
 				return
 			}

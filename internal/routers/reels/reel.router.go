@@ -13,7 +13,6 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 	reelRouter := Router.Group("reels")
 	reelRouter.Use(middlewares.JwtAuthMiddleware())
 	{
-		reelRouter.GET("", reels.Reels.Lists)
 		reelRouter.GET("/reacts", reels.Reels.GetUserLikedReels)
 		reelRouter.GET("/my-reels", reels.Reels.MyVideos)
 		reelRouter.POST("", reels.Reels.CreateReel)
@@ -26,6 +25,12 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		reelRouter.PUT("/:id", reels.Reels.UpdateReel)
 		reelRouter.DELETE("/:id", reels.Reels.DeleteReel)
 		reelRouter.GET("/:id/comments/:comment_id", reels.Reels.GetCommentByID)
+	}
+
+	reelPublishedRouter := Router.Group("reels")
+	reelPublishedRouter.Use(middlewares.JwtAuthMiddleware(false))
+	{
+		reelPublishedRouter.GET("", reels.Reels.Lists)
 	}
 
 	reelStatsRouter := Router.Group("reels/stats")
