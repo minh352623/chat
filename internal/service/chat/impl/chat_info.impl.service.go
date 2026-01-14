@@ -36,14 +36,14 @@ func (s *chatInfoImplService) GetRoomsChatByUser(ctx context.Context, data vo.Ge
 	chatRoomsUserChan := make(chan *[]model.ChatRoomUser, 1)
 	errChan := make(chan error, 2)
 	go func() {
-		chatRooms, err := s.chatRoomRepo.GetChatRoomByParticipants([]string{data.UserID})
+		chatRooms, err := s.chatRoomRepo.GetChatRoomByParticipants([]string{data.UserID}, data.ApiKey)
 		if err != nil {
 			errChan <- err
 		}
 		chatRoomsChan <- chatRooms
 	}()
 	go func() {
-		chatRoomsUser, err := s.chatRoomUserRepo.GetChatRoomUserByUserID(data.UserID, false)
+		chatRoomsUser, err := s.chatRoomUserRepo.GetChatRoomUserByUserID(data.UserID, false, data.ApiKey)
 		if err != nil {
 			errChan <- err
 		}
@@ -73,6 +73,7 @@ func (s *chatInfoImplService) GetRoomsChatByUser(ctx context.Context, data vo.Ge
 			ID:              chatRoom.ID,
 			Name:            chatRoom.Name,
 			Logo:            chatRoom.Logo,
+			ApiKey:          chatRoom.ApiKey,
 			Participants:    chatRoom.Participants,
 			CreatedAt:       chatRoom.CreatedAt,
 			UpdatedAt:       chatRoom.UpdatedAt,
@@ -145,7 +146,7 @@ func (s *chatInfoImplService) GetMessagesByRoomChat(ctx context.Context, data vo
 
 func (s *chatInfoImplService) GetRoomsChatByUserForAdminOnlyUnread(ctx context.Context, data vo.GetRoomsChatByUserReq) (dataRes []vo.GetRoomsChatByUserRes, err error) {
 	// get chat room user by user id
-	chatRoomsUser, err := s.chatRoomUserRepo.GetChatRoomUserByUserID(data.UserID, true)
+	chatRoomsUser, err := s.chatRoomUserRepo.GetChatRoomUserByUserID(data.UserID, true, data.ApiKey)
 	if err != nil {
 		return nil, err
 	}
@@ -168,6 +169,7 @@ func (s *chatInfoImplService) GetRoomsChatByUserForAdminOnlyUnread(ctx context.C
 			ID:              chatRoom.ID,
 			Name:            chatRoom.Name,
 			Logo:            chatRoom.Logo,
+			ApiKey:          chatRoom.ApiKey,
 			Participants:    chatRoom.Participants,
 			CreatedAt:       chatRoom.CreatedAt,
 			UpdatedAt:       chatRoom.UpdatedAt,
@@ -291,7 +293,7 @@ func (s *chatInfoImplService) GetTotalMessageNew(ctx context.Context, data vo.Ge
 		}
 	}
 	// get from database
-	chatRoomsUser, err := s.chatRoomUserRepo.GetChatRoomUserByUserID(data.UserID, false)
+	chatRoomsUser, err := s.chatRoomUserRepo.GetChatRoomUserByUserID(data.UserID, false, "")
 	if err != nil {
 		return vo.GetTotalMessageNewRes{}, err
 	}

@@ -32,7 +32,7 @@ func NewChatRoomUserImplService(chatRoomUserRepo repo.IChatRoomUserRepository, c
 	}
 }
 
-func (s *chatRoomUserImplService) GetNumberOfMessageNew(ctx context.Context, roomID string, userID string) (messageNew int, err error) {
+func (s *chatRoomUserImplService) GetNumberOfMessageNew(ctx context.Context, roomID string, userID string, apiKey string) (messageNew int, err error) {
 	cacheKey := fmt.Sprintf(cacheKeyMessageNew, userID)
 	second := 60 * 10
 	cacheValue, err := redis.RedisService().Get(ctx, cacheKey)
@@ -48,7 +48,7 @@ func (s *chatRoomUserImplService) GetNumberOfMessageNew(ctx context.Context, roo
 	}
 	fmt.Println("cacheKeyGetNumberOfMessageNew", cacheKey)
 	err = redis.RedisService().WithDistributedLock(ctx, cacheKey, int64(second), func(ctx context.Context) error {
-		messageNew, err = s.chatRoomUserRepo.GetNumberOfMessageNew(roomID, userID)
+		messageNew, err = s.chatRoomUserRepo.GetNumberOfMessageNew(roomID, userID, apiKey)
 		if err != nil {
 			return err
 		}
@@ -68,7 +68,7 @@ func (s *chatRoomUserImplService) GetNumberOfMessageNew(ctx context.Context, roo
 	return messageNew, nil
 }
 
-func (s *chatRoomUserImplService) UpdateMessageNewCount(ctx context.Context, roomID string, userID string, messageNewCount int) error {
+func (s *chatRoomUserImplService) UpdateMessageNewCount(ctx context.Context, roomID string, userID string, messageNewCount int, apiKey string) error {
 	cacheKey := fmt.Sprintf(cacheKeyMessageNew, userID)
 	go func() {
 		defer func() {
@@ -100,12 +100,12 @@ func (s *chatRoomUserImplService) UpdateMessageNewCount(ctx context.Context, roo
 			return
 		}
 	}()
-	return s.chatRoomUserRepo.UpdateMessageNewCount(roomID, userID, messageNewCount)
+	return s.chatRoomUserRepo.UpdateMessageNewCount(roomID, userID, messageNewCount, apiKey)
 }
 
-func (s *chatRoomUserImplService) CreateChatRoomUser(ctx context.Context, roomID string, userID string) error {
+func (s *chatRoomUserImplService) CreateChatRoomUser(ctx context.Context, roomID string, userID string, apiKey string) error {
 	// check exits then update if not then create
-	exists, err := s.chatRoomUserRepo.GetChatRoomUserByRoomIDAndUserID(roomID, userID)
+	exists, err := s.chatRoomUserRepo.GetChatRoomUserByRoomIDAndUserID(roomID, userID, apiKey)
 	if err != nil && err != mongo.ErrNoDocuments {
 		return err
 	}
@@ -116,6 +116,7 @@ func (s *chatRoomUserImplService) CreateChatRoomUser(ctx context.Context, roomID
 		ID:              uuid.New().String(),
 		ChatRoomID:      roomID,
 		UserID:          userID,
+		ApiKey:          apiKey,
 		MessageNewCount: 0,
 		CreatedAt:       time.Now(),
 		UpdatedAt:       time.Now(),
@@ -129,7 +130,7 @@ func (s *chatRoomUserImplService) GetOrCreateChatRoom(ctx context.Context, data 
 	sort.Strings(sortedParticipants)
 
 	// Try to find existing chat room with exact participants
-	existingRooms, err := s.chatRoomRepo.GetChatRoomByParticipants(sortedParticipants)
+	existingRooms, err := s.chatRoomRepo.GetChatRoomByParticipants(sortedParticipants, data.ApiKey)
 	if err != nil {
 		global.Logger.Error("Error getting chat room by participants", zap.Error(err))
 		return model.ChatRoom{}, err
@@ -150,6 +151,7 @@ func (s *chatRoomUserImplService) GetOrCreateChatRoom(ctx context.Context, data 
 		ID:           uuid.New().String(),
 		Name:         data.Name,
 		Logo:         data.Logo,
+		ApiKey:       data.ApiKey,
 		Participants: sortedParticipants,
 		CreatedAt:    time.Now(),
 		UpdatedAt:    time.Now(),
@@ -163,7 +165,7 @@ func (s *chatRoomUserImplService) GetOrCreateChatRoom(ctx context.Context, data 
 
 	// Create chat room user entries for all participants
 	for _, participant := range sortedParticipants {
-		err = s.CreateChatRoomUser(ctx, createdRoom.ID, participant)
+		err = s.CreateChatRoomUser(ctx, createdRoom.ID, participant, data.ApiKey)
 		if err != nil {
 			global.Logger.Error("Error creating chat room user", zap.Error(err), zap.String("participant", participant))
 		}

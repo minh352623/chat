@@ -27,9 +27,9 @@ type (
 		SendMessageByAdminAuto(ctx context.Context, data vo.SendMessageByAdminAutoReq, key string) error
 	}
 	IChatRoomUserService interface {
-		CreateChatRoomUser(ctx context.Context, roomID string, userID string) error
-		GetNumberOfMessageNew(ctx context.Context, roomID string, userID string) (int, error)
-		UpdateMessageNewCount(ctx context.Context, roomID string, userID string, messageNewCount int) error
+		CreateChatRoomUser(ctx context.Context, roomID string, userID string, apiKey string) error
+		GetNumberOfMessageNew(ctx context.Context, roomID string, userID string, apiKey string) (int, error)
+		UpdateMessageNewCount(ctx context.Context, roomID string, userID string, messageNewCount int, apiKey string) error
 		GetOrCreateChatRoom(ctx context.Context, data vo.GetOrCreateChatRoomReq) (model.ChatRoom, error)
 	}
 )

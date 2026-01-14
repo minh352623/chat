@@ -224,7 +224,7 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 				newMessageCount := 0
 				if err != nil || lastSeenRoom == "" {
 					// get new message count
-					newMessageCount, err = chat.ChatRoomUserService().GetNumberOfMessageNew(ctx, data.RoomChatID, p)
+					newMessageCount, err = chat.ChatRoomUserService().GetNumberOfMessageNew(ctx, data.RoomChatID, p, roomChat.ApiKey)
 					if err != nil {
 						global.Logger.Error("error getting new message count", zap.Error(err))
 					}
@@ -236,7 +236,7 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 								global.Logger.Error("UpdateMessageNewCount", zap.Any("error", r))
 							}
 						}()
-						err = chat.ChatRoomUserService().UpdateMessageNewCount(ctx, data.RoomChatID, p, newMessageCount)
+						err = chat.ChatRoomUserService().UpdateMessageNewCount(ctx, data.RoomChatID, p, newMessageCount, roomChat.ApiKey)
 						if err != nil {
 							global.Logger.Error("error updating new message count", zap.Error(err))
 						}
@@ -380,7 +380,7 @@ func (c *chatHandleImpl) CreateChatRoom(ctx context.Context, data model.ChatRoom
 	}
 	// create chat room user
 	for _, participant := range data.Participants {
-		err = chat.ChatRoomUserService().CreateChatRoomUser(ctx, data.ID, participant)
+		err = chat.ChatRoomUserService().CreateChatRoomUser(ctx, data.ID, participant, data.ApiKey)
 		if err != nil {
 			return model.ChatRoom{}, err
 		}
@@ -393,7 +393,7 @@ func (c *chatHandleImpl) CheckLastSeenRoom(ctx context.Context, data vo.CheckLas
 	fmt.Println("cacheKey", cacheKey)
 	second := 60 * 1.5
 	if data.IsInRoom {
-		err := chat.ChatRoomUserService().UpdateMessageNewCount(ctx, data.RoomChatID, data.UserID, 0)
+		err := chat.ChatRoomUserService().UpdateMessageNewCount(ctx, data.RoomChatID, data.UserID, 0, data.ApiKey)
 		if err != nil {
 			return err
 		}
