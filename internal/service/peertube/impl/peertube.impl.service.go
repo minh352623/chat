@@ -279,9 +279,9 @@ func (s *peerTubeService) ListVideos(ctx context.Context, mapping *model.PeerTub
 		return nil, fmt.Errorf("get user token: %w", err)
 	}
 
-	if mapping != nil {
+	if mapping != nil || params.Username != nil {
 		token = &tResp.AccessToken
-		fmt.Println(token, userName, applicationInfo.Slug)
+		fmt.Println(token, userName, applicationInfo.Slug, tResp.AccessToken)
 	}
 
 	//params.Tags = append(params.Tags, fmt.Sprintf("#%s", applicationInfo.Slug))
