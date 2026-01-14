@@ -205,15 +205,8 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 	}
 	tags = append(tags, fmt.Sprintf("#%s", applicationInfo.Slug))
 
-	if args.ApprovedStatus != nil {
-		reelBaseInfo.ApprovingStatus = *args.ApprovedStatus
-	} else {
-		reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusPending
-	}
-
 	reelBaseInfo = model.ReelBaseInfo{
 		OwnerID:            userID,
-		ApprovingStatus:    *args.ApprovedStatus,
 		CreatedAt:          time.Now(),
 		UpdatedAt:          time.Now(),
 		Title:              args.Title,
@@ -229,11 +222,17 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		NotificationStatus: model.NotificationSendStatusSent,
 	}
 
+	if args.ApprovedStatus != nil {
+		reelBaseInfo.ApprovingStatus = *args.ApprovedStatus
+	} else {
+		reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusPending
+	}
+
 	fileName := *args.Media[0].Filename
 
 	ptStatus := model.PTUnlisted
 
-	if *args.ApprovedStatus == model.ReelApprovingStatusApproved {
+	if reelBaseInfo.ApprovingStatus == model.ReelApprovingStatusApproved {
 		ptStatus = model.PTPublic
 	}
 
