@@ -16,6 +16,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -77,7 +78,7 @@ func (reel *reelInfoServiceImpl) StatsOverview(ctx context.Context) (*model.Stat
 	}, nil
 }
 
-func (reel *reelInfoServiceImpl) GetReelCommentByID(ctx context.Context, reelID string, commentID int, apiKey string, userInfo model.JwtPayloadKc, limit int, cursor *string) (model.ReelCommentRepliesResponse, error) {
+func (reel *reelInfoServiceImpl) GetReelCommentByID(ctx context.Context, reelID string, commentID int, apiKey string, userInfo *model.JwtPayloadKc, limit int, cursor *string) (model.ReelCommentRepliesResponse, error) {
 	var (
 		start        = 0
 		hasNext      = false
@@ -159,13 +160,16 @@ func (reel *reelInfoServiceImpl) GetReelCommentByID(ctx context.Context, reelID 
 	}, nil
 }
 
-func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelID string, limit int, cursor *string, key string, userInfo model.JwtPayloadKc) (*model.ReelCommentResponse, error) {
+func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelID string, limit int, cursor *string, key string, userInfo *model.JwtPayloadKc) (*model.ReelCommentResponse, error) {
 	var (
 		err          error
 		count        = 10
 		start        = 0
 		usersMapping []model.PeerTubeUserMapping
+		userMapping  *model.PeerTubeUserMapping
 		reelComment  []model.ReelComment
+		token        *model.PeerTubeTokenResponse
+		ptComments   *model.PeerTubeFlattenedCommentsResponse
 	)
 
 	if limit != 0 {
@@ -180,18 +184,26 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 		start = cursorAct.Start
 	}
 
-	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userInfo.Sub.String(), userInfo)
+	if userInfo.Sub != uuid.Nil {
+		userMapping, err = reel.peerTubeService.GetPeerTubeUserMapping(ctx, userInfo.Sub.String(), *userInfo)
+	}
 
 	if err != nil {
 		return nil, err
 	}
 
-	token, err := httpclient.NewPeerTubeClient().GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
-	if err != nil {
-		return nil, err
+	if userMapping != nil {
+		token, err = httpclient.NewPeerTubeClient().GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
+		if err != nil {
+			return nil, err
+		}
 	}
 
-	ptComments, err := httpclient.NewPeerTubeClient().GetFlattenedComments(ctx, reelID, token.AccessToken, start, count)
+	if token != nil {
+		ptComments, err = httpclient.NewPeerTubeClient().GetFlattenedComments(ctx, reelID, &token.AccessToken, start, count)
+	} else {
+		ptComments, err = httpclient.NewPeerTubeClient().GetFlattenedComments(ctx, reelID, nil, start, count)
+	}
 
 	if err != nil {
 		return nil, err
@@ -208,13 +220,13 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 
 	mappedUserIDAccountID := make(map[string]int)
 
-	for _, userMapping := range usersMapping {
-		mappedUserIDAccountID[userMapping.UserID] = userMapping.AccountID
+	for _, userMappingInfo := range usersMapping {
+		mappedUserIDAccountID[userMappingInfo.UserID] = userMappingInfo.AccountID
 	}
 
 	userIDs := make([]string, 0, len(usersMapping))
-	for _, userMapping := range usersMapping {
-		userIDs = append(userIDs, userMapping.UserID)
+	for _, userMappingInfo := range usersMapping {
+		userIDs = append(userIDs, userMappingInfo.UserID)
 	}
 
 	users, err := user.UserService().ListUserByIds(ctx, userIDs, key)
@@ -224,13 +236,13 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 	}
 
 	mappedAccountUserInfo := make(map[int]model.AuthorBaseInfoDto)
-	for _, userInfo := range *users {
-		mappedAccountUserInfo[mappedUserIDAccountID[userInfo.ID.String()]] = model.AuthorBaseInfoDto{
-			ID:        userInfo.ID,
-			Email:     userInfo.Email,
-			FirstName: userInfo.FirstName,
-			LastName:  userInfo.LastName,
-			Avatar:    userInfo.Avatar,
+	for _, userBaseInfo := range *users {
+		mappedAccountUserInfo[mappedUserIDAccountID[userBaseInfo.ID.String()]] = model.AuthorBaseInfoDto{
+			ID:        userBaseInfo.ID,
+			Email:     userBaseInfo.Email,
+			FirstName: userBaseInfo.FirstName,
+			LastName:  userBaseInfo.LastName,
+			Avatar:    userBaseInfo.Avatar,
 		}
 	}
 
