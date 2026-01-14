@@ -361,6 +361,7 @@ func (c *chatHandleImpl) SendMessageByAdminAuto(ctx context.Context, data vo.Sen
 		Message:     data.Message,
 		Key:         data.Key,
 		TypeMessage: data.TypeMessage,
+		Description: data.Description,
 	})
 	if err != nil {
 		return err
