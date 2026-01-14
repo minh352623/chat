@@ -18,7 +18,7 @@ var (
 type IChatRoomRepository interface {
 	CreateChatRoomOneToOne(chatRoom *model.ChatRoom) (*model.ChatRoom, error)
 	GetChatRoomByID(id string) (*model.ChatRoom, error)
-	GetChatRoomByParticipants(participants []string) (*[]model.ChatRoom, error)
+	GetChatRoomByParticipants(participants []string, apiKey string) (*[]model.ChatRoom, error)
 	GetChatRoomsByIds(ids []string) (*[]model.ChatRoom, error)
 	UpdateTimeUpdatedAtChatRoom(id string) error
 }
@@ -32,7 +32,7 @@ func NewChatRoomRepository(db *mongo.Database) IChatRoomRepository {
 }
 
 func (r *chatRoomRepository) CreateChatRoomOneToOne(chatRoom *model.ChatRoom) (*model.ChatRoom, error) {
-	room, err := r.GetChatRoomByParticipants(chatRoom.Participants)
+	room, err := r.GetChatRoomByParticipants(chatRoom.Participants, chatRoom.ApiKey)
 	if err != nil {
 		return nil, err
 	}
@@ -52,11 +52,15 @@ func (r *chatRoomRepository) GetChatRoomByID(id string) (*model.ChatRoom, error)
 	return chatRoom, err
 }
 
-func (r *chatRoomRepository) GetChatRoomByParticipants(participants []string) (*[]model.ChatRoom, error) {
+func (r *chatRoomRepository) GetChatRoomByParticipants(participants []string, apiKey string) (*[]model.ChatRoom, error) {
 	chatRooms := &[]model.ChatRoom{}
 	// order by updated_at desc
 	filter := bson.M{
 		"participants": bson.M{"$all": participants},
+	}
+	// Add api_key filter if provided
+	if apiKey != "" {
+		filter["api_key"] = apiKey
 	}
 	fmt.Println(filter)
 	opts := options.Find().SetSort(bson.M{"updated_at": -1})
