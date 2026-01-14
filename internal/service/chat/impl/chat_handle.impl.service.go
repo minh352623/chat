@@ -260,19 +260,14 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 							global.Logger.Error("error sending notification", zap.Error(errSend))
 						}
 					} else {
-						// errSend := notification.NotificationHandler().SendNotification(types.NotificationData{
-						// 	ChannelName: p,
-						// 	EventName:   "new_message",
-						// 	Title:       roomChat.Name,
-						// 	Message: types.SendNotificationMessage{
-						// 		History:    message,
-						// 		Message: data.Message,
-						// 	},
-						// })
+						body := data.Message
+						if data.Description != "" {
+							body = data.Description
+						}
 						_, errSend := notification.NotificationHandler().SendNotificationToUserDevices(&types.FcmSendNotificationToUserDevicesDto{
 							SubscriberIDs: []uuid.UUID{pUuid},
 							Title:         roomChat.Name,
-							Body:          data.Message,
+							Body:          body,
 						})
 						if errSend != nil {
 							global.Logger.Error("error sending notification", zap.Error(errSend))
