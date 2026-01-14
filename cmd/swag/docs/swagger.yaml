@@ -50,6 +50,8 @@ definitions:
     type: object
   model.ChatRoom:
     properties:
+      api_key:
+        type: string
       created_at:
         type: string
       id:
@@ -1014,6 +1016,21 @@ definitions:
     - messages
     - total
     type: object
+  vo.GetOrCreateChatRoomReq:
+    properties:
+      api_key:
+        type: string
+      logo:
+        type: string
+      name:
+        type: string
+      participants:
+        items:
+          type: string
+        type: array
+    required:
+    - participants
+    type: object
   vo.Order:
     enum:
     - pre
@@ -1055,6 +1072,24 @@ definitions:
         items:
           $ref: '#/definitions/vo.SaveChannel'
         type: array
+    type: object
+  vo.SendMessageByAdminAutoReq:
+    properties:
+      key:
+        type: string
+      message:
+        type: string
+      room_chat_id:
+        type: string
+      type_message:
+        type: string
+      user_id:
+        type: string
+    required:
+    - message
+    - room_chat_id
+    - type_message
+    - user_id
     type: object
   vo.SendMessageByAdminReq:
     properties:
@@ -1375,6 +1410,30 @@ paths:
       security:
       - bearerToken: []
       summary: Get detail participant chat by room chat
+      tags:
+      - Chat Rooms
+  /chat-rooms/internal/get-or-create:
+    post:
+      consumes:
+      - application/json
+      description: Get existing chat room or create a new one if not exists
+      parameters:
+      - description: Chat room data
+        in: body
+        name: chat_room
+        required: true
+        schema:
+          $ref: '#/definitions/vo.GetOrCreateChatRoomReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.ChatRoom'
+      security:
+      - BasicAuth: []
+      summary: Get or create a chat room
       tags:
       - Chat Rooms
   /chat-rooms/participants:
@@ -2413,6 +2472,35 @@ paths:
             $ref: '#/definitions/vo.SendMessageByAdminReq'
       security:
       - bearerToken: []
+      summary: Send message by admin
+      tags:
+      - Messages
+  /messages/send-by-admin-auto:
+    post:
+      consumes:
+      - application/json
+      description: Send message by admin
+      parameters:
+      - description: body
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/vo.SendMessageByAdminAutoReq'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/vo.SendMessageByAdminReq'
+      security:
+      - BasicAuth: []
       summary: Send message by admin
       tags:
       - Messages
@@ -4841,6 +4929,8 @@ paths:
       tags:
       - Setting
 securityDefinitions:
+  BasicAuth:
+    type: basic
   bearerToken:
     description: Enter the token with the `Bearer ` prefix, e.g. "Bearer abcde12345"
     in: header

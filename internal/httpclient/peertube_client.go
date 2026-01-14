@@ -841,7 +841,7 @@ func (pc *PeerTubeClient) CreateComment(ctx context.Context, videoID string, req
 	return &result.Comment, nil
 }
 
-func (pc *PeerTubeClient) GetCommentThreads(ctx context.Context, videoID string, token string, start, count int) (*model.PeerTubeCommentThreadOnlyResponse, error) {
+func (pc *PeerTubeClient) GetCommentThreads(ctx context.Context, videoID string, token *string, start, count int) (*model.PeerTubeCommentThreadOnlyResponse, error) {
 	q := url.Values{}
 	q.Set("start", fmt.Sprintf("%d", start))
 	q.Set("count", fmt.Sprintf("%d", count))
@@ -853,8 +853,8 @@ func (pc *PeerTubeClient) GetCommentThreads(ctx context.Context, videoID string,
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
 
-	if token != "" {
-		req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
+	if token != nil {
+		req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", *token))
 	}
 
 	resp, err := pc.httpClient.Do(req.WithContext(ctx))
@@ -876,7 +876,7 @@ func (pc *PeerTubeClient) GetCommentThreads(ctx context.Context, videoID string,
 	return &result, nil
 }
 
-func (pc *PeerTubeClient) GetCommentReplies(ctx context.Context, videoID string, threadID int, token string, start *int, count *int) (*model.PeerTubeCommentThreadResponse, error) {
+func (pc *PeerTubeClient) GetCommentReplies(ctx context.Context, videoID string, threadID int, token *string, start *int, count *int) (*model.PeerTubeCommentThreadResponse, error) {
 	q := url.Values{}
 
 	if start != nil {
@@ -894,8 +894,8 @@ func (pc *PeerTubeClient) GetCommentReplies(ctx context.Context, videoID string,
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
 
-	if token != "" {
-		req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
+	if token != nil {
+		req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", *token))
 	}
 
 	resp, err := pc.httpClient.Do(req.WithContext(ctx))
@@ -1025,7 +1025,7 @@ func (pc *PeerTubeClient) DeleteComment(ctx context.Context, videoID string, com
 	return nil
 }
 
-func (pc *PeerTubeClient) GetFlattenedComments(ctx context.Context, videoID string, token string, start, count int) (*model.PeerTubeFlattenedCommentsResponse, error) {
+func (pc *PeerTubeClient) GetFlattenedComments(ctx context.Context, videoID string, token *string, start, count int) (*model.PeerTubeFlattenedCommentsResponse, error) {
 	threads, err := pc.GetCommentThreads(ctx, videoID, token, start, count)
 	var (
 		ptCommenterIds []int
@@ -1053,7 +1053,13 @@ func (pc *PeerTubeClient) GetFlattenedComments(ctx context.Context, videoID stri
 		}
 
 		if rootComment.TotalReplies > 0 {
-			replies, err := pc.GetCommentReplies(ctx, videoID, rootComment.ThreadID, token, nil, nil)
+			var replies *model.PeerTubeCommentThreadResponse
+
+			if token != nil {
+				replies, err = pc.GetCommentReplies(ctx, videoID, rootComment.ThreadID, token, nil, nil)
+			} else {
+				replies, err = pc.GetCommentReplies(ctx, videoID, rootComment.ThreadID, nil, nil, nil)
+			}
 			if err != nil {
 				return nil, fmt.Errorf("failed to get replies for thread %d: %w", rootComment.ID, err)
 			}

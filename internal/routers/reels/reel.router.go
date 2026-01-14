@@ -19,7 +19,6 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		reelRouter.POST("/:id/like", reels.Reels.LikeReel)
 		reelRouter.POST("/:id/unlike", reels.Reels.UnlikeReel)
 		reelRouter.GET("/:id", reels.Reels.GetReelByID)
-		reelRouter.GET("/:id/comments", reels.Reels.ListCommentsByReelID)
 		reelRouter.POST("/:id/comments", reels.Reels.CreateComment)
 		reelRouter.POST("/:id/notify-views", reels.Reels.NotifyVideoView)
 		reelRouter.PUT("/:id", reels.Reels.UpdateReel)
@@ -31,6 +30,7 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 	reelPublishedRouter.Use(middlewares.JwtAuthMiddleware(false))
 	{
 		reelPublishedRouter.GET("", reels.Reels.Lists)
+		reelPublishedRouter.GET("/:id/comments", reels.Reels.ListCommentsByReelID)
 	}
 
 	reelStatsRouter := Router.Group("reels/stats")

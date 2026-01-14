@@ -419,6 +419,45 @@ const docTemplate = `{
                 }
             }
         },
+        "/chat-rooms/internal/get-or-create": {
+            "post": {
+                "security": [
+                    {
+                        "BasicAuth": []
+                    }
+                ],
+                "description": "Get existing chat room or create a new one if not exists",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Chat Rooms"
+                ],
+                "summary": "Get or create a chat room",
+                "parameters": [
+                    {
+                        "description": "Chat room data",
+                        "name": "chat_room",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/vo.GetOrCreateChatRoomReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.ChatRoom"
+                        }
+                    }
+                }
+            }
+        },
         "/chat-rooms/participants": {
             "get": {
                 "security": [
@@ -1996,6 +2035,52 @@ const docTemplate = `{
                         "required": true,
                         "schema": {
                             "$ref": "#/definitions/vo.SendMessageByAdminReq"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/vo.SendMessageByAdminReq"
+                        }
+                    }
+                }
+            }
+        },
+        "/messages/send-by-admin-auto": {
+            "post": {
+                "security": [
+                    {
+                        "BasicAuth": []
+                    }
+                ],
+                "description": "Send message by admin",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Messages"
+                ],
+                "summary": "Send message by admin",
+                "parameters": [
+                    {
+                        "description": "body",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/vo.SendMessageByAdminAutoReq"
                         }
                     },
                     {
@@ -5841,6 +5926,9 @@ const docTemplate = `{
                 "participants"
             ],
             "properties": {
+                "api_key": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -7276,6 +7364,29 @@ const docTemplate = `{
                 }
             }
         },
+        "vo.GetOrCreateChatRoomReq": {
+            "type": "object",
+            "required": [
+                "participants"
+            ],
+            "properties": {
+                "api_key": {
+                    "type": "string"
+                },
+                "logo": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "participants": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "vo.Order": {
             "type": "string",
             "enum": [
@@ -7340,6 +7451,32 @@ const docTemplate = `{
                 }
             }
         },
+        "vo.SendMessageByAdminAutoReq": {
+            "type": "object",
+            "required": [
+                "message",
+                "room_chat_id",
+                "type_message",
+                "user_id"
+            ],
+            "properties": {
+                "key": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "room_chat_id": {
+                    "type": "string"
+                },
+                "type_message": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
         "vo.SendMessageByAdminReq": {
             "type": "object",
             "required": [
@@ -7394,6 +7531,9 @@ const docTemplate = `{
         }
     },
     "securityDefinitions": {
+        "BasicAuth": {
+            "type": "basic"
+        },
         "bearerToken": {
             "description": "Enter the token with the ` + "`" + `Bearer ` + "`" + ` prefix, e.g. \"Bearer abcde12345\"",
             "type": "apiKey",
