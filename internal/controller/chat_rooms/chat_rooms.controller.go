@@ -225,7 +225,6 @@ func (c *ChatRoomsController) GetOrCreateChatRoom(ctx *gin.Context) {
 		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
 		return
 	}
-
 	room, err := chat.ChatRoomUserService().GetOrCreateChatRoom(ctx, data)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())

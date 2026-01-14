@@ -134,6 +134,7 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 		roomChatData, _ = chat2.ChatInfo().GetRoomsChatByUser(ctx, vo.GetRoomsChatByUserReq{
 			UserID:     userID,
 			OnlyUnread: true,
+			ApiKey:     apiKey,
 		})
 	}()
 	wg.Wait()
