@@ -250,9 +250,9 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 		allowedComment = true
 	}
 
-	for _, playlist := range videoDetails.StreamingPlaylists {
-		fmt.Println(playlist)
-	}
+	//for _, playlist := range videoDetails.StreamingPlaylists {
+	//fmt.Println(playlist)
+	//}
 
 	downloadURL := ""
 	if len(videoDetails.StreamingPlaylists) > 0 && len(videoDetails.StreamingPlaylists[0].Files) > 0 {
