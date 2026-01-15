@@ -1181,6 +1181,10 @@ func (c *ReelController) Lists(ctx *gin.Context) {
 		cursorParams.Tags = append(cursorParams.Tags, defaultTag)
 	}
 
+	if applicationInfo.SortReels != "" {
+		cursorParams.Sort = &applicationInfo.SortReels
+	}
+
 	userID := userInfo.Sub.String()
 	var res *model.ReelCursorResponse
 	if userInfo.Sub != uuid.Nil {

@@ -12,6 +12,7 @@ type ApplicationDto struct {
 	Url           string     `json:"url"`
 	ApiKey        string     `json:"api_key"`
 	IsGetAllReels bool       `json:"is_get_all_reels"`
+	SortReels     string     `json:"sort_reels"`
 	BasicAuth     string     `json:"basic_auth"`
 	DateCreated   time.Time  `json:"date_created"`
 	DateUpdated   *time.Time `json:"date_updated"`

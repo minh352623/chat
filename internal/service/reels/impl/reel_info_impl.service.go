@@ -579,6 +579,10 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 		Search: cursorParams.Search,
 	}
 
+	if cursorParams.Sort != nil {
+		params.Sort = *cursorParams.Sort
+	}
+
 	if cursorParams.Limit != nil {
 		params.Count = *cursorParams.Limit
 	}
