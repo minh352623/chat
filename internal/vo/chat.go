@@ -57,6 +57,7 @@ type SendMessageReq struct {
 	Message     string `json:"message" binding:"required"`
 	Key         string `json:"key" binding:"omitempty"`
 	TypeMessage string `json:"type_message" binding:"required"`
+	Description string `json:"description" binding:"omitempty"`
 	UserID      string `json:"user_id" binding:"omitempty" swaggerignore:"true"`
 }
 
@@ -70,6 +71,7 @@ type SendMessageByAdminReq struct {
 type SendMessageByAdminAutoReq struct {
 	RoomChatID  string `json:"room_chat_id" binding:"required"`
 	Message     string `json:"message" binding:"required"`
+	Description string `json:"description" binding:"omitempty"`
 	Key         string `json:"key" binding:"omitempty"`
 	UserID      string `json:"user_id" binding:"required"`
 	TypeMessage string `json:"type_message" binding:"required"`
