@@ -756,10 +756,10 @@ func (pc *PeerTubeClient) ListVideos(ctx context.Context, params model.PeerTubeL
 			q.Add("privacyOneOf", fmt.Sprintf("%d", model.PTUnlisted))
 			q.Add("privacyOneOf", fmt.Sprintf("%d", model.PTPrivate))
 		}
-		if len(params.Tags) > 0 {
-			for _, tag := range params.Tags {
-				q.Add("tagsOneOf", tag)
-			}
+	}
+	if len(params.Tags) > 0 {
+		for _, tag := range params.Tags {
+			q.Add("tagsOneOf", tag)
 		}
 	}
 	//if params.Account != nil {
