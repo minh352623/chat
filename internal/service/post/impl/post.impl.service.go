@@ -3,13 +3,13 @@ package impl
 import (
 	"context"
 	"ecom/global"
-	"ecom/internal/httpclient"
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/application"
 	"ecom/internal/service/application/types"
 	"ecom/internal/service/notification"
 	"ecom/internal/service/post"
+	"ecom/internal/service/r2"
 	"ecom/internal/service/user"
 	"ecom/internal/utils"
 	"ecom/internal/vo"
@@ -191,7 +191,7 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		var fileUrls []string
 		var images []model.ImageDto
 
-		web3StorageClient := httpclient.NewWeb3StorageClient()
+		//web3StorageClient := httpclient.NewWeb3StorageClient()
 		for _, file := range req.Media {
 			if !utils.ValidateBase64Size(file, applicationInfo.MaxFileSize) {
 				return &model.PostResponse{}, fmt.Errorf("media size exceeds limit")
@@ -201,10 +201,9 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 				Base64: file,
 			})
 		}
-		_, uploadResponse, err := web3StorageClient.UploadFile(&model.UploadFileDto{
-			Images: images,
-			Tag:    "media",
-		})
+
+		_, uploadResponse, err := r2.R2Service().UploadFileBase64(ctx, fmt.Sprintf("files-%s-%s", time.Now().String(), "media"), images)
+
 		if err != nil {
 			return &model.PostResponse{}, err
 		}

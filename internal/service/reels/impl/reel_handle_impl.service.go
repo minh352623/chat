@@ -9,6 +9,7 @@ import (
 	"ecom/internal/service/application"
 	"ecom/internal/service/application/types"
 	"ecom/internal/service/peertube"
+	"ecom/internal/service/r2"
 	"ecom/internal/service/reels"
 	"ecom/internal/utils"
 	"errors"
@@ -422,7 +423,7 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 		var fileUrls []string
 		var images []model.ImageDto
 
-		web3StorageClient := httpclient.NewWeb3StorageClient()
+		//web3StorageClient := httpclient.NewWeb3StorageClient()
 
 		if len(args.Media) > 0 {
 			for _, file := range args.Media {
@@ -446,10 +447,11 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 		//}
 
 		if len(images) > 0 {
-			_, uploadResponse, err := web3StorageClient.UploadFile(&model.UploadFileDto{
-				Images: images,
-				Tag:    "media",
-			})
+			//_, uploadResponse, err := web3StorageClient.UploadFile(&model.UploadFileDto{
+			//	Images: images,
+			//	Tag:    "media",
+			//})
+			_, uploadResponse, err := r2.R2Service().UploadFileBase64(ctx, fmt.Sprintf("files-%s-%s", time.Now().String(), "media"), images)
 
 			if err != nil {
 				return &model.ReelResponse{}, err

@@ -20,6 +20,15 @@ type Config struct {
 	BasicAuth       BasicAuthSetting      `mapstructure:"basic_auth"`
 }
 
+type R2Setting struct {
+	Bucket          string `mapstructure:"bucket"`
+	Token           string `mapstructure:"token"`
+	AccessKeyId     string `mapstructure:"access_key_id"`
+	SecretAccessKey string `mapstructure:"secret_access_key"`
+	Url             string `mapstructure:"url"`
+	Public          string `mapstructure:"public"`
+}
+
 type BasicAuthSetting struct {
 	Username string `mapstructure:"username"`
 	Password string `mapstructure:"password"`
@@ -45,11 +54,12 @@ type SsoSetting struct {
 	ApiKey   string `mapstructure:"api_key"`
 }
 type ServiceSetting struct {
-	GatewayUrl            string `mapstructure:"gateway_url"`
-	AppURL                string `mapstructure:"app_url"`
-	AvatarURL             string `mapstructure:"avatar_url"`
-	BasicAuthNotification string `mapstructure:"basic_auth_notification"`
-	BasicAuthUser         string `mapstructure:"basic_auth_user"`
+	GatewayUrl            string    `mapstructure:"gateway_url"`
+	AppURL                string    `mapstructure:"app_url"`
+	AvatarURL             string    `mapstructure:"avatar_url"`
+	BasicAuthNotification string    `mapstructure:"basic_auth_notification"`
+	BasicAuthUser         string    `mapstructure:"basic_auth_user"`
+	R2                    R2Setting `mapstructure:"r2"`
 }
 type MongoDBSetting struct {
 	URI    string `mapstructure:"uri"`

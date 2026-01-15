@@ -25,6 +25,7 @@ import (
 	impl2 "ecom/internal/service/peertube/impl"
 	"ecom/internal/service/post"
 	postImpl "ecom/internal/service/post/impl"
+	"ecom/internal/service/r2"
 	"ecom/internal/service/recommendation"
 	"ecom/internal/service/redis"
 	redisImpl "ecom/internal/service/redis/impl"
@@ -41,6 +42,7 @@ import (
 	reelImpl "ecom/internal/service/reels/impl"
 	searchHistoryImpl "ecom/internal/service/search/impl"
 
+	implR2 "ecom/internal/service/r2/impl"
 	recommendationImpl "ecom/internal/service/recommendation/impl"
 )
 
@@ -52,6 +54,7 @@ func InitServiceInterface() {
 	cmsClient := httpclient.NewCmsClient()
 
 	web3StorageClient := httpclient.NewWeb3StorageClient()
+	r2.InitR2Service(implR2.NewR2Service())
 
 	chatRoomRepo := repo.NewChatRoomRepository(db)
 	channelRepo := repo.NewChannelRepository(db)

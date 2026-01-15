@@ -9,6 +9,13 @@ service:
   avatar_url: ${AVATAR_URL}
   basic_auth_notification: ${BASIC_AUTH_NOTIFICATION}
   basic_auth_user: ${BASIC_AUTH_USER}
+  r2:
+    bucket: ${R2_BUCKET}
+    token: ${R2_TOKEN}
+    access_key_id: ${R2_ACCESS_KEY_ID}
+    secret_access_key: ${R2_SECRET_ACCESS_KEY}
+    url: ${R2_URL}
+    public: ${R2_PUBLIC}
 
 basic_auth:
   username: ${BASIC_AUTH_USERNAME}
