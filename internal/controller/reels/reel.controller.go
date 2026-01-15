@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"ecom/global"
 	"ecom/internal/model"
+	"ecom/internal/service/application"
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/redis"
 	"ecom/internal/service/reels"
@@ -1171,6 +1172,13 @@ func (c *ReelController) Lists(ctx *gin.Context) {
 		fmt.Println(err)
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
+	}
+
+	_, applicationInfo, _ := application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
+
+	if !applicationInfo.IsGetAllReels {
+		defaultTag := fmt.Sprintf("#%s", applicationInfo.Slug)
+		cursorParams.Tags = append(cursorParams.Tags, defaultTag)
 	}
 
 	userID := userInfo.Sub.String()

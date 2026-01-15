@@ -592,6 +592,10 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 		params.Start = cursorAct.Start
 	}
 
+	if len(cursorParams.Tags) > 0 {
+		params.Tags = cursorParams.Tags
+	}
+
 	filterPrivacy := int(model.PTPassword)
 	params.Privacy = &filterPrivacy
 

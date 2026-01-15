@@ -7449,6 +7449,9 @@
                 "user_id"
             ],
             "properties": {
+                "description": {
+                    "type": "string"
+                },
                 "key": {
                     "type": "string"
                 },
@@ -7496,6 +7499,9 @@
                 "type_message"
             ],
             "properties": {
+                "description": {
+                    "type": "string"
+                },
                 "key": {
                     "type": "string"
                 },

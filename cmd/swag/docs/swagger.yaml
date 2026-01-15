@@ -1075,6 +1075,8 @@ definitions:
     type: object
   vo.SendMessageByAdminAutoReq:
     properties:
+      description:
+        type: string
       key:
         type: string
       message:
@@ -1108,6 +1110,8 @@ definitions:
     type: object
   vo.SendMessageReq:
     properties:
+      description:
+        type: string
       key:
         type: string
       message:

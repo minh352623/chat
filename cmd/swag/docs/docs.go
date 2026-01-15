@@ -7460,6 +7460,9 @@ const docTemplate = `{
                 "user_id"
             ],
             "properties": {
+                "description": {
+                    "type": "string"
+                },
                 "key": {
                     "type": "string"
                 },
@@ -7507,6 +7510,9 @@ const docTemplate = `{
                 "type_message"
             ],
             "properties": {
+                "description": {
+                    "type": "string"
+                },
                 "key": {
                     "type": "string"
                 },
