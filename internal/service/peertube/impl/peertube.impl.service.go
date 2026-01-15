@@ -3,6 +3,7 @@ package impl
 import (
 	"context"
 	"crypto/rand"
+	"ecom/global"
 	"ecom/internal/httpclient"
 	"ecom/internal/model"
 	"ecom/internal/repo"
@@ -11,6 +12,7 @@ import (
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/redis"
 	searchHistory "ecom/internal/service/search"
+	"ecom/internal/utils"
 	"fmt"
 	"math/big"
 	"strings"
@@ -37,7 +39,7 @@ func (s *peerTubeService) NotifyVideoView(ctx context.Context, videoID string, c
 	var token string
 
 	if userMapping != nil {
-		tokenResp, err := s.peerTubeClient.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
+		tokenResp, err := s.peerTubeClient.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword, userMapping.UserID)
 		if err != nil {
 			return fmt.Errorf("failed to get user token: %w", err)
 		}
@@ -60,6 +62,12 @@ func (s *peerTubeService) FindUserMappingByAccountID(ctx context.Context, accoun
 }
 
 func (s *peerTubeService) GetOrCreatePeerTubeUser(ctx context.Context, userInfo model.JwtPayloadKc) (*model.PeerTubeUserMapping, error) {
+	var (
+		username     string
+		userReq      model.PeerTubeUserAccount
+		peerTubeUser *model.PeerTubeUserByUserIDResponse
+		err          error
+	)
 	existingMapping, err := s.peerTubeUserRepo.FindByUserID(ctx, userInfo.Sub.String())
 
 	if err == nil && existingMapping != nil {
@@ -71,18 +79,24 @@ func (s *peerTubeService) GetOrCreatePeerTubeUser(ctx context.Context, userInfo 
 		return nil, fmt.Errorf("failed to generate password: %w", err)
 	}
 
-	username := strings.Split(userInfo.Email, "@")[0]
-
-	userReq := model.PeerTubeUserAccount{
+	username = strings.Split(userInfo.Email, "@")[0]
+	userReq = model.PeerTubeUserAccount{
 		Username:    username,
 		Email:       userInfo.Email,
 		Password:    password,
 		DisplayName: fmt.Sprintf("%s %s", userInfo.FamilyName, userInfo.GivenName),
 	}
 
-	peerTubeUser, err := s.peerTubeClient.CreateUserAccount(ctx, userReq)
+	peerTubeUser, err = s.peerTubeClient.CreateUserAccount(ctx, userReq)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create PeerTube user: %w", err)
+		username = utils.GenUsernameFromMail(userInfo.Sub.String())
+		userReq.Username = username
+		userReq.Email = fmt.Sprintf("%s%s", global.Config.Server.Mode, userInfo.Email)
+		peerTubeUser, err = s.peerTubeClient.CreateUserAccount(ctx, userReq)
+		fmt.Printf("Retry create with new username %s", userReq.Username)
+		if err != nil {
+			return nil, fmt.Errorf("failed to create PeerTube %s after retry: %w", userReq.Username, err)
+		}
 	}
 
 	channelIDs := make([]int, len(peerTubeUser.VideoChannels))
@@ -144,7 +158,7 @@ func (s *peerTubeService) GetPeerTubeUserMappingForAdmin(ctx context.Context, us
 func (s *peerTubeService) GetPeerTubeUserMapping(ctx context.Context, userID string, userInfo ...model.JwtPayloadKc) (*model.PeerTubeUserMapping, error) {
 	mapping, err := s.peerTubeUserRepo.FindByUserID(ctx, userID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to find PeerTube user mapping: %w", err)
+		return nil, fmt.Errorf("failed to find PeerTube user mapping IN DB: %w", err)
 	}
 	if mapping == nil {
 		if len(userInfo) == 0 {
@@ -185,7 +199,7 @@ func (s *peerTubeService) UploadVideoPeerTube(
 	userMapping *model.PeerTubeUserMapping,
 	uploadReq model.PeerTubeVideoUploadRequest,
 ) (*model.VideoUploadResponse, error) {
-	tokenResp, err := s.peerTubeClient.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
+	tokenResp, err := s.peerTubeClient.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword, userMapping.UserID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get user token: %w", err)
 	}
@@ -221,7 +235,7 @@ func (s *peerTubeService) UpdateVideoStatusInPeerTube(ctx context.Context, reelI
 }
 
 func (s *peerTubeService) UpdateVideoInPeerTube(ctx context.Context, reelID string, updateReq model.PeerTubeVideoUpdateRequest, userMapping *model.PeerTubeUserMapping) error {
-	tokenResp, err := s.peerTubeClient.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
+	tokenResp, err := s.peerTubeClient.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword, userMapping.UserID)
 	if err != nil {
 		return fmt.Errorf("failed to get user token: %w", err)
 	}
@@ -258,7 +272,8 @@ func (s *peerTubeService) ListVideos(ctx context.Context, mapping *model.PeerTub
 	go func() {
 		defer wg.Done()
 		if mapping != nil {
-			tResp, err = s.peerTubeClient.GetUserToken(ctx, userName, mapping.PeerTubePassword)
+			tResp, err = s.peerTubeClient.GetUserToken(ctx, userName, mapping.PeerTubePassword, mapping.UserID)
+			fmt.Println(err, "GetUserToken", userName, mapping.PeerTubePassword, mapping.UserID)
 		} else {
 			tResp, err = s.peerTubeClient.GetAdminToken(ctx)
 		}

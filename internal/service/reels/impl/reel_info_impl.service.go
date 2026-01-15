@@ -193,7 +193,7 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 	}
 
 	if userMapping != nil {
-		token, err = httpclient.NewPeerTubeClient().GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
+		token, err = httpclient.NewPeerTubeClient().GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword, userMapping.UserID)
 		if err != nil {
 			return nil, err
 		}
@@ -573,6 +573,8 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 		}
 	}
 
+	fmt.Println(userMapping, "userMapping")
+
 	params := model.PeerTubeListVideosParams{
 		Sort:   "-best",
 		Count:  10,
@@ -795,7 +797,7 @@ func (reel *reelInfoServiceImpl) getUserLikedReelsWithCursor(ctx context.Context
 
 	pc := httpclient.NewPeerTubeClient()
 	username := strings.Split(userMapping.PeerTubeUsername, "@")[0]
-	tokenResp, err := pc.GetUserToken(ctx, username, userMapping.PeerTubePassword)
+	tokenResp, err := pc.GetUserToken(ctx, username, userMapping.PeerTubePassword, userMapping.UserID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get user token: %w", err)
 	}
@@ -881,7 +883,7 @@ func (reel *reelInfoServiceImpl) getPaginatedUserLikedReels(ctx context.Context,
 
 	pc := httpclient.NewPeerTubeClient()
 	username := strings.Split(userMapping.PeerTubeUsername, "@")[0]
-	tokenResp, err := pc.GetUserToken(ctx, username, userMapping.PeerTubePassword)
+	tokenResp, err := pc.GetUserToken(ctx, username, userMapping.PeerTubePassword, userMapping.UserID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get user token: %w", err)
 	}
