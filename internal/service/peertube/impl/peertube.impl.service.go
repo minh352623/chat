@@ -279,7 +279,7 @@ func (s *peerTubeService) ListVideos(ctx context.Context, mapping *model.PeerTub
 		return nil, fmt.Errorf("get user token: %w", err)
 	}
 
-	if mapping != nil || params.Username != nil {
+	if (mapping != nil || params.Username != nil) && tResp != nil {
 		token = &tResp.AccessToken
 		fmt.Println(token, userName, applicationInfo.Slug, tResp.AccessToken)
 	}

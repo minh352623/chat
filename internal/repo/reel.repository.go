@@ -246,7 +246,7 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 	}
 
 	allowedComment := false
-	if videoDetails.CommentsPolicy.ID == 1 {
+	if videoDetails != nil && videoDetails.CommentsPolicy.ID == 1 {
 		allowedComment = true
 	}
 
