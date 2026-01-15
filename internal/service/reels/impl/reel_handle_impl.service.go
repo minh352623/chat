@@ -56,7 +56,7 @@ func (reel *reelHandlerServiceImpl) UnLikeReel(ctx context.Context, reelID strin
 
 	pc := httpclient.NewPeerTubeClient()
 	userName := strings.Split(userMapping.PeerTubeUsername, "@")[0]
-	tokenResp, err := pc.GetUserToken(ctx, userName, userMapping.PeerTubePassword)
+	tokenResp, err := pc.GetUserToken(ctx, userName, userMapping.PeerTubePassword, userInfo.Sub.String())
 
 	if err != nil {
 		return fmt.Errorf("failed to get PeerTube token: %w", err)
@@ -104,7 +104,7 @@ func (reel *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string,
 
 	pc := httpclient.NewPeerTubeClient()
 	userName := strings.Split(userMapping.PeerTubeUsername, "@")[0]
-	tokenResp, err := pc.GetUserToken(ctx, userName, userMapping.PeerTubePassword)
+	tokenResp, err := pc.GetUserToken(ctx, userName, userMapping.PeerTubePassword, userInfo.Sub.String())
 
 	if err != nil {
 		return fmt.Errorf("failed to get PeerTube token: %w", err)
@@ -670,7 +670,7 @@ func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Cont
 	}
 
 	ptClient := httpclient.NewPeerTubeClient()
-	tokenResp, err := ptClient.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
+	tokenResp, err := ptClient.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword, userInfo.Sub.String())
 	if err != nil {
 		return nil, fmt.Errorf("failed to get PeerTube token: %w", err)
 	}

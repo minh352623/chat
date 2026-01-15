@@ -20,8 +20,8 @@ import (
 	"golang.org/x/exp/rand"
 )
 
-func GenUsernameFromMail(s string) string {
-	return fmt.Sprintf("%s_%s", strings.Split(s, "@")[0], global.Config.Server.Mode)
+func GenUsernameFromMail(uid string) string {
+	return fmt.Sprintf("%s", strings.ReplaceAll(uid, "-", ""))
 }
 
 func StringPtr(s string) *string {
