@@ -246,16 +246,16 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 	}
 
 	allowedComment := false
-	if videoDetails.CommentsPolicy.ID == 1 {
+	if videoDetails != nil && videoDetails.CommentsPolicy.ID == 1 {
 		allowedComment = true
 	}
 
-	for _, playlist := range videoDetails.StreamingPlaylists {
-		fmt.Println(playlist)
-	}
+	//for _, playlist := range videoDetails.StreamingPlaylists {
+	//fmt.Println(playlist)
+	//}
 
 	downloadURL := ""
-	if len(videoDetails.StreamingPlaylists) > 0 && len(videoDetails.StreamingPlaylists[0].Files) > 0 {
+	if videoDetails != nil && len(videoDetails.StreamingPlaylists) > 0 && len(videoDetails.StreamingPlaylists[0].Files) > 0 {
 		downloadURL = videoDetails.StreamingPlaylists[0].Files[0].FileDownloadURL
 	}
 	reelResponse := &model.ReelResponse{
@@ -337,21 +337,21 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 }
 
 func (reel *reelRepository) UserIsLikeVideo(ctx context.Context, id string, userMapping *model.PeerTubeUserMapping) (bool, error) {
-	cachedIsLiked := map[string]interface{}{}
-	if err := reels.ReelCacheService().GetCachedIsLiked(ctx, id, userMapping.UserID, &cachedIsLiked); err == nil {
-		return cachedIsLiked["is_liked"].(bool), nil
-	}
-
-	pc := httpclient.NewPeerTubeClient()
 	var (
 		tokenResp *model.PeerTubeTokenResponse
 		err       error
 	)
+	cachedIsLiked := map[string]interface{}{}
+	pc := httpclient.NewPeerTubeClient()
 
 	if userMapping != nil {
-		tokenResp, err = pc.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
+		tokenResp, err = pc.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword, userMapping.UserID)
 		if err != nil {
 			return false, fmt.Errorf("failed to get user token: %w", err)
+		}
+
+		if err := reels.ReelCacheService().GetCachedIsLiked(ctx, id, userMapping.UserID, &cachedIsLiked); err == nil {
+			return cachedIsLiked["is_liked"].(bool), nil
 		}
 	} else {
 		tokenResp, err = pc.GetAdminToken(ctx)
@@ -359,6 +359,7 @@ func (reel *reelRepository) UserIsLikeVideo(ctx context.Context, id string, user
 			return false, fmt.Errorf("failed to get server token: %w", err)
 		}
 	}
+
 	isLiked, err := pc.GetVideoRating(ctx, id, tokenResp.AccessToken)
 	if err == nil {
 		_ = reels.ReelCacheService().CachedIsLiked(ctx, id, isLiked, userMapping.UserID)
@@ -374,7 +375,7 @@ func (reel *reelRepository) DetailVideoFromPeerTubeByUUID(ctx context.Context, i
 	)
 
 	if userMapping != nil {
-		tokenResp, err = pc.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
+		tokenResp, err = pc.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword, userMapping.UserID)
 		if err != nil {
 			return nil, fmt.Errorf("failed to get user token: %w", err)
 		}

@@ -20,6 +20,10 @@ import (
 	"golang.org/x/exp/rand"
 )
 
+func GenUsernameFromMail(uid string) string {
+	return fmt.Sprintf("%s", strings.ReplaceAll(uid, "-", ""))
+}
+
 func StringPtr(s string) *string {
 	if s == "" {
 		return nil

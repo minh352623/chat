@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/md5"
+	"ecom/internal/utils"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -309,8 +310,8 @@ func (pc *PeerTubeClient) generateTokenCacheKey(username string) string {
 	return fmt.Sprintf("peertube:token:%s", hex.EncodeToString(hash[:]))
 }
 
-func (pc *PeerTubeClient) GetUserToken(ctx context.Context, username, password string) (*model.PeerTubeTokenResponse, error) {
-	cacheKey := pc.generateTokenCacheKey(username)
+func (pc *PeerTubeClient) GetUserToken(ctx context.Context, username, password string, userID string) (*model.PeerTubeTokenResponse, error) {
+	cacheKey := pc.generateTokenCacheKey(utils.GenUsernameFromMail(userID))
 	cachedToken, err := pc.redisClient.Get(ctx, cacheKey)
 	if err == nil && cachedToken != "" {
 		var tokenResp model.PeerTubeTokenResponse
@@ -352,8 +353,28 @@ func (pc *PeerTubeClient) GetUserToken(ctx context.Context, username, password s
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("failed to get token (status %d): %s", resp.StatusCode, string(body))
+		username = utils.GenUsernameFromMail(userID)
+		data.Del("username")
+		data.Set("username", username)
+
+		req, err = http.NewRequest("POST", fmt.Sprintf("%s/api/v1/users/token", pc.baseURL), strings.NewReader(data.Encode()))
+		if err != nil {
+			return nil, fmt.Errorf("failed to create token request: %w", err)
+		}
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+		respRetry, errRetry := pc.httpClient.Do(req.WithContext(ctx))
+		if errRetry != nil {
+			return nil, fmt.Errorf("failed to request token: %w", errRetry)
+		}
+		defer respRetry.Body.Close()
+
+		if respRetry.StatusCode != http.StatusOK {
+			body, _ := io.ReadAll(respRetry.Body)
+			return nil, fmt.Errorf("failed to get token for user (status %d): %s", respRetry.StatusCode, string(body))
+		}
+
+		resp = respRetry
 	}
 
 	var tokenResp model.PeerTubeTokenResponse
@@ -756,10 +777,10 @@ func (pc *PeerTubeClient) ListVideos(ctx context.Context, params model.PeerTubeL
 			q.Add("privacyOneOf", fmt.Sprintf("%d", model.PTUnlisted))
 			q.Add("privacyOneOf", fmt.Sprintf("%d", model.PTPrivate))
 		}
-		if len(params.Tags) > 0 {
-			for _, tag := range params.Tags {
-				q.Add("tagsOneOf", tag)
-			}
+	}
+	if len(params.Tags) > 0 {
+		for _, tag := range params.Tags {
+			q.Add("tagsOneOf", tag)
 		}
 	}
 	//if params.Account != nil {
@@ -841,7 +862,7 @@ func (pc *PeerTubeClient) CreateComment(ctx context.Context, videoID string, req
 	return &result.Comment, nil
 }
 
-func (pc *PeerTubeClient) GetCommentThreads(ctx context.Context, videoID string, token string, start, count int) (*model.PeerTubeCommentThreadOnlyResponse, error) {
+func (pc *PeerTubeClient) GetCommentThreads(ctx context.Context, videoID string, token *string, start, count int) (*model.PeerTubeCommentThreadOnlyResponse, error) {
 	q := url.Values{}
 	q.Set("start", fmt.Sprintf("%d", start))
 	q.Set("count", fmt.Sprintf("%d", count))
@@ -853,8 +874,8 @@ func (pc *PeerTubeClient) GetCommentThreads(ctx context.Context, videoID string,
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
 
-	if token != "" {
-		req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
+	if token != nil {
+		req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", *token))
 	}
 
 	resp, err := pc.httpClient.Do(req.WithContext(ctx))
@@ -876,7 +897,7 @@ func (pc *PeerTubeClient) GetCommentThreads(ctx context.Context, videoID string,
 	return &result, nil
 }
 
-func (pc *PeerTubeClient) GetCommentReplies(ctx context.Context, videoID string, threadID int, token string, start *int, count *int) (*model.PeerTubeCommentThreadResponse, error) {
+func (pc *PeerTubeClient) GetCommentReplies(ctx context.Context, videoID string, threadID int, token *string, start *int, count *int) (*model.PeerTubeCommentThreadResponse, error) {
 	q := url.Values{}
 
 	if start != nil {
@@ -894,8 +915,8 @@ func (pc *PeerTubeClient) GetCommentReplies(ctx context.Context, videoID string,
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
 
-	if token != "" {
-		req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", token))
+	if token != nil {
+		req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", *token))
 	}
 
 	resp, err := pc.httpClient.Do(req.WithContext(ctx))
@@ -1025,7 +1046,7 @@ func (pc *PeerTubeClient) DeleteComment(ctx context.Context, videoID string, com
 	return nil
 }
 
-func (pc *PeerTubeClient) GetFlattenedComments(ctx context.Context, videoID string, token string, start, count int) (*model.PeerTubeFlattenedCommentsResponse, error) {
+func (pc *PeerTubeClient) GetFlattenedComments(ctx context.Context, videoID string, token *string, start, count int) (*model.PeerTubeFlattenedCommentsResponse, error) {
 	threads, err := pc.GetCommentThreads(ctx, videoID, token, start, count)
 	var (
 		ptCommenterIds []int
@@ -1053,7 +1074,13 @@ func (pc *PeerTubeClient) GetFlattenedComments(ctx context.Context, videoID stri
 		}
 
 		if rootComment.TotalReplies > 0 {
-			replies, err := pc.GetCommentReplies(ctx, videoID, rootComment.ThreadID, token, nil, nil)
+			var replies *model.PeerTubeCommentThreadResponse
+
+			if token != nil {
+				replies, err = pc.GetCommentReplies(ctx, videoID, rootComment.ThreadID, token, nil, nil)
+			} else {
+				replies, err = pc.GetCommentReplies(ctx, videoID, rootComment.ThreadID, nil, nil, nil)
+			}
 			if err != nil {
 				return nil, fmt.Errorf("failed to get replies for thread %d: %w", rootComment.ID, err)
 			}

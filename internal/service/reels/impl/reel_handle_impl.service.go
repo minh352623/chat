@@ -9,6 +9,7 @@ import (
 	"ecom/internal/service/application"
 	"ecom/internal/service/application/types"
 	"ecom/internal/service/peertube"
+	"ecom/internal/service/r2"
 	"ecom/internal/service/reels"
 	"ecom/internal/utils"
 	"errors"
@@ -56,7 +57,7 @@ func (reel *reelHandlerServiceImpl) UnLikeReel(ctx context.Context, reelID strin
 
 	pc := httpclient.NewPeerTubeClient()
 	userName := strings.Split(userMapping.PeerTubeUsername, "@")[0]
-	tokenResp, err := pc.GetUserToken(ctx, userName, userMapping.PeerTubePassword)
+	tokenResp, err := pc.GetUserToken(ctx, userName, userMapping.PeerTubePassword, userInfo.Sub.String())
 
 	if err != nil {
 		return fmt.Errorf("failed to get PeerTube token: %w", err)
@@ -104,7 +105,7 @@ func (reel *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string,
 
 	pc := httpclient.NewPeerTubeClient()
 	userName := strings.Split(userMapping.PeerTubeUsername, "@")[0]
-	tokenResp, err := pc.GetUserToken(ctx, userName, userMapping.PeerTubePassword)
+	tokenResp, err := pc.GetUserToken(ctx, userName, userMapping.PeerTubePassword, userInfo.Sub.String())
 
 	if err != nil {
 		return fmt.Errorf("failed to get PeerTube token: %w", err)
@@ -205,15 +206,8 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 	}
 	tags = append(tags, fmt.Sprintf("#%s", applicationInfo.Slug))
 
-	if args.ApprovedStatus != nil {
-		reelBaseInfo.ApprovingStatus = *args.ApprovedStatus
-	} else {
-		reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusPending
-	}
-
 	reelBaseInfo = model.ReelBaseInfo{
 		OwnerID:            userID,
-		ApprovingStatus:    *args.ApprovedStatus,
 		CreatedAt:          time.Now(),
 		UpdatedAt:          time.Now(),
 		Title:              args.Title,
@@ -229,11 +223,17 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		NotificationStatus: model.NotificationSendStatusSent,
 	}
 
+	if args.ApprovedStatus != nil {
+		reelBaseInfo.ApprovingStatus = *args.ApprovedStatus
+	} else {
+		reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusPending
+	}
+
 	fileName := *args.Media[0].Filename
 
 	ptStatus := model.PTUnlisted
 
-	if *args.ApprovedStatus == model.ReelApprovingStatusApproved {
+	if reelBaseInfo.ApprovingStatus == model.ReelApprovingStatusApproved {
 		ptStatus = model.PTPublic
 	}
 
@@ -423,7 +423,7 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 		var fileUrls []string
 		var images []model.ImageDto
 
-		web3StorageClient := httpclient.NewWeb3StorageClient()
+		//web3StorageClient := httpclient.NewWeb3StorageClient()
 
 		if len(args.Media) > 0 {
 			for _, file := range args.Media {
@@ -447,10 +447,11 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 		//}
 
 		if len(images) > 0 {
-			_, uploadResponse, err := web3StorageClient.UploadFile(&model.UploadFileDto{
-				Images: images,
-				Tag:    "media",
-			})
+			//_, uploadResponse, err := web3StorageClient.UploadFile(&model.UploadFileDto{
+			//	Images: images,
+			//	Tag:    "media",
+			//})
+			_, uploadResponse, err := r2.R2Service().UploadFileBase64(ctx, fmt.Sprintf("files-%s-%s", time.Now().String(), "media"), images)
 
 			if err != nil {
 				return &model.ReelResponse{}, err
@@ -671,7 +672,7 @@ func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Cont
 	}
 
 	ptClient := httpclient.NewPeerTubeClient()
-	tokenResp, err := ptClient.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword)
+	tokenResp, err := ptClient.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword, userInfo.Sub.String())
 	if err != nil {
 		return nil, fmt.Errorf("failed to get PeerTube token: %w", err)
 	}

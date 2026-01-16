@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"ecom/global"
 	"ecom/internal/model"
+	"ecom/internal/service/application"
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/redis"
 	"ecom/internal/service/reels"
@@ -24,7 +25,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.uber.org/zap"
 )
 
@@ -406,7 +406,7 @@ func (c *ReelController) GetCommentByID(ctx *gin.Context) {
 
 	limit, _ := strconv.Atoi(limitStr)
 
-	res, err := reels.ReelInfoService().GetReelCommentByID(ctx, reelID, commentID, apiKey, *userInfo, limit, &cursor)
+	res, err := reels.ReelInfoService().GetReelCommentByID(ctx, reelID, commentID, apiKey, userInfo, limit, &cursor)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -1088,7 +1088,7 @@ func (c *ReelController) ListCommentsByReelID(ctx *gin.Context) {
 
 	reelID := ctx.Param("id")
 
-	res, err := reels.ReelInfoService().ListCommentsByReelID(ctx, reelID, limit, &cursor, apiKey, *userInfo)
+	res, err := reels.ReelInfoService().ListCommentsByReelID(ctx, reelID, limit, &cursor, apiKey, userInfo)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -1174,11 +1174,20 @@ func (c *ReelController) Lists(ctx *gin.Context) {
 		return
 	}
 
-	userID := userInfo.Sub.String()
-	objectID, _ := bson.ObjectIDFromHex(userInfo.Sub.String())
+	_, applicationInfo, _ := application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
 
+	if !applicationInfo.IsGetAllReels {
+		defaultTag := fmt.Sprintf("#%s", applicationInfo.Slug)
+		cursorParams.Tags = append(cursorParams.Tags, defaultTag)
+	}
+
+	if applicationInfo.SortReels != "" {
+		cursorParams.Sort = &applicationInfo.SortReels
+	}
+
+	userID := userInfo.Sub.String()
 	var res *model.ReelCursorResponse
-	if !bson.ObjectID.IsZero(objectID) {
+	if userInfo.Sub != uuid.Nil {
 		res, err = reels.ReelInfoService().GetReelsWithCursorForUser(ctx, &userID, apiKey, cursorParams, userInfo)
 	} else {
 		res, err = reels.ReelInfoService().GetReelsWithCursorForUser(ctx, nil, apiKey, cursorParams, nil)

@@ -419,6 +419,45 @@ const docTemplate = `{
                 }
             }
         },
+        "/chat-rooms/internal/get-or-create": {
+            "post": {
+                "security": [
+                    {
+                        "BasicAuth": []
+                    }
+                ],
+                "description": "Get existing chat room or create a new one if not exists",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Chat Rooms"
+                ],
+                "summary": "Get or create a chat room",
+                "parameters": [
+                    {
+                        "description": "Chat room data",
+                        "name": "chat_room",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/vo.GetOrCreateChatRoomReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.ChatRoom"
+                        }
+                    }
+                }
+            }
+        },
         "/chat-rooms/participants": {
             "get": {
                 "security": [
@@ -1996,6 +2035,52 @@ const docTemplate = `{
                         "required": true,
                         "schema": {
                             "$ref": "#/definitions/vo.SendMessageByAdminReq"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/vo.SendMessageByAdminReq"
+                        }
+                    }
+                }
+            }
+        },
+        "/messages/send-by-admin-auto": {
+            "post": {
+                "security": [
+                    {
+                        "BasicAuth": []
+                    }
+                ],
+                "description": "Send message by admin",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Messages"
+                ],
+                "summary": "Send message by admin",
+                "parameters": [
+                    {
+                        "description": "body",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/vo.SendMessageByAdminAutoReq"
                         }
                     },
                     {
@@ -4745,132 +4830,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/reels/published": {
-            "get": {
-                "description": "Cursor-based reels",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "reels"
-                ],
-                "summary": "List reels",
-                "parameters": [
-                    {
-                        "enum": [
-                            "pending",
-                            "approved",
-                            "rejected"
-                        ],
-                        "type": "string",
-                        "x-enum-varnames": [
-                            "ReelApprovingStatusPending",
-                            "ReelApprovingStatusApproved",
-                            "ReelApprovingStatusRejected"
-                        ],
-                        "name": "approving_status",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "name": "cursor",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "name": "limit",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "name": "search",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "name": "sort",
-                        "in": "query"
-                    },
-                    {
-                        "enum": [
-                            "asc",
-                            "desc"
-                        ],
-                        "type": "string",
-                        "x-enum-varnames": [
-                            "ReelSortedASC",
-                            "ReelSortedDESC"
-                        ],
-                        "name": "sorted",
-                        "in": "query"
-                    },
-                    {
-                        "enum": [
-                            "published",
-                            "draft",
-                            "private",
-                            "deleted",
-                            "archived",
-                            "liked",
-                            "disliked",
-                            "shared",
-                            "approved",
-                            "rejected",
-                            "pending"
-                        ],
-                        "type": "string",
-                        "x-enum-varnames": [
-                            "Published",
-                            "Draft",
-                            "Private",
-                            "Deleted",
-                            "Archived",
-                            "Liked",
-                            "Disliked",
-                            "Shared",
-                            "Approved",
-                            "Rejected",
-                            "Pending"
-                        ],
-                        "name": "status",
-                        "in": "query"
-                    },
-                    {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "collectionFormat": "csv",
-                        "name": "tags",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Api key",
-                        "name": "api_key",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    }
-                }
-            }
-        },
         "/reels/stats/overview": {
             "get": {
                 "security": [
@@ -5967,6 +5926,9 @@ const docTemplate = `{
                 "participants"
             ],
             "properties": {
+                "api_key": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -7402,6 +7364,29 @@ const docTemplate = `{
                 }
             }
         },
+        "vo.GetOrCreateChatRoomReq": {
+            "type": "object",
+            "required": [
+                "participants"
+            ],
+            "properties": {
+                "api_key": {
+                    "type": "string"
+                },
+                "logo": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "participants": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "vo.Order": {
             "type": "string",
             "enum": [
@@ -7466,6 +7451,35 @@ const docTemplate = `{
                 }
             }
         },
+        "vo.SendMessageByAdminAutoReq": {
+            "type": "object",
+            "required": [
+                "message",
+                "room_chat_id",
+                "type_message",
+                "user_id"
+            ],
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "room_chat_id": {
+                    "type": "string"
+                },
+                "type_message": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
         "vo.SendMessageByAdminReq": {
             "type": "object",
             "required": [
@@ -7496,6 +7510,9 @@ const docTemplate = `{
                 "type_message"
             ],
             "properties": {
+                "description": {
+                    "type": "string"
+                },
                 "key": {
                     "type": "string"
                 },
@@ -7520,6 +7537,9 @@ const docTemplate = `{
         }
     },
     "securityDefinitions": {
+        "BasicAuth": {
+            "type": "basic"
+        },
         "bearerToken": {
             "description": "Enter the token with the ` + "`" + `Bearer ` + "`" + ` prefix, e.g. \"Bearer abcde12345\"",
             "type": "apiKey",
