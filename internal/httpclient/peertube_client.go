@@ -310,21 +310,12 @@ func (pc *PeerTubeClient) generateTokenCacheKey(username string) string {
 	return fmt.Sprintf("peertube:token:%s", hex.EncodeToString(hash[:]))
 }
 
-func (pc *PeerTubeClient) GetUserToken(ctx context.Context, username, password string, userID string) (*model.PeerTubeTokenResponse, error) {
-	cacheKey := pc.generateTokenCacheKey(utils.GenUsernameFromMail(userID))
-	cachedToken, err := pc.redisClient.Get(ctx, cacheKey)
-	if err == nil && cachedToken != "" {
-		var tokenResp model.PeerTubeTokenResponse
-		if err := json.Unmarshal([]byte(cachedToken), &tokenResp); err == nil {
-			fmt.Sprintf("PeerTube token cache hit %s", username)
-			if time.Now().Unix() < (time.Now().Unix() + int64(tokenResp.ExpiresIn) - 60) {
-				return &tokenResp, nil
-			} else {
-				fmt.Sprintf("PeerTube token cache expired %s", username)
-			}
-		}
-	}
+func (pc *PeerTubeClient) ClearUserTokenCache(ctx context.Context, userID string) error {
+	cacheKey := pc.generateTokenCacheKey(utils.GenUsernameFromSsoID(userID))
+	return pc.redisClient.Del(ctx, cacheKey)
+}
 
+func (pc *PeerTubeClient) RequestUserToken(ctx context.Context, username, password string) (*model.PeerTubeTokenResponse, error) {
 	localClientInfo, err := pc.GetOAuthClient(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get OAuth client: %w", err)
@@ -353,33 +344,40 @@ func (pc *PeerTubeClient) GetUserToken(ctx context.Context, username, password s
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		username = utils.GenUsernameFromMail(userID)
-		data.Del("username")
-		data.Set("username", username)
-
-		req, err = http.NewRequest("POST", fmt.Sprintf("%s/api/v1/users/token", pc.baseURL), strings.NewReader(data.Encode()))
-		if err != nil {
-			return nil, fmt.Errorf("failed to create token request: %w", err)
-		}
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-
-		respRetry, errRetry := pc.httpClient.Do(req.WithContext(ctx))
-		if errRetry != nil {
-			return nil, fmt.Errorf("failed to request token: %w", errRetry)
-		}
-		defer respRetry.Body.Close()
-
-		if respRetry.StatusCode != http.StatusOK {
-			body, _ := io.ReadAll(respRetry.Body)
-			return nil, fmt.Errorf("failed to get token for user (status %d): %s", respRetry.StatusCode, string(body))
-		}
-
-		resp = respRetry
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("failed to get token for user (status %d): %s", resp.StatusCode, string(body))
 	}
 
 	var tokenResp model.PeerTubeTokenResponse
 	if err := json.NewDecoder(resp.Body).Decode(&tokenResp); err != nil {
 		return nil, fmt.Errorf("failed to decode token response: %w", err)
+	}
+
+	return &tokenResp, nil
+}
+
+func (pc *PeerTubeClient) GetUserToken(ctx context.Context, username, password string, userID string) (*model.PeerTubeTokenResponse, error) {
+	cacheKey := pc.generateTokenCacheKey(utils.GenUsernameFromSsoID(userID))
+	cachedToken, err := pc.redisClient.Get(ctx, cacheKey)
+	if err == nil && cachedToken != "" {
+		var tokenResp model.PeerTubeTokenResponse
+		if err := json.Unmarshal([]byte(cachedToken), &tokenResp); err == nil {
+			fmt.Sprintf("PeerTube token cache hit %s", username)
+			if time.Now().Unix() < (time.Now().Unix() + int64(tokenResp.ExpiresIn) - 60) {
+				return &tokenResp, nil
+			} else {
+				fmt.Sprintf("PeerTube token cache expired %s", username)
+			}
+		}
+	}
+
+	tokenResp, err := pc.RequestUserToken(ctx, username, password)
+	if err != nil {
+		username = utils.GenUsernameFromSsoID(userID)
+		tokenResp, err = pc.RequestUserToken(ctx, username, password)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	fmt.Sprintf("PeerTube token cache miss %s", username)
@@ -389,8 +387,90 @@ func (pc *PeerTubeClient) GetUserToken(ctx context.Context, username, password s
 		_ = pc.redisClient.Set(ctx, cacheKey, string(tokenJSON), expiration)
 	}
 
-	return &tokenResp, nil
+	return tokenResp, nil
 }
+
+//func (pc *PeerTubeClient) GetUserToken(ctx context.Context, username, password string, userID string) (*model.PeerTubeTokenResponse, error) {
+//	cacheKey := pc.generateTokenCacheKey(utils.GenUsernameFromSsoID(userID))
+//	cachedToken, err := pc.redisClient.Get(ctx, cacheKey)
+//	if err == nil && cachedToken != "" {
+//		var tokenResp model.PeerTubeTokenResponse
+//		if err := json.Unmarshal([]byte(cachedToken), &tokenResp); err == nil {
+//			fmt.Sprintf("PeerTube token cache hit %s", username)
+//			if time.Now().Unix() < (time.Now().Unix() + int64(tokenResp.ExpiresIn) - 60) {
+//				return &tokenResp, nil
+//			} else {
+//				fmt.Sprintf("PeerTube token cache expired %s", username)
+//			}
+//		}
+//	}
+//
+//	localClientInfo, err := pc.GetOAuthClient(ctx)
+//	if err != nil {
+//		return nil, fmt.Errorf("failed to get OAuth client: %w", err)
+//	}
+//	clientID := localClientInfo.ClientID
+//	clientSecret := localClientInfo.ClientSecret
+//
+//	data := url.Values{}
+//	data.Set("client_id", clientID)
+//	data.Set("client_secret", clientSecret)
+//	data.Set("grant_type", "password")
+//	data.Set("username", username)
+//	data.Set("password", password)
+//	data.Set("response_type", "code")
+//
+//	req, err := http.NewRequest("POST", fmt.Sprintf("%s/api/v1/users/token", pc.baseURL), strings.NewReader(data.Encode()))
+//	if err != nil {
+//		return nil, fmt.Errorf("failed to create token request: %w", err)
+//	}
+//
+//	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+//	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+//	if err != nil {
+//		return nil, fmt.Errorf("failed to request token: %w", err)
+//	}
+//	defer resp.Body.Close()
+//
+//	if resp.StatusCode != http.StatusOK {
+//		username = utils.GenUsernameFromSsoID(userID)
+//		data.Del("username")
+//		data.Set("username", username)
+//
+//		req, err = http.NewRequest("POST", fmt.Sprintf("%s/api/v1/users/token", pc.baseURL), strings.NewReader(data.Encode()))
+//		if err != nil {
+//			return nil, fmt.Errorf("failed to create token request: %w", err)
+//		}
+//		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+//
+//		respRetry, errRetry := pc.httpClient.Do(req.WithContext(ctx))
+//		if errRetry != nil {
+//			return nil, fmt.Errorf("failed to request token: %w", errRetry)
+//		}
+//		defer respRetry.Body.Close()
+//
+//		if respRetry.StatusCode != http.StatusOK {
+//			body, _ := io.ReadAll(respRetry.Body)
+//			return nil, fmt.Errorf("failed to get token for user (status %d): %s", respRetry.StatusCode, string(body))
+//		}
+//
+//		resp = respRetry
+//	}
+//
+//	var tokenResp model.PeerTubeTokenResponse
+//	if err := json.NewDecoder(resp.Body).Decode(&tokenResp); err != nil {
+//		return nil, fmt.Errorf("failed to decode token response: %w", err)
+//	}
+//
+//	fmt.Sprintf("PeerTube token cache miss %s", username)
+//	if tokenResp.ExpiresIn > 60 {
+//		tokenJSON, _ := json.Marshal(tokenResp)
+//		expiration := time.Duration(tokenResp.ExpiresIn-60) * time.Second
+//		_ = pc.redisClient.Set(ctx, cacheKey, string(tokenJSON), expiration)
+//	}
+//
+//	return &tokenResp, nil
+//}
 
 func (pc *PeerTubeClient) GetUserByUsername(ctx context.Context, username string) (*model.PeerTubeAccountByUsernameResponse, error) {
 	endpoint := fmt.Sprintf("/api/v1/accounts/%s", username)
@@ -804,6 +884,7 @@ func (pc *PeerTubeClient) ListVideos(ctx context.Context, params model.PeerTubeL
 	}
 
 	if token != nil {
+		fmt.Println("peertube client token: ", *token)
 		req.Header.Set("Authorization", "Bearer "+*token)
 	}
 
@@ -1059,8 +1140,13 @@ func (pc *PeerTubeClient) GetFlattenedComments(ctx context.Context, videoID stri
 	var flattenedComments []model.PeerTubeFlattenedComment
 	var listReplies []model.PeerTubeComment
 	mappedAccountIds := make(map[int]int)
+	deletedCommentIds := make(map[string]bool)
 
 	for _, thread := range threads.Data {
+		if thread.IsDeleted {
+			deletedCommentIds[strconv.Itoa(thread.ID)] = true
+			continue
+		}
 		if _, ok := mappedAccountIds[thread.Account.ID]; !ok {
 			ptCommenterIds = append(ptCommenterIds, thread.Account.ID)
 			mappedAccountIds[thread.Account.ID] = thread.Account.ID
@@ -1085,7 +1171,7 @@ func (pc *PeerTubeClient) GetFlattenedComments(ctx context.Context, videoID stri
 				return nil, fmt.Errorf("failed to get replies for thread %d: %w", rootComment.ID, err)
 			}
 
-			flattenedReplies := pc.flattenReplies(replies.Children)
+			flattenedReplies := pc.flattenRepliesWithDeletedMap(replies.Children, deletedCommentIds)
 			flattenedComment.Replies = flattenedReplies
 			listReplies = append(listReplies, flattenedReplies...)
 		}
@@ -1109,14 +1195,27 @@ func (pc *PeerTubeClient) GetFlattenedComments(ctx context.Context, videoID stri
 	}, nil
 }
 
-func (pc *PeerTubeClient) flattenReplies(threads []model.SingleCommentThread) []model.PeerTubeComment {
+func (pc *PeerTubeClient) flattenRepliesWithDeletedMap(threads []model.SingleCommentThread, deletedCommentIds map[string]bool) []model.PeerTubeComment {
 	var flattened []model.PeerTubeComment
 
 	for _, thread := range threads {
-		flattened = append(flattened, thread.Comment)
+		comment := thread.Comment
+		commentID := strconv.Itoa(comment.ID)
+		if comment.IsDeleted {
+			deletedCommentIds[commentID] = true
+			continue
+		}
+		if comment.InReplyToID != 0 {
+			if deletedCommentIds[strconv.Itoa(comment.InReplyToID)] {
+				deletedCommentIds[commentID] = true
+				continue
+			}
+		}
+
+		flattened = append(flattened, comment)
 
 		if len(thread.Children) > 0 {
-			nestedReplies := pc.flattenReplies(thread.Children)
+			nestedReplies := pc.flattenRepliesWithDeletedMap(thread.Children, deletedCommentIds)
 			flattened = append(flattened, nestedReplies...)
 		}
 	}
