@@ -247,11 +247,12 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		wg              sync.WaitGroup
 		applicationInfo *types.ApplicationDto
 		err             error
+		ownerMapping    *model.PeerTubeUserMapping
 	)
 
 	totalReels := int64(0)
 
-	wg.Add(2)
+	wg.Add(3)
 	go func() {
 		defer wg.Done()
 		_, applicationInfo, err = application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
@@ -262,6 +263,13 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 	go func() {
 		defer wg.Done()
 		err := reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		ownerMapping, err = reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, owner)
 		if err != nil {
 			return
 		}
@@ -373,7 +381,7 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 	if uploadResp, err := reel.UploadToPeerTube(context.Background(), baseReq, owner); err == nil {
 		totalReels += 1
 		//time.Sleep(7 * time.Second)
-		result, err := reels.ReelInfoService().GetReelByIDForUser(ctx, uploadResp.Video.UUID, userID, apiKey, owner)
+		result, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, uploadResp.Video.UUID, &userID, apiKey, ownerMapping)
 		if err != nil {
 			return nil, err
 		}
@@ -381,6 +389,7 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		if err != nil {
 			return nil, err
 		}
+		result.ReelBaseInfo.OwnerID = userID
 		_, err = reel.createReelBaseInfoRecord(ctx, result.ReelBaseInfo, uploadResp.Video.UUID)
 		if err != nil {
 			global.Logger.Error("failed to create reel base info", zap.Error(err))

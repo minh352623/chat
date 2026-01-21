@@ -453,6 +453,7 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 		ReelBaseInfo: model.ReelBaseInfo{
 			ApprovingStatus:    videoDetails.ApprovingStatus,
 			ID:                 reelID,
+			OwnerID:            videoDetails.OwnerID,
 			Title:              videoDetails.Title,
 			Description:        videoDetails.Description,
 			Content:            videoDetails.Content,
@@ -492,18 +493,20 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 		_ = reels.ReelCacheService().CacheReelResponse(ctx, reelID, reelResponse)
 		return reelResponse, nil
 	} else {
-		owner, err := user.UserService().GetUserByID(ctx, videoDetails.OwnerID, apiKey)
-		if err == nil {
-			reelResponse.OwnerID = owner.ID.String()
-			reelResponse.Owner = &model.AuthorBaseInfoDto{
-				ID:        owner.ID,
-				Email:     owner.Email,
-				FirstName: owner.FirstName,
-				LastName:  owner.LastName,
-				Avatar:    owner.Avatar,
+		if videoDetails.OwnerID != "" {
+			owner, err := user.UserService().GetUserByID(ctx, videoDetails.OwnerID, apiKey)
+			if err == nil {
+				reelResponse.OwnerID = owner.ID.String()
+				reelResponse.Owner = &model.AuthorBaseInfoDto{
+					ID:        owner.ID,
+					Email:     owner.Email,
+					FirstName: owner.FirstName,
+					LastName:  owner.LastName,
+					Avatar:    owner.Avatar,
+				}
+			} else {
+				fmt.Errorf("failed to get owner: %w", err)
 			}
-		} else {
-			fmt.Errorf("failed to get owner: %w", err)
 		}
 		//if len(videoDetails.Account.Avatar) > 0 {
 		//	reelResponse.Owner.Avatar = videoDetails.Account.Avatar[0].FileURL
