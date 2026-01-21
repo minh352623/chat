@@ -171,13 +171,6 @@ func (reel *reelRepository) IncReelBaseStats(ctx context.Context, reelID string,
 		ctx,
 		bson.M{"_id": reelID},
 		bson.M{
-			"$setOnInsert": model.ReelBaseStats{
-				ReelID:        reelID,
-				Likes:         0,
-				Dislikes:      0,
-				Views:         0,
-				TotalComments: 0,
-			},
 			"$inc": inc,
 		},
 		options.UpdateOne().SetUpsert(true),
