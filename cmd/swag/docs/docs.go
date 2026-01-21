@@ -5461,13 +5461,6 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/model.NotifyVideoViewRequest"
                         }
-                    },
-                    {
-                        "type": "string",
-                        "description": "Api key",
-                        "name": "api_key",
-                        "in": "query",
-                        "required": true
                     }
                 ],
                 "responses": {

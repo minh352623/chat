@@ -27,6 +27,95 @@ type reelHandlerServiceImpl struct {
 	peerTubeService peertube.IPeerTubeService
 }
 
+func (reel *reelHandlerServiceImpl) createReelBaseInfoRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo, peerTubeVideoUUID string) (model.ReelBaseInfo, error) {
+	if reelBaseInfo.IsAllowComment == false {
+	} else {
+		reelBaseInfo.IsAllowComment = true
+	}
+
+	reelBaseInfo.PeerTubeVideoUUID = &peerTubeVideoUUID
+	reelBaseInfo.ID = peerTubeVideoUUID
+
+	created, err := reel.reelRepo.CreateReelBaseInfo(ctx, reelBaseInfo)
+	if err != nil {
+		return model.ReelBaseInfo{}, err
+	}
+
+	err = reel.reelRepo.CreateReelBaseStats(ctx, model.ReelBaseStats{
+		ReelID:        peerTubeVideoUUID,
+		Likes:         0,
+		Dislikes:      0,
+		Views:         0,
+		TotalComments: 0,
+	})
+	if err != nil {
+		return model.ReelBaseInfo{}, err
+	}
+
+	return created, nil
+}
+
+func (reel *reelHandlerServiceImpl) MigratePeerTubeVideosToMongo(ctx context.Context, apiKey string) (int, int, error) {
+	const pageSize = 100
+
+	migrated := 0
+	failed := 0
+	start := 0
+	total := -1
+
+	for total == -1 || start < total {
+		params := model.PeerTubeListVideosParams{
+			Start: start,
+			Count: pageSize,
+			Sort:  "-createdAt",
+		}
+
+		listResp, err := reel.peerTubeService.ListVideos(ctx, nil, params, apiKey)
+		if err != nil {
+			return migrated, failed, err
+		}
+		if listResp == nil {
+			return migrated, failed, fmt.Errorf("peertube list videos returned nil")
+		}
+
+		total = listResp.Total
+		if len(listResp.Data) == 0 {
+			break
+		}
+
+		for _, video := range listResp.Data {
+			reelResp, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, video.UUID, nil, apiKey, nil)
+			if err != nil {
+				failed += 1
+				global.Logger.Error("failed to get reel response from peertube", zap.String("uuid", video.UUID), zap.Error(err))
+				continue
+			}
+
+			_, err = reel.createReelBaseInfoRecord(ctx, reelResp.ReelBaseInfo, reelResp.ID)
+
+			err = reel.reelRepo.UpdateReelBaseStats(ctx, model.ReelBaseStats{
+				ReelID:        reelResp.ID,
+				Likes:         reelResp.Likes,
+				Dislikes:      reelResp.Dislikes,
+				TotalComments: reelResp.TotalComments,
+				Views:         reelResp.Views,
+			})
+
+			if err != nil {
+				failed += 1
+				global.Logger.Error("failed to create reel base info", zap.String("uuid", video.UUID), zap.Error(err))
+				continue
+			}
+
+			migrated += 1
+		}
+
+		start += pageSize
+	}
+
+	return migrated, failed, nil
+}
+
 func NewReelHandlerServiceImpl(
 	reelRepo repo.IReelRepository,
 	peerTubeService peertube.IPeerTubeService,
@@ -49,34 +138,46 @@ func (reel *reelHandlerServiceImpl) UnLikeReel(ctx context.Context, reelID strin
 	totalLikes := int64(0)
 
 	err := reels.ReelCacheService().GetTotalLikes(ctx, &totalLikes)
-	userMapping, err := reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, userInfo)
+	//userMapping, err := reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, userInfo)
 
-	if err != nil {
-		return fmt.Errorf("failed to get PeerTube user: %w", err)
+	//if err != nil {
+	//	return fmt.Errorf("failed to get PeerTube user: %w", err)
+	//}
+
+	//pc := httpclient.NewPeerTubeClient()
+	//userName := strings.Split(userMapping.PeerTubeUsername, "@")[0]
+	//tokenResp, err := pc.GetUserToken(ctx, userName, userMapping.PeerTubePassword, userInfo.Sub.String())
+
+	//if err != nil {
+	//	return fmt.Errorf("failed to get PeerTube token: %w", err)
+	//}
+
+	//isLike, err := reel.reelRepo.UserIsLikeVideo(ctx, reelID, userMapping)
+	isLike := false
+	cachedIsLiked := map[string]interface{}{}
+	if err := reels.ReelCacheService().GetCachedIsLiked(ctx, reelID, userID, &cachedIsLiked); err == nil {
+		isLike = cachedIsLiked["is_liked"].(bool)
 	}
-
-	pc := httpclient.NewPeerTubeClient()
-	userName := strings.Split(userMapping.PeerTubeUsername, "@")[0]
-	tokenResp, err := pc.GetUserToken(ctx, userName, userMapping.PeerTubePassword, userInfo.Sub.String())
-
-	if err != nil {
-		return fmt.Errorf("failed to get PeerTube token: %w", err)
-	}
-
-	isLike, err := reel.reelRepo.UserIsLikeVideo(ctx, reelID, userMapping)
 
 	if !isLike {
 		return nil
 	}
 
-	err = pc.RatingVideo(ctx, reelID, false, tokenResp.AccessToken)
-	if err != nil {
-		return err
-	}
+	//if !isLike {
+	//	return nil
+	//}
+
+	//err = pc.RatingVideo(ctx, reelID, false, tokenResp.AccessToken)
+	//if err != nil {
+	//	return err
+	//}
 
 	reels.ReelCacheService().CachedIsLiked(ctx, reelID, false, userID)
 
 	totalLikes -= 1
+	if err := reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"likes": -1}); err != nil {
+		global.Logger.Error("failed to update reel stats", zap.String("reel_id", reelID), zap.Error(err))
+	}
 	if totalLikes >= 0 {
 		err = reels.ReelCacheService().CacheTotalLikes(ctx, totalLikes)
 		if err != nil {
@@ -97,34 +198,41 @@ func (reel *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string,
 
 	err := reels.ReelCacheService().GetTotalLikes(ctx, &totalLikes)
 
-	userMapping, err := reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, userInfo)
+	//userMapping, err := reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, userInfo)
 
 	if err != nil {
 		return fmt.Errorf("failed to get PeerTube user: %w", err)
 	}
 
-	pc := httpclient.NewPeerTubeClient()
-	userName := strings.Split(userMapping.PeerTubeUsername, "@")[0]
-	tokenResp, err := pc.GetUserToken(ctx, userName, userMapping.PeerTubePassword, userInfo.Sub.String())
+	//pc := httpclient.NewPeerTubeClient()
+	//userName := strings.Split(userMapping.PeerTubeUsername, "@")[0]
+	//tokenResp, err := pc.GetUserToken(ctx, userName, userMapping.PeerTubePassword, userInfo.Sub.String())
 
-	if err != nil {
-		return fmt.Errorf("failed to get PeerTube token: %w", err)
+	//if err != nil {
+	//	return fmt.Errorf("failed to get PeerTube token: %w", err)
+	//}
+	//isLike, err := reel.reelRepo.UserIsLikeVideo(ctx, reelID, userMapping)
+	isLike := false
+	cachedIsLiked := map[string]interface{}{}
+	if err := reels.ReelCacheService().GetCachedIsLiked(ctx, reelID, userID, &cachedIsLiked); err == nil {
+		isLike = cachedIsLiked["is_liked"].(bool)
 	}
-
-	isLike, err := reel.reelRepo.UserIsLikeVideo(ctx, reelID, userMapping)
 
 	if isLike {
 		return nil
 	}
 
-	err = pc.RatingVideo(ctx, reelID, true, tokenResp.AccessToken)
-	if err != nil {
-		return err
-	}
+	//err = pc.RatingVideo(ctx, reelID, true, tokenResp.AccessToken)
+	//if err != nil {
+	//	return err
+	//}
 
 	reels.ReelCacheService().CachedIsLiked(ctx, reelID, true, userID)
 
 	totalLikes += 1
+	if err := reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"likes": 1}); err != nil {
+		global.Logger.Error("failed to update reel stats", zap.String("reel_id", reelID), zap.Error(err))
+	}
 	err = reels.ReelCacheService().CacheTotalLikes(ctx, totalLikes)
 	if err != nil {
 		return err
@@ -274,6 +382,11 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		if err != nil {
 			return nil, err
 		}
+		_, err = reel.createReelBaseInfoRecord(ctx, result.ReelBaseInfo, uploadResp.Video.UUID)
+		if err != nil {
+			global.Logger.Error("failed to create reel base info", zap.Error(err))
+			//return nil, err
+		}
 		return result, nil
 	} else {
 		return nil, err
@@ -409,7 +522,7 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 		return nil, err
 	}
 
-	reelBaseInfo, err = reel.reelRepo.FindOneByID(ctx, parsedID, &b)
+	reelBaseInfo, err = reel.reelRepo.FindOneByID(ctx, reelID, &b)
 
 	if err != nil {
 		return nil, err
@@ -685,6 +798,10 @@ func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Cont
 	ptComment, err = ptClient.CreateComment(ctx, videoUUID, createReq, tokenResp.AccessToken)
 	if err != nil {
 		return nil, err
+	}
+
+	if err := reel.reelRepo.IncReelBaseStats(ctx, videoUUID, bson.M{"total_comments": 1}); err != nil {
+		global.Logger.Error("failed to update reel stats", zap.String("reel_id", videoUUID), zap.Error(err))
 	}
 
 	if err := reels.ReelNotificationService().SendCommentNotifications(ctx, ptComment, reelBaseInfo, apiKey, userID); err != nil {

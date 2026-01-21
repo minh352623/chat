@@ -36,6 +36,7 @@ type (
 		UnLikeReel(ctx context.Context, reelID string, userID string, key string, userInfo model.JwtPayloadKc) error
 		MarkCommentNotificationAsRead(ctx context.Context, commentIDs []int, userID string) error
 		MarkAllReelNotificationsAsRead(ctx context.Context, reelID string, userID string) (int64, error)
+		MigratePeerTubeVideosToMongo(ctx context.Context, apiKey string) (int, int, error)
 	}
 
 	IReelCacheService interface {

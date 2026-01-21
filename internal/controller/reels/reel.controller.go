@@ -249,7 +249,6 @@ func (c *ReelController) CreateReelForAdmin(ctx *gin.Context) {
 // @Failure 400 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Param api_key query string true "Api key"
 // @Router /reels/{id}/notify-views [post]
 func (c *ReelController) NotifyVideoView(ctx *gin.Context) {
 	// Get user info from context
