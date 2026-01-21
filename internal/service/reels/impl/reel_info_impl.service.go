@@ -237,12 +237,24 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 
 	mappedAccountUserInfo := make(map[int]model.AuthorBaseInfoDto)
 	for _, userBaseInfo := range *users {
-		mappedAccountUserInfo[mappedUserIDAccountID[userBaseInfo.ID.String()]] = model.AuthorBaseInfoDto{
-			ID:        userBaseInfo.ID,
-			Email:     userBaseInfo.Email,
-			FirstName: userBaseInfo.FirstName,
-			LastName:  userBaseInfo.LastName,
-			Avatar:    userBaseInfo.Avatar,
+		if accountID, ok := mappedUserIDAccountID[userBaseInfo.ID.String()]; ok {
+			mappedAccountUserInfo[accountID] = model.AuthorBaseInfoDto{
+				ID:        userBaseInfo.ID,
+				Email:     userBaseInfo.Email,
+				FirstName: userBaseInfo.FirstName,
+				LastName:  userBaseInfo.LastName,
+				Avatar:    userBaseInfo.Avatar,
+			}
+		} else if userBaseInfo.ExternalID != nil {
+			if externalID, ok := mappedUserIDAccountID[*userBaseInfo.ExternalID]; ok {
+				mappedAccountUserInfo[externalID] = model.AuthorBaseInfoDto{
+					ID:        userBaseInfo.ID,
+					Email:     userBaseInfo.Email,
+					FirstName: userBaseInfo.FirstName,
+					LastName:  userBaseInfo.LastName,
+					Avatar:    userBaseInfo.Avatar,
+				}
+			}
 		}
 	}
 
