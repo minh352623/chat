@@ -20,7 +20,7 @@ import (
 	"golang.org/x/exp/rand"
 )
 
-func GenUsernameFromMail(uid string) string {
+func GenUsernameFromSsoID(uid string) string {
 	return fmt.Sprintf("%s", strings.ReplaceAll(uid, "-", ""))
 }
 

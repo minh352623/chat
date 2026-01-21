@@ -71,6 +71,47 @@ func (s *peerTubeService) GetOrCreatePeerTubeUser(ctx context.Context, userInfo 
 	existingMapping, err := s.peerTubeUserRepo.FindByUserID(ctx, userInfo.Sub.String())
 
 	if err == nil && existingMapping != nil {
+		// Normalize stored PeerTubeUsername across environments.
+		// Historical data may store full email, or a uuid-derived username.
+		pc := httpclient.NewPeerTubeClient()
+		candidates := make([]string, 0, 3)
+		if existingMapping.PeerTubeUsername != "" {
+			if strings.Contains(existingMapping.PeerTubeUsername, "@") {
+				candidates = append(candidates, strings.Split(existingMapping.PeerTubeUsername, "@")[0])
+			} else {
+				candidates = append(candidates, existingMapping.PeerTubeUsername)
+			}
+		}
+		candidates = append(candidates, utils.GenUsernameFromSsoID(existingMapping.UserID))
+
+		fixedUsername := ""
+		for _, cand := range candidates {
+			if cand == "" {
+				continue
+			}
+			if _, tokenErr := pc.RequestUserToken(ctx, cand, existingMapping.PeerTubePassword); tokenErr == nil {
+				fixedUsername = cand
+				break
+			}
+		}
+		if strings.Contains(fixedUsername, "@") {
+			fixedUsername = strings.Split(fixedUsername, "@")[0]
+		}
+
+		if fixedUsername != "" && fixedUsername != existingMapping.PeerTubeUsername {
+			existingMapping.PeerTubeUsername = fixedUsername
+			existingMapping.UpdatedAt = time.Now()
+			if err := s.peerTubeUserRepo.Update(ctx, existingMapping); err != nil {
+				return nil, fmt.Errorf("failed to update PeerTube user mapping: %w", err)
+			}
+			cachedKey := s.peerTubeUserRepo.GenerateMappedUserCacheKey(userInfo.Sub.String(), "mapped_user")
+			_ = redis.RedisService().Set(ctx, cachedKey, existingMapping, 0)
+		}
+
+		if fixedUsername == "" {
+			return nil, fmt.Errorf("failed to validate peertube username for user_id %s", existingMapping.UserID)
+		}
+
 		return existingMapping, nil
 	}
 
@@ -89,7 +130,7 @@ func (s *peerTubeService) GetOrCreatePeerTubeUser(ctx context.Context, userInfo 
 
 	peerTubeUser, err = s.peerTubeClient.CreateUserAccount(ctx, userReq)
 	if err != nil {
-		username = utils.GenUsernameFromMail(userInfo.Sub.String())
+		username = utils.GenUsernameFromSsoID(userInfo.Sub.String())
 		userReq.Username = username
 		userReq.Email = fmt.Sprintf("%s%s", global.Config.Server.Mode, userInfo.Email)
 		peerTubeUser, err = s.peerTubeClient.CreateUserAccount(ctx, userReq)
@@ -109,7 +150,7 @@ func (s *peerTubeService) GetOrCreatePeerTubeUser(ctx context.Context, userInfo 
 		UpdatedAt:          time.Now(),
 		UserID:             userInfo.Sub.String(),
 		AccountID:          peerTubeUser.Account.ID,
-		PeerTubeUsername:   userInfo.Email,
+		PeerTubeUsername:   username,
 		PeerTubeUserID:     peerTubeUser.Account.UserID,
 		PeerTubePassword:   password,
 		PeerTubeChannelIDs: channelIDs,

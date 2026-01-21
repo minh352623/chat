@@ -816,3 +816,70 @@ func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Cont
 
 	return ptComment, nil
 }
+
+func (reel *reelHandlerServiceImpl) DeleteReelComment(ctx context.Context, reelID string, commentID int, userID string, apiKey string, userInfo model.JwtPayloadKc) error {
+	userMapping, err := peertube.PeerTubeService().GetOrCreatePeerTubeUser(ctx, userInfo)
+	if err != nil {
+		return err
+	}
+
+	ptClient := httpclient.NewPeerTubeClient()
+	userName := strings.Split(userMapping.PeerTubeUsername, "@")[0]
+	tokenResp, err := ptClient.GetUserToken(ctx, userName, userMapping.PeerTubePassword, userInfo.Sub.String())
+	if err != nil {
+		return fmt.Errorf("failed to get PeerTube token: %w", err)
+	}
+
+	// Validate ownership: only the commenter can delete their comment.
+	var (
+		found             bool
+		targetCommenter   string
+		currentCursor     *string
+		listCommentsLimit = 50
+	)
+	for {
+		commentsResp, err := reels.ReelInfoService().ListCommentsByReelID(ctx, reelID, listCommentsLimit, currentCursor, apiKey, &userInfo)
+		if err != nil {
+			return err
+		}
+		for _, c := range commentsResp.Comments {
+			if c.ID == commentID {
+				targetCommenter = c.CommenterID
+				found = true
+				break
+			}
+			for _, r := range c.Replies {
+				if r.ID == commentID {
+					targetCommenter = r.CommenterID
+					found = true
+					break
+				}
+			}
+			if found {
+				break
+			}
+		}
+
+		if found || !commentsResp.HasNext {
+			break
+		}
+		currentCursor = &commentsResp.NextCursor
+	}
+
+	if !found {
+		return fmt.Errorf("comment not found")
+	}
+	if targetCommenter != userID {
+		return fmt.Errorf("forbidden")
+	}
+
+	if err := ptClient.DeleteComment(ctx, reelID, commentID, tokenResp.AccessToken); err != nil {
+		return err
+	}
+
+	if err := reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"total_comments": -1}); err != nil {
+		global.Logger.Error("failed to update reel stats", zap.String("reel_id", reelID), zap.Error(err))
+	}
+
+	return nil
+}

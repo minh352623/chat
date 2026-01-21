@@ -687,6 +687,56 @@ func (c *ReelController) CreateComment(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusCreated, commentResponse)
 }
 
+// DeleteComment godoc
+// @Summary Delete a comment
+// @Tags comments
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Reel ID"
+// @Param comment_id path string true "Comment id"
+// @Param api_key query string true "Api key"
+// @Success 200 {object} response.ResponseData{data=map[string]interface{}}
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/{id}/comments/{comment_id} [delete]
+func (c *ReelController) DeleteComment(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	reelID := ctx.Param("id")
+	commentStrID := ctx.Param("comment_id")
+	if commentStrID == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "comment_id is required")
+		return
+	}
+
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	commentID, err := strconv.Atoi(commentStrID)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, "invalid comment_id")
+		return
+	}
+
+	err = reels.ReelHandlerService().DeleteReelComment(ctx, reelID, commentID, userInfo.Sub.String(), apiKey, *userInfo)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	redis.RedisService().Del(ctx, fmt.Sprintf("reels:%s:%s", reelID, "reel_response"))
+
+	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{"id": commentStrID})
+}
+
 // UpdateReelForAdmin godoc
 // @Summary Update a reel
 // @Description Update a post with the provided content
