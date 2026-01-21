@@ -189,6 +189,14 @@ type ReelBaseInfo struct {
 	PeerTubeVideoUUID  *string                `bson:"peer_tube_video_uuid,omitempty" json:"peer_tube_video_uuid,omitempty"`
 }
 
+type ReelBaseStats struct {
+	ReelID        string `bson:"_id,omitempty" json:"reel_id"`
+	Likes         int    `bson:"likes" json:"likes"`
+	Dislikes      int    `bson:"dislikes" json:"dislikes"`
+	Views         int    `bson:"views" json:"views"`
+	TotalComments int    `bson:"total_comments" json:"total_comments"`
+}
+
 type CreateReelComment struct {
 	ReplyToCommentID *int   `json:"reply_to_comment_id" binding:"omitempty"`
 	Content          string `json:"content" binding:"required"`
