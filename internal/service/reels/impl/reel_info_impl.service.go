@@ -247,8 +247,9 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 			}
 		} else if userBaseInfo.ExternalID != nil {
 			if externalID, ok := mappedUserIDAccountID[*userBaseInfo.ExternalID]; ok {
+				parseID := uuid.MustParse(*userBaseInfo.ExternalID)
 				mappedAccountUserInfo[externalID] = model.AuthorBaseInfoDto{
-					ID:        userBaseInfo.ID,
+					ID:        parseID,
 					Email:     userBaseInfo.Email,
 					FirstName: userBaseInfo.FirstName,
 					LastName:  userBaseInfo.LastName,
