@@ -2,8 +2,10 @@ package repo
 
 import (
 	"context"
+	"ecom/global"
 	"ecom/internal/httpclient"
 	"ecom/internal/model"
+	"ecom/internal/service/peertube"
 	"ecom/internal/service/reels"
 	"ecom/internal/service/user"
 	"fmt"
@@ -45,6 +47,7 @@ type IReelRepository interface {
 	ListCommentNotificationByCommentIds(ctx context.Context, commentIds []int, userID string) ([]model.ReelNotification, error)
 	UserIsLikeVideo(ctx context.Context, id string, userMapping *model.PeerTubeUserMapping) (bool, error)
 	StatsReelByID(ctx context.Context, reelID string, filter *bson.M) (model.ReelBaseStats, error)
+	GetReelResponseFromDB(ctx context.Context, reelID string, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) (*model.ReelResponse, error)
 }
 
 type reelRepository struct {
@@ -244,142 +247,141 @@ func (reel *reelRepository) CountUnreadComments(ctx context.Context, reelID stri
 }
 
 func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, reelID string, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) (*model.ReelResponse, error) {
-	return reel.GetReelResponseFromDB(ctx, reelID, userID, apiKey, userMapping)
-	//cachedReelResponse := &model.ReelResponse{}
-	//if err := reels.ReelCacheService().GetCachedReelResponse(ctx, reelID, cachedReelResponse); err == nil {
-	//	return cachedReelResponse, nil
-	//}
-	//
-	//var (
-	//	wg                    sync.WaitGroup
-	//	err                   error
-	//	videoDetails          *model.VideoDetailsResponse
-	//	isLike                bool
-	//	totalUnreadComments   int64
-	//	oldestUnreadCommentID int64
-	//)
-	//
-	//wg.Add(3)
-	//go func() {
-	//	defer wg.Done()
-	//	videoDetails, err = reel.DetailVideoFromPeerTubeByUUID(ctx, reelID, userMapping)
-	//	if err != nil {
-	//		return
-	//	}
-	//}()
-	//go func() {
-	//	defer wg.Done()
-	//	if userMapping != nil {
-	//		isLike, err = reel.UserIsLikeVideo(ctx, reelID, userMapping)
-	//		if err != nil {
-	//			return
-	//		}
-	//	} else {
-	//		return
-	//	}
-	//}()
-	//go func() {
-	//	defer wg.Done()
-	//	if userMapping != nil {
-	//		totalUnreadComments, oldestUnreadCommentID, err = reel.CountUnreadComments(ctx, reelID, userID, userMapping.AccountID)
-	//		if err != nil {
-	//			return
-	//		}
-	//	} else {
-	//		return
-	//	}
-	//}()
-	//wg.Wait()
-	//
-	//if err != nil {
-	//	return nil, fmt.Errorf("failed to get video details from PeerTube: %w", err)
-	//}
-	//
-	//allowedComment := false
-	//if videoDetails != nil && videoDetails.CommentsPolicy.ID == 1 {
-	//	allowedComment = true
-	//}
-	//
-	//downloadURL := ""
-	//if videoDetails != nil && len(videoDetails.StreamingPlaylists) > 0 && len(videoDetails.StreamingPlaylists[0].Files) > 0 {
-	//	downloadURL = videoDetails.StreamingPlaylists[0].Files[0].FileDownloadURL
-	//}
-	//reelResponse := &model.ReelResponse{
-	//	ReelBaseInfo: model.ReelBaseInfo{
-	//		ApprovingStatus:    model.ReelApprovingStatusPending,
-	//		ID:                 reelID,
-	//		Title:              videoDetails.Name,
-	//		Description:        videoDetails.Support,
-	//		Content:            videoDetails.Description,
-	//		Tags:               videoDetails.Tags,
-	//		IsAllowComment:     allowedComment,
-	//		Type:               model.PostReelType,
-	//		Status:             model.Published,
-	//		CreatedAt:          videoDetails.CreatedAt,
-	//		UpdatedAt:          videoDetails.UpdatedAt,
-	//		NotificationStatus: model.NotificationSendStatusSent,
-	//		Media: []model.Media{
-	//			{
-	//				URL:         videoDetails.PlaylistURL,
-	//				Type:        "video",
-	//				Duration:    &videoDetails.Duration,
-	//				Poster:      fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.PreviewPath),
-	//				DownloadURL: fmt.Sprintf("%s", downloadURL),
-	//			},
-	//		},
-	//		Thumbnail: model.Media{
-	//			URL:  fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.ThumbnailPath),
-	//			Type: "image",
-	//		},
-	//	},
-	//	Likes:         videoDetails.Likes,
-	//	TotalComments: videoDetails.Comments,
-	//	Dislikes:      videoDetails.Dislikes,
-	//	Views:         videoDetails.Views,
-	//	Liked:         isLike,
-	//}
-	//
-	//if videoDetails.Privacy.ID == int(model.PTPublic) {
-	//	reelResponse.ApprovingStatus = model.ReelApprovingStatusApproved
-	//} else if videoDetails.Privacy.ID == int(model.PTUnlisted) {
-	//	reelResponse.ApprovingStatus = model.ReelApprovingStatusPending
-	//} else if videoDetails.Privacy.ID == int(model.PTInternal) {
-	//	reelResponse.Status = model.Draft
-	//} else if videoDetails.Privacy.ID == int(model.PTPrivate) {
-	//	reelResponse.ApprovingStatus = model.ReelApprovingStatusRejected
-	//}
-	//
-	//reelResponse.TotalUnreadComments = totalUnreadComments
-	//reelResponse.OldestUnreadComment = &oldestUnreadCommentID
-	//
-	//ownerMapping, err := peertube.PeerTubeService().FindUserMappingByAccountID(ctx, videoDetails.Account.ID)
-	//
-	//if err != nil {
-	//	_ = reels.ReelCacheService().CacheReelResponse(ctx, reelID, reelResponse)
-	//	return reelResponse, nil
-	//} else {
-	//	owner, err := user.UserService().GetUserByID(ctx, ownerMapping.UserID, apiKey)
-	//	if err == nil {
-	//		reelResponse.OwnerID = owner.ID.String()
-	//		reelResponse.Owner = &model.AuthorBaseInfoDto{
-	//			ID:        owner.ID,
-	//			Email:     owner.Email,
-	//			FirstName: owner.FirstName,
-	//			LastName:  owner.LastName,
-	//			Avatar:    owner.Avatar,
-	//		}
-	//
-	//		if len(videoDetails.Account.Avatar) > 0 {
-	//			reelResponse.Owner.Avatar = videoDetails.Account.Avatar[0].FileURL
-	//		}
-	//	} else {
-	//		fmt.Errorf("failed to get owner: %w", err)
-	//	}
-	//}
-	//
-	//_ = reels.ReelCacheService().CacheReelResponse(ctx, reelID, reelResponse)
-	//
-	//return reelResponse, nil
+	cachedReelResponse := &model.ReelResponse{}
+	if err := reels.ReelCacheService().GetCachedReelResponse(ctx, reelID, cachedReelResponse); err == nil {
+		return cachedReelResponse, nil
+	}
+
+	var (
+		wg                    sync.WaitGroup
+		err                   error
+		videoDetails          *model.VideoDetailsResponse
+		isLike                bool
+		totalUnreadComments   int64
+		oldestUnreadCommentID int64
+	)
+
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		videoDetails, err = reel.DetailVideoFromPeerTubeByUUID(ctx, reelID, userMapping)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		if userMapping != nil {
+			isLike, err = reel.UserIsLikeVideo(ctx, reelID, userMapping)
+			if err != nil {
+				return
+			}
+		} else {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		if userMapping != nil {
+			totalUnreadComments, oldestUnreadCommentID, err = reel.CountUnreadComments(ctx, reelID, userID, userMapping.AccountID)
+			if err != nil {
+				return
+			}
+		} else {
+			return
+		}
+	}()
+	wg.Wait()
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to get video details from PeerTube: %w", err)
+	}
+
+	allowedComment := false
+	if videoDetails != nil && videoDetails.CommentsPolicy.ID == 1 {
+		allowedComment = true
+	}
+
+	downloadURL := ""
+	if videoDetails != nil && len(videoDetails.StreamingPlaylists) > 0 && len(videoDetails.StreamingPlaylists[0].Files) > 0 {
+		downloadURL = videoDetails.StreamingPlaylists[0].Files[0].FileDownloadURL
+	}
+	reelResponse := &model.ReelResponse{
+		ReelBaseInfo: model.ReelBaseInfo{
+			ApprovingStatus:    model.ReelApprovingStatusPending,
+			ID:                 reelID,
+			Title:              videoDetails.Name,
+			Description:        videoDetails.Support,
+			Content:            videoDetails.Description,
+			Tags:               videoDetails.Tags,
+			IsAllowComment:     allowedComment,
+			Type:               model.PostReelType,
+			Status:             model.Published,
+			CreatedAt:          videoDetails.CreatedAt,
+			UpdatedAt:          videoDetails.UpdatedAt,
+			NotificationStatus: model.NotificationSendStatusSent,
+			Media: []model.Media{
+				{
+					URL:         videoDetails.PlaylistURL,
+					Type:        "video",
+					Duration:    &videoDetails.Duration,
+					Poster:      fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.PreviewPath),
+					DownloadURL: fmt.Sprintf("%s", downloadURL),
+				},
+			},
+			Thumbnail: model.Media{
+				URL:  fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.ThumbnailPath),
+				Type: "image",
+			},
+		},
+		Likes:         videoDetails.Likes,
+		TotalComments: videoDetails.Comments,
+		Dislikes:      videoDetails.Dislikes,
+		Views:         videoDetails.Views,
+		Liked:         isLike,
+	}
+
+	if videoDetails.Privacy.ID == int(model.PTPublic) {
+		reelResponse.ApprovingStatus = model.ReelApprovingStatusApproved
+	} else if videoDetails.Privacy.ID == int(model.PTUnlisted) {
+		reelResponse.ApprovingStatus = model.ReelApprovingStatusPending
+	} else if videoDetails.Privacy.ID == int(model.PTInternal) {
+		reelResponse.Status = model.Draft
+	} else if videoDetails.Privacy.ID == int(model.PTPrivate) {
+		reelResponse.ApprovingStatus = model.ReelApprovingStatusRejected
+	}
+
+	reelResponse.TotalUnreadComments = totalUnreadComments
+	reelResponse.OldestUnreadComment = &oldestUnreadCommentID
+
+	ownerMapping, err := peertube.PeerTubeService().FindUserMappingByAccountID(ctx, videoDetails.Account.ID)
+
+	if err != nil {
+		_ = reels.ReelCacheService().CacheReelResponse(ctx, reelID, reelResponse)
+		return reelResponse, nil
+	} else {
+		owner, err := user.UserService().GetUserByID(ctx, ownerMapping.UserID, apiKey)
+		if err == nil {
+			reelResponse.OwnerID = owner.ID.String()
+			reelResponse.Owner = &model.AuthorBaseInfoDto{
+				ID:        owner.ID,
+				Email:     owner.Email,
+				FirstName: owner.FirstName,
+				LastName:  owner.LastName,
+				Avatar:    owner.Avatar,
+			}
+
+			if len(videoDetails.Account.Avatar) > 0 {
+				reelResponse.Owner.Avatar = videoDetails.Account.Avatar[0].FileURL
+			}
+		} else {
+			fmt.Errorf("failed to get owner: %w", err)
+		}
+	}
+
+	_ = reels.ReelCacheService().CacheReelResponse(ctx, reelID, reelResponse)
+
+	return reelResponse, nil
 }
 
 func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID string, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) (*model.ReelResponse, error) {

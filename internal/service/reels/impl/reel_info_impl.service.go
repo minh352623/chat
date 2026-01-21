@@ -366,7 +366,7 @@ func (reel *reelInfoServiceImpl) GetReelByIDForUser(ctx context.Context, reelID 
 		return nil, err
 	}
 
-	reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, reelID, &userID, apiKey, userMapping)
+	reelResponse, err := reel.reelRepo.GetReelResponseFromDB(ctx, reelID, &userID, apiKey, userMapping)
 	if err != nil {
 		return nil, err
 	}
@@ -521,7 +521,7 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 	for idx, video := range listVideos.Data {
 		go func(video model.PeerTubeVideoItem) {
 			defer wg.Done()
-			reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, video.UUID, &userID, apiKey, userMapping)
+			reelResponse, err := reel.reelRepo.GetReelResponseFromDB(ctx, video.UUID, &userID, apiKey, userMapping)
 			if err != nil {
 				fmt.Println(err)
 				return
@@ -573,8 +573,6 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 		}
 	}
 
-	fmt.Println(userMapping, "userMapping")
-
 	params := model.PeerTubeListVideosParams{
 		Sort:   "-best",
 		Count:  10,
@@ -616,7 +614,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 	for idx, video := range listVideos.Data {
 		go func() {
 			defer wg.Done()
-			reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, video.UUID, userID, apiKey, userMapping)
+			reelResponse, err := reel.reelRepo.GetReelResponseFromDB(ctx, video.UUID, userID, apiKey, userMapping)
 			if err != nil {
 				return
 			}
@@ -722,7 +720,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 	for idx, video := range listVideos.Data {
 		go func(video model.PeerTubeVideoItem) {
 			defer wg.Done()
-			reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, video.UUID, &userID, apiKey, userMapping)
+			reelResponse, err := reel.reelRepo.GetReelResponseFromDB(ctx, video.UUID, &userID, apiKey, userMapping)
 			if err != nil {
 				fmt.Println(err)
 				return
@@ -825,7 +823,7 @@ func (reel *reelInfoServiceImpl) getUserLikedReelsWithCursor(ctx context.Context
 	for _, video := range userRatings.Data {
 		go func(v model.PeerTubeVideoItem) {
 			defer wg.Done()
-			reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, v.UUID, &userID, apiKey, userMapping)
+			reelResponse, err := reel.reelRepo.GetReelResponseFromDB(ctx, v.UUID, &userID, apiKey, userMapping)
 			fmt.Println(reelResponse, v.UUID)
 			if err != nil {
 				return
@@ -897,8 +895,7 @@ func (reel *reelInfoServiceImpl) getPaginatedUserLikedReels(ctx context.Context,
 	for _, video := range userRatings.Data {
 		go func(v model.PeerTubeVideoItem) {
 			defer wg.Done()
-			reelResponse, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, v.UUID, &userID, apiKey, userMapping)
-			fmt.Println(reelResponse, v.UUID)
+			reelResponse, err := reel.reelRepo.GetReelResponseFromDB(ctx, v.UUID, &userID, apiKey, userMapping)
 			if err != nil {
 				return
 			}
