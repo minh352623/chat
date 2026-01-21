@@ -531,6 +531,7 @@ func (c *ReelController) LikeReel(ctx *gin.Context) {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
+	redis.RedisService().Del(ctx, fmt.Sprintf("reels:%s:%s", reelID, "reel_response"))
 
 	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{"id": reelID})
 }
@@ -569,6 +570,7 @@ func (c *ReelController) UnlikeReel(ctx *gin.Context) {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
+	redis.RedisService().Del(ctx, fmt.Sprintf("reels:%s:%s", reelID, "reel_response"))
 
 	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{"id": reelID})
 }
@@ -680,6 +682,7 @@ func (c *ReelController) CreateComment(ctx *gin.Context) {
 	}
 	commentResponse.ReelID = reelId
 	commentResponse.CommenterID = commenterInfo.ID.String()
+	redis.RedisService().Del(ctx, fmt.Sprintf("reels:%s:%s", reelId, "reel_response"))
 
 	response.SuccessResponse(ctx, http.StatusCreated, commentResponse)
 }
