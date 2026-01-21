@@ -316,7 +316,26 @@ func (s *peerTubeService) ListVideos(ctx context.Context, mapping *model.PeerTub
 			)
 		}(*params.Search, mapping.UserID, applicationInfo.Name, apiKey)
 	}
-	return s.peerTubeClient.ListVideos(ctx, params, token)
+
+	out, listErr := s.peerTubeClient.ListVideos(ctx, params, token)
+	if listErr == nil {
+		return out, nil
+	}
+
+	if mapping != nil && token != nil {
+		errStr := listErr.Error()
+		if strings.Contains(errStr, "PeerTube API error (401)") || strings.Contains(errStr, "invalid_token") || strings.Contains(errStr, "Token is invalid") {
+			_ = s.peerTubeClient.ClearUserTokenCache(ctx, mapping.UserID)
+			freshTokenResp, tokenErr := s.peerTubeClient.GetUserToken(ctx, userName, mapping.PeerTubePassword, mapping.UserID)
+			if tokenErr != nil {
+				return nil, fmt.Errorf("get user token: %w", tokenErr)
+			}
+			token = &freshTokenResp.AccessToken
+			return s.peerTubeClient.ListVideos(ctx, params, token)
+		}
+	}
+
+	return nil, listErr
 }
 
 func generateSecurePassword(length int) (string, error) {

@@ -310,6 +310,11 @@ func (pc *PeerTubeClient) generateTokenCacheKey(username string) string {
 	return fmt.Sprintf("peertube:token:%s", hex.EncodeToString(hash[:]))
 }
 
+func (pc *PeerTubeClient) ClearUserTokenCache(ctx context.Context, userID string) error {
+	cacheKey := pc.generateTokenCacheKey(utils.GenUsernameFromMail(userID))
+	return pc.redisClient.Del(ctx, cacheKey)
+}
+
 func (pc *PeerTubeClient) GetUserToken(ctx context.Context, username, password string, userID string) (*model.PeerTubeTokenResponse, error) {
 	cacheKey := pc.generateTokenCacheKey(utils.GenUsernameFromMail(userID))
 	cachedToken, err := pc.redisClient.Get(ctx, cacheKey)
@@ -804,6 +809,7 @@ func (pc *PeerTubeClient) ListVideos(ctx context.Context, params model.PeerTubeL
 	}
 
 	if token != nil {
+		fmt.Println("peertube client token: ", *token)
 		req.Header.Set("Authorization", "Bearer "+*token)
 	}
 
