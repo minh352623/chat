@@ -13,6 +13,7 @@ type UserDto struct {
 	FirstName     string     `json:"first_name"`
 	LastName      string     `json:"last_name"`
 	Code          *string    `json:"code"`
+	ExternalID    *string    `json:"external_id"`
 	Dob           *time.Time `json:"dob"`
 	Phone         *string    `json:"phone"`
 	WalletAddress string     `json:"wallet_address"`
