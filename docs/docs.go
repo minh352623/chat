@@ -4853,13 +4853,6 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/model.ApproveReelsArgs"
                         }
-                    },
-                    {
-                        "type": "string",
-                        "description": "Api key",
-                        "name": "api_key",
-                        "in": "query",
-                        "required": true
                     }
                 ],
                 "responses": {
@@ -4956,6 +4949,58 @@ const docTemplate = `{
                         "required": true,
                         "schema": {
                             "$ref": "#/definitions/model.RejectReelsArgs"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/reels/dashboard/update-status": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Update multiple reels status field (published, draft, private, etc.)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Update reels status",
+                "parameters": [
+                    {
+                        "description": "Update reels status args",
+                        "name": "args",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.UpdateReelsStatusArgs"
                         }
                     },
                     {
@@ -8276,6 +8321,42 @@ const docTemplate = `{
                 },
                 "status": {
                     "$ref": "#/definitions/model.PostStatus"
+                }
+            }
+        },
+        "model.UpdateReelsStatusArgs": {
+            "type": "object",
+            "required": [
+                "reel_ids",
+                "status"
+            ],
+            "properties": {
+                "reel_ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "status": {
+                    "enum": [
+                        "published",
+                        "draft",
+                        "private",
+                        "deleted",
+                        "archived",
+                        "liked",
+                        "disliked",
+                        "shared",
+                        "approved",
+                        "rejected",
+                        "pending"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/model.ReelStatus"
+                        }
+                    ]
                 }
             }
         },

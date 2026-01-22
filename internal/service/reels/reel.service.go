@@ -30,6 +30,7 @@ type (
 		UpdateReel(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string, b bson.M) (*model.ReelResponse, error)
 		UpdateReelForAdmin(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) error
 		UpdateReelForUser(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) error
+		UpdateReelsStatus(ctx context.Context, userID string, reelIDs []string, status model.ReelStatus) error
 		ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelResponse, error)
 		DeleteReel(ctx context.Context, reelID string, userID string, key string) error
 		DeleteReelForAdmin(ctx context.Context, reelID string, userID string, key string) error

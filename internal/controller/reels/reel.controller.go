@@ -1209,7 +1209,6 @@ func (c *ReelController) RejectReel(ctx *gin.Context) {
 // @Produce json
 // @Security bearerToken
 // @Param args body model.ApproveReelsArgs true "Approve reels args"
-// @Param api_key query string true "Api key"
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /reels/dashboard/approve-batch [post]
@@ -1313,6 +1312,65 @@ func (c *ReelController) RejectReels(ctx *gin.Context) {
 				"reel_id": reelID,
 				"success": true,
 				"data":    res,
+			})
+		}
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, results)
+}
+
+// UpdateReelsStatus godoc
+// @Summary Update reels status
+// @Description Update multiple reels status field (published, draft, private, etc.)
+// @Tags reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param args body model.UpdateReelsStatusArgs true "Update reels status args"
+// @Param api_key query string true "Api key"
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/update-status [post]
+func (c *ReelController) UpdateReelsStatus(ctx *gin.Context) {
+	userInfo, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	_, _, err = application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	var updateArgs model.UpdateReelsStatusArgs
+
+	if err := ctx.ShouldBindJSON(&updateArgs); err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	var results []interface{}
+	for _, reelID := range updateArgs.ReelIDs {
+		err := reels.ReelHandlerService().UpdateReelsStatus(ctx, userInfo.Sub.String(), []string{reelID}, updateArgs.Status)
+		if err != nil {
+			results = append(results, map[string]interface{}{
+				"reel_id": reelID,
+				"success": false,
+				"error":   err.Error(),
+			})
+		} else {
+			results = append(results, map[string]interface{}{
+				"reel_id": reelID,
+				"success": true,
+				"status":  updateArgs.Status,
 			})
 		}
 	}

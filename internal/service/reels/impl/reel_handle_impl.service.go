@@ -459,6 +459,51 @@ func (reel *reelHandlerServiceImpl) UpdateReelForAdmin(ctx context.Context, user
 	return nil
 }
 
+func (reel *reelHandlerServiceImpl) UpdateReelsStatus(ctx context.Context, userID string, reelIDs []string, status model.ReelStatus) error {
+	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID)
+	if err != nil {
+		return fmt.Errorf("failed to get PeerTube user mapping: %w", err)
+	}
+
+	var privacy model.PeerTubeVideoPrivacy
+	switch status {
+	case model.Published:
+		privacy = model.PTPublic
+	case model.Draft:
+		privacy = model.PTInternal
+	case model.Private:
+		privacy = model.PTPrivate
+	case model.Deleted:
+		privacy = model.PTPrivate
+	default:
+		privacy = model.PTInternal
+	}
+
+	for _, reelID := range reelIDs {
+		updateReq := model.PeerTubeVideoUpdateRequest{
+			Privacy: privacy,
+		}
+
+		if err := reel.peerTubeService.UpdateVideoInPeerTube(ctx, reelID, updateReq, userMapping); err != nil {
+			return fmt.Errorf("failed to update video %s in PeerTube: %w", reelID, err)
+		}
+
+		reelBaseInfo, err := reel.reelRepo.FindOneByID(ctx, reelID, &bson.M{})
+		if err != nil {
+			return fmt.Errorf("failed to find reel %s: %w", reelID, err)
+		}
+
+		reelBaseInfo.Status = status
+		reelBaseInfo.UpdatedAt = time.Now()
+
+		if err := reel.reelRepo.UpdateReelByID(ctx, reelID, reelBaseInfo); err != nil {
+			return fmt.Errorf("failed to update reel %s in database: %w", reelID, err)
+		}
+	}
+
+	return nil
+}
+
 func (reel *reelHandlerServiceImpl) UpdateReelForUser(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) error {
 	var (
 		wg          sync.WaitGroup
@@ -519,11 +564,6 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 	)
 
 	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
-	if err != nil {
-		return nil, err
-	}
-
-	parsedID, err := bson.ObjectIDFromHex(reelID)
 	if err != nil {
 		return nil, err
 	}
@@ -627,7 +667,7 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 	}
 	reelBaseInfo.UpdatedAt = time.Now()
 
-	err = reel.reelRepo.UpdateReelByID(ctx, parsedID, reelBaseInfo)
+	err = reel.reelRepo.UpdateReelByID(ctx, reelID, reelBaseInfo)
 
 	if err != nil {
 		return reelResponse, err
