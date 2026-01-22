@@ -27,7 +27,7 @@ var Account = new(AccountController)
 // @Failure 400 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /users/account/login [post]
+// @Router /users/login [post]
 func (ac *AccountController) Login(c *gin.Context) {
 	var req dtos.LoginRequestDTO
 
@@ -70,7 +70,7 @@ func (ac *AccountController) Login(c *gin.Context) {
 // @Failure 400 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /users/account/refresh [post]
+// @Router /users/tokens/refresh [post]
 func (ac *AccountController) RefreshToken(c *gin.Context) {
 	var req dtos.RefreshTokenRequestDTO
 
@@ -103,11 +103,12 @@ func (ac *AccountController) RefreshToken(c *gin.Context) {
 // @Tags account
 // @Accept json
 // @Produce json
+// @Security BasicAuth
 // @Param token query string true "Access token"
 // @Success 200 {object} response.ResponseData{data=dtos.TokenValidationDTO}
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /users/account/validate [get]
+// @Router /users/tokens/validate [get]
 func (ac *AccountController) ValidateToken(c *gin.Context) {
 	token := c.Query("token")
 	if token == "" {
@@ -137,12 +138,13 @@ func (ac *AccountController) ValidateToken(c *gin.Context) {
 // @Tags account
 // @Accept json
 // @Produce json
+// @Security bearerToken
 // @Param Authorization header string true "Access token"
 // @Success 200 {object} response.ResponseData
 // @Failure 400 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /users/account/logout [post]
+// @Router /users/tokens/logout [post]
 func (ac *AccountController) Logout(c *gin.Context) {
 	authHeader := c.GetHeader("Authorization")
 	if authHeader == "" {

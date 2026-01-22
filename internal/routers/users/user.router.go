@@ -17,14 +17,26 @@ func (ur *UserRouter) InitUserRouter(Router *gin.RouterGroup) {
 		{
 			basicAuth.POST("/register", users.User.Register)
 			basicAuth.POST("/login", users.Account.Login)
-			basicAuth.POST("/account/refresh", users.Account.RefreshToken)
 		}
 
-		jwtAuth := userRouter.Group("")
+		jwtBasicAuth := userRouter.Group("tokens")
+		jwtBasicAuth.Use(middlewares.BasicAuthMiddleware())
+		{
+			jwtBasicAuth.POST("/refresh", users.Account.RefreshToken)
+			jwtBasicAuth.GET("/validate", users.Account.ValidateToken)
+		}
+
+		jwtAuth := userRouter.Group("tokens")
 		jwtAuth.Use(middlewares.JWTAuth())
 		{
-			jwtAuth.GET("/account/validate", users.Account.ValidateToken)
-			jwtAuth.POST("/account/logout", users.Account.Logout)
+			jwtAuth.POST("/logout", users.Account.Logout)
+		}
+
+		userAuth := userRouter.Group("")
+		userAuth.Use(middlewares.JWTAuth())
+		{
+			userAuth.PUT("/me/profile", users.User.UpdateUserProfile)
+			userAuth.GET("/me/profile", users.User.GetUserProfile)
 		}
 	}
 }

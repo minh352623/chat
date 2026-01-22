@@ -22,9 +22,11 @@ type (
 
 	IUserHandler interface {
 		Register(ctx context.Context, req *dtos.RegisterDTO) (*dtos.UserBaseInfo, error)
+		GetUserProfile(ctx context.Context, userID string) (*dtos.UserBaseInfo, error)
+		UpdateUserProfile(ctx context.Context, userID string, req *dtos.UpdateProfileDTO) (*dtos.UserBaseInfo, error)
 	}
 
-	IAccountHandler interface {
+	ITokenHandler interface {
 		RequestAccessToken(ctx context.Context, req *dtos.LoginRequestDTO) (*dtos.TokenResponseDTO, error)
 		RefreshAccessToken(ctx context.Context, req *dtos.RefreshTokenRequestDTO) (*dtos.TokenResponseDTO, error)
 		ValidateAccessToken(ctx context.Context, token string) (*dtos.TokenValidationDTO, error)
@@ -35,7 +37,7 @@ type (
 var (
 	localUserService    IUserService
 	localUserHandler    IUserHandler
-	localAccountHandler IAccountHandler
+	localAccountHandler ITokenHandler
 )
 
 func InitUserService(userService IUserService) {
@@ -46,7 +48,7 @@ func InitUserHandler(userHandler IUserHandler) {
 	localUserHandler = userHandler
 }
 
-func InitAccountHandler(accountHandler IAccountHandler) {
+func InitAccountHandler(accountHandler ITokenHandler) {
 	localAccountHandler = accountHandler
 }
 
@@ -64,7 +66,7 @@ func UserHandler() IUserHandler {
 	return localUserHandler
 }
 
-func AccountHandler() IAccountHandler {
+func AccountHandler() ITokenHandler {
 	if localAccountHandler == nil {
 		panic("AccountHandler not initialized")
 	}

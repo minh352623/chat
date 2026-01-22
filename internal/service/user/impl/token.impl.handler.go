@@ -20,18 +20,18 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-type accountImplHandler struct {
+type tokenImplHandler struct {
 	userRepo repo.IUserRepository
 }
 
-func NewAccountImplHandler() user.IAccountHandler {
+func NewTokenImplHandler() user.ITokenHandler {
 	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
-	return &accountImplHandler{
+	return &tokenImplHandler{
 		userRepo: repo.NewUserRepository(db),
 	}
 }
 
-func (h *accountImplHandler) RequestAccessToken(ctx context.Context, req *dtos.LoginRequestDTO) (*dtos.TokenResponseDTO, error) {
+func (h *tokenImplHandler) RequestAccessToken(ctx context.Context, req *dtos.LoginRequestDTO) (*dtos.TokenResponseDTO, error) {
 	user, err := h.userRepo.FindByUsername(ctx, req.Username)
 	if err != nil {
 		if errors.Is(err, mongo.ErrNoDocuments) {
@@ -91,7 +91,7 @@ func (h *accountImplHandler) RequestAccessToken(ctx context.Context, req *dtos.L
 	}, nil
 }
 
-func (h *accountImplHandler) RefreshAccessToken(ctx context.Context, req *dtos.RefreshTokenRequestDTO) (*dtos.TokenResponseDTO, error) {
+func (h *tokenImplHandler) RefreshAccessToken(ctx context.Context, req *dtos.RefreshTokenRequestDTO) (*dtos.TokenResponseDTO, error) {
 	claims, err := h.validateToken(req.RefreshToken, "refresh")
 	if err != nil {
 		global.Logger.Error("Invalid refresh token", zap.Error(err))
@@ -133,8 +133,7 @@ func (h *accountImplHandler) RefreshAccessToken(ctx context.Context, req *dtos.R
 		return nil, errors.New("failed to generate token")
 	}
 
-	err = h.blacklistToken(ctx, req.RefreshToken)
-	fmt.Println(err, "EERR")
+	h.blacklistToken(ctx, req.RefreshToken)
 
 	if err := h.storeRefreshToken(ctx, userBaseInfo.ID, refreshToken); err != nil {
 		global.Logger.Error("Failed to store new refresh token", zap.Error(err))
@@ -155,7 +154,7 @@ func (h *accountImplHandler) RefreshAccessToken(ctx context.Context, req *dtos.R
 	}, nil
 }
 
-func (h *accountImplHandler) ValidateAccessToken(ctx context.Context, token string) (*dtos.TokenValidationDTO, error) {
+func (h *tokenImplHandler) ValidateAccessToken(ctx context.Context, token string) (*dtos.TokenValidationDTO, error) {
 	token = strings.TrimPrefix(token, "Bearer ")
 
 	if h.isTokenBlacklisted(ctx, token) {
@@ -179,7 +178,7 @@ func (h *accountImplHandler) ValidateAccessToken(ctx context.Context, token stri
 	}, nil
 }
 
-func (h *accountImplHandler) Logout(ctx context.Context, token string) error {
+func (h *tokenImplHandler) Logout(ctx context.Context, token string) error {
 	token = strings.TrimPrefix(token, "Bearer ")
 
 	claims, err := h.validateToken(token, "access")
@@ -206,7 +205,7 @@ func (h *accountImplHandler) Logout(ctx context.Context, token string) error {
 	return nil
 }
 
-func (h *accountImplHandler) generateAccessToken(user *dtos.UserBaseInfo) (string, int64, error) {
+func (h *tokenImplHandler) generateAccessToken(user *dtos.UserBaseInfo) (string, int64, error) {
 	expirationTime, err := time.ParseDuration(global.Config.Security.Jwt.AtExpiration)
 	if err != nil {
 		return "", 0, fmt.Errorf("invalid access token expiration: %w", err)
@@ -229,7 +228,7 @@ func (h *accountImplHandler) generateAccessToken(user *dtos.UserBaseInfo) (strin
 	return tokenString, int64(expirationTime.Seconds()), nil
 }
 
-func (h *accountImplHandler) generateRefreshToken(user *dtos.UserBaseInfo) (string, error) {
+func (h *tokenImplHandler) generateRefreshToken(user *dtos.UserBaseInfo) (string, error) {
 	expirationTime, err := time.ParseDuration(global.Config.Security.Jwt.RtExpiration)
 	if err != nil {
 		return "", fmt.Errorf("invalid refresh token expiration: %w", err)
@@ -252,7 +251,7 @@ func (h *accountImplHandler) generateRefreshToken(user *dtos.UserBaseInfo) (stri
 	return tokenString, nil
 }
 
-func (h *accountImplHandler) validateToken(tokenString, expectedType string) (*dtos.TokenClaims, error) {
+func (h *tokenImplHandler) validateToken(tokenString, expectedType string) (*dtos.TokenClaims, error) {
 	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
@@ -309,7 +308,7 @@ func (h *accountImplHandler) validateToken(tokenString, expectedType string) (*d
 	}, nil
 }
 
-func (h *accountImplHandler) storeRefreshToken(ctx context.Context, userID, refreshToken string) error {
+func (h *tokenImplHandler) storeRefreshToken(ctx context.Context, userID, refreshToken string) error {
 	key := h.getUserRTKey(userID)
 	if err := global.Rdb.SAdd(ctx, key, refreshToken).Err(); err != nil {
 		return err
@@ -319,7 +318,7 @@ func (h *accountImplHandler) storeRefreshToken(ctx context.Context, userID, refr
 	return nil
 }
 
-func (h *accountImplHandler) blacklistToken(ctx context.Context, token string) error {
+func (h *tokenImplHandler) blacklistToken(ctx context.Context, token string) error {
 	t, _, err := new(jwt.Parser).ParseUnverified(token, jwt.MapClaims{})
 	if err != nil {
 		return err
@@ -346,13 +345,13 @@ func (h *accountImplHandler) blacklistToken(ctx context.Context, token string) e
 	return global.Rdb.Set(ctx, key, "1", ttl).Err()
 }
 
-func (h *accountImplHandler) isTokenBlacklisted(ctx context.Context, token string) bool {
+func (h *tokenImplHandler) isTokenBlacklisted(ctx context.Context, token string) bool {
 	key := h.getBlacklistKey(token)
 	exists, err := global.Rdb.Exists(ctx, key).Result()
 	return err == nil && exists > 0
 }
 
-func (h *accountImplHandler) blacklistUserRefreshTokens(ctx context.Context, userID string) error {
+func (h *tokenImplHandler) blacklistUserRefreshTokens(ctx context.Context, userID string) error {
 	key := h.getUserRTKey(userID)
 	tokens, err := global.Rdb.SMembers(ctx, key).Result()
 	if err != nil {
@@ -366,7 +365,7 @@ func (h *accountImplHandler) blacklistUserRefreshTokens(ctx context.Context, use
 	return global.Rdb.Del(ctx, key).Err()
 }
 
-func (h *accountImplHandler) getExistingValidTokens(ctx context.Context, userID string) (*dtos.TokenResponseDTO, error) {
+func (h *tokenImplHandler) getExistingValidTokens(ctx context.Context, userID string) (*dtos.TokenResponseDTO, error) {
 	key := h.getUserTMKey(userID)
 	mapping, err := global.Rdb.HGetAll(ctx, key).Result()
 	if err != nil || len(mapping) == 0 {
@@ -407,7 +406,7 @@ func (h *accountImplHandler) getExistingValidTokens(ctx context.Context, userID 
 	}, nil
 }
 
-func (h *accountImplHandler) storeTokenMapping(ctx context.Context, userID, accessToken, refreshToken string) error {
+func (h *tokenImplHandler) storeTokenMapping(ctx context.Context, userID, accessToken, refreshToken string) error {
 	key := h.getUserTMKey(userID)
 	data := map[string]interface{}{
 		"at": accessToken,
@@ -420,24 +419,24 @@ func (h *accountImplHandler) storeTokenMapping(ctx context.Context, userID, acce
 	return global.Rdb.Expire(ctx, key, expiration).Err()
 }
 
-func (h *accountImplHandler) clearTokenMapping(ctx context.Context, userID string) error {
+func (h *tokenImplHandler) clearTokenMapping(ctx context.Context, userID string) error {
 	key := h.getUserTMKey(userID)
 	return global.Rdb.Del(ctx, key).Err()
 }
 
-func (h *accountImplHandler) getTokenHash(token string) string {
+func (h *tokenImplHandler) getTokenHash(token string) string {
 	hash := sha256.Sum256([]byte(token))
 	return hex.EncodeToString(hash[:])
 }
 
-func (h *accountImplHandler) getBlacklistKey(token string) string {
+func (h *tokenImplHandler) getBlacklistKey(token string) string {
 	return fmt.Sprintf("bl:%s", h.getTokenHash(token))
 }
 
-func (h *accountImplHandler) getUserRTKey(userID string) string {
+func (h *tokenImplHandler) getUserRTKey(userID string) string {
 	return fmt.Sprintf("user:%s:rt", userID)
 }
 
-func (h *accountImplHandler) getUserTMKey(userID string) string {
+func (h *tokenImplHandler) getUserTMKey(userID string) string {
 	return fmt.Sprintf("user:%s:tm", userID)
 }

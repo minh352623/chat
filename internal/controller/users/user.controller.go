@@ -63,3 +63,86 @@ func (uc *UserController) Register(c *gin.Context) {
 
 	response.SuccessResponse(c, http.StatusCreated, createResp)
 }
+
+// GetUserProfile godoc
+// @Summary Get user profile
+// @Description Get the authenticated user's profile information
+// @Tags users
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param Authorization header string true "Access token"
+// @Success 200 {object} response.ResponseData{data=dtos.UserBaseInfo}
+// @Failure 401 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /users/me/profile [get]
+func (uc *UserController) GetUserProfile(c *gin.Context) {
+	userID, exists := c.Get("userID")
+	if !exists {
+		response.ErrorResponse(c, http.StatusUnauthorized, "User not authenticated")
+		return
+	}
+
+	profile, err := user.UserHandler().GetUserProfile(c.Request.Context(), userID.(string))
+	if err != nil {
+		if err.Error() == "user not found" || err.Error() == "user account is deleted" {
+			response.ErrorResponse(c, http.StatusNotFound, "User not found")
+			return
+		}
+		response.ErrorResponse(c, http.StatusInternalServerError, "Failed to get user profile")
+		return
+	}
+
+	response.SuccessResponse(c, http.StatusOK, profile)
+}
+
+// UpdateUserProfile godoc
+// @Summary Update user profile
+// @Description Update the authenticated user's profile information
+// @Tags users
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param Authorization header string true "Access token"
+// @Param request body dtos.UpdateProfileDTO true "Profile update request"
+// @Success 200 {object} response.ResponseData{data=dtos.UserBaseInfo}
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /users/me/profile [put]
+func (uc *UserController) UpdateUserProfile(c *gin.Context) {
+	userID, exists := c.Get("userID")
+	if !exists {
+		response.ErrorResponse(c, http.StatusUnauthorized, "User not authenticated")
+		return
+	}
+
+	var req dtos.UpdateProfileDTO
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.ErrorResponse(c, http.StatusBadRequest, "Invalid request body")
+		return
+	}
+
+	if err := req.Validate(); err != nil {
+		response.ErrorResponse(c, http.StatusBadRequest, "Validation failed: "+err.Error())
+		return
+	}
+
+	profile, err := user.UserHandler().UpdateUserProfile(c.Request.Context(), userID.(string), &req)
+	if err != nil {
+		if err.Error() == "user not found" || err.Error() == "user account is deleted" {
+			response.ErrorResponse(c, http.StatusNotFound, "User not found")
+			return
+		}
+		if err.Error() == "failed to upload avatar" {
+			response.ErrorResponse(c, http.StatusBadRequest, "Failed to upload avatar")
+			return
+		}
+		response.ErrorResponse(c, http.StatusInternalServerError, "Failed to update user profile")
+		return
+	}
+
+	response.SuccessResponse(c, http.StatusOK, profile)
+}
