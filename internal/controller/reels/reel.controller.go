@@ -1118,7 +1118,7 @@ func (c *ReelController) ApprovedReelStatus(ctx *gin.Context) {
 // @Param api_key query string true "Api key"
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /reels/admin/approve [post]
+// @Router /reels/dashboard/approve [post]
 func (c *ReelController) ApproveReel(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -1165,7 +1165,7 @@ func (c *ReelController) ApproveReel(ctx *gin.Context) {
 // @Param api_key query string true "Api key"
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /reels/admin/reject [post]
+// @Router /reels/dashboard/reject [post]
 func (c *ReelController) RejectReel(ctx *gin.Context) {
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -1212,7 +1212,7 @@ func (c *ReelController) RejectReel(ctx *gin.Context) {
 // @Param api_key query string true "Api key"
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /reels/admin/approve-batch [post]
+// @Router /reels/dashboard/approve-batch [post]
 func (c *ReelController) ApproveReels(ctx *gin.Context) {
 	userInfo, err := auth.BindInternalUser(ctx)
 	if err != nil {
@@ -1271,7 +1271,7 @@ func (c *ReelController) ApproveReels(ctx *gin.Context) {
 // @Param api_key query string true "Api key"
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /reels/admin/reject-batch [post]
+// @Router /reels/dashboard/reject-batch [post]
 func (c *ReelController) RejectReels(ctx *gin.Context) {
 	userInfo, err := auth.BindInternalUser(ctx)
 	if err != nil {
