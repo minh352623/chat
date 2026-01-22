@@ -58,4 +58,10 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		reelAdminRouter.PUT("/:id", reels.Reels.UpdateReelForAdmin)
 		reelAdminRouter.DELETE("/:id", reels.Reels.DeleteReelForAdmin)
 	}
+
+	reelBasicRouter := Router.Group("reels")
+	reelBasicRouter.Use(middlewares.BasicAuthMiddleware())
+	{
+		reelBasicRouter.POST("/by-ids", reels.Reels.ReelsByIDs)
+	}
 }

@@ -1826,3 +1826,47 @@ func (c *ReelController) DeleteReel(ctx *gin.Context) {
 		"status":  model.Deleted,
 	})
 }
+
+// ReelsByIDs godoc
+// @Summary Get reels by IDs
+// @Description Retrieve multiple reels by their IDs using BasicAuth security
+// @Tags reels
+// @Accept json
+// @Produce json
+// @Security BasicAuth
+// @Param ids body []string true "Array of reel IDs"
+// @Success 200 {object} response.ResponseData{data=[]model.ReelResponse}
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/by-ids [post]
+func (c *ReelController) ReelsByIDs(ctx *gin.Context) {
+	var req struct {
+		IDs []string `json:"ids" binding:"required,min=1"`
+	}
+
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, "Invalid request body: "+err.Error())
+		return
+	}
+
+	if len(req.IDs) == 0 {
+		response.ErrorResponse(ctx, response.BadRequest, "At least one reel ID is required")
+		return
+	}
+
+	for _, id := range req.IDs {
+		if id == "" {
+			response.ErrorResponse(ctx, response.BadRequest, "Reel IDs cannot be empty")
+			return
+		}
+	}
+
+	reelsResponse := reels.ReelInfoService().ReelsByIDs(ctx, req.IDs)
+	if reelsResponse == nil {
+		response.ErrorResponse(ctx, response.InternalServerError, "Failed to retrieve reels")
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, reelsResponse)
+}

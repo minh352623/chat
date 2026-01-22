@@ -735,6 +735,14 @@ func (reel *reelInfoServiceImpl) ReelsWithCursor(ctx context.Context, params mod
 	return reelsResponse, nil
 }
 
+func (reel *reelInfoServiceImpl) ReelsByIDs(ctx context.Context, ids []string) []*model.ReelResponse {
+	reelsResponse, err := reel.reelRepo.GetReelsResponseFromDB(ctx, ids, nil, "", nil)
+	if err != nil {
+		return nil
+	}
+	return reelsResponse
+}
+
 func (reel *reelInfoServiceImpl) GetUserLikedReels(
 	ctx context.Context,
 	userID string,
