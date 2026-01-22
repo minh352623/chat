@@ -5989,6 +5989,11 @@ const docTemplate = `{
         },
         "/users/account/login": {
             "post": {
+                "security": [
+                    {
+                        "BasicAuth": []
+                    }
+                ],
                 "description": "Authenticate user and return JWT tokens",
                 "consumes": [
                     "application/json"
@@ -6103,6 +6108,11 @@ const docTemplate = `{
         },
         "/users/account/refresh": {
             "post": {
+                "security": [
+                    {
+                        "BasicAuth": []
+                    }
+                ],
                 "description": "Refresh JWT access token using refresh token",
                 "consumes": [
                     "application/json"
