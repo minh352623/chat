@@ -89,6 +89,7 @@ func InitServiceInterface() {
 	nats.InitNatsService(natsImpl.NewNatsImpl())
 
 	user.InitUserService(userImpl.NewUserImplService())
+	user.InitUserHandler(userImpl.NewUserImplHandler())
 
 	channel.InitChannelService(channelImpl.NewChannelImplService(channelRepo))
 

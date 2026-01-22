@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 	"ecom/internal/model"
+	"ecom/internal/service/user/dtos"
 	"ecom/internal/vo"
 
 	"github.com/google/uuid"
@@ -18,14 +19,23 @@ type (
 		GetUserIdsForNotification(ctx context.Context, req *model.ConditionDto, key string, requiredStr string) ([]uuid.UUID, error)
 		GetUserFromComboFilter(ctx context.Context, req *model.ConditionDto, params *model.PaginationRequest, key string) (*vo.UsersPaginationResponse, error)
 	}
+
+	IUserHandler interface {
+		Register(ctx context.Context, req *dtos.RegisterDTO) (*dtos.UserBaseInfo, error)
+	}
 )
 
 var (
 	localUserService IUserService
+	localUserHandler IUserHandler
 )
 
 func InitUserService(userService IUserService) {
 	localUserService = userService
+}
+
+func InitUserHandler(userHandler IUserHandler) {
+	localUserHandler = userHandler
 }
 
 func UserService() IUserService {
@@ -33,4 +43,11 @@ func UserService() IUserService {
 		panic("UserService not initialized")
 	}
 	return localUserService
+}
+
+func UserHandler() IUserHandler {
+	if localUserHandler == nil {
+		panic("UserHandler not initialized")
+	}
+	return localUserHandler
 }
