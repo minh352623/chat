@@ -318,6 +318,8 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 			isRead = mappedNotification[comment.ID].Status == model.NotificationStatusRead
 		}
 		reelComment[i].IsRead = isRead
+		isCmtOwner := userInfo.Sub.String() == comment.CommenterID
+		comment.IsOwner = &isCmtOwner
 
 		for j, reply := range reelComment[i].Replies {
 			if reply.ReplyToCommentID != nil {
@@ -328,6 +330,8 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 						isReadReplyTo = mappedNotification[replyTo.ID].Status == model.NotificationStatusRead
 					}
 					replyTo.IsRead = isReadReplyTo
+					isOwner := userInfo.Sub.String() == replyTo.CommenterID
+					replyTo.IsOwner = &isOwner
 					reelComment[i].Replies[j].ReplyToComment = &replyTo
 				}
 				isReadReply := true
@@ -335,6 +339,8 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 					isReadReply = mappedNotification[reply.ID].Status == model.NotificationStatusRead
 				}
 				reelComment[i].Replies[j].IsRead = isReadReply
+				isOwner := userInfo.Sub.String() == reelComment[i].Replies[j].CommenterID
+				reelComment[i].Replies[j].IsOwner = &isOwner
 			}
 		}
 	}
