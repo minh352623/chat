@@ -5155,6 +5155,8 @@ paths:
           description: Internal Server Error
           schema:
             $ref: '#/definitions/response.ResponseData'
+      security:
+      - BasicAuth: []
       summary: User login
       tags:
       - account
@@ -5227,6 +5229,8 @@ paths:
           description: Internal Server Error
           schema:
             $ref: '#/definitions/response.ResponseData'
+      security:
+      - BasicAuth: []
       summary: Refresh access token
       tags:
       - account

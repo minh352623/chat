@@ -5978,6 +5978,11 @@
         },
         "/users/account/login": {
             "post": {
+                "security": [
+                    {
+                        "BasicAuth": []
+                    }
+                ],
                 "description": "Authenticate user and return JWT tokens",
                 "consumes": [
                     "application/json"
@@ -6092,6 +6097,11 @@
         },
         "/users/account/refresh": {
             "post": {
+                "security": [
+                    {
+                        "BasicAuth": []
+                    }
+                ],
                 "description": "Refresh JWT access token using refresh token",
                 "consumes": [
                     "application/json"
