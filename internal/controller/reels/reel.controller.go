@@ -673,6 +673,8 @@ func (c *ReelController) CreateComment(ctx *gin.Context) {
 	}
 
 	commentResponse := reels.ReelInfoService().ConvertPeerTubeCommentToCommentReply(commentItem)
+	isOwner := true
+	commentResponse.IsOwner = &isOwner
 	commentResponse.Commenter = model.AuthorBaseInfoDto{
 		ID:        commenterInfo.ID,
 		Email:     commenterInfo.Email,

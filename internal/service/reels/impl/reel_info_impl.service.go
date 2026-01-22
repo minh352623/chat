@@ -274,6 +274,8 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 		commentInfo.ReelID = reelID
 		mappedAllComments[comment.Comment.ID] = commentInfo
 		peerTubeReplies = append(peerTubeReplies, comment.Replies...)
+		isOwner := userInfo.Sub.String() == commentInfo.CommenterID
+		commentInfo.IsOwner = &isOwner
 		reelComment = append(reelComment, model.ReelComment{
 			ReelSimpleComment: commentInfo,
 		})
@@ -285,6 +287,8 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 		commentInfo.CommenterID = commentInfo.Commenter.ID.String()
 		commentInfo.ReelID = reelID
 		mappedCommentReplies[reply.ThreadID] = append(mappedCommentReplies[reply.ThreadID], commentInfo)
+		isOwner := userInfo.Sub.String() == commentInfo.CommenterID
+		commentInfo.IsOwner = &isOwner
 		mappedAllComments[reply.ID] = commentInfo
 		commentIds = append(commentIds, reply.ID)
 	}
@@ -363,6 +367,7 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 }
 
 func (reel *reelInfoServiceImpl) ConvertPeerTubeCommentToCommentReply(ptComment *model.PeerTubeComment) model.ReelSimpleComment {
+	isOwner := false
 	return model.ReelSimpleComment{
 		ID:               ptComment.ID,
 		Content:          ptComment.Text,
@@ -370,6 +375,7 @@ func (reel *reelInfoServiceImpl) ConvertPeerTubeCommentToCommentReply(ptComment 
 		CreatedAt:        ptComment.CreatedAt,
 		UpdatedAt:        ptComment.UpdatedAt,
 		Replies:          int64(ptComment.TotalReplies),
+		IsOwner:          &isOwner,
 	}
 }
 

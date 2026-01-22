@@ -216,6 +216,7 @@ type ReelSimpleComment struct {
 	Commenter        AuthorBaseInfoDto  `json:"commenter"`
 	Content          string             `json:"content"`
 	Replies          int64              `json:"replies"`
+	IsOwner          *bool              `json:"is_owner"`
 	IsRead           bool               `json:"is_read"`
 	ParentCommentID  *int               `json:"parent_comment_id,omitempty" binding:"omitempty"`
 	ReplyToCommentID *int               `json:"reply_to_comment_id,omitempty" binding:"omitempty"`

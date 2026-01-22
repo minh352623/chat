@@ -1,0 +1,43 @@
+package dtos
+
+import (
+	"errors"
+	"strings"
+)
+
+type RegisterDTO struct {
+	Username  string     `json:"username" binding:"required"`
+	Password  string     `json:"password" binding:"required"`
+	Email     string     `json:"email" binding:"required,email"`
+	FirstName string     `json:"firstName" binding:"required"`
+	LastName  string     `json:"lastName" binding:"required"`
+	Gender    GenderEnum `json:"gender" binding:"required,oneof=male female other"`
+}
+
+func (r *RegisterDTO) Validate() error {
+	if strings.TrimSpace(r.Username) == "" {
+		return errors.New("username is required")
+	}
+	if len(r.Username) < 3 {
+		return errors.New("username must be at least 3 characters")
+	}
+	if strings.TrimSpace(r.Password) == "" {
+		return errors.New("password is required")
+	}
+	if len(r.Password) < 6 {
+		return errors.New("password must be at least 6 characters")
+	}
+	if strings.TrimSpace(r.Email) == "" {
+		return errors.New("email is required")
+	}
+	if strings.TrimSpace(r.FirstName) == "" {
+		return errors.New("first name is required")
+	}
+	if strings.TrimSpace(r.LastName) == "" {
+		return errors.New("last name is required")
+	}
+	if r.Gender == "" {
+		return errors.New("gender is required")
+	}
+	return nil
+}
