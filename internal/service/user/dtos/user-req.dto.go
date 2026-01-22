@@ -6,12 +6,13 @@ import (
 )
 
 type RegisterDTO struct {
-	Username  string     `json:"username" binding:"required"`
-	Password  string     `json:"password" binding:"required"`
-	Email     string     `json:"email" binding:"required,email"`
-	FirstName string     `json:"firstName" binding:"required"`
-	LastName  string     `json:"lastName" binding:"required"`
-	Gender    GenderEnum `json:"gender" binding:"required,oneof=male female other"`
+	Username  string      `json:"username" binding:"required"`
+	Password  string      `json:"password" binding:"required"`
+	Email     string      `json:"email" binding:"required,email"`
+	FirstName string      `json:"firstName" binding:"required"`
+	LastName  string      `json:"lastName" binding:"required"`
+	Gender    *GenderEnum `json:"gender" binding:"omitempty,oneof=male female other"`
+	Provider  string      `json:"provider" binding:"required"`
 }
 
 func (r *RegisterDTO) Validate() error {
@@ -35,9 +36,6 @@ func (r *RegisterDTO) Validate() error {
 	}
 	if strings.TrimSpace(r.LastName) == "" {
 		return errors.New("last name is required")
-	}
-	if r.Gender == "" {
-		return errors.New("gender is required")
 	}
 	return nil
 }

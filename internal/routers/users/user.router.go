@@ -12,16 +12,15 @@ type UserRouter struct{}
 func (ur *UserRouter) InitUserRouter(Router *gin.RouterGroup) {
 	userRouter := Router.Group("users")
 	{
-		public := userRouter.Group("")
+		basicAuth := userRouter.Group("")
+		basicAuth.Use(middlewares.BasicAuthMiddleware())
 		{
-			public.POST("/register", users.User.Register)
-		}
+			basicAuth.POST("/register", users.User.Register)
+			basicAuth.POST("/login", users.Account.Login)
 
-		protected := userRouter.Group("")
-		protected.Use(middlewares.BasicAuthMiddleware())
-		{
-			// protected.GET("/profile", users.User.GetProfile)
-			// protected.PUT("/profile", users.User.UpdateProfile)
+			basicAuth.POST("/account/refresh", users.Account.RefreshToken)
+			basicAuth.GET("/account/validate", users.Account.ValidateToken)
+			basicAuth.POST("/account/logout", users.Account.Logout)
 		}
 	}
 }

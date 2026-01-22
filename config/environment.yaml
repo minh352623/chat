@@ -75,9 +75,10 @@ web3_storage:
   group_id: ${WEB3_STORAGE_GROUP_ID}
 
 security:
-  jwt_secret: ${JWT_SECRET}
-  jwt_expiration: ${JWT_EXPIRATION}
-  jwt_refresh_token_expiration: ${JWT_REFRESH_TOKEN_EXPIRATION}
+  jwt:
+    jwt_secret: ${JWT_SECRET}
+    jwt_expiration: ${JWT_EXPIRATION}
+    jwt_refresh_token_expiration: ${JWT_REFRESH_TOKEN_EXPIRATION}
   crypto_keys:
     asymmetric:
       sender_pub_key: ${ASYMMETRIC_SENDER_PUB_KEY}

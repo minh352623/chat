@@ -90,6 +90,7 @@ func InitServiceInterface() {
 
 	user.InitUserService(userImpl.NewUserImplService())
 	user.InitUserHandler(userImpl.NewUserImplHandler())
+	user.InitAccountHandler(userImpl.NewAccountImplHandler())
 
 	channel.InitChannelService(channelImpl.NewChannelImplService(channelRepo))
 
