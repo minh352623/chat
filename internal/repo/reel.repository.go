@@ -48,6 +48,7 @@ type IReelRepository interface {
 	UserIsLikeVideo(ctx context.Context, id string, userMapping *model.PeerTubeUserMapping) (bool, error)
 	StatsReelByID(ctx context.Context, reelID string, filter *bson.M) (model.ReelBaseStats, error)
 	GetReelResponseFromDB(ctx context.Context, reelID string, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) (*model.ReelResponse, error)
+	GetReelsResponseFromDB(ctx context.Context, reelIDs []string, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) ([]*model.ReelResponse, error)
 }
 
 type reelRepository struct {
@@ -516,6 +517,142 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 	_ = reels.ReelCacheService().CacheReelResponse(ctx, reelID, reelResponse)
 
 	return reelResponse, nil
+}
+
+func (reel *reelRepository) GetReelsResponseFromDB(ctx context.Context, reelIDs []string, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) ([]*model.ReelResponse, error) {
+	if len(reelIDs) == 0 {
+		return []*model.ReelResponse{}, nil
+	}
+
+	var reelResponses []*model.ReelResponse
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	errChan := make(chan error, len(reelIDs))
+
+	for _, reelID := range reelIDs {
+		wg.Add(1)
+		go func(id string) {
+			defer wg.Done()
+
+			cachedReelResponse := &model.ReelResponse{}
+			if err := reels.ReelCacheService().GetCachedReelResponse(ctx, id, cachedReelResponse); err == nil {
+				mu.Lock()
+				reelResponses = append(reelResponses, cachedReelResponse)
+				mu.Unlock()
+				return
+			}
+
+			var (
+				internalErr           error
+				videoDetails          model.ReelBaseInfo
+				reelStats             model.ReelBaseStats
+				isLike                bool
+				totalUnreadComments   int64
+				oldestUnreadCommentID int64
+			)
+
+			innerWg := sync.WaitGroup{}
+			innerWg.Add(4)
+
+			go func() {
+				defer innerWg.Done()
+				reelStats, internalErr = reel.StatsReelByID(ctx, id, &bson.M{})
+			}()
+
+			go func() {
+				defer innerWg.Done()
+				videoDetails, internalErr = reel.FindOneByID(ctx, id, &bson.M{})
+			}()
+
+			go func() {
+				defer innerWg.Done()
+				if userMapping != nil {
+					cachedIsLiked := map[string]interface{}{}
+					if internalErr := reels.ReelCacheService().GetCachedIsLiked(ctx, reelID, userMapping.UserID, &cachedIsLiked); internalErr == nil {
+						isLike = cachedIsLiked["is_liked"].(bool)
+					}
+				}
+			}()
+
+			go func() {
+				defer innerWg.Done()
+				if userMapping != nil {
+					totalUnreadComments, oldestUnreadCommentID, internalErr = reel.CountUnreadComments(ctx, id, userID, userMapping.AccountID)
+				}
+			}()
+
+			innerWg.Wait()
+
+			if internalErr != nil {
+				errChan <- fmt.Errorf("failed to get reel %s: %w", id, internalErr)
+				return
+			}
+
+			allowedComment := videoDetails.IsAllowComment
+
+			reelResponse := &model.ReelResponse{
+				ReelBaseInfo: model.ReelBaseInfo{
+					ApprovingStatus:    videoDetails.ApprovingStatus,
+					ID:                 id,
+					OwnerID:            videoDetails.OwnerID,
+					Title:              videoDetails.Title,
+					Description:        videoDetails.Description,
+					Content:            videoDetails.Content,
+					Tags:               videoDetails.Tags,
+					IsAllowComment:     allowedComment,
+					Type:               model.PostReelType,
+					Status:             videoDetails.Status,
+					CreatedAt:          videoDetails.CreatedAt,
+					UpdatedAt:          videoDetails.UpdatedAt,
+					NotificationStatus: model.NotificationSendStatusSent,
+					Media:              videoDetails.Media,
+					Thumbnail:          videoDetails.Thumbnail,
+				},
+				Likes:         reelStats.Likes,
+				TotalComments: reelStats.TotalComments,
+				Dislikes:      reelStats.Dislikes,
+				Views:         reelStats.Views,
+				Liked:         isLike,
+			}
+
+			reelResponse.TotalUnreadComments = totalUnreadComments
+			reelResponse.OldestUnreadComment = &oldestUnreadCommentID
+
+			if videoDetails.OwnerID != "" {
+				owner, err := user.UserService().GetUserByID(ctx, videoDetails.OwnerID, apiKey)
+				if err == nil {
+					reelResponse.OwnerID = owner.ID.String()
+					reelResponse.Owner = &model.AuthorBaseInfoDto{
+						ID:        owner.ID,
+						Email:     owner.Email,
+						FirstName: owner.FirstName,
+						LastName:  owner.LastName,
+						Avatar:    owner.Avatar,
+					}
+				}
+			}
+
+			_ = reels.ReelCacheService().CacheReelResponse(ctx, id, reelResponse)
+
+			mu.Lock()
+			reelResponses = append(reelResponses, reelResponse)
+			mu.Unlock()
+		}(reelID)
+	}
+
+	wg.Wait()
+	close(errChan)
+
+	var errors []error
+	for err := range errChan {
+		errors = append(errors, err)
+	}
+
+	if len(errors) > 0 {
+		return reelResponses, fmt.Errorf("encountered %d errors: %v", len(errors), errors[0])
+	}
+
+	return reelResponses, nil
 }
 
 func (reel *reelRepository) UserIsLikeVideo(ctx context.Context, id string, userMapping *model.PeerTubeUserMapping) (bool, error) {
