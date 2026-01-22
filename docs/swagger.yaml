@@ -114,6 +114,27 @@ definitions:
       username:
         type: string
     type: object
+  model.ApproveReelArgs:
+    properties:
+      reason:
+        type: string
+      reel_id:
+        type: string
+    required:
+    - reel_id
+    type: object
+  model.ApproveReelsArgs:
+    properties:
+      reason:
+        type: string
+      reel_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+    required:
+    - reel_ids
+    type: object
   model.ApprovedReelStatusArgs:
     properties:
       approving_status:
@@ -895,6 +916,27 @@ definitions:
     - Approved
     - Rejected
     - Pending
+  model.RejectReelArgs:
+    properties:
+      reason:
+        type: string
+      reel_id:
+        type: string
+    required:
+    - reel_id
+    type: object
+  model.RejectReelsArgs:
+    properties:
+      reason:
+        type: string
+      reel_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+    required:
+    - reel_ids
+    type: object
   model.RepliedComment:
     properties:
       comment_left:
@@ -4665,6 +4707,72 @@ paths:
       summary: Update a reel
       tags:
       - posts
+  /reels/admin/approve:
+    post:
+      consumes:
+      - application/json
+      description: Approve a single reel by ID
+      parameters:
+      - description: Approve reel args
+        in: body
+        name: args
+        required: true
+        schema:
+          $ref: '#/definitions/model.ApproveReelArgs'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Approve a reel
+      tags:
+      - reels
+  /reels/admin/approve-batch:
+    post:
+      consumes:
+      - application/json
+      description: Approve multiple reels by IDs
+      parameters:
+      - description: Approve reels args
+        in: body
+        name: args
+        required: true
+        schema:
+          $ref: '#/definitions/model.ApproveReelsArgs'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Approve multiple reels
+      tags:
+      - reels
   /reels/admin/approved-status:
     post:
       consumes:
@@ -4695,6 +4803,72 @@ paths:
       security:
       - bearerToken: []
       summary: Approved reels status
+      tags:
+      - reels
+  /reels/admin/reject:
+    post:
+      consumes:
+      - application/json
+      description: Reject a single reel by ID
+      parameters:
+      - description: Reject reel args
+        in: body
+        name: args
+        required: true
+        schema:
+          $ref: '#/definitions/model.RejectReelArgs'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Reject a reel
+      tags:
+      - reels
+  /reels/admin/reject-batch:
+    post:
+      consumes:
+      - application/json
+      description: Reject multiple reels by IDs
+      parameters:
+      - description: Reject reels args
+        in: body
+        name: args
+        required: true
+        schema:
+          $ref: '#/definitions/model.RejectReelsArgs'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Reject multiple reels
       tags:
       - reels
   /reels/by-ids:

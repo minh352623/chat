@@ -52,6 +52,26 @@ type ApprovedReelStatusArgs struct {
 	ApprovingStatus ReelApprovingStatus `json:"approving_status" binding:"required"`
 }
 
+type ApproveReelArgs struct {
+	ReelID string  `json:"reel_id" binding:"required"`
+	Reason *string `json:"reason" binding:"omitempty"`
+}
+
+type RejectReelArgs struct {
+	ReelID string  `json:"reel_id" binding:"required"`
+	Reason *string `json:"reason" binding:"omitempty"`
+}
+
+type ApproveReelsArgs struct {
+	ReelIDs []string `json:"reel_ids" binding:"required,min=1"`
+	Reason  *string  `json:"reason" binding:"omitempty"`
+}
+
+type RejectReelsArgs struct {
+	ReelIDs []string `json:"reel_ids" binding:"required,min=1"`
+	Reason  *string  `json:"reason" binding:"omitempty"`
+}
+
 type StatsVideos struct {
 	TotalLikes  int64 `json:"total_likes" bson:"total_likes"`
 	TotalViews  int64 `json:"total_views" bson:"total_views"`
