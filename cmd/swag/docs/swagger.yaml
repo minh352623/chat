@@ -4964,11 +4964,6 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/model.ApproveReelsArgs'
-      - description: Api key
-        in: query
-        name: api_key
-        required: true
-        type: string
       produces:
       - application/json
       responses:

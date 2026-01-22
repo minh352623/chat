@@ -4853,13 +4853,6 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/model.ApproveReelsArgs"
                         }
-                    },
-                    {
-                        "type": "string",
-                        "description": "Api key",
-                        "name": "api_key",
-                        "in": "query",
-                        "required": true
                     }
                 ],
                 "responses": {

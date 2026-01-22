@@ -4,7 +4,9 @@ import (
 	"ecom/internal/service/application"
 	"ecom/internal/service/user"
 	"ecom/internal/service/user/dtos"
+	"ecom/internal/service/user/impl"
 	"ecom/pkg/response"
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -49,11 +51,11 @@ func (uc *UserController) Register(c *gin.Context) {
 
 	createResp, err := user.UserHandler().Register(c.Request.Context(), &req)
 	if err != nil {
-		if err.Error() == "username already exists" || err.Error() == "email already exists" {
+		if errors.Is(err, impl.ErrUsernameAlreadyExists) || errors.Is(err, impl.ErrEmailAlreadyExists) {
 			response.ErrorResponse(c, http.StatusConflict, "User already exists")
 			return
 		}
-		if err.Error() == "invalid email format" {
+		if errors.Is(err, impl.ErrInvalidEmailFormat) {
 			response.ErrorResponse(c, http.StatusBadRequest, "Invalid email")
 			return
 		}
@@ -86,7 +88,7 @@ func (uc *UserController) GetUserProfile(c *gin.Context) {
 
 	profile, err := user.UserHandler().GetUserProfile(c.Request.Context(), userID.(string))
 	if err != nil {
-		if err.Error() == "user not found" || err.Error() == "user account is deleted" {
+		if errors.Is(err, impl.ErrUserNotFound) || errors.Is(err, impl.ErrUserAccountDeleted) {
 			response.ErrorResponse(c, http.StatusNotFound, "User not found")
 			return
 		}
@@ -132,11 +134,11 @@ func (uc *UserController) UpdateUserProfile(c *gin.Context) {
 
 	profile, err := user.UserHandler().UpdateUserProfile(c.Request.Context(), userID.(string), &req)
 	if err != nil {
-		if err.Error() == "user not found" || err.Error() == "user account is deleted" {
+		if errors.Is(err, impl.ErrUserNotFound) || errors.Is(err, impl.ErrUserAccountDeleted) {
 			response.ErrorResponse(c, http.StatusNotFound, "User not found")
 			return
 		}
-		if err.Error() == "failed to upload avatar" {
+		if errors.Is(err, impl.ErrAvatarUploadFailed) {
 			response.ErrorResponse(c, http.StatusBadRequest, "Failed to upload avatar")
 			return
 		}
