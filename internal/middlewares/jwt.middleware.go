@@ -51,6 +51,7 @@ func (j *JWTMiddleware) JWTAuthMiddleware() gin.HandlerFunc {
 		c.Set("userID", tokenValidation.UserID)
 		c.Set("username", tokenValidation.Username)
 		c.Set("token", token)
+		c.Set("payload", tokenValidation)
 
 		c.Next()
 	}
@@ -79,6 +80,7 @@ func (j *JWTMiddleware) OptionalJWTAuthMiddleware() gin.HandlerFunc {
 		c.Set("userID", tokenValidation.UserID)
 		c.Set("username", tokenValidation.Username)
 		c.Set("token", token)
+		c.Set("payload", tokenValidation)
 
 		c.Next()
 	}

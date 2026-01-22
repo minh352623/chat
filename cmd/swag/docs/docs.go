@@ -4248,6 +4248,110 @@ const docTemplate = `{
                 }
             }
         },
+        "/reels/admin/approve": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Approve a single reel by ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Approve a reel",
+                "parameters": [
+                    {
+                        "description": "Approve reel args",
+                        "name": "args",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.ApproveReelArgs"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/reels/admin/approve-batch": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Approve multiple reels by IDs",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Approve multiple reels",
+                "parameters": [
+                    {
+                        "description": "Approve reels args",
+                        "name": "args",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.ApproveReelsArgs"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/reels/admin/approved-status": {
             "post": {
                 "security": [
@@ -4273,6 +4377,110 @@ const docTemplate = `{
                         "in": "body",
                         "schema": {
                             "$ref": "#/definitions/model.ApprovedReelStatusArgs"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/reels/admin/reject": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Reject a single reel by ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Reject a reel",
+                "parameters": [
+                    {
+                        "description": "Reject reel args",
+                        "name": "args",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.RejectReelArgs"
+                        }
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/reels/admin/reject-batch": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Reject multiple reels by IDs",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Reject multiple reels",
+                "parameters": [
+                    {
+                        "description": "Reject reels args",
+                        "name": "args",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.RejectReelsArgs"
                         }
                     },
                     {
@@ -6530,8 +6738,17 @@ const docTemplate = `{
                 "accessToken": {
                     "type": "string"
                 },
+                "email": {
+                    "type": "string"
+                },
                 "expiresIn": {
                     "type": "integer"
+                },
+                "familyName": {
+                    "type": "string"
+                },
+                "givenName": {
+                    "type": "string"
                 },
                 "refreshToken": {
                     "type": "string"
@@ -6547,10 +6764,22 @@ const docTemplate = `{
         "dtos.TokenValidationDTO": {
             "type": "object",
             "properties": {
+                "email": {
+                    "type": "string"
+                },
                 "expiresAt": {
                     "type": "string"
                 },
+                "familyName": {
+                    "type": "string"
+                },
+                "givenName": {
+                    "type": "string"
+                },
                 "issuedAt": {
+                    "type": "string"
+                },
+                "tokenType": {
                     "type": "string"
                 },
                 "userId": {
@@ -6627,6 +6856,38 @@ const docTemplate = `{
                 },
                 "username": {
                     "type": "string"
+                }
+            }
+        },
+        "model.ApproveReelArgs": {
+            "type": "object",
+            "required": [
+                "reel_id"
+            ],
+            "properties": {
+                "reason": {
+                    "type": "string"
+                },
+                "reel_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.ApproveReelsArgs": {
+            "type": "object",
+            "required": [
+                "reel_ids"
+            ],
+            "properties": {
+                "reason": {
+                    "type": "string"
+                },
+                "reel_ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -7790,6 +8051,38 @@ const docTemplate = `{
                 "Rejected",
                 "Pending"
             ]
+        },
+        "model.RejectReelArgs": {
+            "type": "object",
+            "required": [
+                "reel_id"
+            ],
+            "properties": {
+                "reason": {
+                    "type": "string"
+                },
+                "reel_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.RejectReelsArgs": {
+            "type": "object",
+            "required": [
+                "reel_ids"
+            ],
+            "properties": {
+                "reason": {
+                    "type": "string"
+                },
+                "reel_ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
         },
         "model.RepliedComment": {
             "type": "object",

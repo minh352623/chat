@@ -48,8 +48,14 @@ definitions:
     properties:
       accessToken:
         type: string
+      email:
+        type: string
       expiresIn:
         type: integer
+      familyName:
+        type: string
+      givenName:
+        type: string
       refreshToken:
         type: string
       tokenType:
@@ -59,9 +65,17 @@ definitions:
     type: object
   dtos.TokenValidationDTO:
     properties:
+      email:
+        type: string
       expiresAt:
         type: string
+      familyName:
+        type: string
+      givenName:
+        type: string
       issuedAt:
+        type: string
+      tokenType:
         type: string
       userId:
         type: string
@@ -113,6 +127,27 @@ definitions:
         type: string
       username:
         type: string
+    type: object
+  model.ApproveReelArgs:
+    properties:
+      reason:
+        type: string
+      reel_id:
+        type: string
+    required:
+    - reel_id
+    type: object
+  model.ApproveReelsArgs:
+    properties:
+      reason:
+        type: string
+      reel_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+    required:
+    - reel_ids
     type: object
   model.ApprovedReelStatusArgs:
     properties:
@@ -895,6 +930,27 @@ definitions:
     - Approved
     - Rejected
     - Pending
+  model.RejectReelArgs:
+    properties:
+      reason:
+        type: string
+      reel_id:
+        type: string
+    required:
+    - reel_id
+    type: object
+  model.RejectReelsArgs:
+    properties:
+      reason:
+        type: string
+      reel_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+    required:
+    - reel_ids
+    type: object
   model.RepliedComment:
     properties:
       comment_left:
@@ -4837,6 +4893,138 @@ paths:
       summary: Mark all reel notifications as read
       tags:
       - notifications
+  /reels/dashboard/approve:
+    post:
+      consumes:
+      - application/json
+      description: Approve a single reel by ID
+      parameters:
+      - description: Approve reel args
+        in: body
+        name: args
+        required: true
+        schema:
+          $ref: '#/definitions/model.ApproveReelArgs'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Approve a reel
+      tags:
+      - reels
+  /reels/dashboard/approve-batch:
+    post:
+      consumes:
+      - application/json
+      description: Approve multiple reels by IDs
+      parameters:
+      - description: Approve reels args
+        in: body
+        name: args
+        required: true
+        schema:
+          $ref: '#/definitions/model.ApproveReelsArgs'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Approve multiple reels
+      tags:
+      - reels
+  /reels/dashboard/reject:
+    post:
+      consumes:
+      - application/json
+      description: Reject a single reel by ID
+      parameters:
+      - description: Reject reel args
+        in: body
+        name: args
+        required: true
+        schema:
+          $ref: '#/definitions/model.RejectReelArgs'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Reject a reel
+      tags:
+      - reels
+  /reels/dashboard/reject-batch:
+    post:
+      consumes:
+      - application/json
+      description: Reject multiple reels by IDs
+      parameters:
+      - description: Reject reels args
+        in: body
+        name: args
+        required: true
+        schema:
+          $ref: '#/definitions/model.RejectReelsArgs'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Reject multiple reels
+      tags:
+      - reels
   /reels/my-reels:
     get:
       consumes:

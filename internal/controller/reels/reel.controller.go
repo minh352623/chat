@@ -1107,6 +1107,219 @@ func (c *ReelController) ApprovedReelStatus(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusOK, res)
 }
 
+// ApproveReel godoc
+// @Summary Approve a reel
+// @Description Approve a single reel by ID
+// @Tags reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param args body model.ApproveReelArgs true "Approve reel args"
+// @Param api_key query string true "Api key"
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/approve [post]
+func (c *ReelController) ApproveReel(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	var approveArgs model.ApproveReelArgs
+
+	if err := ctx.ShouldBindJSON(&approveArgs); err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	approvedArgs := model.ApprovedReelStatusArgs{
+		ReelID:          approveArgs.ReelID,
+		Reason:          approveArgs.Reason,
+		ApprovingStatus: model.ReelApprovingStatusApproved,
+	}
+
+	res, err := reels.ReelHandlerService().ApprovingReelStatus(ctx, userInfo.Sub.String(), approvedArgs, apiKey, *userInfo)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
+// RejectReel godoc
+// @Summary Reject a reel
+// @Description Reject a single reel by ID
+// @Tags reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param args body model.RejectReelArgs true "Reject reel args"
+// @Param api_key query string true "Api key"
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/reject [post]
+func (c *ReelController) RejectReel(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	var rejectArgs model.RejectReelArgs
+
+	if err := ctx.ShouldBindJSON(&rejectArgs); err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	approvedArgs := model.ApprovedReelStatusArgs{
+		ReelID:          rejectArgs.ReelID,
+		Reason:          rejectArgs.Reason,
+		ApprovingStatus: model.ReelApprovingStatusRejected,
+	}
+
+	res, err := reels.ReelHandlerService().ApprovingReelStatus(ctx, userInfo.Sub.String(), approvedArgs, apiKey, *userInfo)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
+// ApproveReels godoc
+// @Summary Approve multiple reels
+// @Description Approve multiple reels by IDs
+// @Tags reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param args body model.ApproveReelsArgs true "Approve reels args"
+// @Param api_key query string true "Api key"
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/approve-batch [post]
+func (c *ReelController) ApproveReels(ctx *gin.Context) {
+	userInfo, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	var approveArgs model.ApproveReelsArgs
+
+	if err := ctx.ShouldBindJSON(&approveArgs); err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	var results []interface{}
+	for _, reelID := range approveArgs.ReelIDs {
+		approvedArgs := model.ApprovedReelStatusArgs{
+			ReelID:          reelID,
+			Reason:          approveArgs.Reason,
+			ApprovingStatus: model.ReelApprovingStatusApproved,
+		}
+
+		res, err := reels.ReelHandlerService().ApprovingReelStatus(ctx, userInfo.Sub.String(), approvedArgs, apiKey, *userInfo)
+		if err != nil {
+			results = append(results, map[string]interface{}{
+				"reel_id": reelID,
+				"success": false,
+				"error":   err.Error(),
+			})
+		} else {
+			results = append(results, map[string]interface{}{
+				"reel_id": reelID,
+				"success": true,
+				"data":    res,
+			})
+		}
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, results)
+}
+
+// RejectReels godoc
+// @Summary Reject multiple reels
+// @Description Reject multiple reels by IDs
+// @Tags reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param args body model.RejectReelsArgs true "Reject reels args"
+// @Param api_key query string true "Api key"
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/reject-batch [post]
+func (c *ReelController) RejectReels(ctx *gin.Context) {
+	userInfo, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	var rejectArgs model.RejectReelsArgs
+
+	if err := ctx.ShouldBindJSON(&rejectArgs); err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	var results []interface{}
+
+	for _, reelID := range rejectArgs.ReelIDs {
+		approvedArgs := model.ApprovedReelStatusArgs{
+			ReelID:          reelID,
+			Reason:          rejectArgs.Reason,
+			ApprovingStatus: model.ReelApprovingStatusRejected,
+		}
+
+		res, err := reels.ReelHandlerService().ApprovingReelStatus(ctx, userInfo.Sub.String(), approvedArgs, apiKey, *userInfo)
+		if err != nil {
+			results = append(results, map[string]interface{}{
+				"reel_id": reelID,
+				"success": false,
+				"error":   err.Error(),
+			})
+		} else {
+			results = append(results, map[string]interface{}{
+				"reel_id": reelID,
+				"success": true,
+				"data":    res,
+			})
+		}
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, results)
+}
+
 // ListCommentsByReelID Detail godoc
 // @Summary Detail reels
 // @Description Cursor-based reels

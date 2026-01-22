@@ -88,6 +88,9 @@ func (h *tokenImplHandler) RequestAccessToken(ctx context.Context, req *dtos.Log
 		TokenType:    "Bearer",
 		ExpiresIn:    expiresIn,
 		User:         user,
+		Email:        user.Email,
+		GivenName:    user.FirstName,
+		FamilyName:   user.LastName,
 	}, nil
 }
 
@@ -151,6 +154,9 @@ func (h *tokenImplHandler) RefreshAccessToken(ctx context.Context, req *dtos.Ref
 		TokenType:    "Bearer",
 		ExpiresIn:    expiresIn,
 		User:         userBaseInfo,
+		Email:        userBaseInfo.Email,
+		GivenName:    userBaseInfo.FirstName,
+		FamilyName:   userBaseInfo.LastName,
 	}, nil
 }
 
@@ -170,11 +176,15 @@ func (h *tokenImplHandler) ValidateAccessToken(ctx context.Context, token string
 	}
 
 	return &dtos.TokenValidationDTO{
-		Valid:     true,
-		UserID:    claims.UserID,
-		Username:  claims.Username,
-		ExpiresAt: claims.ExpiresAt,
-		IssuedAt:  claims.IssuedAt,
+		Valid:      true,
+		UserID:     claims.UserID,
+		Username:   claims.Username,
+		ExpiresAt:  claims.ExpiresAt,
+		IssuedAt:   claims.IssuedAt,
+		TokenType:  claims.TokenType,
+		Email:      claims.Email,
+		GivenName:  claims.GivenName,
+		FamilyName: claims.FamilyName,
 	}, nil
 }
 
@@ -212,11 +222,14 @@ func (h *tokenImplHandler) generateAccessToken(user *dtos.UserBaseInfo) (string,
 	}
 
 	claims := jwt.MapClaims{
-		"userId":    user.ID,
-		"username":  user.Username,
-		"iat":       time.Now().Unix(),
-		"exp":       time.Now().Add(expirationTime).Unix(),
-		"tokenType": "access",
+		"userId":     user.ID,
+		"username":   user.Username,
+		"email":      user.Email,
+		"givenName":  user.FirstName,
+		"familyName": user.LastName,
+		"iat":        time.Now().Unix(),
+		"exp":        time.Now().Add(expirationTime).Unix(),
+		"tokenType":  "access",
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
@@ -235,11 +248,14 @@ func (h *tokenImplHandler) generateRefreshToken(user *dtos.UserBaseInfo) (string
 	}
 
 	claims := jwt.MapClaims{
-		"userId":    user.ID,
-		"username":  user.Username,
-		"iat":       time.Now().Unix(),
-		"exp":       time.Now().Add(expirationTime).Unix(),
-		"tokenType": "refresh",
+		"userId":     user.ID,
+		"username":   user.Username,
+		"iat":        time.Now().Unix(),
+		"exp":        time.Now().Add(expirationTime).Unix(),
+		"tokenType":  "refresh",
+		"email":      user.Email,
+		"givenName":  user.LastName,
+		"familyName": user.FirstName,
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
@@ -299,12 +315,32 @@ func (h *tokenImplHandler) validateToken(tokenString, expectedType string) (*dto
 		return nil, errors.New("invalid expires at in token")
 	}
 
+	// Check token type
+	email, ok := claims["email"].(string)
+	if !ok || tokenType != expectedType {
+		return nil, errors.New("invalid email")
+	}
+
+	// Extract claims
+	givenName, ok := claims["givenName"].(string)
+	if !ok {
+		return nil, errors.New("invalid givenName in token")
+	}
+
+	familyName, ok := claims["familyName"].(string)
+	if !ok {
+		return nil, errors.New("invalid familyName in token")
+	}
+
 	return &dtos.TokenClaims{
-		UserID:    userID,
-		Username:  username,
-		IssuedAt:  time.Unix(int64(iat), 0),
-		ExpiresAt: time.Unix(int64(exp), 0),
-		TokenType: tokenType,
+		UserID:     userID,
+		Username:   username,
+		IssuedAt:   time.Unix(int64(iat), 0),
+		ExpiresAt:  time.Unix(int64(exp), 0),
+		TokenType:  tokenType,
+		Email:      email,
+		GivenName:  givenName,
+		FamilyName: familyName,
 	}, nil
 }
 
@@ -403,6 +439,9 @@ func (h *tokenImplHandler) getExistingValidTokens(ctx context.Context, userID st
 		TokenType:    "Bearer",
 		ExpiresIn:    int64(time.Until(accessValidation.ExpiresAt).Seconds()),
 		User:         user,
+		Email:        user.Email,
+		GivenName:    user.FirstName,
+		FamilyName:   user.LastName,
 	}, nil
 }
 
