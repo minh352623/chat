@@ -10,7 +10,7 @@ import (
 )
 
 type JWTMiddleware struct {
-	accountHandler user.IAccountHandler
+	accountHandler user.ITokenHandler
 }
 
 func NewJWTMiddleware() *JWTMiddleware {

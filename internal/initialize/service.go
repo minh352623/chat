@@ -90,7 +90,7 @@ func InitServiceInterface() {
 
 	user.InitUserService(userImpl.NewUserImplService())
 	user.InitUserHandler(userImpl.NewUserImplHandler())
-	user.InitAccountHandler(userImpl.NewAccountImplHandler())
+	user.InitAccountHandler(userImpl.NewTokenImplHandler())
 
 	channel.InitChannelService(channelImpl.NewChannelImplService(channelRepo))
 

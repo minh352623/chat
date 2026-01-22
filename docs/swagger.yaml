@@ -5119,7 +5119,7 @@ paths:
       summary: Trigger cache refresh
       tags:
       - Setting
-  /users/account/login:
+  /users/login:
     post:
       consumes:
       - application/json
@@ -5155,113 +5155,9 @@ paths:
           description: Internal Server Error
           schema:
             $ref: '#/definitions/response.ResponseData'
+      security:
+      - BasicAuth: []
       summary: User login
-      tags:
-      - account
-  /users/account/logout:
-    post:
-      consumes:
-      - application/json
-      description: Logout user and invalidate access token
-      parameters:
-      - description: Access token
-        in: header
-        name: Authorization
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-      summary: User logout
-      tags:
-      - account
-  /users/account/refresh:
-    post:
-      consumes:
-      - application/json
-      description: Refresh JWT access token using refresh token
-      parameters:
-      - description: Refresh token request
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dtos.RefreshTokenRequestDTO'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/response.ResponseData'
-            - properties:
-                data:
-                  $ref: '#/definitions/dtos.TokenResponseDTO'
-              type: object
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-      summary: Refresh access token
-      tags:
-      - account
-  /users/account/validate:
-    get:
-      consumes:
-      - application/json
-      description: Validate JWT access token
-      parameters:
-      - description: Access token
-        in: query
-        name: token
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/response.ResponseData'
-            - properties:
-                data:
-                  $ref: '#/definitions/dtos.TokenValidationDTO'
-              type: object
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-      summary: Validate access token
       tags:
       - account
   /users/register:
@@ -5305,6 +5201,118 @@ paths:
       summary: Register a new user
       tags:
       - users
+  /users/tokens/logout:
+    post:
+      consumes:
+      - application/json
+      description: Logout user and invalidate access token
+      parameters:
+      - description: Access token
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: User logout
+      tags:
+      - account
+  /users/tokens/refresh:
+    post:
+      consumes:
+      - application/json
+      description: Refresh JWT access token using refresh token
+      parameters:
+      - description: Refresh token request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dtos.RefreshTokenRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/dtos.TokenResponseDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - BasicAuth: []
+      summary: Refresh access token
+      tags:
+      - account
+  /users/tokens/validate:
+    get:
+      consumes:
+      - application/json
+      description: Validate JWT access token
+      parameters:
+      - description: Access token
+        in: query
+        name: token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/dtos.TokenValidationDTO'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - BasicAuth: []
+      summary: Validate access token
+      tags:
+      - account
 securityDefinitions:
   BasicAuth:
     type: basic
