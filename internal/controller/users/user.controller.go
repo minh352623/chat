@@ -1,6 +1,7 @@
 package users
 
 import (
+	"ecom/internal/service/application"
 	"ecom/internal/service/user"
 	"ecom/internal/service/user/dtos"
 	"ecom/pkg/response"
@@ -20,12 +21,13 @@ var User = new(UserController)
 // @Tags users
 // @Accept json
 // @Produce json
+// @Security BasicAuth
 // @Param request body dtos.RegisterDTO true "Registration request"
-// @Success 201 {object} response.Response{data=dtos.UserBaseInfo}
-// @Failure 400 {object} response.Response
-// @Failure 409 {object} response.Response
-// @Failure 500 {object} response.Response
-// @Router /api/users/register [post]
+// @Success 201 {object} response.ResponseData{data=dtos.UserBaseInfo}
+// @Failure 400 {object} response.ResponseData
+// @Failure 409 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /users/register [post]
 func (uc *UserController) Register(c *gin.Context) {
 	var req dtos.RegisterDTO
 
@@ -36,6 +38,12 @@ func (uc *UserController) Register(c *gin.Context) {
 
 	if err := req.Validate(); err != nil {
 		response.ErrorResponse(c, http.StatusBadRequest, "Validation failed")
+		return
+	}
+
+	_, _, err := application.ApplicationInfo().GetApplicationByKey(c.Request.Context(), req.Provider)
+	if err != nil {
+		response.ErrorResponse(c, http.StatusInternalServerError, "Failed to get application info")
 		return
 	}
 

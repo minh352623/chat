@@ -112,11 +112,18 @@ type LogSetting struct {
 
 type SecuritySetting struct {
 	CryptoKeys CryptoKeysSetting `mapstructure:"crypto_keys"`
+	Jwt        JwtSetting        `mapstructure:"jwt"`
 }
 
 type CryptoKeysSetting struct {
 	Asymmetric AsymmetricSetting `mapstructure:"asymmetric"`
 	Symmetric  SymmetricSetting  `mapstructure:"symmetric"`
+}
+
+type JwtSetting struct {
+	Secret       string `mapstructure:"jwt_secret"`
+	AtExpiration string `mapstructure:"jwt_expiration"`
+	RtExpiration string `mapstructure:"jwt_refresh_token_expiration"`
 }
 
 type AsymmetricSetting struct {

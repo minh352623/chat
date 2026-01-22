@@ -79,10 +79,14 @@ func (h *userImplHandler) Register(ctx context.Context, req *dtos.RegisterDTO) (
 		Email:     req.Email,
 		FirstName: req.FirstName,
 		LastName:  req.LastName,
-		Gender:    req.Gender,
 		IsDeleted: false,
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
+		Provider:  &req.Provider,
+	}
+
+	if req.Gender != nil {
+		userArgs.Gender = *req.Gender
 	}
 
 	err = h.userRepo.Create(ctx, userArgs)
