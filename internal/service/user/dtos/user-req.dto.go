@@ -15,6 +15,13 @@ type RegisterDTO struct {
 	Provider  string      `json:"provider" binding:"required"`
 }
 
+type UpdateProfileDTO struct {
+	FirstName *string     `json:"firstName" binding:"omitempty"`
+	LastName  *string     `json:"lastName" binding:"omitempty"`
+	Avatar    *string     `json:"avatar" binding:"omitempty"`
+	Gender    *GenderEnum `json:"gender" binding:"omitempty,oneof=male female other"`
+}
+
 func (r *RegisterDTO) Validate() error {
 	if strings.TrimSpace(r.Username) == "" {
 		return errors.New("username is required")
@@ -36,6 +43,16 @@ func (r *RegisterDTO) Validate() error {
 	}
 	if strings.TrimSpace(r.LastName) == "" {
 		return errors.New("last name is required")
+	}
+	return nil
+}
+
+func (u *UpdateProfileDTO) Validate() error {
+	if u.FirstName != nil && strings.TrimSpace(*u.FirstName) == "" {
+		return errors.New("first name cannot be empty")
+	}
+	if u.LastName != nil && strings.TrimSpace(*u.LastName) == "" {
+		return errors.New("last name cannot be empty")
 	}
 	return nil
 }

@@ -31,5 +31,12 @@ func (ur *UserRouter) InitUserRouter(Router *gin.RouterGroup) {
 		{
 			jwtAuth.POST("/logout", users.Account.Logout)
 		}
+
+		userAuth := userRouter.Group("")
+		userAuth.Use(middlewares.JWTAuth())
+		{
+			userAuth.PUT("/me/profile", users.User.UpdateUserProfile)
+			userAuth.GET("/me/profile", users.User.GetUserProfile)
+		}
 	}
 }

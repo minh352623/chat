@@ -3,16 +3,18 @@ package impl
 import (
 	"context"
 	"ecom/global"
+	"ecom/internal/model"
+	"ecom/internal/repo"
 	"ecom/internal/service/peertube"
+	"ecom/internal/service/r2"
+	"ecom/internal/service/user"
+	"ecom/internal/service/user/dtos"
 	"errors"
 	"regexp"
+	"strings"
 	"time"
 
 	"ecom/internal/httpclient"
-	"ecom/internal/model"
-	"ecom/internal/repo"
-	"ecom/internal/service/user"
-	"ecom/internal/service/user/dtos"
 
 	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -112,6 +114,111 @@ func (h *userImplHandler) Register(ctx context.Context, req *dtos.RegisterDTO) (
 
 	global.Logger.Info("User created successfully")
 	return userArgs, nil
+}
+
+func (h *userImplHandler) GetUserProfile(ctx context.Context, userID string) (*dtos.UserBaseInfo, error) {
+	userInfo, err := h.userRepo.FindByID(ctx, userID)
+	if err != nil {
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			global.Logger.Error("User not found", zap.String("userID", userID))
+			return nil, errors.New("user not found")
+		}
+		global.Logger.Error("Failed to find user", zap.Error(err))
+		return nil, errors.New("database error")
+	}
+
+	if userInfo.IsDeleted {
+		return nil, errors.New("user account is deleted")
+	}
+
+	return userInfo, nil
+}
+
+func (h *userImplHandler) UpdateUserProfile(ctx context.Context, userID string, req *dtos.UpdateProfileDTO) (*dtos.UserBaseInfo, error) {
+	userInfo, err := h.userRepo.FindByID(ctx, userID)
+	if err != nil {
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			global.Logger.Error("User not found", zap.String("userID", userID))
+			return nil, errors.New("userInfo not found")
+		}
+		global.Logger.Error("Failed to find userInfo", zap.Error(err))
+		return nil, errors.New("database error")
+	}
+
+	if userInfo.IsDeleted {
+		return nil, errors.New("userInfo account is deleted")
+	}
+
+	updated := false
+	if req.FirstName != nil {
+		userInfo.FirstName = *req.FirstName
+		updated = true
+	}
+	if req.LastName != nil {
+		userInfo.LastName = *req.LastName
+		updated = true
+	}
+	if req.Gender != nil {
+		userInfo.Gender = *req.Gender
+		updated = true
+	}
+	if req.Avatar != nil {
+		if strings.TrimSpace(*req.Avatar) != "" {
+			avatarURL, err := h.uploadAvatar(ctx, *req.Avatar)
+			if err != nil {
+				global.Logger.Error("Failed to upload avatar", zap.Error(err))
+				return nil, errors.New("failed to upload avatar")
+			}
+			userInfo.Avatar = avatarURL
+		} else {
+			userInfo.Avatar = ""
+		}
+		updated = true
+	}
+
+	if !updated {
+		return userInfo, nil
+	}
+
+	userInfo.UpdatedAt = time.Now()
+
+	userUpdateDTO := dtos.UpdateProfileDTO{
+		FirstName: &userInfo.FirstName,
+		LastName:  &userInfo.LastName,
+		Avatar:    &userInfo.Avatar,
+		Gender:    &userInfo.Gender,
+	}
+
+	err = h.userRepo.Update(ctx, userID, &userUpdateDTO)
+	if err != nil {
+		global.Logger.Error("Failed to update userInfo", zap.Error(err))
+		return nil, errors.New("failed to update userInfo")
+	}
+
+	global.Logger.Info("User profile updated successfully", zap.String("userID", userID))
+	return userInfo, nil
+}
+
+func (h *userImplHandler) uploadAvatar(ctx context.Context, avatarBase64 string) (string, error) {
+	if !strings.HasPrefix(avatarBase64, "data:image/") {
+		return "", errors.New("invalid image format")
+	}
+
+	imageDto := model.ImageDto{
+		Base64: avatarBase64,
+		Key:    uuid.New().String(),
+	}
+
+	statusCode, responses, err := r2.R2Service().UploadFileBase64(ctx, "avatars", []model.ImageDto{imageDto})
+	if err != nil {
+		return "", err
+	}
+
+	if statusCode != 200 || len(responses) == 0 {
+		return "", errors.New("failed to upload avatar to R2")
+	}
+
+	return responses[0].Url, nil
 }
 
 func isValidEmail(email string) bool {

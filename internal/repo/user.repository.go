@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"time"
 
 	"ecom/internal/service/user/dtos"
 
@@ -16,6 +17,7 @@ type IUserRepository interface {
 	FindByUsername(ctx context.Context, username string) (*dtos.UserBaseInfo, error)
 	FindByEmail(ctx context.Context, email string) (*dtos.UserBaseInfo, error)
 	FindByID(ctx context.Context, id string) (*dtos.UserBaseInfo, error)
+	Update(ctx context.Context, id string, update *dtos.UpdateProfileDTO) error
 }
 
 type userRepository struct {
@@ -70,4 +72,39 @@ func (r *userRepository) FindByID(ctx context.Context, id string) (*dtos.UserBas
 	}
 
 	return &user, nil
+}
+
+func (r *userRepository) Update(ctx context.Context, id string, update *dtos.UpdateProfileDTO) error {
+	updateDoc := bson.M{}
+
+	if update.FirstName != nil {
+		updateDoc["first_name"] = *update.FirstName
+	}
+
+	if update.LastName != nil {
+		updateDoc["last_name"] = *update.LastName
+	}
+
+	if update.Avatar != nil {
+		updateDoc["avatar"] = *update.Avatar
+	}
+
+	if update.Gender != nil {
+		updateDoc["gender"] = *update.Gender
+	}
+
+	if len(updateDoc) == 0 {
+		return nil
+	}
+
+	updateDoc["updated_at"] = time.Now()
+
+	_, err := r.db.Collection(userCollection).UpdateOne(ctx, bson.M{
+		"_id":        id,
+		"is_deleted": false,
+	}, bson.M{
+		"$set": updateDoc,
+	})
+
+	return err
 }
