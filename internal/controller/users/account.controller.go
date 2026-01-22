@@ -21,6 +21,7 @@ var Account = new(AccountController)
 // @Tags account
 // @Accept json
 // @Produce json
+// @Security BasicAuth
 // @Param request body dtos.LoginRequestDTO true "Login request"
 // @Success 200 {object} response.ResponseData{data=dtos.TokenResponseDTO}
 // @Failure 400 {object} response.ResponseData
@@ -63,6 +64,7 @@ func (ac *AccountController) Login(c *gin.Context) {
 // @Tags account
 // @Accept json
 // @Produce json
+// @Security BasicAuth
 // @Param request body dtos.RefreshTokenRequestDTO true "Refresh token request"
 // @Success 200 {object} response.ResponseData{data=dtos.TokenResponseDTO}
 // @Failure 400 {object} response.ResponseData
