@@ -4801,13 +4801,6 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/model.ApproveReelArgs"
                         }
-                    },
-                    {
-                        "type": "string",
-                        "description": "Api key",
-                        "name": "api_key",
-                        "in": "query",
-                        "required": true
                     }
                 ],
                 "responses": {
@@ -4853,13 +4846,6 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/model.ApproveReelsArgs"
                         }
-                    },
-                    {
-                        "type": "string",
-                        "description": "Api key",
-                        "name": "api_key",
-                        "in": "query",
-                        "required": true
                     }
                 ],
                 "responses": {
@@ -4905,13 +4891,6 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/model.RejectReelArgs"
                         }
-                    },
-                    {
-                        "type": "string",
-                        "description": "Api key",
-                        "name": "api_key",
-                        "in": "query",
-                        "required": true
                     }
                 ],
                 "responses": {
@@ -4957,13 +4936,6 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/model.RejectReelsArgs"
                         }
-                    },
-                    {
-                        "type": "string",
-                        "description": "Api key",
-                        "name": "api_key",
-                        "in": "query",
-                        "required": true
                     }
                 ],
                 "responses": {
@@ -5009,13 +4981,6 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/model.UpdateReelsStatusArgs"
                         }
-                    },
-                    {
-                        "type": "string",
-                        "description": "Api key",
-                        "name": "api_key",
-                        "in": "query",
-                        "required": true
                     }
                 ],
                 "responses": {
@@ -6752,7 +6717,6 @@ const docTemplate = `{
                 "firstName",
                 "lastName",
                 "password",
-                "provider",
                 "username"
             ],
             "properties": {
@@ -6774,9 +6738,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "password": {
-                    "type": "string"
-                },
-                "provider": {
                     "type": "string"
                 },
                 "username": {
@@ -6889,12 +6850,10 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "isDeleted": {
+                    "description": "Provider  *string    ` + "`" + `bson:\"provider\" json:\"provider,omitempty\"` + "`" + `",
                     "type": "boolean"
                 },
                 "lastName": {
-                    "type": "string"
-                },
-                "provider": {
                     "type": "string"
                 },
                 "roleId": {

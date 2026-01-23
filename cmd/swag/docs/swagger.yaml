@@ -32,8 +32,6 @@ definitions:
         type: string
       password:
         type: string
-      provider:
-        type: string
       username:
         type: string
     required:
@@ -41,7 +39,6 @@ definitions:
     - firstName
     - lastName
     - password
-    - provider
     - username
     type: object
   dtos.TokenResponseDTO:
@@ -114,10 +111,9 @@ definitions:
       id:
         type: string
       isDeleted:
+        description: Provider  *string    `bson:"provider" json:"provider,omitempty"`
         type: boolean
       lastName:
-        type: string
-      provider:
         type: string
       roleId:
         type: string
@@ -4931,11 +4927,6 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/model.ApproveReelArgs'
-      - description: Api key
-        in: query
-        name: api_key
-        required: true
-        type: string
       produces:
       - application/json
       responses:
@@ -4964,11 +4955,6 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/model.ApproveReelsArgs'
-      - description: Api key
-        in: query
-        name: api_key
-        required: true
-        type: string
       produces:
       - application/json
       responses:
@@ -4997,11 +4983,6 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/model.RejectReelArgs'
-      - description: Api key
-        in: query
-        name: api_key
-        required: true
-        type: string
       produces:
       - application/json
       responses:
@@ -5030,11 +5011,6 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/model.RejectReelsArgs'
-      - description: Api key
-        in: query
-        name: api_key
-        required: true
-        type: string
       produces:
       - application/json
       responses:
@@ -5064,11 +5040,6 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/model.UpdateReelsStatusArgs'
-      - description: Api key
-        in: query
-        name: api_key
-        required: true
-        type: string
       produces:
       - application/json
       responses:

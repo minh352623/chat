@@ -22,6 +22,21 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+var (
+	ErrInvalidEmailFormat       = errors.New("invalid email format")
+	ErrUsernameAlreadyExists    = errors.New("username already exists")
+	ErrEmailAlreadyExists       = errors.New("email already exists")
+	ErrEmailUserDeleted         = errors.New("email exists but user is deleted")
+	ErrPasswordProcessingFailed = errors.New("failed to process password")
+	ErrUserCreationFailed       = errors.New("failed to create user")
+	ErrUserNotFound             = errors.New("user not found")
+	ErrDatabaseError            = errors.New("database error")
+	ErrUserAccountDeleted       = errors.New("user account is deleted")
+	ErrAvatarUploadFailed       = errors.New("failed to upload avatar")
+	ErrInvalidImageFormat       = errors.New("invalid image format")
+	ErrAvatarR2UploadFailed     = errors.New("failed to upload avatar to R2")
+)
+
 type userImplHandler struct {
 	mdb            *mongo.Client
 	peertubeClient *httpclient.PeerTubeClient
@@ -40,37 +55,37 @@ func NewUserImplHandler() user.IUserHandler {
 func (h *userImplHandler) Register(ctx context.Context, req *dtos.RegisterDTO) (*dtos.UserBaseInfo, error) {
 	// Validate email format
 	if !isValidEmail(req.Email) {
-		return nil, errors.New("invalid email format")
+		return nil, ErrInvalidEmailFormat
 	}
 
 	// Check if username already exists
 	existingUser, err := h.userRepo.FindByUsername(ctx, req.Username)
 	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
 		global.Logger.Error("Failed to check existing username", zap.Error(err))
-		return nil, errors.New("database error")
+		return nil, ErrDatabaseError
 	}
 	if existingUser != nil {
-		return nil, errors.New("username already exists")
+		return nil, ErrUsernameAlreadyExists
 	}
 
 	// Check if email already exists
 	existingEmailUser, err := h.userRepo.FindByEmail(ctx, req.Email)
 	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
 		global.Logger.Error("Failed to check existing email", zap.Error(err))
-		return nil, errors.New("database error")
+		return nil, ErrDatabaseError
 	}
 	if existingEmailUser != nil {
 		if existingEmailUser.IsDeleted {
-			return nil, errors.New("email exists but userArgs is deleted")
+			return nil, ErrEmailUserDeleted
 		}
-		return nil, errors.New("email already exists")
+		return nil, ErrEmailAlreadyExists
 	}
 
 	// Encrypt password
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
 		global.Logger.Error("Failed to hash password", zap.Error(err))
-		return nil, errors.New("failed to process password")
+		return nil, ErrPasswordProcessingFailed
 	}
 
 	// Create userArgs
@@ -84,7 +99,7 @@ func (h *userImplHandler) Register(ctx context.Context, req *dtos.RegisterDTO) (
 		IsDeleted: false,
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
-		Provider:  &req.Provider,
+		//Provider:  &req.Provider,
 	}
 
 	if req.Gender != nil {
@@ -93,8 +108,8 @@ func (h *userImplHandler) Register(ctx context.Context, req *dtos.RegisterDTO) (
 
 	err = h.userRepo.Create(ctx, userArgs)
 	if err != nil {
-		global.Logger.Error("Failed to create userArgs", zap.Error(err))
-		return nil, errors.New("failed to create userArgs")
+		global.Logger.Error("Failed to create user", zap.Error(err))
+		return nil, ErrUserCreationFailed
 	}
 
 	// Create PeerTube userArgs
@@ -121,14 +136,14 @@ func (h *userImplHandler) GetUserProfile(ctx context.Context, userID string) (*d
 	if err != nil {
 		if errors.Is(err, mongo.ErrNoDocuments) {
 			global.Logger.Error("User not found", zap.String("userID", userID))
-			return nil, errors.New("user not found")
+			return nil, ErrUserNotFound
 		}
 		global.Logger.Error("Failed to find user", zap.Error(err))
-		return nil, errors.New("database error")
+		return nil, ErrDatabaseError
 	}
 
 	if userInfo.IsDeleted {
-		return nil, errors.New("user account is deleted")
+		return nil, ErrUserAccountDeleted
 	}
 
 	return userInfo, nil
@@ -139,14 +154,14 @@ func (h *userImplHandler) UpdateUserProfile(ctx context.Context, userID string, 
 	if err != nil {
 		if errors.Is(err, mongo.ErrNoDocuments) {
 			global.Logger.Error("User not found", zap.String("userID", userID))
-			return nil, errors.New("userInfo not found")
+			return nil, ErrUserNotFound
 		}
-		global.Logger.Error("Failed to find userInfo", zap.Error(err))
-		return nil, errors.New("database error")
+		global.Logger.Error("Failed to find user", zap.Error(err))
+		return nil, ErrDatabaseError
 	}
 
 	if userInfo.IsDeleted {
-		return nil, errors.New("userInfo account is deleted")
+		return nil, ErrUserAccountDeleted
 	}
 
 	updated := false
@@ -167,7 +182,7 @@ func (h *userImplHandler) UpdateUserProfile(ctx context.Context, userID string, 
 			avatarURL, err := h.uploadAvatar(ctx, *req.Avatar)
 			if err != nil {
 				global.Logger.Error("Failed to upload avatar", zap.Error(err))
-				return nil, errors.New("failed to upload avatar")
+				return nil, ErrAvatarUploadFailed
 			}
 			userInfo.Avatar = avatarURL
 		} else {
@@ -191,8 +206,8 @@ func (h *userImplHandler) UpdateUserProfile(ctx context.Context, userID string, 
 
 	err = h.userRepo.Update(ctx, userID, &userUpdateDTO)
 	if err != nil {
-		global.Logger.Error("Failed to update userInfo", zap.Error(err))
-		return nil, errors.New("failed to update userInfo")
+		global.Logger.Error("Failed to update user", zap.Error(err))
+		return nil, ErrDatabaseError
 	}
 
 	global.Logger.Info("User profile updated successfully", zap.String("userID", userID))
@@ -201,7 +216,7 @@ func (h *userImplHandler) UpdateUserProfile(ctx context.Context, userID string, 
 
 func (h *userImplHandler) uploadAvatar(ctx context.Context, avatarBase64 string) (string, error) {
 	if !strings.HasPrefix(avatarBase64, "data:image/") {
-		return "", errors.New("invalid image format")
+		return "", ErrInvalidImageFormat
 	}
 
 	imageDto := model.ImageDto{
@@ -215,7 +230,7 @@ func (h *userImplHandler) uploadAvatar(ctx context.Context, avatarBase64 string)
 	}
 
 	if statusCode != 200 || len(responses) == 0 {
-		return "", errors.New("failed to upload avatar to R2")
+		return "", ErrAvatarR2UploadFailed
 	}
 
 	return responses[0].Url, nil

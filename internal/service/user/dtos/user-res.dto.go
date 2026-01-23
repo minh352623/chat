@@ -20,12 +20,12 @@ var (
 )
 
 type UserBaseInfo struct {
-	ID        string     `bson:"_id" json:"id"`
-	Username  string     `bson:"username" json:"username"`
-	Password  string     `bson:"password" json:"-"`
-	Email     string     `bson:"email" json:"email"`
-	SSOId     *string    `bson:"sso_id" json:"ssoId,omitempty"`
-	Provider  *string    `bson:"provider" json:"provider,omitempty"`
+	ID       string  `bson:"_id" json:"id"`
+	Username string  `bson:"username" json:"username"`
+	Password string  `bson:"password" json:"-"`
+	Email    string  `bson:"email" json:"email"`
+	SSOId    *string `bson:"sso_id" json:"ssoId,omitempty"`
+	//Provider  *string    `bson:"provider" json:"provider,omitempty"`
 	IsDeleted bool       `bson:"is_deleted" json:"isDeleted"`
 	RoleID    *string    `bson:"role_id" json:"roleId,omitempty"`
 	Avatar    string     `bson:"avatar" json:"avatar,omitempty"`

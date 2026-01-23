@@ -111,7 +111,7 @@ func (n *notificationHandlerImpl) processDueNotifications(ctx context.Context) e
 		}
 
 		if len(unsendNotifications) == 0 {
-			global.Logger.Info("No unsent notifications found")
+			//global.Logger.Info("No unsent notifications found")
 			return nil
 		}
 
