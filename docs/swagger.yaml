@@ -420,6 +420,16 @@ definitions:
     required:
     - content
     type: object
+  model.CreateReelScheduleArgs:
+    properties:
+      reel_id:
+        type: string
+      scheduled_at:
+        type: string
+    required:
+    - reel_id
+    - scheduled_at
+    type: object
   model.KeywordRecommendation:
     properties:
       cbf_score:
@@ -442,10 +452,12 @@ definitions:
   model.Log:
     properties:
       action:
-        type: string
+        $ref: '#/definitions/model.LogActions'
       after: {}
       before: {}
       created_at:
+        type: string
+      email:
         type: string
       id:
         type: string
@@ -454,6 +466,30 @@ definitions:
       who:
         type: string
     type: object
+  model.LogActions:
+    enum:
+    - create_reel
+    - approve_reel
+    - reject_reel
+    - approve_reels_batch
+    - reject_reels_batch
+    - update_reels_status
+    - create_reel_schedule
+    - update_reel_schedule
+    - delete_reel_schedule
+    - publish_reel_from_schedule
+    type: string
+    x-enum-varnames:
+    - LogActionCreateReel
+    - LogActionApproveReel
+    - LogActionRejectReel
+    - LogActionApproveReelsBatch
+    - LogActionRejectReelsBatch
+    - LogActionUpdateReelsStatus
+    - LogActionCreateReelSchedule
+    - LogActionUpdateReelSchedule
+    - LogActionDeleteReelSchedule
+    - LogActionPublishReelFromSchedule
   model.MarkAllReelNotificationsReadRequest:
     properties:
       reel_id:
@@ -895,6 +931,48 @@ definitions:
       views:
         type: integer
     type: object
+  model.ReelSchedule:
+    properties:
+      created_at:
+        type: string
+      created_by:
+        type: string
+      id:
+        type: string
+      reel_id:
+        type: string
+      scheduled_at:
+        type: string
+      status:
+        $ref: '#/definitions/model.ReelScheduleStatus'
+      updated_at:
+        type: string
+    type: object
+  model.ReelSchedulePaginationResponse:
+    properties:
+      page:
+        type: integer
+      page_size:
+        type: integer
+      schedules:
+        items:
+          $ref: '#/definitions/model.ReelSchedule'
+        type: array
+      total:
+        type: integer
+      total_page:
+        type: integer
+    type: object
+  model.ReelScheduleStatus:
+    enum:
+    - pending
+    - published
+    - failed
+    type: string
+    x-enum-varnames:
+    - ReelScheduleStatusPending
+    - ReelScheduleStatusPublished
+    - ReelScheduleStatusFailed
   model.ReelSort:
     enum:
     - asc
@@ -1078,6 +1156,13 @@ definitions:
         type: string
       status:
         $ref: '#/definitions/model.PostStatus'
+    type: object
+  model.UpdateReelScheduleArgs:
+    properties:
+      scheduled_at:
+        type: string
+      status:
+        $ref: '#/definitions/model.ReelScheduleStatus'
     type: object
   model.UpdateReelsStatusArgs:
     properties:
@@ -5030,6 +5115,210 @@ paths:
       summary: Reject multiple reels
       tags:
       - reels
+  /reels/dashboard/schedules:
+    get:
+      consumes:
+      - application/json
+      description: Get paginated list of reel schedules with optional filters
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Page size
+        in: query
+        name: pageSize
+        type: integer
+      - description: Filter by status
+        in: query
+        name: status
+        type: string
+      - description: Filter by reel ID
+        in: query
+        name: reel_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.ReelSchedulePaginationResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: List reel schedules
+      tags:
+      - reel-schedules
+    post:
+      consumes:
+      - application/json
+      description: Create a new schedule for publishing a reel at a specific time
+      parameters:
+      - description: Create schedule request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreateReelScheduleArgs'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.ReelSchedule'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Create a new reel schedule
+      tags:
+      - reel-schedules
+  /reels/dashboard/schedules/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete a reel schedule by ID
+      parameters:
+      - description: Schedule ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Delete reel schedule
+      tags:
+      - reel-schedules
+    get:
+      consumes:
+      - application/json
+      description: Get detailed information about a specific reel schedule
+      parameters:
+      - description: Schedule ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.ReelSchedule'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get reel schedule detail
+      tags:
+      - reel-schedules
+    put:
+      consumes:
+      - application/json
+      description: Update an existing reel schedule
+      parameters:
+      - description: Schedule ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Update schedule request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.UpdateReelScheduleArgs'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.ReelSchedule'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Update reel schedule
+      tags:
+      - reel-schedules
   /reels/dashboard/update-status:
     post:
       consumes:

@@ -31,6 +31,49 @@ const (
 	Pending   ReelStatus = "pending"
 )
 
+type ReelScheduleStatus string
+
+const (
+	ReelScheduleStatusPending   ReelScheduleStatus = "pending"
+	ReelScheduleStatusPublished ReelScheduleStatus = "published"
+	ReelScheduleStatusFailed    ReelScheduleStatus = "failed"
+)
+
+type ReelSchedule struct {
+	ID          bson.ObjectID      `bson:"_id,omitempty" json:"id"`
+	ReelID      string             `bson:"reel_id" json:"reel_id"`
+	ScheduledAt time.Time          `bson:"scheduled_at" json:"scheduled_at"`
+	Status      ReelScheduleStatus `bson:"status" json:"status"`
+	CreatedAt   time.Time          `bson:"created_at" json:"created_at"`
+	UpdatedAt   time.Time          `bson:"updated_at" json:"updated_at"`
+	CreatedBy   string             `bson:"created_by" json:"created_by"`
+}
+
+type CreateReelScheduleArgs struct {
+	ReelID      string    `json:"reel_id" binding:"required"`
+	ScheduledAt time.Time `json:"scheduled_at" binding:"required"`
+}
+
+type UpdateReelScheduleArgs struct {
+	ScheduledAt *time.Time          `json:"scheduled_at,omitempty"`
+	Status      *ReelScheduleStatus `json:"status,omitempty"`
+}
+
+type ReelSchedulePaginationParams struct {
+	Page     *int                `form:"page" json:"page" binding:"omitempty" default:"1"`
+	PageSize *int                `form:"pageSize" json:"pageSize" binding:"omitempty" default:"10"`
+	Status   *ReelScheduleStatus `form:"status" json:"status,omitempty"`
+	ReelID   *string             `form:"reel_id" json:"reel_id,omitempty"`
+}
+
+type ReelSchedulePaginationResponse struct {
+	Schedules []ReelSchedule `json:"schedules"`
+	Total     int64          `json:"total"`
+	Page      int            `json:"page"`
+	PageSize  int            `json:"page_size"`
+	TotalPage int            `json:"total_page"`
+}
+
 type ReelTypes string
 
 const (

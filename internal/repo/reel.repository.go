@@ -24,6 +24,7 @@ const (
 	reelStatsCollection          = "reel_stats"
 	reelSearchHistoryCollection  = "reel_search_history"
 	reelApprovedStatusCollection = "reels_approved_status"
+	reelScheduleCollection       = "reel_schedules"
 )
 
 type IReelRepository interface {
@@ -50,6 +51,14 @@ type IReelRepository interface {
 	StatsReelByID(ctx context.Context, reelID string, filter *bson.M) (model.ReelBaseStats, error)
 	GetReelResponseFromDB(ctx context.Context, reelID string, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) (*model.ReelResponse, error)
 	GetReelsResponseFromDB(ctx context.Context, reelIDs []string, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) ([]*model.ReelResponse, error)
+
+	// Reel Schedule
+	CreateReelSchedule(ctx context.Context, schedule model.ReelSchedule) (model.ReelSchedule, error)
+	UpdateReelSchedule(ctx context.Context, scheduleID bson.ObjectID, update bson.M) error
+	DeleteReelSchedule(ctx context.Context, scheduleID bson.ObjectID) error
+	FindReelScheduleByID(ctx context.Context, scheduleID bson.ObjectID) (model.ReelSchedule, error)
+	FindReelSchedules(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelSchedule, error)
+	CountReelSchedules(ctx context.Context, filter bson.M) (int64, error)
 }
 
 type reelRepository struct {
@@ -869,4 +878,57 @@ func (reel *reelRepository) DeleteReel(ctx context.Context, reelResponse model.R
 	wg.Wait()
 
 	return nil
+}
+
+func (reel *reelRepository) CreateReelSchedule(ctx context.Context, schedule model.ReelSchedule) (model.ReelSchedule, error) {
+	_, err := reel.db.Collection(reelScheduleCollection).InsertOne(ctx, schedule)
+	if err != nil {
+		return model.ReelSchedule{}, err
+	}
+	return schedule, nil
+}
+
+func (reel *reelRepository) UpdateReelSchedule(ctx context.Context, scheduleID bson.ObjectID, update bson.M) error {
+	result, err := reel.db.Collection(reelScheduleCollection).UpdateOne(ctx, bson.M{"_id": scheduleID}, bson.M{"$set": update})
+	if err != nil {
+		return err
+	}
+	if result.MatchedCount == 0 {
+		return mongo.ErrNoDocuments
+	}
+	return nil
+}
+
+func (reel *reelRepository) DeleteReelSchedule(ctx context.Context, scheduleID bson.ObjectID) error {
+	result, err := reel.db.Collection(reelScheduleCollection).DeleteOne(ctx, bson.M{"_id": scheduleID})
+	if err != nil {
+		return err
+	}
+	if result.DeletedCount == 0 {
+		return mongo.ErrNoDocuments
+	}
+	return nil
+}
+
+func (reel *reelRepository) FindReelScheduleByID(ctx context.Context, scheduleID bson.ObjectID) (model.ReelSchedule, error) {
+	var schedule model.ReelSchedule
+	err := reel.db.Collection(reelScheduleCollection).FindOne(ctx, bson.M{"_id": scheduleID}).Decode(&schedule)
+	return schedule, err
+}
+
+func (reel *reelRepository) FindReelSchedules(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelSchedule, error) {
+	cursor, err := reel.db.Collection(reelScheduleCollection).Find(ctx, filter, opts)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+	var schedules []model.ReelSchedule
+	if err := cursor.All(ctx, &schedules); err != nil {
+		return nil, err
+	}
+	return schedules, nil
+}
+
+func (reel *reelRepository) CountReelSchedules(ctx context.Context, filter bson.M) (int64, error) {
+	return reel.db.Collection(reelScheduleCollection).CountDocuments(ctx, filter)
 }
