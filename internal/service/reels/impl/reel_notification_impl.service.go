@@ -32,7 +32,7 @@ func NewNotificationImpl(reelRepo repo.IReelRepository, peerTubeService peertube
 	}
 }
 
-func (c *reelNotification) SendApprovedReelNotification(ctx context.Context, reel *model.ReelResponse, key string, approveRes model.ApprovedReelsBaseInfo) error {
+func (c *reelNotification) SendApprovedReelNotification(ctx context.Context, reel *model.ReelBaseInfo, key string, approveRes model.ApprovedReelsBaseInfo, userInfo model.JwtPayloadKc) error {
 	var (
 		wg              sync.WaitGroup
 		err             error
@@ -72,7 +72,7 @@ func (c *reelNotification) SendApprovedReelNotification(ctx context.Context, ree
 		return err
 	}
 
-	approverMapping, err = c.peerTubeService.GetPeerTubeUserMapping(ctx, approver.ID.String())
+	approverMapping, err = c.peerTubeService.GetPeerTubeUserMapping(ctx, approver.ID.String(), userInfo)
 	if err != nil {
 		global.Logger.Error("Failed to get post participants", zap.Error(err))
 		return err
@@ -82,6 +82,9 @@ func (c *reelNotification) SendApprovedReelNotification(ctx context.Context, ree
 	if err != nil {
 		return err
 	}
+
+	fmt.Println("ApproveInfo")
+	fmt.Println("ApproveInfo", approverMapping, ownerMapping)
 
 	if err := notification.NotificationService().CreateReelApproveNotification(context.Background(), approveRes.ID.Hex(),
 		[]string{reel.OwnerID}, ownerMapping.AccountID,
@@ -93,7 +96,7 @@ func (c *reelNotification) SendApprovedReelNotification(ctx context.Context, ree
 	return nil
 }
 
-func (c *reelNotification) notifyApproveReelToUser(ctx context.Context, approveReel *model.ApprovedReelsBaseInfo, reel *model.ReelResponse, participantID string, onlineUsers []string, approver *vo.UserDto) error {
+func (c *reelNotification) notifyApproveReelToUser(ctx context.Context, approveReel *model.ApprovedReelsBaseInfo, reel *model.ReelBaseInfo, participantID string, onlineUsers []string, approver *vo.UserDto) error {
 	_, err := uuid.Parse(participantID)
 	if err == nil {
 		notificationPayload := c.BuildApproveNotificationPayload(approveReel, reel, participantID, approver)
@@ -104,8 +107,8 @@ func (c *reelNotification) notifyApproveReelToUser(ctx context.Context, approveR
 				"channel": "user:" + participantID,
 				"data": map[string]interface{}{
 					"transaction_type": consts.ApprovedReelNotification,
-					"owner":            *reel.Owner,
-					"detail":           *reel,
+					//"owner":            *reel.Owner,
+					"detail": *reel,
 					"approver": model.AuthorBaseInfoDto{
 						ID:        approver.ID,
 						Email:     approver.Email,
@@ -116,7 +119,7 @@ func (c *reelNotification) notifyApproveReelToUser(ctx context.Context, approveR
 					"reel_id":      reel.ID,
 					"reel_title":   reel.Title,
 					"reel_content": reel.Content,
-					"message":      fmt.Sprintf("New comment on \"%s\"", reel.Title),
+					"message":      fmt.Sprintf("Approved \"%s\"", reel.Title),
 					"success":      true,
 				},
 			})
@@ -308,7 +311,7 @@ func (c *reelNotification) notifyNewCommentToUser(ctx context.Context, comment *
 	}
 }
 
-func (c *reelNotification) BuildApproveNotificationPayload(approve *model.ApprovedReelsBaseInfo, post *model.ReelResponse, recipientID string, approver *vo.UserDto) types.NotificationData {
+func (c *reelNotification) BuildApproveNotificationPayload(approve *model.ApprovedReelsBaseInfo, post *model.ReelBaseInfo, recipientID string, approver *vo.UserDto) types.NotificationData {
 	var eventName string
 	var title string
 	var message string

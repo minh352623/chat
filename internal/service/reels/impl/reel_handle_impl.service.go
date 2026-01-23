@@ -680,7 +680,7 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 	return reelResponse, nil
 }
 
-func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelResponse, error) {
+func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error) {
 	var (
 		wg        sync.WaitGroup
 		tokenResp *model.PeerTubeTokenResponse
@@ -699,20 +699,20 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 	wg.Wait()
 
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	reelBaseInfo, err := reels.ReelInfoService().GetReelByIDForUser(ctx, args.ReelID, userID, apiKey, userInfo)
+	reelBaseInfo, err := reel.reelRepo.FindOneByID(ctx, args.ReelID, &bson.M{})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	if reelBaseInfo.ApprovingStatus == model.ReelApprovingStatusApproved {
-		return nil, fmt.Errorf("reel %s is already update %s", args.ReelID, reelBaseInfo.ApprovingStatus)
+		return nil, nil, fmt.Errorf("reel %s is already update %s", args.ReelID, reelBaseInfo.ApprovingStatus)
 	}
 
 	if err != nil {
-		return nil, fmt.Errorf("failed to get user token: %w", err)
+		return nil, nil, fmt.Errorf("failed to get user token: %w", err)
 	}
 
 	if args.ApprovingStatus == model.ReelApprovingStatusApproved {
@@ -744,19 +744,34 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 		ID:              bson.NewObjectID(),
 	}
 
-	reelApprove, err := reel.reelRepo.NewApprovedReelRecord(ctx, approvedReelStatusArgs)
+	newApproveRecord, err := reel.reelRepo.NewApprovedReelRecord(ctx, approvedReelStatusArgs)
 
+	if err != nil {
+		return nil, nil, err
+	}
+
+	reelBaseInfo.ApprovingStatus = args.ApprovingStatus
+
+	return &reelBaseInfo, &newApproveRecord, nil
+}
+
+func (reel *reelHandlerServiceImpl) ApprovingReelStatusWithNotify(ctx context.Context, userID string, args model.ApprovedReelStatusArgs, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelBaseInfo, error) {
+	_, reelApprove, err := reel.ApprovingReelStatus(ctx, userID, args)
+	if err != nil {
+		return nil, err
+	}
+	reelBaseInfo, err := reel.reelRepo.FindOneByID(ctx, args.ReelID, &bson.M{})
 	if err != nil {
 		return nil, err
 	}
 
-	if err := reels.ReelNotificationService().SendApprovedReelNotification(ctx, reelBaseInfo, apiKey, reelApprove); err != nil {
+	if err := reels.ReelNotificationService().SendApprovedReelNotification(ctx, &reelBaseInfo, apiKey, *reelApprove, userInfo); err != nil {
 		global.Logger.Error("Failed to send comment notifications", zap.Error(err))
 	}
 
 	reelBaseInfo.ApprovingStatus = args.ApprovingStatus
 
-	return reelBaseInfo, nil
+	return &reelBaseInfo, nil
 }
 
 func (reel *reelHandlerServiceImpl) DeleteReelForAdmin(ctx context.Context, reelID string, userID string, key string) error {

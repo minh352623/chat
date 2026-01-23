@@ -963,8 +963,9 @@ func (c *ReelController) GetReelByIDForAdmin(ctx *gin.Context) {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
+	parseUUID := userInfo.Sub.String()
 
-	res, err := reels.ReelInfoService().GetReelByIDForUser(ctx, reelID, userInfo.Sub.String(), apiKey, *userInfo)
+	res, err := reels.ReelInfoService().GetReelByIDForUser(ctx, reelID, &parseUUID, apiKey, *userInfo)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -1098,7 +1099,7 @@ func (c *ReelController) ApprovedReelStatus(ctx *gin.Context) {
 		return
 	}
 
-	res, err := reels.ReelHandlerService().ApprovingReelStatus(ctx, userInfo.Sub.String(), approvedArgs, apiKey, *userInfo)
+	res, err := reels.ReelHandlerService().ApprovingReelStatusWithNotify(ctx, userInfo.Sub.String(), approvedArgs, apiKey, *userInfo)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -1115,20 +1116,13 @@ func (c *ReelController) ApprovedReelStatus(ctx *gin.Context) {
 // @Produce json
 // @Security bearerToken
 // @Param args body model.ApproveReelArgs true "Approve reel args"
-// @Param api_key query string true "Api key"
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /reels/dashboard/approve [post]
 func (c *ReelController) ApproveReel(ctx *gin.Context) {
-	userInfo, err := auth.BindUserInfo(ctx)
+	userInfo, err := auth.BindInternalUser(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
-		return
-	}
-
-	apiKey := ctx.Query("api_key")
-	if apiKey == "" {
-		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
 		return
 	}
 
@@ -1145,7 +1139,7 @@ func (c *ReelController) ApproveReel(ctx *gin.Context) {
 		ApprovingStatus: model.ReelApprovingStatusApproved,
 	}
 
-	res, err := reels.ReelHandlerService().ApprovingReelStatus(ctx, userInfo.Sub.String(), approvedArgs, apiKey, *userInfo)
+	_, res, err := reels.ReelHandlerService().ApprovingReelStatus(ctx, userInfo.Sub.String(), approvedArgs)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -1162,20 +1156,13 @@ func (c *ReelController) ApproveReel(ctx *gin.Context) {
 // @Produce json
 // @Security bearerToken
 // @Param args body model.RejectReelArgs true "Reject reel args"
-// @Param api_key query string true "Api key"
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /reels/dashboard/reject [post]
 func (c *ReelController) RejectReel(ctx *gin.Context) {
-	userInfo, err := auth.BindUserInfo(ctx)
+	userInfo, err := auth.BindInternalUser(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
-		return
-	}
-
-	apiKey := ctx.Query("api_key")
-	if apiKey == "" {
-		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
 		return
 	}
 
@@ -1192,7 +1179,7 @@ func (c *ReelController) RejectReel(ctx *gin.Context) {
 		ApprovingStatus: model.ReelApprovingStatusRejected,
 	}
 
-	res, err := reels.ReelHandlerService().ApprovingReelStatus(ctx, userInfo.Sub.String(), approvedArgs, apiKey, *userInfo)
+	_, res, err := reels.ReelHandlerService().ApprovingReelStatus(ctx, userInfo.Sub.String(), approvedArgs)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -1219,12 +1206,6 @@ func (c *ReelController) ApproveReels(ctx *gin.Context) {
 		return
 	}
 
-	apiKey := ctx.Query("api_key")
-	if apiKey == "" {
-		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
-		return
-	}
-
 	var approveArgs model.ApproveReelsArgs
 
 	if err := ctx.ShouldBindJSON(&approveArgs); err != nil {
@@ -1240,7 +1221,7 @@ func (c *ReelController) ApproveReels(ctx *gin.Context) {
 			ApprovingStatus: model.ReelApprovingStatusApproved,
 		}
 
-		res, err := reels.ReelHandlerService().ApprovingReelStatus(ctx, userInfo.Sub.String(), approvedArgs, apiKey, *userInfo)
+		_, res, err := reels.ReelHandlerService().ApprovingReelStatus(ctx, userInfo.Sub.String(), approvedArgs)
 		if err != nil {
 			results = append(results, map[string]interface{}{
 				"reel_id": reelID,
@@ -1267,7 +1248,6 @@ func (c *ReelController) ApproveReels(ctx *gin.Context) {
 // @Produce json
 // @Security bearerToken
 // @Param args body model.RejectReelsArgs true "Reject reels args"
-// @Param api_key query string true "Api key"
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /reels/dashboard/reject-batch [post]
@@ -1275,12 +1255,6 @@ func (c *ReelController) RejectReels(ctx *gin.Context) {
 	userInfo, err := auth.BindInternalUser(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
-		return
-	}
-
-	apiKey := ctx.Query("api_key")
-	if apiKey == "" {
-		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
 		return
 	}
 
@@ -1300,7 +1274,7 @@ func (c *ReelController) RejectReels(ctx *gin.Context) {
 			ApprovingStatus: model.ReelApprovingStatusRejected,
 		}
 
-		res, err := reels.ReelHandlerService().ApprovingReelStatus(ctx, userInfo.Sub.String(), approvedArgs, apiKey, *userInfo)
+		_, res, err := reels.ReelHandlerService().ApprovingReelStatus(ctx, userInfo.Sub.String(), approvedArgs)
 		if err != nil {
 			results = append(results, map[string]interface{}{
 				"reel_id": reelID,
@@ -1327,7 +1301,6 @@ func (c *ReelController) RejectReels(ctx *gin.Context) {
 // @Produce json
 // @Security bearerToken
 // @Param args body model.UpdateReelsStatusArgs true "Update reels status args"
-// @Param api_key query string true "Api key"
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /reels/dashboard/update-status [post]
@@ -1335,18 +1308,6 @@ func (c *ReelController) UpdateReelsStatus(ctx *gin.Context) {
 	userInfo, err := auth.BindInternalUser(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
-		return
-	}
-
-	apiKey := ctx.Query("api_key")
-	if apiKey == "" {
-		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
-		return
-	}
-
-	_, _, err = application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
-	if err != nil {
-		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
@@ -1456,8 +1417,9 @@ func (c *ReelController) GetReelByID(ctx *gin.Context) {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
+	parseUUID := userInfo.Sub.String()
 
-	res, err := reels.ReelInfoService().GetReelByIDForUser(ctx, reelID, userInfo.Sub.String(), apiKey, *userInfo)
+	res, err := reels.ReelInfoService().GetReelByIDForUser(ctx, reelID, &parseUUID, apiKey, *userInfo)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return

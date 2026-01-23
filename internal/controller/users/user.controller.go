@@ -1,7 +1,6 @@
 package users
 
 import (
-	"ecom/internal/service/application"
 	"ecom/internal/service/user"
 	"ecom/internal/service/user/dtos"
 	"ecom/internal/service/user/impl"
@@ -43,11 +42,11 @@ func (uc *UserController) Register(c *gin.Context) {
 		return
 	}
 
-	_, _, err := application.ApplicationInfo().GetApplicationByKey(c.Request.Context(), req.Provider)
-	if err != nil {
-		response.ErrorResponse(c, http.StatusInternalServerError, "Failed to get application info")
-		return
-	}
+	//_, _, err := application.ApplicationInfo().GetApplicationByKey(c.Request.Context(), req.Provider)
+	//if err != nil {
+	//	response.ErrorResponse(c, http.StatusInternalServerError, "Failed to get application info")
+	//	return
+	//}
 
 	createResp, err := user.UserHandler().Register(c.Request.Context(), &req)
 	if err != nil {

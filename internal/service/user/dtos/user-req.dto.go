@@ -12,7 +12,7 @@ type RegisterDTO struct {
 	FirstName string      `json:"firstName" binding:"required"`
 	LastName  string      `json:"lastName" binding:"required"`
 	Gender    *GenderEnum `json:"gender" binding:"omitempty,oneof=male female other"`
-	Provider  string      `json:"provider" binding:"required"`
+	//Provider  string      `json:"provider" binding:"required"`
 }
 
 type UpdateProfileDTO struct {

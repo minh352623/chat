@@ -13,7 +13,7 @@ type (
 	IReelInfoService interface {
 		ConvertPeerTubeCommentToCommentReply(ptComment *model.PeerTubeComment) model.ReelSimpleComment
 		GetReelByID(ctx context.Context, reelID string, userID string, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelResponse, error)
-		GetReelByIDForUser(ctx context.Context, reelID string, userID string, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelResponse, error)
+		GetReelByIDForUser(ctx context.Context, reelID string, userID *string, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelResponse, error)
 		GetReelsWithCursorForAdmin(ctx context.Context, userID string, apiKey string, cursorParams model.ReelPaginationParams, userInfo model.JwtPayloadKc) (*model.ReelPaginationResponse, error)
 		GetReelsWithCursorForUser(ctx context.Context, userID *string, apiKey string, cursorParams model.ReelCursorParams, userInfo *model.JwtPayloadKc) (*model.ReelCursorResponse, error)
 		ListCommentsByReelID(ctx context.Context, reelID string, limit int, cursor *string, key string, userInfo *model.JwtPayloadKc) (*model.ReelCommentResponse, error)
@@ -31,7 +31,8 @@ type (
 		UpdateReelForAdmin(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) error
 		UpdateReelForUser(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) error
 		UpdateReelsStatus(ctx context.Context, userID string, reelIDs []string, status model.ReelStatus) error
-		ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelResponse, error)
+		ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error)
+		ApprovingReelStatusWithNotify(ctx context.Context, userID string, args model.ApprovedReelStatusArgs, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelBaseInfo, error)
 		DeleteReel(ctx context.Context, reelID string, userID string, key string) error
 		DeleteReelForAdmin(ctx context.Context, reelID string, userID string, key string) error
 		CreateReelCommentInPeerTube(ctx context.Context, videoUUID string, req *model.CreateReelCommentRequest, userID string, apiKey string, userInfo model.JwtPayloadKc) (*model.PeerTubeComment, error)
@@ -61,8 +62,8 @@ type (
 	IReelNotificationService interface {
 		SendCommentNotifications(ctx context.Context, comment *model.PeerTubeComment, reel *model.ReelResponse, key string, userID string) error
 		BuildCommentNotificationPayload(comment *model.PeerTubeComment, post *model.ReelResponse, recipientID string, commenter *vo.UserDto) types.NotificationData
-		SendApprovedReelNotification(ctx context.Context, reel *model.ReelResponse, key string, approveRes model.ApprovedReelsBaseInfo) error
-		BuildApproveNotificationPayload(approve *model.ApprovedReelsBaseInfo, post *model.ReelResponse, recipientID string, approver *vo.UserDto) types.NotificationData
+		SendApprovedReelNotification(ctx context.Context, reel *model.ReelBaseInfo, key string, approveRes model.ApprovedReelsBaseInfo, userInfo model.JwtPayloadKc) error
+		BuildApproveNotificationPayload(approve *model.ApprovedReelsBaseInfo, post *model.ReelBaseInfo, recipientID string, approver *vo.UserDto) types.NotificationData
 	}
 )
 

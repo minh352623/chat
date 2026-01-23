@@ -385,13 +385,13 @@ func (reel *reelInfoServiceImpl) ConvertPeerTubeCommentToCommentReply(ptComment 
 	}
 }
 
-func (reel *reelInfoServiceImpl) GetReelByIDForUser(ctx context.Context, reelID string, userID string, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelResponse, error) {
+func (reel *reelInfoServiceImpl) GetReelByIDForUser(ctx context.Context, reelID string, userID *string, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelResponse, error) {
 	userMapping, err := reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, userInfo)
 	if err != nil {
 		return nil, err
 	}
 
-	reelResponse, err := reel.reelRepo.GetReelResponseFromDB(ctx, reelID, &userID, apiKey, userMapping)
+	reelResponse, err := reel.reelRepo.GetReelResponseFromDB(ctx, reelID, userID, apiKey, userMapping)
 	if err != nil {
 		return nil, err
 	}
@@ -414,7 +414,7 @@ func (reel *reelInfoServiceImpl) GetReelByID(ctx context.Context, reelID string,
 	wg.Add(4)
 	go func() {
 		defer wg.Done()
-		reelsResponse, err = reel.GetReelByIDForUser(ctx, reelID, userID, apiKey, userInfo)
+		reelsResponse, err = reel.GetReelByIDForUser(ctx, reelID, &userID, apiKey, userInfo)
 		if err != nil {
 			return
 		}

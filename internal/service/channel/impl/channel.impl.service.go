@@ -2,7 +2,6 @@ package impl
 
 import (
 	"context"
-	"ecom/global"
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/channel"
@@ -13,8 +12,6 @@ import (
 	"encoding/json"
 	"sync"
 	"time"
-
-	"go.uber.org/zap"
 )
 
 type ChannelImplService struct {
@@ -46,7 +43,7 @@ func (s *ChannelImplService) SaveChannels(ctx context.Context, channels vo.SaveC
 }
 
 func (s *ChannelImplService) GetAllChannelsActive(ctx context.Context, req *vo.ChannelsActiveReq, key string, email string) (data []model.Channel, err error) {
-	global.Logger.Info("GetAllChannelsActive", zap.Any("req", req))
+	//global.Logger.Info("GetAllChannelsActive", zap.Any("req", req))
 	channels, err := s.getListChannel(ctx, key, email)
 	if err != nil {
 		return data, err
@@ -94,7 +91,7 @@ func (s *ChannelImplService) getListChannel(ctx context.Context, key string, ema
 	go func() {
 		defer func() {
 			if r := recover(); r != nil {
-				global.Logger.Error("GetAllChannelsActive", zap.Any("error", r))
+				//global.Logger.Error("GetAllChannelsActive", zap.Any("error", r))
 			}
 		}()
 		cacheValue, err := json.Marshal(data)

@@ -99,7 +99,7 @@ func (h *userImplHandler) Register(ctx context.Context, req *dtos.RegisterDTO) (
 		IsDeleted: false,
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
-		Provider:  &req.Provider,
+		//Provider:  &req.Provider,
 	}
 
 	if req.Gender != nil {
