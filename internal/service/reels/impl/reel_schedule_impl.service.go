@@ -11,8 +11,10 @@ import (
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/reels"
 	"fmt"
+	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"go.uber.org/zap"
@@ -88,6 +90,61 @@ func (s *reelScheduleServiceImpl) CreateSchedulesBatch(ctx context.Context, user
 		} else {
 			response.Successful = append(response.Successful, result)
 		}
+	}
+
+	response.SuccessCount = len(response.Successful)
+	response.FailureCount = len(response.Failed)
+
+	return response, nil
+}
+
+func (s *reelScheduleServiceImpl) CreateReelImportsBatch(ctx context.Context, userID string, args model.CreateReelImportsBatchArgs) (*model.CreateReelImportsBatchResponse, error) {
+	response := &model.CreateReelImportsBatchResponse{
+		Successful: []model.ReelSchedule{},
+		Failed:     []model.BatchImportError{},
+		Total:      len(args.Imports),
+	}
+
+	for _, importItem := range args.Imports {
+		if importItem.ScheduledAt.Before(time.Now()) {
+			response.Failed = append(response.Failed, model.BatchImportError{
+				Title:       importItem.Title,
+				ScheduledAt: importItem.ScheduledAt.Format(time.RFC3339),
+				Error:       "Scheduled time must be in the future",
+			})
+			continue
+		}
+
+		importSchedule := model.ReelImportSchedule{
+			Title:          importItem.Title,
+			Description:    importItem.Description,
+			Media:          importItem.MediaURL,
+			Thumbnail:      importItem.ThumbnailURL,
+			Tags:           importItem.Tags,
+			ScheduledAt:    importItem.ScheduledAt,
+			IsAllowComment: importItem.IsAllowComment,
+			Status:         model.ReelScheduleStatusPendingImport,
+		}
+
+		result, err := s.reelRepo.CreateReelSchedule(ctx, model.ReelSchedule{
+			ID:          bson.NewObjectID(),
+			ScheduledAt: importItem.ScheduledAt,
+			Status:      model.ReelScheduleStatusPendingImport,
+			CreatedAt:   time.Now(),
+			UpdatedAt:   time.Now(),
+			CreatedBy:   userID,
+			Metadata:    &importSchedule,
+		})
+		if err != nil {
+			response.Failed = append(response.Failed, model.BatchImportError{
+				Title:       importItem.Title,
+				ScheduledAt: importItem.ScheduledAt.Format(time.RFC3339),
+				Error:       fmt.Sprintf("Failed to save import schedule: %s", err.Error()),
+			})
+			continue
+		}
+
+		response.Successful = append(response.Successful, result)
 	}
 
 	response.SuccessCount = len(response.Successful)
@@ -197,15 +254,38 @@ func (s *reelScheduleServiceImpl) StartScheduleCronjob() error {
 }
 
 func (s *reelScheduleServiceImpl) processDueSchedules(ctx context.Context) error {
+	var (
+		wg              sync.WaitGroup
+		err             error
+		schedules       []model.ReelSchedule
+		importSchedules []model.ReelSchedule
+	)
+
 	filter := bson.M{
 		"status":       model.ReelScheduleStatusPending,
 		"scheduled_at": bson.M{"$lte": time.Now()},
 	}
-
-	schedules, err := s.reelRepo.FindReelSchedules(ctx, filter, options.Find().SetLimit(50))
-	if err != nil {
-		return err
+	importFilter := bson.M{
+		"status":       model.ReelScheduleStatusPendingImport,
+		"scheduled_at": bson.M{"$lte": time.Now()},
 	}
+
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		schedules, err = s.reelRepo.FindReelSchedules(ctx, filter, options.Find().SetLimit(50))
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		importSchedules, err = s.reelRepo.FindReelSchedules(ctx, importFilter, options.Find().SetLimit(50))
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
 
 	for _, schedule := range schedules {
 		if err := s.publishReel(ctx, schedule); err != nil {
@@ -219,6 +299,52 @@ func (s *reelScheduleServiceImpl) processDueSchedules(ctx context.Context) error
 
 		s.reelRepo.UpdateReelSchedule(ctx, schedule.ID, bson.M{
 			"status":     model.ReelScheduleStatusPublished,
+			"updated_at": time.Now(),
+		})
+	}
+
+	for _, importSchedule := range importSchedules {
+		userMapping, err := s.peertube.GetPeerTubeUserMapping(ctx, importSchedule.CreatedBy)
+		if err != nil {
+			return fmt.Errorf("failed to get PeerTube user mapping: %w", err)
+		}
+
+		userToken, err := httpclient.NewPeerTubeClient().GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword, userMapping.UserID)
+		if err != nil {
+			return fmt.Errorf("failed to get admin token: %w", err)
+		}
+
+		importReq := model.PeerTubeImportRequest{
+			TargetURL: importSchedule.Metadata.Media,
+			ChannelID: userMapping.PeerTubeChannelIDs[0],
+			Name:      importSchedule.Metadata.Title,
+			Privacy:   int(model.PTPublic),
+			NSFW:      false,
+		}
+
+		importResp, err := s.peertube.ImportVideoByURL(ctx, importReq, userToken.AccessToken)
+		if err != nil {
+			global.Logger.Error("Failed to import video", zap.Error(err),
+				zap.String("schedule_id", importSchedule.ID.Hex()),
+				zap.String("user_id", importSchedule.CreatedBy),
+			)
+			continue
+		}
+		importSchedule.Metadata.ShortUUID = importResp.Video.ShortUUID
+		importSchedule.Metadata.VideoUUID = uuid.MustParse(importResp.Video.UUID)
+		importSchedule.Status = model.ReelScheduleStatusImported
+
+		if err := s.createReelFromImport(ctx, importSchedule, userToken.AccessToken); err != nil {
+			global.Logger.Error("Failed to create reel from import schedule", zap.String("schedule_id", importSchedule.ID.Hex()), zap.Error(err))
+			s.reelRepo.UpdateReelImportSchedule(ctx, importSchedule.ID, bson.M{
+				"status":     "failed",
+				"updated_at": time.Now(),
+			})
+			continue
+		}
+
+		s.reelRepo.UpdateReelImportSchedule(ctx, importSchedule.ID, bson.M{
+			"status":     "published",
 			"updated_at": time.Now(),
 		})
 	}
@@ -265,6 +391,73 @@ func (s *reelScheduleServiceImpl) publishReel(ctx context.Context, schedule mode
 				global.Logger.Error("Failed to create log entry for publish reel from schedule", zap.Error(err))
 			}
 		}
+	}
+
+	return nil
+}
+
+func (s *reelScheduleServiceImpl) createReelFromImport(ctx context.Context, importSchedule model.ReelSchedule, token string) error {
+	reelImport := *importSchedule.Metadata
+	parseUUID := importSchedule.Metadata.VideoUUID.String()
+	reel := model.ReelBaseInfo{
+		ID:                 uuid.NewString(),
+		PeerTubeVideoUUID:  &parseUUID,
+		Title:              reelImport.Title,
+		Description:        reelImport.Description,
+		Tags:               reelImport.Tags,
+		OwnerID:            importSchedule.CreatedBy,
+		IsAllowComment:     reelImport.IsAllowComment,
+		CreatedAt:          time.Now(),
+		UpdatedAt:          time.Now(),
+		Status:             model.Published,
+		ApprovingStatus:    model.ReelApprovingStatusApproved,
+		NotificationStatus: model.NotificationSendStatusSent,
+		Type:               model.PostReelType,
+	}
+
+	videoDetails, err := s.peertube.WaitForVideoReady(ctx, importSchedule.Metadata.VideoUUID.String(), token)
+
+	if err != nil {
+		return fmt.Errorf("failed to wait for video ready in createReelFromImport: %w", err)
+	}
+
+	reel.Media = []model.Media{
+		{
+			URL:         videoDetails.PlaylistURL,
+			Type:        "video",
+			Duration:    &videoDetails.Duration,
+			Poster:      fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.PreviewPath),
+			DownloadURL: videoDetails.StreamingPlaylists[0].Files[0].FileDownloadURL,
+		},
+	}
+	reel.Thumbnail = model.Media{
+		URL:  fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.ThumbnailPath),
+		Type: "image",
+	}
+
+	_, err = s.reelRepo.CreateReelBaseInfo(ctx, reel)
+	if err != nil {
+		return fmt.Errorf("failed to create reel base info: %w", err)
+	}
+
+	logEntry := model.Log{
+		Who:    importSchedule.CreatedBy,
+		Action: model.LogActionCreateReelFromImport,
+		Before: map[string]interface{}{
+			"schedule_id": importSchedule.ID.Hex(),
+			"video_uuid":  reelImport.VideoUUID,
+			"status":      model.ReelScheduleStatusImported,
+		},
+		After: map[string]interface{}{
+			"schedule_id":  importSchedule.ID.Hex(),
+			"reel_id":      importSchedule.ReelID,
+			"video_uuid":   reelImport.VideoUUID,
+			"status":       model.ReelScheduleStatusPublished,
+			"published_at": time.Now(),
+		},
+	}
+	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+		global.Logger.Error("Failed to create log entry for create reel from import", zap.Error(err))
 	}
 
 	return nil

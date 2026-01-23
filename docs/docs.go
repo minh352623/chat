@@ -5140,6 +5140,63 @@ const docTemplate = `{
                 }
             }
         },
+        "/reels/dashboard/schedules/imports/batch": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Create multiple reel imports using media URLs instead of files",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reel-schedules"
+                ],
+                "summary": "Create multiple reel imports with URLs",
+                "parameters": [
+                    {
+                        "description": "Create reel imports batch request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.CreateReelImportsBatchArgs"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/model.CreateReelImportsBatchResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/reels/dashboard/schedules/{id}": {
             "get": {
                 "security": [
@@ -7314,6 +7371,20 @@ const docTemplate = `{
                 }
             }
         },
+        "model.BatchImportError": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string"
+                },
+                "scheduled_at": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
         "model.BatchScheduleError": {
             "type": "object",
             "properties": {
@@ -7706,6 +7777,85 @@ const docTemplate = `{
                 }
             }
         },
+        "model.CreateReelImportItem": {
+            "type": "object",
+            "required": [
+                "media",
+                "scheduled_at",
+                "title"
+            ],
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "is_allow_comment": {
+                    "type": "boolean"
+                },
+                "media": {
+                    "type": "string"
+                },
+                "scheduled_at": {
+                    "type": "string"
+                },
+                "sound": {
+                    "type": "string"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "thumbnail": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.CreateReelImportsBatchArgs": {
+            "type": "object",
+            "required": [
+                "imports"
+            ],
+            "properties": {
+                "imports": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/model.CreateReelImportItem"
+                    }
+                }
+            }
+        },
+        "model.CreateReelImportsBatchResponse": {
+            "type": "object",
+            "properties": {
+                "failed": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.BatchImportError"
+                    }
+                },
+                "failure_count": {
+                    "type": "integer"
+                },
+                "success_count": {
+                    "type": "integer"
+                },
+                "successful": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.ReelSchedule"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
         "model.CreateReelScheduleArgs": {
             "type": "object",
             "required": [
@@ -7843,6 +7993,8 @@ const docTemplate = `{
                 "update_reels_status",
                 "create_reel_schedule",
                 "create_reel_schedules_batch",
+                "create_reel_imports_batch",
+                "create_reel_from_import",
                 "update_reel_schedule",
                 "delete_reel_schedule",
                 "publish_reel_from_schedule"
@@ -7856,6 +8008,8 @@ const docTemplate = `{
                 "LogActionUpdateReelsStatus",
                 "LogActionCreateReelSchedule",
                 "LogActionCreateReelSchedulesBatch",
+                "LogActionCreateReelImportsBatch",
+                "LogActionCreateReelFromImport",
                 "LogActionUpdateReelSchedule",
                 "LogActionDeleteReelSchedule",
                 "LogActionPublishReelFromSchedule"
@@ -8397,6 +8551,44 @@ const docTemplate = `{
                 }
             }
         },
+        "model.ReelImportSchedule": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "is_allow_comment": {
+                    "type": "boolean"
+                },
+                "media": {
+                    "type": "string"
+                },
+                "scheduled_at": {
+                    "type": "string"
+                },
+                "short_uuid": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/model.ReelScheduleStatus"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "thumbnail": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "video_uuid": {
+                    "type": "string"
+                }
+            }
+        },
         "model.ReelPaginationResponse": {
             "type": "object",
             "properties": {
@@ -8531,6 +8723,9 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "metadata": {
+                    "$ref": "#/definitions/model.ReelImportSchedule"
+                },
                 "reel_id": {
                     "type": "string"
                 },
@@ -8573,12 +8768,16 @@ const docTemplate = `{
             "enum": [
                 "pending",
                 "published",
-                "failed"
+                "failed",
+                "pending_import",
+                "imported"
             ],
             "x-enum-varnames": [
                 "ReelScheduleStatusPending",
                 "ReelScheduleStatusPublished",
-                "ReelScheduleStatusFailed"
+                "ReelScheduleStatusFailed",
+                "ReelScheduleStatusPendingImport",
+                "ReelScheduleStatusImported"
             ]
         },
         "model.ReelSort": {

@@ -390,88 +390,6 @@ func (pc *PeerTubeClient) GetUserToken(ctx context.Context, username, password s
 	return tokenResp, nil
 }
 
-//func (pc *PeerTubeClient) GetUserToken(ctx context.Context, username, password string, userID string) (*model.PeerTubeTokenResponse, error) {
-//	cacheKey := pc.generateTokenCacheKey(utils.GenUsernameFromSsoID(userID))
-//	cachedToken, err := pc.redisClient.Get(ctx, cacheKey)
-//	if err == nil && cachedToken != "" {
-//		var tokenResp model.PeerTubeTokenResponse
-//		if err := json.Unmarshal([]byte(cachedToken), &tokenResp); err == nil {
-//			fmt.Sprintf("PeerTube token cache hit %s", username)
-//			if time.Now().Unix() < (time.Now().Unix() + int64(tokenResp.ExpiresIn) - 60) {
-//				return &tokenResp, nil
-//			} else {
-//				fmt.Sprintf("PeerTube token cache expired %s", username)
-//			}
-//		}
-//	}
-//
-//	localClientInfo, err := pc.GetOAuthClient(ctx)
-//	if err != nil {
-//		return nil, fmt.Errorf("failed to get OAuth client: %w", err)
-//	}
-//	clientID := localClientInfo.ClientID
-//	clientSecret := localClientInfo.ClientSecret
-//
-//	data := url.Values{}
-//	data.Set("client_id", clientID)
-//	data.Set("client_secret", clientSecret)
-//	data.Set("grant_type", "password")
-//	data.Set("username", username)
-//	data.Set("password", password)
-//	data.Set("response_type", "code")
-//
-//	req, err := http.NewRequest("POST", fmt.Sprintf("%s/api/v1/users/token", pc.baseURL), strings.NewReader(data.Encode()))
-//	if err != nil {
-//		return nil, fmt.Errorf("failed to create token request: %w", err)
-//	}
-//
-//	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-//	resp, err := pc.httpClient.Do(req.WithContext(ctx))
-//	if err != nil {
-//		return nil, fmt.Errorf("failed to request token: %w", err)
-//	}
-//	defer resp.Body.Close()
-//
-//	if resp.StatusCode != http.StatusOK {
-//		username = utils.GenUsernameFromSsoID(userID)
-//		data.Del("username")
-//		data.Set("username", username)
-//
-//		req, err = http.NewRequest("POST", fmt.Sprintf("%s/api/v1/users/token", pc.baseURL), strings.NewReader(data.Encode()))
-//		if err != nil {
-//			return nil, fmt.Errorf("failed to create token request: %w", err)
-//		}
-//		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-//
-//		respRetry, errRetry := pc.httpClient.Do(req.WithContext(ctx))
-//		if errRetry != nil {
-//			return nil, fmt.Errorf("failed to request token: %w", errRetry)
-//		}
-//		defer respRetry.Body.Close()
-//
-//		if respRetry.StatusCode != http.StatusOK {
-//			body, _ := io.ReadAll(respRetry.Body)
-//			return nil, fmt.Errorf("failed to get token for user (status %d): %s", respRetry.StatusCode, string(body))
-//		}
-//
-//		resp = respRetry
-//	}
-//
-//	var tokenResp model.PeerTubeTokenResponse
-//	if err := json.NewDecoder(resp.Body).Decode(&tokenResp); err != nil {
-//		return nil, fmt.Errorf("failed to decode token response: %w", err)
-//	}
-//
-//	fmt.Sprintf("PeerTube token cache miss %s", username)
-//	if tokenResp.ExpiresIn > 60 {
-//		tokenJSON, _ := json.Marshal(tokenResp)
-//		expiration := time.Duration(tokenResp.ExpiresIn-60) * time.Second
-//		_ = pc.redisClient.Set(ctx, cacheKey, string(tokenJSON), expiration)
-//	}
-//
-//	return &tokenResp, nil
-//}
-
 func (pc *PeerTubeClient) GetUserByUsername(ctx context.Context, username string) (*model.PeerTubeAccountByUsernameResponse, error) {
 	endpoint := fmt.Sprintf("/api/v1/accounts/%s", username)
 	req, _ := pc.NewRequest("GET", endpoint, nil)
@@ -1269,4 +1187,45 @@ func (pc *PeerTubeClient) GetUserRatings(ctx context.Context, username, rating s
 		return nil, fmt.Errorf("decode user ratings: %w", err)
 	}
 	return &out, nil
+}
+
+func (pc *PeerTubeClient) ImportVideoByURL(ctx context.Context, req model.PeerTubeImportRequest, token string) (*model.PeerTubeImportResponse, error) {
+	endpoint := "/api/v1/videos/imports"
+
+	reqBody, err := json.Marshal(req)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal import request: %w", err)
+	}
+
+	httpReq, err := http.NewRequestWithContext(ctx, "POST", pc.baseURL+endpoint, bytes.NewBuffer(reqBody))
+	if err != nil {
+		return nil, fmt.Errorf("failed to create import request: %w", err)
+	}
+
+	httpReq.Header.Set("Content-Type", "application/json")
+	if token != "" {
+		httpReq.Header.Set("Authorization", "Bearer "+token)
+	}
+
+	resp, err := pc.httpClient.Do(httpReq)
+	if err != nil {
+		return nil, fmt.Errorf("failed to execute import request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read import response: %w", err)
+	}
+
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
+		return nil, fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	var importResp model.PeerTubeImportResponse
+	if err := json.Unmarshal(body, &importResp); err != nil {
+		return nil, fmt.Errorf("failed to decode import response: %w", err)
+	}
+
+	return &importResp, nil
 }
