@@ -54,6 +54,29 @@ type CreateReelScheduleArgs struct {
 	ScheduledAt time.Time `json:"scheduled_at" binding:"required"`
 }
 
+type CreateReelScheduleItem struct {
+	ReelID      string    `json:"reel_id" binding:"required"`
+	ScheduledAt time.Time `json:"scheduled_at" binding:"required"`
+}
+
+type CreateReelSchedulesBatchArgs struct {
+	Schedules []CreateReelScheduleItem `json:"schedules" binding:"required,min=1,max=50"`
+}
+
+type CreateReelSchedulesBatchResponse struct {
+	Successful   []ReelSchedule       `json:"successful"`
+	Failed       []BatchScheduleError `json:"failed"`
+	Total        int                  `json:"total"`
+	SuccessCount int                  `json:"success_count"`
+	FailureCount int                  `json:"failure_count"`
+}
+
+type BatchScheduleError struct {
+	ReelID      string `json:"reel_id"`
+	ScheduledAt string `json:"scheduled_at"`
+	Error       string `json:"error"`
+}
+
 type UpdateReelScheduleArgs struct {
 	ScheduledAt *time.Time          `json:"scheduled_at,omitempty"`
 	Status      *ReelScheduleStatus `json:"status,omitempty"`

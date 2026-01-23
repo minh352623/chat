@@ -68,6 +68,7 @@ type (
 
 	IReelScheduleService interface {
 		CreateSchedule(ctx context.Context, userID string, args model.CreateReelScheduleArgs) (*model.ReelSchedule, error)
+		CreateSchedulesBatch(ctx context.Context, userID string, args model.CreateReelSchedulesBatchArgs) (*model.CreateReelSchedulesBatchResponse, error)
 		UpdateSchedule(ctx context.Context, userID string, scheduleID string, args model.UpdateReelScheduleArgs) (*model.ReelSchedule, error)
 		DeleteSchedule(ctx context.Context, userID string, scheduleID string) error
 		ListSchedules(ctx context.Context, params model.ReelSchedulePaginationParams) (*model.ReelSchedulePaginationResponse, error)

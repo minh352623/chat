@@ -170,6 +170,15 @@ definitions:
       last_name:
         type: string
     type: object
+  model.BatchScheduleError:
+    properties:
+      error:
+        type: string
+      reel_id:
+        type: string
+      scheduled_at:
+        type: string
+    type: object
   model.Channel:
     properties:
       active:
@@ -430,6 +439,44 @@ definitions:
     - reel_id
     - scheduled_at
     type: object
+  model.CreateReelScheduleItem:
+    properties:
+      reel_id:
+        type: string
+      scheduled_at:
+        type: string
+    required:
+    - reel_id
+    - scheduled_at
+    type: object
+  model.CreateReelSchedulesBatchArgs:
+    properties:
+      schedules:
+        items:
+          $ref: '#/definitions/model.CreateReelScheduleItem'
+        maxItems: 50
+        minItems: 1
+        type: array
+    required:
+    - schedules
+    type: object
+  model.CreateReelSchedulesBatchResponse:
+    properties:
+      failed:
+        items:
+          $ref: '#/definitions/model.BatchScheduleError'
+        type: array
+      failure_count:
+        type: integer
+      success_count:
+        type: integer
+      successful:
+        items:
+          $ref: '#/definitions/model.ReelSchedule'
+        type: array
+      total:
+        type: integer
+    type: object
   model.KeywordRecommendation:
     properties:
       cbf_score:
@@ -475,6 +522,7 @@ definitions:
     - reject_reels_batch
     - update_reels_status
     - create_reel_schedule
+    - create_reel_schedules_batch
     - update_reel_schedule
     - delete_reel_schedule
     - publish_reel_from_schedule
@@ -487,6 +535,7 @@ definitions:
     - LogActionRejectReelsBatch
     - LogActionUpdateReelsStatus
     - LogActionCreateReelSchedule
+    - LogActionCreateReelSchedulesBatch
     - LogActionUpdateReelSchedule
     - LogActionDeleteReelSchedule
     - LogActionPublishReelFromSchedule
@@ -5317,6 +5366,42 @@ paths:
       security:
       - bearerToken: []
       summary: Update reel schedule
+      tags:
+      - reel-schedules
+  /reels/dashboard/schedules/batch:
+    post:
+      consumes:
+      - application/json
+      description: Create multiple schedules for different reels at once
+      parameters:
+      - description: Create schedules batch request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreateReelSchedulesBatchArgs'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.CreateReelSchedulesBatchResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Create multiple reel schedules
       tags:
       - reel-schedules
   /reels/dashboard/update-status:

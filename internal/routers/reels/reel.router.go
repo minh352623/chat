@@ -73,6 +73,7 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 	reelScheduleRouter.Use(middlewares.JWTAuth())
 	{
 		reelScheduleRouter.POST("", reels.ReelSchedules.CreateReelSchedule)
+		reelScheduleRouter.POST("/batch", reels.ReelSchedules.CreateReelSchedulesBatch)
 		reelScheduleRouter.GET("", reels.ReelSchedules.ListReelSchedules)
 		reelScheduleRouter.GET("/:id", reels.ReelSchedules.GetReelScheduleDetail)
 		reelScheduleRouter.PUT("/:id", reels.ReelSchedules.UpdateReelSchedule)

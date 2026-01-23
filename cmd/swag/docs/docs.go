@@ -5083,6 +5083,63 @@ const docTemplate = `{
                 }
             }
         },
+        "/reels/dashboard/schedules/batch": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Create multiple schedules for different reels at once",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reel-schedules"
+                ],
+                "summary": "Create multiple reel schedules",
+                "parameters": [
+                    {
+                        "description": "Create schedules batch request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.CreateReelSchedulesBatchArgs"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/model.CreateReelSchedulesBatchResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/reels/dashboard/schedules/{id}": {
             "get": {
                 "security": [
@@ -7257,6 +7314,20 @@ const docTemplate = `{
                 }
             }
         },
+        "model.BatchScheduleError": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string"
+                },
+                "reel_id": {
+                    "type": "string"
+                },
+                "scheduled_at": {
+                    "type": "string"
+                }
+            }
+        },
         "model.Channel": {
             "type": "object",
             "required": [
@@ -7650,6 +7721,63 @@ const docTemplate = `{
                 }
             }
         },
+        "model.CreateReelScheduleItem": {
+            "type": "object",
+            "required": [
+                "reel_id",
+                "scheduled_at"
+            ],
+            "properties": {
+                "reel_id": {
+                    "type": "string"
+                },
+                "scheduled_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.CreateReelSchedulesBatchArgs": {
+            "type": "object",
+            "required": [
+                "schedules"
+            ],
+            "properties": {
+                "schedules": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/model.CreateReelScheduleItem"
+                    }
+                }
+            }
+        },
+        "model.CreateReelSchedulesBatchResponse": {
+            "type": "object",
+            "properties": {
+                "failed": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.BatchScheduleError"
+                    }
+                },
+                "failure_count": {
+                    "type": "integer"
+                },
+                "success_count": {
+                    "type": "integer"
+                },
+                "successful": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.ReelSchedule"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
         "model.KeywordRecommendation": {
             "type": "object",
             "properties": {
@@ -7714,6 +7842,7 @@ const docTemplate = `{
                 "reject_reels_batch",
                 "update_reels_status",
                 "create_reel_schedule",
+                "create_reel_schedules_batch",
                 "update_reel_schedule",
                 "delete_reel_schedule",
                 "publish_reel_from_schedule"
@@ -7726,6 +7855,7 @@ const docTemplate = `{
                 "LogActionRejectReelsBatch",
                 "LogActionUpdateReelsStatus",
                 "LogActionCreateReelSchedule",
+                "LogActionCreateReelSchedulesBatch",
                 "LogActionUpdateReelSchedule",
                 "LogActionDeleteReelSchedule",
                 "LogActionPublishReelFromSchedule"
