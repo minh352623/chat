@@ -36,6 +36,8 @@ import (
 	"ecom/internal/service/web3_storage"
 	implWeb3Storage "ecom/internal/service/web3_storage/impl"
 
+	"go.uber.org/zap"
+
 	applicationImpl "ecom/internal/service/application/impl"
 	cache_refresh_triggerImpl "ecom/internal/service/cache_refresh_trigger/impl"
 
@@ -111,7 +113,12 @@ func InitServiceInterface() {
 
 	searchHistory.InitSearchHistory(searchHistoryImpl.NewSearchHistoryService(searchHistoryRepo))
 
-	reels.InitReelService(reelImpl.NewReelInfoServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelHandlerServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelCacheService(redis.RedisService()), reelNotificationService)
+	reelScheduleService := reelImpl.NewReelScheduleServiceImpl(reelRepo, cronService, peerTubeRepo)
+	if err := reelScheduleService.StartScheduleCronjob(); err != nil {
+		global.Logger.Error("Failed to start reel schedule cronjob", zap.Error(err))
+	}
+
+	reels.InitReelService(reelImpl.NewReelInfoServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelHandlerServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelCacheService(redis.RedisService()), reelNotificationService, reelScheduleService)
 
 	cbfService := recommendationImpl.NewCBFService(newKeywordStatsRepo, newKeywordRelationRepo, newSimilarityMatrixRepo)
 	cfService := recommendationImpl.NewCFService(newKeywordStatsRepo, newKeywordRelationRepo, newUserProfileRepo, newSearchHistoryRepo)

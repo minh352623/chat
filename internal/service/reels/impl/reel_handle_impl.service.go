@@ -389,6 +389,9 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 			return nil, err
 		}
 		result.ReelBaseInfo.OwnerID = userID
+		result.ReelBaseInfo.Thumbnail = result.Thumbnail
+		result.ReelBaseInfo.Title = result.Title
+		result.ReelBaseInfo.Description = result.Description
 		_, err = reel.createReelBaseInfoRecord(ctx, result.ReelBaseInfo, uploadResp.Video.UUID)
 		if err != nil {
 			global.Logger.Error("failed to create reel base info", zap.Error(err))

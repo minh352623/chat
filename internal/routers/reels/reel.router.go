@@ -69,6 +69,16 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		reelAdminRouter.DELETE("/:id", reels.Reels.DeleteReelForAdmin)
 	}
 
+	reelScheduleRouter := Router.Group("reels/dashboard/schedules")
+	reelScheduleRouter.Use(middlewares.JWTAuth())
+	{
+		reelScheduleRouter.POST("", reels.ReelSchedules.CreateReelSchedule)
+		reelScheduleRouter.GET("", reels.ReelSchedules.ListReelSchedules)
+		reelScheduleRouter.GET("/:id", reels.ReelSchedules.GetReelScheduleDetail)
+		reelScheduleRouter.PUT("/:id", reels.ReelSchedules.UpdateReelSchedule)
+		reelScheduleRouter.DELETE("/:id", reels.ReelSchedules.DeleteReelSchedule)
+	}
+
 	reelBasicRouter := Router.Group("reels")
 	reelBasicRouter.Use(middlewares.BasicAuthMiddleware())
 	{

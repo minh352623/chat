@@ -65,6 +65,15 @@ type (
 		SendApprovedReelNotification(ctx context.Context, reel *model.ReelBaseInfo, key string, approveRes model.ApprovedReelsBaseInfo, userInfo model.JwtPayloadKc) error
 		BuildApproveNotificationPayload(approve *model.ApprovedReelsBaseInfo, post *model.ReelBaseInfo, recipientID string, approver *vo.UserDto) types.NotificationData
 	}
+
+	IReelScheduleService interface {
+		CreateSchedule(ctx context.Context, userID string, args model.CreateReelScheduleArgs) (*model.ReelSchedule, error)
+		UpdateSchedule(ctx context.Context, userID string, scheduleID string, args model.UpdateReelScheduleArgs) (*model.ReelSchedule, error)
+		DeleteSchedule(ctx context.Context, userID string, scheduleID string) error
+		ListSchedules(ctx context.Context, params model.ReelSchedulePaginationParams) (*model.ReelSchedulePaginationResponse, error)
+		GetScheduleDetail(ctx context.Context, scheduleID string) (*model.ReelSchedule, error)
+		StartScheduleCronjob() error
+	}
 )
 
 var (
@@ -72,13 +81,15 @@ var (
 	localReelHandlerService      IReelHandlerService
 	localReelCacheService        IReelCacheService
 	localReelNotificationService IReelNotificationService
+	localReelScheduleService     IReelScheduleService
 )
 
-func InitReelService(info IReelInfoService, handler IReelHandlerService, cache IReelCacheService, notification IReelNotificationService) {
+func InitReelService(info IReelInfoService, handler IReelHandlerService, cache IReelCacheService, notification IReelNotificationService, schedule IReelScheduleService) {
 	localReelInfoService = info
 	localReelHandlerService = handler
 	localReelCacheService = cache
 	localReelNotificationService = notification
+	localReelScheduleService = schedule
 }
 
 func ReelInfoService() IReelInfoService {
@@ -107,4 +118,11 @@ func ReelCacheService() IReelCacheService {
 		panic("IPostService not initialized")
 	}
 	return localReelCacheService
+}
+
+func ReelScheduleService() IReelScheduleService {
+	if localReelScheduleService == nil {
+		panic("IReelScheduleService not initialized")
+	}
+	return localReelScheduleService
 }
