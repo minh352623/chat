@@ -42,6 +42,8 @@ type (
 		MarkCommentNotificationAsRead(ctx context.Context, commentIDs []int, userID string) error
 		MarkAllReelNotificationsAsRead(ctx context.Context, reelID string, userID string) (int64, error)
 		MigratePeerTubeVideosToMongo(ctx context.Context, apiKey string) (int, int, error)
+		ApprovingReelStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error)
+		CreateReelForDashboard(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKey string) (*model.ReelResponse, error)
 	}
 
 	IReelCacheService interface {
@@ -75,6 +77,7 @@ type (
 		ListSchedules(ctx context.Context, params model.ReelSchedulePaginationParams) (*model.ReelSchedulePaginationResponse, error)
 		GetScheduleDetail(ctx context.Context, scheduleID string) (*model.ReelSchedule, error)
 		StartScheduleCronjob() error
+		CreateReelFromImport(ctx context.Context, importSchedule model.ReelSchedule, token string) error
 	}
 )
 

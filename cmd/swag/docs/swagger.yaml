@@ -438,6 +438,48 @@ definitions:
     required:
     - content
     type: object
+  model.CreateReelForDashboardArgs:
+    properties:
+      approved_status:
+        $ref: '#/definitions/model.ReelApprovingStatus'
+      content:
+        type: string
+      description:
+        type: string
+      is_allow_comment:
+        default: true
+        type: boolean
+      media:
+        items:
+          type: string
+        type: array
+      scheduled_at:
+        type: string
+      sound:
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/model.ReelStatus'
+        enum:
+        - published
+        - draft
+        - private
+        - archived
+      tags:
+        items:
+          type: string
+        maxItems: 4
+        minItems: 1
+        type: array
+      thumbnail:
+        type: string
+      title:
+        type: string
+    required:
+    - media
+    - status
+    - title
+    type: object
   model.CreateReelImportItem:
     properties:
       description:
@@ -728,6 +770,31 @@ definitions:
         type: integer
       view_event:
         type: string
+    type: object
+  model.PeerTubeImportRequest:
+    properties:
+      channelId:
+        type: integer
+      name:
+        type: string
+      nsfw:
+        type: boolean
+      privacy:
+        type: integer
+      tags:
+        items:
+          type: string
+        type: array
+      targetUrl:
+        type: string
+      thumbnailfile:
+        type: string
+    required:
+    - channelId
+    - name
+    - privacy
+    - tags
+    - targetUrl
     type: object
   model.PostListResponse:
     properties:
@@ -1030,6 +1097,8 @@ definitions:
         items:
           $ref: '#/definitions/model.Media'
         type: array
+      metadata:
+        $ref: '#/definitions/model.PeerTubeImportRequest'
       notification_status:
         $ref: '#/definitions/model.NotificationSentStatus'
       oldest_unread_comment:
@@ -1317,24 +1386,8 @@ definitions:
           type: string
         minItems: 1
         type: array
-      status:
-        allOf:
-        - $ref: '#/definitions/model.ReelStatus'
-        enum:
-        - published
-        - draft
-        - private
-        - deleted
-        - archived
-        - liked
-        - disliked
-        - shared
-        - approved
-        - rejected
-        - pending
     required:
     - reel_ids
-    - status
     type: object
   model.UserReactToPost:
     properties:
@@ -5149,6 +5202,48 @@ paths:
       summary: Mark all reel notifications as read
       tags:
       - notifications
+  /reels/dashboard:
+    post:
+      consumes:
+      - application/json
+      description: Create a new reel with the provided content and media files
+      parameters:
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      - description: Create Pending Reel For dashboard
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreateReelForDashboardArgs'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.ReelResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      - bearerToken: []
+      summary: Create a new reel
+      tags:
+      - reels
   /reels/dashboard/approve:
     post:
       consumes:
@@ -5203,6 +5298,35 @@ paths:
       security:
       - bearerToken: []
       summary: Approve multiple reels
+      tags:
+      - reels
+  /reels/dashboard/publish-batch:
+    post:
+      consumes:
+      - application/json
+      description: Update multiple reels status field (published, draft, private,
+        etc.)
+      parameters:
+      - description: Update reels status args
+        in: body
+        name: args
+        required: true
+        schema:
+          $ref: '#/definitions/model.UpdateReelsStatusArgs'
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Update reels status
       tags:
       - reels
   /reels/dashboard/reject:
@@ -5537,35 +5661,6 @@ paths:
       summary: Create multiple reel imports with URLs
       tags:
       - reel-schedules
-  /reels/dashboard/update-status:
-    post:
-      consumes:
-      - application/json
-      description: Update multiple reels status field (published, draft, private,
-        etc.)
-      parameters:
-      - description: Update reels status args
-        in: body
-        name: args
-        required: true
-        schema:
-          $ref: '#/definitions/model.UpdateReelsStatusArgs'
-      produces:
-      - application/json
-      responses:
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-      security:
-      - bearerToken: []
-      summary: Update reels status
-      tags:
-      - reels
   /reels/my-reels:
     get:
       consumes:
