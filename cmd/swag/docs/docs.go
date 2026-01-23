@@ -7351,19 +7351,45 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "action": {
-                    "type": "string"
+                    "$ref": "#/definitions/model.LogActions"
                 },
+                "after": {},
+                "before": {},
                 "created_at": {
                     "type": "string"
                 },
-                "data": {},
+                "email": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
                 "updated_at": {
                     "type": "string"
+                },
+                "who": {
+                    "type": "string"
                 }
             }
+        },
+        "model.LogActions": {
+            "type": "string",
+            "enum": [
+                "create_reel",
+                "approve_reel",
+                "reject_reel",
+                "approve_reels_batch",
+                "reject_reels_batch",
+                "update_reels_status"
+            ],
+            "x-enum-varnames": [
+                "LogActionCreateReel",
+                "LogActionApproveReel",
+                "LogActionRejectReel",
+                "LogActionApproveReelsBatch",
+                "LogActionRejectReelsBatch",
+                "LogActionUpdateReelsStatus"
+            ]
         },
         "model.MarkAllReelNotificationsReadRequest": {
             "type": "object",

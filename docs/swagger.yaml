@@ -443,12 +443,15 @@ definitions:
     properties:
       action:
         type: string
+      after: {}
+      before: {}
       created_at:
         type: string
-      data: {}
       id:
         type: string
       updated_at:
+        type: string
+      who:
         type: string
     type: object
   model.MarkAllReelNotificationsReadRequest:

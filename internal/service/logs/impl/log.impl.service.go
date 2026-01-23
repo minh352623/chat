@@ -20,11 +20,15 @@ func NewLogImplService(logsRepository repo.ILogsRepository) logs.ILogService {
 	return &logImplService{logsRepository: logsRepository}
 }
 
-func (s *logImplService) CreateLog(log model.Log) error {
+func (s *logImplService) CreateLog(ctx context.Context, log model.Log) error {
 	log.ID = uuid.New().String()
-	log.CreatedAt = time.Now()
-	log.UpdatedAt = time.Now()
-	return s.logsRepository.CreateLog(log)
+	if log.CreatedAt.IsZero() {
+		log.CreatedAt = time.Now()
+	}
+	if log.UpdatedAt.IsZero() {
+		log.UpdatedAt = time.Now()
+	}
+	return s.logsRepository.CreateLog(ctx, log)
 }
 
 func (s *logImplService) GetLogsByAction(ctx context.Context, req vo.GetLogsByActionReq) ([]model.Log, error) {
