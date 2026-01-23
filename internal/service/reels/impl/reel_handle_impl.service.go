@@ -682,10 +682,11 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 
 func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error) {
 	var (
-		wg        sync.WaitGroup
-		tokenResp *model.PeerTubeTokenResponse
-		err       error
-		pc        = httpclient.NewPeerTubeClient()
+		wg               sync.WaitGroup
+		tokenResp        *model.PeerTubeTokenResponse
+		err              error
+		pc               = httpclient.NewPeerTubeClient()
+		newApproveRecord model.ApprovedReelsBaseInfo
 	)
 
 	wg.Add(1)
@@ -744,7 +745,22 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 		ID:              bson.NewObjectID(),
 	}
 
-	newApproveRecord, err := reel.reelRepo.NewApprovedReelRecord(ctx, approvedReelStatusArgs)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		newApproveRecord, err = reel.reelRepo.NewApprovedReelRecord(ctx, approvedReelStatusArgs)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		err = reel.reelRepo.UpdateReelApprovingStatus(ctx, args.ReelID, args.ApprovingStatus)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
 
 	if err != nil {
 		return nil, nil, err

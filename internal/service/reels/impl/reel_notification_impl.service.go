@@ -83,9 +83,6 @@ func (c *reelNotification) SendApprovedReelNotification(ctx context.Context, ree
 		return err
 	}
 
-	fmt.Println("ApproveInfo")
-	fmt.Println("ApproveInfo", approverMapping, ownerMapping)
-
 	if err := notification.NotificationService().CreateReelApproveNotification(context.Background(), approveRes.ID.Hex(),
 		[]string{reel.OwnerID}, ownerMapping.AccountID,
 		approverMapping.AccountID, reel.ID); err != nil {
