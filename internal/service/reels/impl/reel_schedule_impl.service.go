@@ -51,6 +51,51 @@ func (s *reelScheduleServiceImpl) CreateSchedule(ctx context.Context, userID str
 	return &result, nil
 }
 
+func (s *reelScheduleServiceImpl) CreateSchedulesBatch(ctx context.Context, userID string, args model.CreateReelSchedulesBatchArgs) (*model.CreateReelSchedulesBatchResponse, error) {
+	response := &model.CreateReelSchedulesBatchResponse{
+		Successful: []model.ReelSchedule{},
+		Failed:     []model.BatchScheduleError{},
+		Total:      len(args.Schedules),
+	}
+
+	for _, scheduleItem := range args.Schedules {
+		if scheduleItem.ScheduledAt.Before(time.Now()) {
+			response.Failed = append(response.Failed, model.BatchScheduleError{
+				ReelID:      scheduleItem.ReelID,
+				ScheduledAt: scheduleItem.ScheduledAt.Format(time.RFC3339),
+				Error:       "Scheduled time must be in the future",
+			})
+			continue
+		}
+
+		schedule := model.ReelSchedule{
+			ID:          bson.NewObjectID(),
+			ReelID:      scheduleItem.ReelID,
+			ScheduledAt: scheduleItem.ScheduledAt,
+			Status:      model.ReelScheduleStatusPending,
+			CreatedAt:   time.Now(),
+			UpdatedAt:   time.Now(),
+			CreatedBy:   userID,
+		}
+
+		result, err := s.reelRepo.CreateReelSchedule(ctx, schedule)
+		if err != nil {
+			response.Failed = append(response.Failed, model.BatchScheduleError{
+				ReelID:      scheduleItem.ReelID,
+				ScheduledAt: scheduleItem.ScheduledAt.Format(time.RFC3339),
+				Error:       err.Error(),
+			})
+		} else {
+			response.Successful = append(response.Successful, result)
+		}
+	}
+
+	response.SuccessCount = len(response.Successful)
+	response.FailureCount = len(response.Failed)
+
+	return response, nil
+}
+
 func (s *reelScheduleServiceImpl) UpdateSchedule(ctx context.Context, userID string, scheduleID string, args model.UpdateReelScheduleArgs) (*model.ReelSchedule, error) {
 	objID, err := bson.ObjectIDFromHex(scheduleID)
 	if err != nil {

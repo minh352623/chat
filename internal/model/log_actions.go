@@ -12,8 +12,9 @@ const (
 	LogActionUpdateReelsStatus LogActions = "update_reels_status"
 
 	// Reel schedule actions
-	LogActionCreateReelSchedule      LogActions = "create_reel_schedule"
-	LogActionUpdateReelSchedule      LogActions = "update_reel_schedule"
-	LogActionDeleteReelSchedule      LogActions = "delete_reel_schedule"
-	LogActionPublishReelFromSchedule LogActions = "publish_reel_from_schedule"
+	LogActionCreateReelSchedule       LogActions = "create_reel_schedule"
+	LogActionCreateReelSchedulesBatch LogActions = "create_reel_schedules_batch"
+	LogActionUpdateReelSchedule       LogActions = "update_reel_schedule"
+	LogActionDeleteReelSchedule       LogActions = "delete_reel_schedule"
+	LogActionPublishReelFromSchedule  LogActions = "publish_reel_from_schedule"
 )
