@@ -36,7 +36,7 @@ type IReelRepository interface {
 	UpdateOneByID(ctx context.Context, reelArgs model.ReelBaseInfo) error
 	FindOneByID(ctx context.Context, reelID string, filter *bson.M) (model.ReelBaseInfo, error)
 	GetTotalComments(ctx context.Context, reelID string) (int64, error)
-	UpdateReelByID(ctx context.Context, reelID bson.ObjectID, reelInfo model.ReelBaseInfo) error
+	UpdateReelByID(ctx context.Context, reelID string, reelInfo model.ReelBaseInfo) error
 	FindManyWithCursor(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
 	DeleteReel(ctx context.Context, reelResponse model.ReelBaseInfo, userID string) error
 	DetailVideoFromPeerTubeByUUID(ctx context.Context, id string, userMapping *model.PeerTubeUserMapping) (*model.VideoDetailsResponse, error)
@@ -722,7 +722,7 @@ func (reel *reelRepository) CountWithFilter(ctx context.Context, filter bson.M) 
 	return count, nil
 }
 
-func (reel *reelRepository) UpdateReelByID(ctx context.Context, reelID bson.ObjectID, reelInfo model.ReelBaseInfo) error {
+func (reel *reelRepository) UpdateReelByID(ctx context.Context, reelID string, reelInfo model.ReelBaseInfo) error {
 	_, err := reel.db.Collection(reelCollection).UpdateOne(ctx, bson.M{"_id": reelID}, bson.M{"$set": reelInfo})
 	return err
 }

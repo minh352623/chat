@@ -1080,6 +1080,32 @@ definitions:
       status:
         $ref: '#/definitions/model.PostStatus'
     type: object
+  model.UpdateReelsStatusArgs:
+    properties:
+      reel_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+      status:
+        allOf:
+        - $ref: '#/definitions/model.ReelStatus'
+        enum:
+        - published
+        - draft
+        - private
+        - deleted
+        - archived
+        - liked
+        - disliked
+        - shared
+        - approved
+        - rejected
+        - pending
+    required:
+    - reel_ids
+    - status
+    type: object
   model.UserReactToPost:
     properties:
       avatar:
@@ -4938,11 +4964,6 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/model.ApproveReelsArgs'
-      - description: Api key
-        in: query
-        name: api_key
-        required: true
-        type: string
       produces:
       - application/json
       responses:
@@ -5023,6 +5044,40 @@ paths:
       security:
       - bearerToken: []
       summary: Reject multiple reels
+      tags:
+      - reels
+  /reels/dashboard/update-status:
+    post:
+      consumes:
+      - application/json
+      description: Update multiple reels status field (published, draft, private,
+        etc.)
+      parameters:
+      - description: Update reels status args
+        in: body
+        name: args
+        required: true
+        schema:
+          $ref: '#/definitions/model.UpdateReelsStatusArgs'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Update reels status
       tags:
       - reels
   /reels/my-reels:

@@ -71,8 +71,6 @@ func (s *peerTubeService) GetOrCreatePeerTubeUser(ctx context.Context, userInfo 
 	existingMapping, err := s.peerTubeUserRepo.FindByUserID(ctx, userInfo.Sub.String())
 
 	if err == nil && existingMapping != nil {
-		// Normalize stored PeerTubeUsername across environments.
-		// Historical data may store full email, or a uuid-derived username.
 		pc := httpclient.NewPeerTubeClient()
 		candidates := make([]string, 0, 3)
 		if existingMapping.PeerTubeUsername != "" {
@@ -282,7 +280,20 @@ func (s *peerTubeService) UpdateVideoInPeerTube(ctx context.Context, reelID stri
 	}
 
 	if err := s.peerTubeClient.UpdateVideoMultipart(ctx, reelID, updateReq, tokenResp.AccessToken); err != nil {
-		return fmt.Errorf("failed to update PeerTube video: %w", err)
+		errStr := err.Error()
+		if strings.Contains(errStr, "PeerTube API error (401)") || strings.Contains(errStr, "invalid_token") || strings.Contains(errStr, "Token is invalid") {
+			_ = s.peerTubeClient.ClearUserTokenCache(ctx, userMapping.UserID)
+			freshTokenResp, tokenErr := s.peerTubeClient.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword, userMapping.UserID)
+			if tokenErr != nil {
+				return fmt.Errorf("get user token: %w", tokenErr)
+			}
+			if err := s.peerTubeClient.UpdateVideoMultipart(ctx, reelID, updateReq, freshTokenResp.AccessToken); err != nil {
+				return fmt.Errorf("failed to update PeerTube video: %w", err)
+			}
+		} else {
+			return err
+		}
+
 	}
 
 	return nil

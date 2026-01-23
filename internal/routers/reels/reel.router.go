@@ -55,6 +55,7 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		sysDashboardRouter.POST("/reject", reels.Reels.RejectReel)
 		sysDashboardRouter.POST("/approve-batch", reels.Reels.ApproveReels)
 		sysDashboardRouter.POST("/reject-batch", reels.Reels.RejectReels)
+		sysDashboardRouter.POST("/update-status", reels.Reels.UpdateReelsStatus)
 	}
 
 	reelAdminRouter := Router.Group("reels/admin")

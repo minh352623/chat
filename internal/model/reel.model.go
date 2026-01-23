@@ -72,6 +72,11 @@ type RejectReelsArgs struct {
 	Reason  *string  `json:"reason" binding:"omitempty"`
 }
 
+type UpdateReelsStatusArgs struct {
+	ReelIDs []string   `json:"reel_ids" binding:"required,min=1"`
+	Status  ReelStatus `json:"status" binding:"required,oneof=published draft private deleted archived liked disliked shared approved rejected pending"`
+}
+
 type StatsVideos struct {
 	TotalLikes  int64 `json:"total_likes" bson:"total_likes"`
 	TotalViews  int64 `json:"total_views" bson:"total_views"`
