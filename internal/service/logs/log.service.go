@@ -8,7 +8,7 @@ import (
 
 type (
 	ILogService interface {
-		CreateLog(log model.Log) error
+		CreateLog(ctx context.Context, log model.Log) error
 		GetLogsByAction(ctx context.Context, req vo.GetLogsByActionReq) ([]model.Log, error)
 	}
 )

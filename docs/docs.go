@@ -7353,14 +7353,18 @@ const docTemplate = `{
                 "action": {
                     "type": "string"
                 },
+                "after": {},
+                "before": {},
                 "created_at": {
                     "type": "string"
                 },
-                "data": {},
                 "id": {
                     "type": "string"
                 },
                 "updated_at": {
+                    "type": "string"
+                },
+                "who": {
                     "type": "string"
                 }
             }

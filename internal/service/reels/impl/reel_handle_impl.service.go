@@ -8,6 +8,7 @@ import (
 	"ecom/internal/repo"
 	"ecom/internal/service/application"
 	"ecom/internal/service/application/types"
+	"ecom/internal/service/logs"
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/r2"
 	"ecom/internal/service/reels"
@@ -393,6 +394,15 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 			global.Logger.Error("failed to create reel base info", zap.Error(err))
 			//return nil, err
 		}
+
+		// Log the action
+		logs.LogService().CreateLog(ctx, model.Log{
+			Who:    userID,
+			Action: model.LogActionCreateReel,
+			After:  result,
+			Email:  owner.Email,
+		})
+
 		return result, nil
 	} else {
 		return nil, err
@@ -459,8 +469,8 @@ func (reel *reelHandlerServiceImpl) UpdateReelForAdmin(ctx context.Context, user
 	return nil
 }
 
-func (reel *reelHandlerServiceImpl) UpdateReelsStatus(ctx context.Context, userID string, reelIDs []string, status model.ReelStatus) error {
-	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID)
+func (reel *reelHandlerServiceImpl) UpdateReelsStatus(ctx context.Context, userInfo model.JwtPayloadKc, reelIDs []string, status model.ReelStatus) error {
+	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userInfo.Sub.String())
 	if err != nil {
 		return fmt.Errorf("failed to get PeerTube user mapping: %w", err)
 	}
@@ -491,6 +501,24 @@ func (reel *reelHandlerServiceImpl) UpdateReelsStatus(ctx context.Context, userI
 		reelBaseInfo, err := reel.reelRepo.FindOneByID(ctx, reelID, &bson.M{})
 		if err != nil {
 			return fmt.Errorf("failed to find reel %s: %w", reelID, err)
+		}
+
+		// Create log entry for status update action
+		logEntry := model.Log{
+			Who:    userInfo.Sub.String(),
+			Action: model.LogActionUpdateReelsStatus,
+			Email:  userInfo.Email,
+			Before: map[string]interface{}{
+				"reel_id": reelID,
+				"status":  reelBaseInfo.Status,
+			},
+			After: map[string]interface{}{
+				"reel_id": reelID,
+				"status":  status,
+			},
+		}
+		if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+			global.Logger.Error("Failed to create log entry for update reels status", zap.Error(err))
 		}
 
 		reelBaseInfo.Status = status

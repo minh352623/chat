@@ -11,7 +11,7 @@ import (
 var LogsCollection = "logs"
 
 type ILogsRepository interface {
-	CreateLog(log model.Log) error
+	CreateLog(ctx context.Context, log model.Log) error
 	GetLogsByAction(ctx context.Context, filter bson.M) ([]model.Log, error)
 }
 
@@ -23,8 +23,8 @@ func NewLogsRepository(db *mongo.Database) ILogsRepository {
 	return &logsRepository{db: db}
 }
 
-func (r *logsRepository) CreateLog(log model.Log) error {
-	_, err := r.db.Collection(LogsCollection).InsertOne(context.TODO(), log)
+func (r *logsRepository) CreateLog(ctx context.Context, log model.Log) error {
+	_, err := r.db.Collection(LogsCollection).InsertOne(ctx, log)
 	return err
 }
 

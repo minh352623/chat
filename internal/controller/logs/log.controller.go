@@ -51,7 +51,7 @@ func (c *LogController) CreateLog(ctx *gin.Context) {
 		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
 		return
 	}
-	err := logs.LogService().CreateLog(log)
+	err := logs.LogService().CreateLog(ctx, log)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return
