@@ -248,8 +248,7 @@ type RejectReelsArgs struct {
 }
 
 type UpdateReelsStatusArgs struct {
-	ReelIDs []string   `json:"reel_ids" binding:"required,min=1"`
-	Status  ReelStatus `json:"status" binding:"required,oneof=published draft private deleted archived liked disliked shared approved rejected pending"`
+	ReelIDs []string `json:"reel_ids" binding:"required,min=1"`
 }
 
 type StatsVideos struct {
