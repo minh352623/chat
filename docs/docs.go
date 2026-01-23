@@ -4864,6 +4864,51 @@ const docTemplate = `{
                 }
             }
         },
+        "/reels/dashboard/publish-batch": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Update multiple reels status field (published, draft, private, etc.)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Update reels status",
+                "parameters": [
+                    {
+                        "description": "Update reels status args",
+                        "name": "args",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.UpdateReelsStatusArgs"
+                        }
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/reels/dashboard/reject": {
             "post": {
                 "security": [
@@ -5372,51 +5417,6 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    }
-                }
-            }
-        },
-        "/reels/dashboard/update-status": {
-            "post": {
-                "security": [
-                    {
-                        "bearerToken": []
-                    }
-                ],
-                "description": "Update multiple reels status field (published, draft, private, etc.)",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "reels"
-                ],
-                "summary": "Update reels status",
-                "parameters": [
-                    {
-                        "description": "Update reels status args",
-                        "name": "args",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/model.UpdateReelsStatusArgs"
-                        }
-                    }
-                ],
-                "responses": {
-                    "400": {
-                        "description": "Bad Request",
                         "schema": {
                             "$ref": "#/definitions/response.ResponseData"
                         }
@@ -9061,8 +9061,7 @@ const docTemplate = `{
         "model.UpdateReelsStatusArgs": {
             "type": "object",
             "required": [
-                "reel_ids",
-                "status"
+                "reel_ids"
             ],
             "properties": {
                 "reel_ids": {
@@ -9071,26 +9070,6 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
-                },
-                "status": {
-                    "enum": [
-                        "published",
-                        "draft",
-                        "private",
-                        "deleted",
-                        "archived",
-                        "liked",
-                        "disliked",
-                        "shared",
-                        "approved",
-                        "rejected",
-                        "pending"
-                    ],
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/model.ReelStatus"
-                        }
-                    ]
                 }
             }
         },
