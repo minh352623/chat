@@ -1267,7 +1267,1243 @@ definitions:
       username:
         type: string
     type: object
-  ecom_internal_vo.ChannelsRes:
+  model.ApproveReelArgs:
+    properties:
+      reason:
+        type: string
+      reel_id:
+        type: string
+    required:
+    - reel_id
+    type: object
+  model.ApproveReelsArgs:
+    properties:
+      reason:
+        type: string
+      reel_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+    required:
+    - reel_ids
+    type: object
+  model.ApprovedReelStatusArgs:
+    properties:
+      approving_status:
+        $ref: '#/definitions/model.ReelApprovingStatus'
+      reason:
+        type: string
+      reel_id:
+        type: string
+    required:
+    - approving_status
+    - reel_id
+    type: object
+  model.AuthorBaseInfoDto:
+    properties:
+      avatar:
+        type: string
+      email:
+        type: string
+      first_name:
+        type: string
+      id:
+        type: string
+      last_name:
+        type: string
+    type: object
+  model.BatchImportError:
+    properties:
+      error:
+        type: string
+      scheduled_at:
+        type: string
+      title:
+        type: string
+    type: object
+  model.BatchScheduleError:
+    properties:
+      error:
+        type: string
+      reel_id:
+        type: string
+      scheduled_at:
+        type: string
+    type: object
+  model.Channel:
+    properties:
+      active:
+        type: boolean
+      channel_slug:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      is_online:
+        type: boolean
+      logo:
+        type: string
+      name:
+        type: string
+      updated_at:
+        type: string
+    required:
+    - channel_slug
+    - name
+    type: object
+  model.ChatRoom:
+    properties:
+      api_key:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      logo:
+        type: string
+      name:
+        type: string
+      participants:
+        items:
+          type: string
+        type: array
+      updated_at:
+        type: string
+    required:
+    - name
+    - participants
+    type: object
+  model.Comment:
+    properties:
+      commenter_id:
+        type: string
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      likes:
+        type: integer
+      parent_comment_id:
+        type: string
+      post_id:
+        type: string
+      reel_id:
+        type: integer
+      reply_to_comment_id:
+        type: string
+      time_pin:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  model.CommentCursorResponse:
+    properties:
+      comments:
+        items:
+          $ref: '#/definitions/model.CommentReply'
+        type: array
+      has_next:
+        type: boolean
+      next_cursor:
+        type: string
+      total_comments:
+        type: integer
+      total_count:
+        type: integer
+    type: object
+  model.CommentListResponse:
+    properties:
+      comments:
+        items:
+          $ref: '#/definitions/model.CommentReply'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total_count:
+        type: integer
+    type: object
+  model.CommentReply:
+    properties:
+      commenter:
+        $ref: '#/definitions/model.AuthorBaseInfoDto'
+      commenter_id:
+        type: string
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      is_read:
+        type: boolean
+      liked:
+        description: Whether the requesting user has liked this comment
+        type: boolean
+      likes:
+        type: integer
+      parent_comment_id:
+        type: string
+      post_id:
+        type: string
+      replied_comments:
+        items:
+          $ref: '#/definitions/model.RepliedComment'
+        type: array
+      replies:
+        type: integer
+      reply_to_comment:
+        $ref: '#/definitions/model.ReplyToComment'
+      reply_to_comment_id:
+        type: string
+      time_pin:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  model.CommentTree:
+    properties:
+      comment_left:
+        type: integer
+      comment_right:
+        type: integer
+      commenter_id:
+        type: string
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      likes:
+        type: integer
+      parent_comment_id:
+        type: string
+      post_id:
+        type: string
+      time_pin:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  model.ConditionDto:
+    properties:
+      attribute:
+        type: string
+      condition:
+        type: string
+      value:
+        items:
+          type: string
+        type: array
+    required:
+    - attribute
+    - condition
+    - value
+    type: object
+  model.CreateCommentRequest:
+    properties:
+      content:
+        type: string
+      parent_comment_id:
+        type: string
+      post_id:
+        type: string
+      reply_to_comment_id:
+        type: string
+    required:
+    - content
+    type: object
+  model.CreateCommentTreeRequest:
+    properties:
+      commenter_id:
+        type: string
+      content:
+        type: string
+      parent_comment_id:
+        type: string
+      post_id:
+        type: string
+    type: object
+  model.CreatePostRequest:
+    properties:
+      conditions:
+        $ref: '#/definitions/model.ConditionDto'
+      content:
+        type: string
+      description:
+        type: string
+      info:
+        type: string
+      is_allow_comment:
+        default: true
+        type: boolean
+      media:
+        items:
+          type: string
+        type: array
+      participants:
+        items:
+          type: string
+        type: array
+      scheduled_at:
+        type: string
+      sound:
+        type: string
+      status:
+        $ref: '#/definitions/model.PostStatus'
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        type: string
+      type:
+        $ref: '#/definitions/model.PostTypes'
+      value:
+        type: string
+    required:
+    - content
+    type: object
+  model.CreateReelComment:
+    properties:
+      content:
+        type: string
+      reply_to_comment_id:
+        type: integer
+    required:
+    - content
+    type: object
+  model.CreateReelImportItem:
+    properties:
+      description:
+        type: string
+      is_allow_comment:
+        type: boolean
+      media:
+        type: string
+      scheduled_at:
+        type: string
+      sound:
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      thumbnail:
+        type: string
+      title:
+        type: string
+    required:
+    - media
+    - scheduled_at
+    - title
+    type: object
+  model.CreateReelImportsBatchArgs:
+    properties:
+      imports:
+        items:
+          $ref: '#/definitions/model.CreateReelImportItem'
+        maxItems: 50
+        minItems: 1
+        type: array
+    required:
+    - imports
+    type: object
+  model.CreateReelImportsBatchResponse:
+    properties:
+      failed:
+        items:
+          $ref: '#/definitions/model.BatchImportError'
+        type: array
+      failure_count:
+        type: integer
+      success_count:
+        type: integer
+      successful:
+        items:
+          $ref: '#/definitions/model.ReelSchedule'
+        type: array
+      total:
+        type: integer
+    type: object
+  model.CreateReelScheduleArgs:
+    properties:
+      reel_id:
+        type: string
+      scheduled_at:
+        type: string
+    required:
+    - reel_id
+    - scheduled_at
+    type: object
+  model.CreateReelScheduleItem:
+    properties:
+      reel_id:
+        type: string
+      scheduled_at:
+        type: string
+    required:
+    - reel_id
+    - scheduled_at
+    type: object
+  model.CreateReelSchedulesBatchArgs:
+    properties:
+      schedules:
+        items:
+          $ref: '#/definitions/model.CreateReelScheduleItem'
+        maxItems: 50
+        minItems: 1
+        type: array
+    required:
+    - schedules
+    type: object
+  model.CreateReelSchedulesBatchResponse:
+    properties:
+      failed:
+        items:
+          $ref: '#/definitions/model.BatchScheduleError'
+        type: array
+      failure_count:
+        type: integer
+      success_count:
+        type: integer
+      successful:
+        items:
+          $ref: '#/definitions/model.ReelSchedule'
+        type: array
+      total:
+        type: integer
+    type: object
+  model.KeywordRecommendation:
+    properties:
+      cbf_score:
+        type: number
+      cf_score:
+        type: number
+      frequency:
+        type: integer
+      keyword:
+        type: string
+      reason:
+        type: string
+      recency:
+        type: number
+      score:
+        type: number
+      trending_score:
+        type: number
+    type: object
+  model.Log:
+    properties:
+      action:
+        $ref: '#/definitions/model.LogActions'
+      after: {}
+      before: {}
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      updated_at:
+        type: string
+      who:
+        type: string
+    type: object
+  model.LogActions:
+    enum:
+    - create_reel
+    - approve_reel
+    - reject_reel
+    - approve_reels_batch
+    - reject_reels_batch
+    - update_reels_status
+    - create_reel_schedule
+    - create_reel_schedules_batch
+    - create_reel_imports_batch
+    - create_reel_from_import
+    - update_reel_schedule
+    - delete_reel_schedule
+    - publish_reel_from_schedule
+    type: string
+    x-enum-varnames:
+    - LogActionCreateReel
+    - LogActionApproveReel
+    - LogActionRejectReel
+    - LogActionApproveReelsBatch
+    - LogActionRejectReelsBatch
+    - LogActionUpdateReelsStatus
+    - LogActionCreateReelSchedule
+    - LogActionCreateReelSchedulesBatch
+    - LogActionCreateReelImportsBatch
+    - LogActionCreateReelFromImport
+    - LogActionUpdateReelSchedule
+    - LogActionDeleteReelSchedule
+    - LogActionPublishReelFromSchedule
+  model.MarkAllReelNotificationsReadRequest:
+    properties:
+      reel_id:
+        type: string
+    required:
+    - reel_id
+    type: object
+  model.MarkNotificationReadRequest:
+    properties:
+      notification_id:
+        type: string
+    required:
+    - notification_id
+    type: object
+  model.MarkNotificationsReadRequest:
+    properties:
+      notification_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+    required:
+    - notification_ids
+    type: object
+  model.MarkReelCommentNotificationsReadRequest:
+    properties:
+      notification_ids:
+        items:
+          type: integer
+        minItems: 1
+        type: array
+    required:
+    - notification_ids
+    type: object
+  model.Media:
+    properties:
+      download_url:
+        type: string
+      duration:
+        type: integer
+      poster:
+        type: string
+      type:
+        description: image, video, etc.
+        type: string
+      url:
+        type: string
+    type: object
+  model.Message:
+    properties:
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      participants_readed:
+        items:
+          type: string
+        type: array
+      room_id:
+        type: string
+      sender_id:
+        type: string
+      timestamp:
+        type: string
+      type:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  model.NotificationListResponse:
+    properties:
+      notifications:
+        items:
+          $ref: '#/definitions/model.NotificationResponse'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total_count:
+        type: integer
+    type: object
+  model.NotificationResponse:
+    properties:
+      content:
+        type: string
+      created_at:
+        type: string
+      created_by:
+        type: string
+      id:
+        type: string
+      notification_id:
+        type: string
+      post_id:
+        type: string
+      read_at:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+      type:
+        type: string
+    type: object
+  model.NotificationSentStatus:
+    enum:
+    - unsent
+    - sent
+    - deleted
+    type: string
+    x-enum-varnames:
+    - NotificationSendStatusUnsent
+    - NotificationSendStatusSent
+    - NotificationSendStatusDeleted
+  model.NotifyVideoViewRequest:
+    properties:
+      current_time:
+        type: integer
+      view_event:
+        type: string
+    type: object
+  model.PostListResponse:
+    properties:
+      has_next:
+        type: boolean
+      next_cursor:
+        type: string
+      posts:
+        items:
+          $ref: '#/definitions/model.PostResponse'
+        type: array
+      total_count:
+        type: integer
+    type: object
+  model.PostResponse:
+    properties:
+      content:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      info:
+        type: string
+      is_allow_comment:
+        default: true
+        type: boolean
+      liked:
+        type: boolean
+      likes:
+        type: integer
+      media:
+        items:
+          $ref: '#/definitions/model.Media'
+        type: array
+      notification_status:
+        allOf:
+        - $ref: '#/definitions/model.NotificationSentStatus'
+        default: sent
+      oldest_unread_comment:
+        type: string
+      owner_id:
+        type: string
+      participants:
+        items:
+          type: string
+        type: array
+      peer_tube_video_uuid:
+        type: string
+      scheduled_at:
+        type: string
+      sound:
+        type: string
+      status:
+        $ref: '#/definitions/model.PostStatus'
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        type: string
+      total_comments:
+        type: integer
+      total_unread_comments:
+        type: integer
+      type:
+        $ref: '#/definitions/model.PostTypes'
+      updated_at:
+        type: string
+      value:
+        type: string
+    required:
+    - description
+    - participants
+    type: object
+  model.PostStatus:
+    enum:
+    - draft
+    - published
+    - private
+    - deleted
+    - archived
+    type: string
+    x-enum-varnames:
+    - PostStatusDraft
+    - PostStatusPublished
+    - PostStatusPrivate
+    - PostStatusDeleted
+    - PostStatusArchived
+  model.PostTypes:
+    enum:
+    - alert
+    - warning
+    - danger
+    - reel
+    type: string
+    x-enum-varnames:
+    - PostAlertType
+    - PostWarningType
+    - PostDangerType
+    - PostReelType
+  model.PostWithComments:
+    properties:
+      comments:
+        items:
+          $ref: '#/definitions/model.CommentReply'
+        type: array
+      content:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      info:
+        type: string
+      is_allow_comment:
+        default: true
+        type: boolean
+      is_read:
+        type: boolean
+      likes:
+        type: integer
+      media:
+        items:
+          $ref: '#/definitions/model.Media'
+        type: array
+      notification_id:
+        type: string
+      notification_status:
+        allOf:
+        - $ref: '#/definitions/model.NotificationSentStatus'
+        default: sent
+      owner_id:
+        type: string
+      participants:
+        items:
+          type: string
+        type: array
+      peer_tube_video_uuid:
+        type: string
+      scheduled_at:
+        type: string
+      sound:
+        type: string
+      status:
+        $ref: '#/definitions/model.PostStatus'
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        type: string
+      total_comments:
+        type: integer
+      type:
+        $ref: '#/definitions/model.PostTypes'
+      updated_at:
+        type: string
+      updated_by:
+        type: string
+      value:
+        type: string
+    required:
+    - description
+    - participants
+    type: object
+  model.RecommendationResponse:
+    properties:
+      all_recommendations:
+        items:
+          $ref: '#/definitions/model.KeywordRecommendation'
+        type: array
+      cbf_recommendations:
+        items:
+          $ref: '#/definitions/model.KeywordRecommendation'
+        type: array
+      cf_recommendations:
+        items:
+          $ref: '#/definitions/model.KeywordRecommendation'
+        type: array
+      has_next:
+        type: boolean
+      keyword:
+        type: string
+      next_cursor:
+        type: string
+      requested_at:
+        type: string
+      total:
+        type: integer
+      trending_keywords:
+        items:
+          $ref: '#/definitions/model.KeywordRecommendation'
+        type: array
+    type: object
+  model.RecordSearchRequest:
+    properties:
+      metadata:
+        additionalProperties: true
+        type: object
+      query:
+        type: string
+      type:
+        $ref: '#/definitions/model.SearchHistoryType'
+    required:
+    - query
+    - type
+    type: object
+  model.ReelApprovingStatus:
+    enum:
+    - pending
+    - approved
+    - rejected
+    type: string
+    x-enum-varnames:
+    - ReelApprovingStatusPending
+    - ReelApprovingStatusApproved
+    - ReelApprovingStatusRejected
+  model.ReelCursorResponse:
+    properties:
+      has_next:
+        type: boolean
+      next_cursor:
+        type: string
+      number_of_items:
+        type: integer
+      reels:
+        items:
+          $ref: '#/definitions/model.ReelResponse'
+        type: array
+      total:
+        type: integer
+    type: object
+  model.ReelImportSchedule:
+    properties:
+      description:
+        type: string
+      is_allow_comment:
+        type: boolean
+      media:
+        type: string
+      scheduled_at:
+        type: string
+      short_uuid:
+        type: string
+      status:
+        $ref: '#/definitions/model.ReelScheduleStatus'
+      tags:
+        items:
+          type: string
+        type: array
+      thumbnail:
+        type: string
+      title:
+        type: string
+      video_uuid:
+        type: string
+    type: object
+  model.ReelPaginationResponse:
+    properties:
+      page:
+        type: integer
+      page_size:
+        type: integer
+      reels:
+        items:
+          $ref: '#/definitions/model.ReelResponse'
+        type: array
+      total:
+        type: integer
+      total_page:
+        type: integer
+    type: object
+  model.ReelResponse:
+    properties:
+      approving_status:
+        $ref: '#/definitions/model.ReelApprovingStatus'
+      content:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      dislikes:
+        type: integer
+      id:
+        type: string
+      is_allow_comment:
+        default: true
+        type: boolean
+      liked:
+        type: boolean
+      likes:
+        type: integer
+      media:
+        items:
+          $ref: '#/definitions/model.Media'
+        type: array
+      notification_status:
+        $ref: '#/definitions/model.NotificationSentStatus'
+      oldest_unread_comment:
+        type: integer
+      owner:
+        $ref: '#/definitions/model.AuthorBaseInfoDto'
+      owner_id:
+        type: string
+      participants:
+        items:
+          type: string
+        type: array
+      peer_tube_video_uuid:
+        type: string
+      scheduled_at:
+        type: string
+      sound:
+        type: string
+      status:
+        $ref: '#/definitions/model.ReelStatus'
+      tags:
+        items:
+          type: string
+        type: array
+      thumbnail:
+        $ref: '#/definitions/model.Media'
+      title:
+        type: string
+      total_comments:
+        type: integer
+      total_unread_comments:
+        type: integer
+      type:
+        $ref: '#/definitions/model.PostTypes'
+      updated_at:
+        type: string
+      updated_by:
+        type: string
+      views:
+        type: integer
+    type: object
+  model.ReelSchedule:
+    properties:
+      created_at:
+        type: string
+      created_by:
+        type: string
+      id:
+        type: string
+      metadata:
+        $ref: '#/definitions/model.ReelImportSchedule'
+      reel_id:
+        type: string
+      scheduled_at:
+        type: string
+      status:
+        $ref: '#/definitions/model.ReelScheduleStatus'
+      updated_at:
+        type: string
+    type: object
+  model.ReelSchedulePaginationResponse:
+    properties:
+      page:
+        type: integer
+      page_size:
+        type: integer
+      schedules:
+        items:
+          $ref: '#/definitions/model.ReelSchedule'
+        type: array
+      total:
+        type: integer
+      total_page:
+        type: integer
+    type: object
+  model.ReelScheduleStatus:
+    enum:
+    - pending
+    - published
+    - failed
+    - pending_import
+    - imported
+    type: string
+    x-enum-varnames:
+    - ReelScheduleStatusPending
+    - ReelScheduleStatusPublished
+    - ReelScheduleStatusFailed
+    - ReelScheduleStatusPendingImport
+    - ReelScheduleStatusImported
+  model.ReelSort:
+    enum:
+    - asc
+    - desc
+    type: string
+    x-enum-varnames:
+    - ReelSortedASC
+    - ReelSortedDESC
+  model.ReelStatus:
+    enum:
+    - published
+    - draft
+    - private
+    - deleted
+    - archived
+    - liked
+    - disliked
+    - shared
+    - approved
+    - rejected
+    - pending
+    type: string
+    x-enum-varnames:
+    - Published
+    - Draft
+    - Private
+    - Deleted
+    - Archived
+    - Liked
+    - Disliked
+    - Shared
+    - Approved
+    - Rejected
+    - Pending
+  model.RejectReelArgs:
+    properties:
+      reason:
+        type: string
+      reel_id:
+        type: string
+    required:
+    - reel_id
+    type: object
+  model.RejectReelsArgs:
+    properties:
+      reason:
+        type: string
+      reel_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+    required:
+    - reel_ids
+    type: object
+  model.RepliedComment:
+    properties:
+      comment_left:
+        description: For tree nodes
+        type: integer
+      comment_right:
+        description: For tree nodes
+        type: integer
+      commenter:
+        $ref: '#/definitions/model.AuthorBaseInfoDto'
+      commenter_id:
+        type: string
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      liked:
+        description: Whether the requesting user has liked this comment
+        type: boolean
+      likes:
+        type: integer
+      parent_comment_id:
+        type: string
+      post_id:
+        type: string
+      replies:
+        type: integer
+      reply_to_comment:
+        $ref: '#/definitions/model.ReplyToComment'
+      reply_to_comment_id:
+        type: string
+      time_pin:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  model.ReplyToComment:
+    properties:
+      commenter:
+        $ref: '#/definitions/model.AuthorBaseInfoDto'
+      commenter_id:
+        type: string
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      likes:
+        type: integer
+      parent_comment_id:
+        type: string
+      post_id:
+        type: string
+      reply_to_comment_id:
+        type: string
+      time_pin:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  model.SearchHistoryCursorResponse:
+    properties:
+      cursor:
+        type: string
+      has_next:
+        type: boolean
+      history:
+        items:
+          $ref: '#/definitions/model.SearchHistoryResponse'
+        type: array
+      total:
+        type: integer
+    type: object
+  model.SearchHistoryListResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/model.SearchHistoryResponse'
+        type: array
+      page:
+        type: integer
+      size:
+        type: integer
+      total:
+        type: integer
+    type: object
+  model.SearchHistoryResponse:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      metadata:
+        additionalProperties: true
+        type: object
+      query:
+        type: string
+      type:
+        $ref: '#/definitions/model.SearchHistoryType'
+    type: object
+  model.SearchHistoryType:
+    enum:
+    - reel
+    type: string
+    x-enum-varnames:
+    - ReelSearchHistoryType
+  model.UpdateCommentRequest:
+    properties:
+      content:
+        type: string
+    required:
+    - content
+    type: object
+  model.UpdatePostRequest:
+    properties:
+      content:
+        type: string
+      media:
+        items:
+          $ref: '#/definitions/model.Media'
+        type: array
+      scheduledAt:
+        type: string
+      status:
+        $ref: '#/definitions/model.PostStatus'
+    type: object
+  model.UpdateReelScheduleArgs:
+    properties:
+      scheduled_at:
+        type: string
+      status:
+        $ref: '#/definitions/model.ReelScheduleStatus'
+    type: object
+  model.UpdateReelsStatusArgs:
+    properties:
+      reel_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+    required:
+    - reel_ids
+    type: object
+  model.UserReactToPost:
+    properties:
+      avatar:
+        type: string
+      email:
+        type: string
+      first_name:
+        type: string
+      id:
+        type: string
+      last_name:
+        type: string
+      reacted_at_time:
+        type: string
+    type: object
+  model.UserReactToPostCursorResponse:
+    properties:
+      has_next:
+        type: boolean
+      next_cursor:
+        type: string
+      total_count:
+        type: integer
+      users:
+        items:
+          $ref: '#/definitions/model.UserReactToPost'
+        type: array
+    type: object
+  response.ResponseData:
+    properties:
+      code:
+        type: integer
+      data: {}
+      message:
+        type: string
+      success:
+        type: boolean
+      timestamp:
+        type: integer
+    type: object
+  vo.ChannelsRes:
     properties:
       channels:
         items:
@@ -5108,6 +6344,35 @@ paths:
       summary: Approve multiple reels
       tags:
       - reels
+  /reels/dashboard/publish-batch:
+    post:
+      consumes:
+      - application/json
+      description: Update multiple reels status field (published, draft, private,
+        etc.)
+      parameters:
+      - description: Update reels status args
+        in: body
+        name: args
+        required: true
+        schema:
+          $ref: '#/definitions/model.UpdateReelsStatusArgs'
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Update reels status
+      tags:
+      - reels
   /reels/dashboard/reject:
     post:
       consumes:
@@ -5404,35 +6669,42 @@ paths:
       summary: Create multiple reel schedules
       tags:
       - reel-schedules
-  /reels/dashboard/update-status:
+  /reels/dashboard/schedules/imports/batch:
     post:
       consumes:
       - application/json
-      description: Update multiple reels status field (published, draft, private,
-        etc.)
+      description: Create multiple reel imports using media URLs instead of files
       parameters:
-      - description: Update reels status args
+      - description: Create reel imports batch request
         in: body
-        name: args
+        name: request
         required: true
         schema:
-          $ref: '#/definitions/ecom_internal_model.UpdateReelsStatusArgs'
+          $ref: '#/definitions/model.CreateReelImportsBatchArgs'
       produces:
       - application/json
       responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.CreateReelImportsBatchResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
             $ref: '#/definitions/ecom_pkg_response.ResponseData'
       security:
       - bearerToken: []
-      summary: Update reels status
+      summary: Create multiple reel imports with URLs
       tags:
-      - reels
+      - reel-schedules
   /reels/my-reels:
     get:
       consumes:

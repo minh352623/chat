@@ -17,6 +17,8 @@ type IPeerTubeService interface {
 	UpdateVideoStatusInPeerTube(ctx context.Context, reelID string, privacy model.PeerTubeVideoPrivacy, token string) error
 	UpdateVideoInPeerTube(ctx context.Context, reelID string, updateReq model.PeerTubeVideoUpdateRequest, userMapping *model.PeerTubeUserMapping) error
 	DeleteVideoFromPeerTube(ctx context.Context, reelID string) error
+	ImportVideoByURL(ctx context.Context, req model.PeerTubeImportRequest, token string) (*model.PeerTubeImportResponse, error)
+	WaitForVideoReady(ctx context.Context, videoUUID, token string) (*model.VideoDetailsResponse, error)
 }
 
 var (

@@ -212,7 +212,7 @@ func (s *peerTubeService) GetPeerTubeUserMapping(ctx context.Context, userID str
 	return mapping, nil
 }
 
-func (s *peerTubeService) waitForVideoReady(ctx context.Context, videoUUID, token string) (*model.VideoDetailsResponse, error) {
+func (s *peerTubeService) WaitForVideoReady(ctx context.Context, videoUUID, token string) (*model.VideoDetailsResponse, error) {
 	const maxRetries = 30
 	const retryInterval = 2 * time.Second
 
@@ -254,7 +254,7 @@ func (s *peerTubeService) UploadVideoPeerTube(
 		return nil, fmt.Errorf("failed to upload video chunk: %w", err)
 	}
 
-	videoDetails, err := s.waitForVideoReady(ctx, videoResp.Video.UUID, tokenResp.AccessToken)
+	videoDetails, err := s.WaitForVideoReady(ctx, videoResp.Video.UUID, tokenResp.AccessToken)
 
 	if err != nil {
 		return nil, fmt.Errorf("failed to wait for video ready: %w", err)
@@ -401,4 +401,13 @@ func generateSecurePassword(length int) (string, error) {
 		password[i] = charset[num.Int64()]
 	}
 	return string(password), nil
+}
+
+func (s *peerTubeService) ImportVideoByURL(ctx context.Context, req model.PeerTubeImportRequest, token string) (*model.PeerTubeImportResponse, error) {
+	response, err := s.peerTubeClient.ImportVideoByURL(ctx, req, token)
+	if err != nil {
+		return nil, fmt.Errorf("failed to import video: %w", err)
+	}
+
+	return response, nil
 }

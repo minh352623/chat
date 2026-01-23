@@ -1370,7 +1370,7 @@ func (c *ReelController) RejectReels(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusOK, results)
 }
 
-// UpdateReelsStatus godoc
+// PublishReelsStatus godoc
 // @Summary Update reels status
 // @Description Update multiple reels status field (published, draft, private, etc.)
 // @Tags reels
@@ -1380,8 +1380,8 @@ func (c *ReelController) RejectReels(ctx *gin.Context) {
 // @Param args body model.UpdateReelsStatusArgs true "Update reels status args"
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /reels/dashboard/update-status [post]
-func (c *ReelController) UpdateReelsStatus(ctx *gin.Context) {
+// @Router /reels/dashboard/publish-batch [post]
+func (c *ReelController) PublishReelsStatus(ctx *gin.Context) {
 	userInfo, err := auth.BindInternalUser(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
@@ -1397,7 +1397,7 @@ func (c *ReelController) UpdateReelsStatus(ctx *gin.Context) {
 
 	var results []interface{}
 	for _, reelID := range updateArgs.ReelIDs {
-		err := reels.ReelHandlerService().UpdateReelsStatus(ctx, *userInfo, []string{reelID}, updateArgs.Status)
+		err := reels.ReelHandlerService().UpdateReelsStatus(ctx, *userInfo, []string{reelID}, model.Published)
 		if err != nil {
 			results = append(results, map[string]interface{}{
 				"reel_id": reelID,
@@ -1408,7 +1408,7 @@ func (c *ReelController) UpdateReelsStatus(ctx *gin.Context) {
 			results = append(results, map[string]interface{}{
 				"reel_id": reelID,
 				"success": true,
-				"status":  updateArgs.Status,
+				"status":  model.Published,
 			})
 		}
 	}

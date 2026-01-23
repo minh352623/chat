@@ -332,7 +332,7 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		Sound:              args.Sound,
 		Tags:               tags,
 		Status:             args.Status,
-		Participants:       args.Participants,
+		Participants:       []string{},
 		IsAllowComment:     args.IsAllowComment,
 		ScheduledAt:        args.ScheduledAt,
 		NotificationStatus: model.NotificationSendStatusSent,
