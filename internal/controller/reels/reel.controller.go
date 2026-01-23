@@ -676,14 +676,14 @@ func (c *ReelController) CreateComment(ctx *gin.Context) {
 	isOwner := true
 	commentResponse.IsOwner = &isOwner
 	commentResponse.Commenter = model.AuthorBaseInfoDto{
-		ID:        commenterInfo.ID,
+		ID:        userInfo.Sub,
 		Email:     commenterInfo.Email,
 		FirstName: commenterInfo.FirstName,
 		LastName:  commenterInfo.LastName,
 		Avatar:    commenterInfo.Avatar,
 	}
 	commentResponse.ReelID = reelId
-	commentResponse.CommenterID = commenterInfo.ID.String()
+	commentResponse.CommenterID = userInfo.Sub.String()
 	redis.RedisService().Del(ctx, fmt.Sprintf("reels:%s:%s", reelId, "reel_response"))
 
 	response.SuccessResponse(ctx, http.StatusCreated, commentResponse)

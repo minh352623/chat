@@ -32,6 +32,7 @@ type IReelRepository interface {
 	CreateReelBaseStats(ctx context.Context, stats model.ReelBaseStats) error
 	UpdateReelBaseStats(ctx context.Context, stats model.ReelBaseStats) error
 	IncReelBaseStats(ctx context.Context, reelID string, inc bson.M) error
+	UpdateReelApprovingStatus(ctx context.Context, reelID string, status model.ReelApprovingStatus) error
 	NewApprovedReelRecord(ctx context.Context, args model.ApprovedReelsBaseInfo) (model.ApprovedReelsBaseInfo, error)
 	UpdateOneByID(ctx context.Context, reelArgs model.ReelBaseInfo) error
 	FindOneByID(ctx context.Context, reelID string, filter *bson.M) (model.ReelBaseInfo, error)
@@ -60,6 +61,32 @@ const (
 	DefaultSort   = "created_at"
 	DefaultSorted = model.ReelSortedDESC
 )
+
+func (reel *reelRepository) UpdateReelApprovingStatus(ctx context.Context, reelID string, status model.ReelApprovingStatus) error {
+	now := time.Now()
+	result, err := reel.db.Collection(reelCollection).UpdateOne(
+		ctx,
+		bson.M{
+			"_id": reelID,
+		},
+		bson.M{
+			"$set": bson.M{
+				"approving_status": status,
+				"updated_at":       now,
+			},
+		},
+	)
+
+	if err != nil {
+		return err
+	}
+
+	if result.MatchedCount == 0 {
+		return mongo.ErrNoDocuments
+	}
+
+	return nil
+}
 
 func (reel *reelRepository) ListCommentNotificationByCommentIds(ctx context.Context, commentIds []int, userID string) ([]model.ReelNotification, error) {
 	listNotifications, err := reel.db.Collection("user_notifications").Find(ctx, bson.M{
