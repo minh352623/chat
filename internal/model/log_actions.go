@@ -14,6 +14,8 @@ const (
 	// Reel schedule actions
 	LogActionCreateReelSchedule       LogActions = "create_reel_schedule"
 	LogActionCreateReelSchedulesBatch LogActions = "create_reel_schedules_batch"
+	LogActionCreateReelImportsBatch   LogActions = "create_reel_imports_batch"
+	LogActionCreateReelFromImport     LogActions = "create_reel_from_import"
 	LogActionUpdateReelSchedule       LogActions = "update_reel_schedule"
 	LogActionDeleteReelSchedule       LogActions = "delete_reel_schedule"
 	LogActionPublishReelFromSchedule  LogActions = "publish_reel_from_schedule"

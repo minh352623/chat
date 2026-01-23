@@ -34,19 +34,35 @@ const (
 type ReelScheduleStatus string
 
 const (
-	ReelScheduleStatusPending   ReelScheduleStatus = "pending"
-	ReelScheduleStatusPublished ReelScheduleStatus = "published"
-	ReelScheduleStatusFailed    ReelScheduleStatus = "failed"
+	ReelScheduleStatusPending       ReelScheduleStatus = "pending"
+	ReelScheduleStatusPublished     ReelScheduleStatus = "published"
+	ReelScheduleStatusFailed        ReelScheduleStatus = "failed"
+	ReelScheduleStatusPendingImport ReelScheduleStatus = "pending_import"
+	ReelScheduleStatusImported      ReelScheduleStatus = "imported"
 )
 
 type ReelSchedule struct {
-	ID          bson.ObjectID      `bson:"_id,omitempty" json:"id"`
-	ReelID      string             `bson:"reel_id" json:"reel_id"`
-	ScheduledAt time.Time          `bson:"scheduled_at" json:"scheduled_at"`
-	Status      ReelScheduleStatus `bson:"status" json:"status"`
-	CreatedAt   time.Time          `bson:"created_at" json:"created_at"`
-	UpdatedAt   time.Time          `bson:"updated_at" json:"updated_at"`
-	CreatedBy   string             `bson:"created_by" json:"created_by"`
+	ID          bson.ObjectID       `bson:"_id,omitempty" json:"id"`
+	ReelID      string              `bson:"reel_id" json:"reel_id"`
+	ScheduledAt time.Time           `bson:"scheduled_at" json:"scheduled_at"`
+	Status      ReelScheduleStatus  `bson:"status" json:"status"`
+	CreatedAt   time.Time           `bson:"created_at" json:"created_at"`
+	UpdatedAt   time.Time           `bson:"updated_at" json:"updated_at"`
+	CreatedBy   string              `bson:"created_by" json:"created_by"`
+	Metadata    *ReelImportSchedule `bson:"metadata" json:"metadata,omitempty"`
+}
+
+type ReelImportSchedule struct {
+	Title          string             `bson:"title" json:"title"`
+	Description    string             `bson:"description" json:"description,omitempty"`
+	Media          string             `bson:"media" json:"media"`
+	Thumbnail      string             `bson:"thumbnail" json:"thumbnail,omitempty"`
+	Tags           []string           `bson:"tags" json:"tags,omitempty"`
+	ScheduledAt    time.Time          `bson:"scheduled_at" json:"scheduled_at"`
+	IsAllowComment bool               `bson:"is_allow_comment" json:"is_allow_comment,omitempty"`
+	Status         ReelScheduleStatus `bson:"status" json:"status,omitempty"`
+	ShortUUID      string             `bson:"short_uuid" json:"short_uuid,omitempty"`
+	VideoUUID      uuid.UUID          `bson:"video_uuid" json:"video_uuid,omitempty"`
 }
 
 type CreateReelScheduleArgs struct {
@@ -57,6 +73,99 @@ type CreateReelScheduleArgs struct {
 type CreateReelScheduleItem struct {
 	ReelID      string    `json:"reel_id" binding:"required"`
 	ScheduledAt time.Time `json:"scheduled_at" binding:"required"`
+}
+
+type CreateReelImportItem struct {
+	Title          string    `json:"title" binding:"required"`
+	Description    string    `json:"description,omitempty"`
+	MediaURL       string    `json:"media" binding:"required,url"`
+	ThumbnailURL   string    `json:"thumbnail,omitempty"`
+	SoundURL       string    `json:"sound,omitempty"`
+	Tags           []string  `json:"tags,omitempty"`
+	ScheduledAt    time.Time `json:"scheduled_at" binding:"required"`
+	IsAllowComment bool      `json:"is_allow_comment"`
+}
+
+type CreateReelImportsBatchArgs struct {
+	Imports []CreateReelImportItem `json:"imports" binding:"required,min=1,max=50"`
+}
+
+type CreateReelImportsBatchResponse struct {
+	Successful   []ReelSchedule     `json:"successful"`
+	Failed       []BatchImportError `json:"failed"`
+	Total        int                `json:"total"`
+	SuccessCount int                `json:"success_count"`
+	FailureCount int                `json:"failure_count"`
+}
+
+type ReelImportResult struct {
+	ScheduleID  string    `json:"schedule_id"`
+	ReelID      string    `json:"reel_id,omitempty"`
+	ImportID    int       `json:"import_id,omitempty"`
+	VideoUUID   string    `json:"video_uuid,omitempty"`
+	Status      string    `json:"status"`
+	ScheduledAt time.Time `json:"scheduled_at"`
+}
+
+type BatchImportError struct {
+	Title       string `json:"title"`
+	ScheduledAt string `json:"scheduled_at"`
+	Error       string `json:"error"`
+}
+
+type PeerTubeImportRequest struct {
+	TargetURL string `json:"targetUrl" binding:"required,url"`
+	ChannelID int    `json:"channelId" binding:"required"`
+	Name      string `json:"name" binding:"required"`
+	Privacy   int    `json:"privacy" binding:"required"`
+	NSFW      bool   `json:"nsfw"`
+}
+
+type PeerTubeImportResponse struct {
+	ID        int                 `json:"id"`
+	TargetURL string              `json:"targetUrl"`
+	State     PeerTubeImportState `json:"state"`
+	Error     interface{}         `json:"error"`
+	UpdatedAt time.Time           `json:"updatedAt"`
+	CreatedAt time.Time           `json:"createdAt"`
+	Video     PeerTubeImportVideo `json:"video"`
+}
+
+type PeerTubeImportState struct {
+	ID    int    `json:"id"`
+	Label string `json:"label"`
+}
+
+type PeerTubeImportVideo struct {
+	ID          int                `json:"id"`
+	UUID        string             `json:"uuid"`
+	ShortUUID   string             `json:"shortUUID"`
+	URL         string             `json:"url"`
+	Name        string             `json:"name"`
+	Privacy     PeerTubePrivacy    `json:"privacy"`
+	NSFW        bool               `json:"nsfw"`
+	Description string             `json:"description"`
+	IsLocal     bool               `json:"isLocal"`
+	Duration    int                `json:"duration"`
+	Views       int                `json:"views"`
+	State       PeerTubeVideoState `json:"state"`
+	Channel     PeerTubeChannel    `json:"channel"`
+	Tags        []string           `json:"tags"`
+	CreatedAt   time.Time          `json:"createdAt"`
+	UpdatedAt   time.Time          `json:"updatedAt"`
+}
+
+type PeerTubeVideoState struct {
+	ID    int    `json:"id"`
+	Label string `json:"label"`
+}
+
+type PeerTubeChannel struct {
+	ID          int    `json:"id"`
+	Name        string `json:"name"`
+	DisplayName string `json:"displayName"`
+	URL         string `json:"url"`
+	Host        string `json:"host"`
 }
 
 type CreateReelSchedulesBatchArgs struct {
@@ -195,16 +304,12 @@ type CreateReelArgs struct {
 	Thumbnail      FileUpload           `json:"thumbnail,omitempty"`
 	Sound          string               `json:"sound,omitempty"`
 	Title          string               `json:"title" bson:"title" binding:"required"`
-	Info           string               `json:"info" bson:"info"`
-	Value          string               `json:"value" bson:"value"`
 	Description    string               `json:"description" bson:"description"`
 	Tags           []string             `json:"tags" bson:"tags" binding:"omitempty,min=1,max=4"`
 	Status         ReelStatus           `bson:"status" json:"status" binding:"oneof=published draft private archived"`
 	ApprovedStatus *ReelApprovingStatus `json:"approved_status" bson:"approved_status" binding:"omitempty"`
-	Participants   []string             `json:"participants" bson:"participants"`
-	//Conditions     ConditionDto `json:"conditions" bson:"conditions"`
-	ScheduledAt    *time.Time `json:"scheduled_at" bson:"scheduled_at" binding:"omitempty"`
-	IsAllowComment bool       `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
+	ScheduledAt    *time.Time           `json:"scheduled_at" bson:"scheduled_at" binding:"omitempty"`
+	IsAllowComment bool                 `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
 }
 
 type ReelResponse struct {

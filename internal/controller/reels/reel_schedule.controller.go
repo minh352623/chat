@@ -142,6 +142,68 @@ func (c *ReelScheduleController) CreateReelSchedulesBatch(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusCreated, result)
 }
 
+// CreateReelImportsBatch godoc
+// @Summary Create multiple reel imports with URLs
+// @Description Create multiple reel imports using media URLs instead of files
+// @Tags reel-schedules
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param request body model.CreateReelImportsBatchArgs true "Create reel imports batch request"
+// @Success 201 {object} model.CreateReelImportsBatchResponse
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/schedules/imports/batch [post]
+func (c *ReelScheduleController) CreateReelImportsBatch(ctx *gin.Context) {
+	userInfo, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	var req model.CreateReelImportsBatchArgs
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	if len(req.Imports) > 50 {
+		response.ErrorResponse(ctx, response.InvalidRequest, "Maximum 50 imports allowed per batch")
+		return
+	}
+
+	result, err := reels.ReelScheduleService().CreateReelImportsBatch(ctx, userInfo.Sub.String(), req)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InternalServerError, err.Error())
+		return
+	}
+
+	logEntry := model.Log{
+		Who:    userInfo.Sub.String(),
+		Action: model.LogActionCreateReelImportsBatch,
+		Email:  userInfo.Email,
+		Before: nil,
+		After: map[string]interface{}{
+			"total_imports": result.Total,
+			"success_count": result.SuccessCount,
+			"failure_count": result.FailureCount,
+			"successful_ids": func() []string {
+				ids := make([]string, len(result.Successful))
+				for i, importResult := range result.Successful {
+					ids[i] = importResult.ID.Hex()
+				}
+				return ids
+			}(),
+		},
+	}
+	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+		global.Logger.Error("Failed to create log entry for create reel imports batch", zap.Error(err))
+	}
+
+	response.SuccessResponse(ctx, http.StatusCreated, result)
+}
+
 // ListReelSchedules godoc
 // @Summary List reel schedules
 // @Description Get paginated list of reel schedules with optional filters
