@@ -48,6 +48,12 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		reelCommentsRouter.POST("/read-all", reels.Reels.MarkAllReelNotificationsAsRead)
 	}
 
+	sysDashboardUserRouter := Router.Group("reels/dashboard")
+	sysDashboardUserRouter.Use(middlewares.JwtAuthMiddleware())
+	{
+		sysDashboardUserRouter.POST("", reels.Reels.CreateReelForDashboard)
+	}
+
 	sysDashboardRouter := Router.Group("reels/dashboard")
 	sysDashboardRouter.Use(middlewares.JWTAuth())
 	{

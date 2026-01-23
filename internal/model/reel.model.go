@@ -114,11 +114,13 @@ type BatchImportError struct {
 }
 
 type PeerTubeImportRequest struct {
-	TargetURL string `json:"targetUrl" binding:"required,url"`
-	ChannelID int    `json:"channelId" binding:"required"`
-	Name      string `json:"name" binding:"required"`
-	Privacy   int    `json:"privacy" binding:"required"`
-	NSFW      bool   `json:"nsfw"`
+	TargetURL     string   `json:"targetUrl" binding:"required,url"`
+	ThumbnailFile string   `json:"thumbnailfile" binding:"omitempty,url"`
+	ChannelID     int      `json:"channelId" binding:"required"`
+	Name          string   `json:"name" binding:"required"`
+	Tags          []string `json:"tags" binding:"required"`
+	Privacy       int      `json:"privacy" binding:"required"`
+	NSFW          bool     `json:"nsfw"`
 }
 
 type PeerTubeImportResponse struct {
@@ -297,6 +299,20 @@ type FileUpload struct {
 	Filename  *string `json:"filename" bson:"filename" binding:"omitempty"`
 }
 
+type CreateReelForDashboardArgs struct {
+	Content        string               `json:"content" binding:"omitempty"`
+	Media          []string             `json:"media" binding:"required"`
+	Thumbnail      string               `json:"thumbnail" binding:"omitempty,url"`
+	Sound          string               `json:"sound" binding:"omitempty,url"`
+	Title          string               `json:"title" binding:"required"`
+	Description    string               `json:"description" binding:"omitempty"`
+	Tags           []string             `json:"tags" binding:"omitempty,min=1,max=4"`
+	Status         ReelStatus           `bson:"status" binding:"required,oneof=published draft private archived"`
+	ApprovedStatus *ReelApprovingStatus `json:"approved_status" binding:"omitempty"`
+	ScheduledAt    *time.Time           `json:"scheduled_at" binding:"omitempty"`
+	IsAllowComment bool                 `json:"is_allow_comment" binding:"omitempty" default:"true"`
+}
+
 type CreateReelArgs struct {
 	Content        string               `json:"content" binding:"omitempty"`
 	Media          []FileUpload         `json:"media,omitempty"`
@@ -382,6 +398,7 @@ type ReelBaseInfo struct {
 	ScheduledAt        *time.Time             `json:"scheduled_at" bson:"scheduled_at" binding:"omitempty"`
 	NotificationStatus NotificationSentStatus `json:"notification_status" bson:"notification_status"`
 	PeerTubeVideoUUID  *string                `bson:"peer_tube_video_uuid,omitempty" json:"peer_tube_video_uuid,omitempty"`
+	Metadata           *PeerTubeImportRequest `bson:"metadata" json:"metadata,omitempty"`
 }
 
 type ReelBaseStats struct {

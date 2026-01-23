@@ -37,6 +37,49 @@ func NewReelController() *ReelController {
 	return &ReelController{}
 }
 
+// CreateReelForDashboard CreatePost godoc
+// @Summary Create a new reel
+// @Description Create a new reel with the provided content and media files
+// @Tags reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param api_key query string true "Api key"
+// @Param body body model.CreateReelForDashboardArgs true "Create Pending Reel For dashboard"
+// @Success 201 {object} model.ReelResponse
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard [post]
+// @Security bearerToken
+func (c *ReelController) CreateReelForDashboard(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	var reelArgs model.CreateReelForDashboardArgs
+
+	if err := ctx.ShouldBindJSON(&reelArgs); err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	newReal, err := reels.ReelHandlerService().CreateReelForDashboard(ctx, *userInfo, reelArgs, apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusCreated, newReal)
+}
+
 // CreateReelForAdmin CreatePost godoc
 // @Summary Create a new reel
 // @Description Create a new reel with the provided content and media files
@@ -1260,7 +1303,7 @@ func (c *ReelController) ApproveReels(ctx *gin.Context) {
 			ApprovingStatus: model.ReelApprovingStatusApproved,
 		}
 
-		_, res, err := reels.ReelHandlerService().ApprovingReelStatus(ctx, userInfo.Sub.String(), approvedArgs)
+		_, res, err := reels.ReelHandlerService().ApprovingReelStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
 		if err != nil {
 			results = append(results, map[string]interface{}{
 				"reel_id": reelID,
