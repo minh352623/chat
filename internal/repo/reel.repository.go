@@ -39,6 +39,8 @@ type IReelRepository interface {
 	UpdateOneByID(ctx context.Context, reelArgs model.ReelBaseInfo) error
 	FindOneByID(ctx context.Context, reelID string, filter *bson.M) (model.ReelBaseInfo, error)
 	FindOnePendingByID(ctx context.Context, reelID string, filter *bson.M) (model.ReelBaseInfo, error)
+	FindPendingReelsWithPagination(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
+	CountPendingReels(ctx context.Context, filter bson.M) (int64, error)
 	GetTotalComments(ctx context.Context, reelID string) (int64, error)
 	UpdateReelByID(ctx context.Context, reelID string, reelInfo model.ReelBaseInfo) error
 	FindManyWithCursor(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
@@ -1000,4 +1002,28 @@ func (reel *reelRepository) FindReelSchedules(ctx context.Context, filter bson.M
 
 func (reel *reelRepository) CountReelSchedules(ctx context.Context, filter bson.M) (int64, error) {
 	return reel.db.Collection(reelScheduleCollection).CountDocuments(ctx, filter)
+}
+
+func (reel *reelRepository) FindPendingReelsWithPagination(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error) {
+	cursor, err := reel.db.Collection(pendingReelCollection).Find(ctx, filter, opts)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	var listReels []model.ReelBaseInfo
+	if err := cursor.All(ctx, &listReels); err != nil {
+		return nil, err
+	}
+
+	return listReels, nil
+}
+
+func (reel *reelRepository) CountPendingReels(ctx context.Context, filter bson.M) (int64, error) {
+	count, err := reel.db.Collection(pendingReelCollection).CountDocuments(ctx, filter)
+	if err != nil {
+		return 0, nil
+	}
+
+	return count, nil
 }
