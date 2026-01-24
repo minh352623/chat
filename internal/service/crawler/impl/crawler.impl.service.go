@@ -146,6 +146,70 @@ func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVide
 	return &response, nil
 }
 
+// GetVideo fetches a single video detail from the crawler API
+func (s *CrawlerService) GetVideo(ctx context.Context, videoID int) (*model.CrawledVideo, error) {
+	// Build URL
+	url := fmt.Sprintf("%s/api/videos/%d", s.baseURL, videoID)
+
+	global.Logger.Info("Fetching video detail from crawler API",
+		zap.String("url", url),
+		zap.Int("video_id", videoID),
+	)
+
+	// Create HTTP request with context
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		global.Logger.Error("Failed to create HTTP request", zap.Error(err))
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+
+	// Set headers
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+
+	// Execute request
+	resp, err := s.httpClient.Do(req)
+	if err != nil {
+		global.Logger.Error("Failed to execute HTTP request", zap.Error(err))
+		return nil, fmt.Errorf("failed to fetch video: %w", err)
+	}
+	defer resp.Body.Close()
+
+	// Check status code
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		global.Logger.Error("Unexpected status code from crawler API",
+			zap.Int("status_code", resp.StatusCode),
+			zap.String("response_body", string(body)),
+		)
+		return nil, fmt.Errorf("unexpected status code %d: %s", resp.StatusCode, string(body))
+	}
+
+	// Read response body
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		global.Logger.Error("Failed to read response body", zap.Error(err))
+		return nil, fmt.Errorf("failed to read response: %w", err)
+	}
+
+	// Parse JSON response
+	var video model.CrawledVideo
+	if err := json.Unmarshal(body, &video); err != nil {
+		global.Logger.Error("Failed to parse JSON response",
+			zap.Error(err),
+			zap.String("response_body", string(body)),
+		)
+		return nil, fmt.Errorf("failed to parse response: %w", err)
+	}
+
+	global.Logger.Info("Successfully fetched video detail",
+		zap.Int("id", video.ID),
+		zap.String("video_id", video.VideoID),
+	)
+
+	return &video, nil
+}
+
 // MarkVideoAsReviewed marks a video as previewed/reviewed
 func (s *CrawlerService) MarkVideoAsReviewed(ctx context.Context, videoID int, req model.MarkVideoPreviewRequest) (*model.MarkVideoPreviewResponse, error) {
 	// Build URL

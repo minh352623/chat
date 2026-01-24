@@ -3057,6 +3057,10 @@ paths:
         minimum: 1
         name: page_size
         type: integer
+      - description: Search query
+        in: query
+        name: search
+        type: string
       produces:
       - application/json
       responses:
@@ -3073,6 +3077,36 @@ paths:
           schema:
             $ref: '#/definitions/response.ResponseData'
       summary: Get videos from crawler
+      tags:
+      - Admin - Crawler
+  /crawler/videos/{video_id}:
+    get:
+      consumes:
+      - application/json
+      description: Fetch detailed information for a specific video from the crawler
+        API
+      parameters:
+      - description: Video ID
+        in: path
+        name: video_id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.CrawledVideo'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      summary: Get video detailed information
       tags:
       - Admin - Crawler
   /crawler/videos/{video_id}/preview:
