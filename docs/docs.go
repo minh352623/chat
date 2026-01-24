@@ -1745,6 +1745,141 @@ const docTemplate = `{
                 }
             }
         },
+        "/crawler/videos": {
+            "get": {
+                "description": "Fetch list of videos from the crawler API with pagination and sorting",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "crawler"
+                ],
+                "summary": "Get videos from crawler",
+                "parameters": [
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "description": "Number of videos to fetch (default: 50, max: 100)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "created_at",
+                            "published_at"
+                        ],
+                        "type": "string",
+                        "default": "created_at",
+                        "description": "Sort field",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "type": "string",
+                        "default": "desc",
+                        "description": "Sort order",
+                        "name": "sort_order",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "description": "Page number (default: 1)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "description": "Page size (default: 50, max: 100)",
+                        "name": "page_size",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.CrawlerVideosResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/crawler/videos/{video_id}/preview": {
+            "patch": {
+                "description": "Mark a video as previewed (reviewed) in the crawler system",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "crawler"
+                ],
+                "summary": "Mark video as reviewed/previewed",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Video ID",
+                        "name": "video_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Mark preview request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.MarkVideoPreviewRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.MarkVideoPreviewResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/logs": {
             "post": {
                 "description": "Create log",
@@ -8030,6 +8165,76 @@ const docTemplate = `{
                 }
             }
         },
+        "model.CrawledVideo": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "download_attempts": {
+                    "type": "integer"
+                },
+                "download_error": {
+                    "type": "string"
+                },
+                "download_status": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "is_previewed": {
+                    "type": "boolean"
+                },
+                "is_published": {
+                    "type": "boolean"
+                },
+                "original_url": {
+                    "type": "string"
+                },
+                "platform": {
+                    "type": "string"
+                },
+                "publish_attempts": {
+                    "type": "integer"
+                },
+                "publish_error": {
+                    "type": "string"
+                },
+                "publish_metadata": {
+                    "$ref": "#/definitions/model.PublishMetadata"
+                },
+                "published_at": {
+                    "type": "string"
+                },
+                "storage_url": {
+                    "type": "string"
+                },
+                "thumbnail_url": {
+                    "type": "string"
+                },
+                "video_id": {
+                    "type": "string"
+                },
+                "video_metadata": {
+                    "$ref": "#/definitions/model.VideoMetadata"
+                }
+            }
+        },
+        "model.CrawlerVideosResponse": {
+            "type": "object",
+            "properties": {
+                "pagination": {
+                    "$ref": "#/definitions/model.Pagination"
+                },
+                "videos": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.CrawledVideo"
+                    }
+                }
+            }
+        },
         "model.CreateCommentRequest": {
             "type": "object",
             "required": [
@@ -8496,6 +8701,39 @@ const docTemplate = `{
                 }
             }
         },
+        "model.MarkVideoPreviewRequest": {
+            "type": "object",
+            "required": [
+                "is_previewed",
+                "message",
+                "video_id"
+            ],
+            "properties": {
+                "is_previewed": {
+                    "type": "boolean"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "video_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "model.MarkVideoPreviewResponse": {
+            "type": "object",
+            "properties": {
+                "is_previewed": {
+                    "type": "boolean"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "video_id": {
+                    "type": "integer"
+                }
+            }
+        },
         "model.Media": {
             "type": "object",
             "properties": {
@@ -8510,6 +8748,26 @@ const docTemplate = `{
                 },
                 "type": {
                     "description": "image, video, etc.",
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.MediaItem": {
+            "type": "object",
+            "properties": {
+                "download_url": {
+                    "type": "string"
+                },
+                "duration": {
+                    "type": "integer"
+                },
+                "poster": {
+                    "type": "string"
+                },
+                "type": {
                     "type": "string"
                 },
                 "url": {
@@ -8628,6 +8886,23 @@ const docTemplate = `{
                 },
                 "view_event": {
                     "type": "string"
+                }
+            }
+        },
+        "model.Pagination": {
+            "type": "object",
+            "properties": {
+                "page": {
+                    "type": "integer"
+                },
+                "page_size": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                },
+                "total_page": {
+                    "type": "integer"
                 }
             }
         },
@@ -8913,6 +9188,111 @@ const docTemplate = `{
                 },
                 "value": {
                     "type": "string"
+                }
+            }
+        },
+        "model.PublishData": {
+            "type": "object",
+            "properties": {
+                "approving_status": {
+                    "type": "string"
+                },
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "dislikes": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_allow_comment": {
+                    "type": "boolean"
+                },
+                "liked": {
+                    "type": "boolean"
+                },
+                "likes": {
+                    "type": "integer"
+                },
+                "media": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.MediaItem"
+                    }
+                },
+                "notification_status": {
+                    "type": "string"
+                },
+                "oldest_unread_comment": {
+                    "type": "integer"
+                },
+                "owner": {},
+                "owner_id": {
+                    "type": "string"
+                },
+                "participants": {},
+                "scheduled_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "thumbnail": {
+                    "$ref": "#/definitions/model.MediaItem"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "total_comments": {
+                    "type": "integer"
+                },
+                "total_unread_comments": {
+                    "type": "integer"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "updated_by": {
+                    "type": "string"
+                },
+                "views": {
+                    "type": "integer"
+                }
+            }
+        },
+        "model.PublishMetadata": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/model.PublishData"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "success": {
+                    "type": "boolean"
+                },
+                "timestamp": {
+                    "type": "integer"
                 }
             }
         },
@@ -9658,6 +10038,32 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/model.UserReactToPost"
                     }
+                }
+            }
+        },
+        "model.VideoMetadata": {
+            "type": "object",
+            "properties": {
+                "artists": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "channel_url": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "duration": {
+                    "type": "integer"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "uploader": {
+                    "type": "string"
                 }
             }
         },

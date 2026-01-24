@@ -1,0 +1,29 @@
+package crawler
+
+import (
+	"context"
+	"ecom/internal/model"
+)
+
+type ICrawlerService interface {
+	// GetVideos fetches videos from the crawler API with pagination and sorting
+	GetVideos(ctx context.Context, params model.CrawlerVideoParams) (*model.CrawlerVideosResponse, error)
+
+	// MarkVideoAsReviewed marks a video as previewed/reviewed
+	MarkVideoAsReviewed(ctx context.Context, videoID int, req model.MarkVideoPreviewRequest) (*model.MarkVideoPreviewResponse, error)
+}
+
+var localCrawlerService ICrawlerService
+
+// InitCrawlerService initializes the crawler service
+func InitCrawlerService(service ICrawlerService) {
+	localCrawlerService = service
+}
+
+// CrawlerService returns the initialized crawler service
+func CrawlerService() ICrawlerService {
+	if localCrawlerService == nil {
+		panic("ICrawlerService not initialized")
+	}
+	return localCrawlerService
+}
