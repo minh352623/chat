@@ -32,65 +32,65 @@ func NewTokenImplHandler() user.ITokenHandler {
 }
 
 func (h *tokenImplHandler) RequestAccessToken(ctx context.Context, req *dtos.LoginRequestDTO) (*dtos.TokenResponseDTO, error) {
-	user, err := h.userRepo.FindByUsername(ctx, req.Username)
+	userInfo, err := h.userRepo.FindByUsernameAndEmail(ctx, req.Username)
 	if err != nil {
 		if errors.Is(err, mongo.ErrNoDocuments) {
 			global.Logger.Error("User not found", zap.String("username", req.Username))
 			return nil, errors.New("invalid credentials")
 		}
-		global.Logger.Error("Failed to find user", zap.Error(err))
+		global.Logger.Error("Failed to find userInfo", zap.Error(err))
 		return nil, errors.New("database error")
 	}
 
-	if user.IsDeleted {
-		return nil, errors.New("user account is deleted")
+	if userInfo.IsDeleted {
+		return nil, errors.New("userInfo account is deleted")
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Password)); err != nil {
+	if err := bcrypt.CompareHashAndPassword([]byte(userInfo.Password), []byte(req.Password)); err != nil {
 		global.Logger.Error("Password verification failed", zap.String("username", req.Username))
 		return nil, errors.New("invalid credentials")
 	}
 
-	// Check if user has existing valid tokens
-	existingTokens, err := h.getExistingValidTokens(ctx, user.ID)
+	// Check if userInfo has existing valid tokens
+	existingTokens, err := h.getExistingValidTokens(ctx, userInfo.ID)
 	if err == nil && existingTokens != nil {
-		global.Logger.Info("Returning existing valid tokens", zap.String("userId", user.ID))
+		global.Logger.Info("Returning existing valid tokens", zap.String("userId", userInfo.ID))
 		return existingTokens, nil
 	}
 
 	// Generate new tokens only if no valid tokens exist
-	accessToken, expiresIn, err := h.generateAccessToken(user)
+	accessToken, expiresIn, err := h.generateAccessToken(userInfo)
 	if err != nil {
 		global.Logger.Error("Failed to generate access token", zap.Error(err))
 		return nil, errors.New("failed to generate token")
 	}
 
-	refreshToken, err := h.generateRefreshToken(user)
+	refreshToken, err := h.generateRefreshToken(userInfo)
 	if err != nil {
 		global.Logger.Error("Failed to generate refresh token", zap.Error(err))
 		return nil, errors.New("failed to generate token")
 	}
 
 	// Store refresh token and token mapping
-	if err := h.storeRefreshToken(ctx, user.ID, refreshToken); err != nil {
+	if err := h.storeRefreshToken(ctx, userInfo.ID, refreshToken); err != nil {
 		global.Logger.Error("Failed to store refresh token", zap.Error(err))
 	}
 
-	if err := h.storeTokenMapping(ctx, user.ID, accessToken, refreshToken); err != nil {
+	if err := h.storeTokenMapping(ctx, userInfo.ID, accessToken, refreshToken); err != nil {
 		global.Logger.Error("Failed to store token mapping", zap.Error(err))
 	}
 
-	global.Logger.Info("User logged in successfully with new tokens", zap.String("userId", user.ID), zap.String("username", user.Username))
+	global.Logger.Info("User logged in successfully with new tokens", zap.String("userId", userInfo.ID), zap.String("username", userInfo.Username))
 
 	return &dtos.TokenResponseDTO{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
 		TokenType:    "Bearer",
 		ExpiresIn:    expiresIn,
-		User:         user,
-		Email:        user.Email,
-		GivenName:    user.FirstName,
-		FamilyName:   user.LastName,
+		User:         userInfo,
+		Email:        userInfo.Email,
+		GivenName:    userInfo.FirstName,
+		FamilyName:   userInfo.LastName,
 	}, nil
 }
 
@@ -114,7 +114,7 @@ func (h *tokenImplHandler) RefreshAccessToken(ctx context.Context, req *dtos.Ref
 	//	}
 	//}
 
-	userBaseInfo, err := h.userRepo.FindByUsername(ctx, claims.Username)
+	userBaseInfo, err := h.userRepo.FindByUsernameAndEmail(ctx, claims.Username)
 	if err != nil {
 		global.Logger.Error("User not found during refresh", zap.String("username", claims.Username))
 		return nil, errors.New("user not found")

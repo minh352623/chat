@@ -59,7 +59,7 @@ func (h *userImplHandler) Register(ctx context.Context, req *dtos.RegisterDTO) (
 	}
 
 	// Check if username already exists
-	existingUser, err := h.userRepo.FindByUsername(ctx, req.Username)
+	existingUser, err := h.userRepo.FindByUsernameAndEmail(ctx, req.Username)
 	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
 		global.Logger.Error("Failed to check existing username", zap.Error(err))
 		return nil, ErrDatabaseError
