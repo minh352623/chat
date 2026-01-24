@@ -4774,6 +4774,73 @@ const docTemplate = `{
                 }
             }
         },
+        "/reels/dashboard": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    },
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Create a new reel with the provided content and media files",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Create a new reel",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "description": "Create Pending Reel For dashboard",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.CreateReelForDashboardArgs"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/model.ReelResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/reels/dashboard/approve": {
             "post": {
                 "security": [
@@ -4845,6 +4912,51 @@ const docTemplate = `{
                         "required": true,
                         "schema": {
                             "$ref": "#/definitions/model.ApproveReelsArgs"
+                        }
+                    }
+                ],
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/reels/dashboard/publish-batch": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Update multiple reels status field (published, draft, private, etc.)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Update reels status",
+                "parameters": [
+                    {
+                        "description": "Update reels status args",
+                        "name": "args",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.UpdateReelsStatusArgs"
                         }
                     }
                 ],
@@ -5385,51 +5497,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/reels/dashboard/update-status": {
-            "post": {
-                "security": [
-                    {
-                        "bearerToken": []
-                    }
-                ],
-                "description": "Update multiple reels status field (published, draft, private, etc.)",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "reels"
-                ],
-                "summary": "Update reels status",
-                "parameters": [
-                    {
-                        "description": "Update reels status args",
-                        "name": "args",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/model.UpdateReelsStatusArgs"
-                        }
-                    }
-                ],
-                "responses": {
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    }
-                }
-            }
-        },
         "/reels/my-reels": {
             "get": {
                 "security": [
@@ -5548,6 +5615,149 @@ const docTemplate = `{
                 "responses": {
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/reels/pending": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get pending reels from the reels_pending_status collection with pagination support",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Get pending reels with pagination",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            "pending",
+                            "approved",
+                            "rejected"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "ReelApprovingStatusPending",
+                            "ReelApprovingStatusApproved",
+                            "ReelApprovingStatusRejected"
+                        ],
+                        "name": "approving_status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "search",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "ReelSortedASC",
+                            "ReelSortedDESC"
+                        ],
+                        "name": "sorted",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "published",
+                            "draft",
+                            "private",
+                            "deleted",
+                            "archived",
+                            "liked",
+                            "disliked",
+                            "shared",
+                            "approved",
+                            "rejected",
+                            "pending"
+                        ],
+                        "type": "string",
+                        "x-enum-varnames": [
+                            "Published",
+                            "Draft",
+                            "Private",
+                            "Deleted",
+                            "Archived",
+                            "Liked",
+                            "Disliked",
+                            "Shared",
+                            "Approved",
+                            "Rejected",
+                            "Pending"
+                        ],
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "tags",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.ReelPaginationResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
                         "schema": {
                             "$ref": "#/definitions/response.ResponseData"
                         }
@@ -7777,6 +7987,68 @@ const docTemplate = `{
                 }
             }
         },
+        "model.CreateReelForDashboardArgs": {
+            "type": "object",
+            "required": [
+                "media",
+                "status",
+                "title"
+            ],
+            "properties": {
+                "approved_status": {
+                    "$ref": "#/definitions/model.ReelApprovingStatus"
+                },
+                "content": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "is_allow_comment": {
+                    "type": "boolean",
+                    "default": true
+                },
+                "media": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "scheduled_at": {
+                    "type": "string"
+                },
+                "sound": {
+                    "type": "string"
+                },
+                "status": {
+                    "enum": [
+                        "published",
+                        "draft",
+                        "private",
+                        "archived"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/model.ReelStatus"
+                        }
+                    ]
+                },
+                "tags": {
+                    "type": "array",
+                    "maxItems": 4,
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "thumbnail": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
         "model.CreateReelImportItem": {
             "type": "object",
             "required": [
@@ -8198,6 +8470,42 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "view_event": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.PeerTubeImportRequest": {
+            "type": "object",
+            "required": [
+                "channelId",
+                "name",
+                "privacy",
+                "tags",
+                "targetUrl"
+            ],
+            "properties": {
+                "channelId": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "nsfw": {
+                    "type": "boolean"
+                },
+                "privacy": {
+                    "type": "integer"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "targetUrl": {
+                    "type": "string"
+                },
+                "thumbnailfile": {
                     "type": "string"
                 }
             }
@@ -8649,6 +8957,9 @@ const docTemplate = `{
                         "$ref": "#/definitions/model.Media"
                     }
                 },
+                "metadata": {
+                    "$ref": "#/definitions/model.PeerTubeImportRequest"
+                },
                 "notification_status": {
                     "$ref": "#/definitions/model.NotificationSentStatus"
                 },
@@ -9061,8 +9372,7 @@ const docTemplate = `{
         "model.UpdateReelsStatusArgs": {
             "type": "object",
             "required": [
-                "reel_ids",
-                "status"
+                "reel_ids"
             ],
             "properties": {
                 "reel_ids": {
@@ -9071,26 +9381,6 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
-                },
-                "status": {
-                    "enum": [
-                        "published",
-                        "draft",
-                        "private",
-                        "deleted",
-                        "archived",
-                        "liked",
-                        "disliked",
-                        "shared",
-                        "approved",
-                        "rejected",
-                        "pending"
-                    ],
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/model.ReelStatus"
-                        }
-                    ]
                 }
             }
         },

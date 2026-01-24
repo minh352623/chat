@@ -21,6 +21,7 @@ import (
 
 const (
 	reelCollection               = "reels"
+	pendingReelCollection        = "reels_pending_status"
 	reelStatsCollection          = "reel_stats"
 	reelSearchHistoryCollection  = "reel_search_history"
 	reelApprovedStatusCollection = "reels_approved_status"
@@ -37,6 +38,9 @@ type IReelRepository interface {
 	NewApprovedReelRecord(ctx context.Context, args model.ApprovedReelsBaseInfo) (model.ApprovedReelsBaseInfo, error)
 	UpdateOneByID(ctx context.Context, reelArgs model.ReelBaseInfo) error
 	FindOneByID(ctx context.Context, reelID string, filter *bson.M) (model.ReelBaseInfo, error)
+	FindOnePendingByID(ctx context.Context, reelID string, filter *bson.M) (model.ReelBaseInfo, error)
+	FindPendingReelsWithPagination(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
+	CountPendingReels(ctx context.Context, filter bson.M) (int64, error)
 	GetTotalComments(ctx context.Context, reelID string) (int64, error)
 	UpdateReelByID(ctx context.Context, reelID string, reelInfo model.ReelBaseInfo) error
 	FindManyWithCursor(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
@@ -60,6 +64,8 @@ type IReelRepository interface {
 	FindReelSchedules(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelSchedule, error)
 	CountReelSchedules(ctx context.Context, filter bson.M) (int64, error)
 	UpdateReelImportSchedule(ctx context.Context, scheduleID bson.ObjectID, update bson.M) error
+	UpdatePendingReelStatusForDashboard(ctx context.Context, reelTmpID string, reelBaseInfo model.ReelBaseInfo) error
+	CreateReelBaseInfoPendingRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo) (model.ReelBaseInfo, error)
 }
 
 type reelRepository struct {
@@ -71,6 +77,38 @@ const (
 	DefaultSort   = "created_at"
 	DefaultSorted = model.ReelSortedDESC
 )
+
+func (reel *reelRepository) CreateReelBaseInfoPendingRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo) (model.ReelBaseInfo, error) {
+	_, err := reel.db.Collection(pendingReelCollection).InsertOne(ctx, reelBaseInfo)
+	if err != nil {
+		return model.ReelBaseInfo{}, err
+	}
+
+	return reelBaseInfo, nil
+}
+
+func (reel *reelRepository) UpdatePendingReelStatusForDashboard(ctx context.Context, reelTmpID string, reelBaseInfo model.ReelBaseInfo) error {
+	reelBaseInfo.ID = reelTmpID
+	result, err := reel.db.Collection(pendingReelCollection).UpdateOne(
+		ctx,
+		bson.M{
+			"_id": reelTmpID,
+		},
+		bson.M{
+			"$set": reelBaseInfo,
+		},
+	)
+
+	if err != nil {
+		return err
+	}
+
+	if result.MatchedCount == 0 {
+		return mongo.ErrNoDocuments
+	}
+
+	return nil
+}
 
 func (reel *reelRepository) UpdateReelImportSchedule(ctx context.Context, scheduleID bson.ObjectID, update bson.M) error {
 	result, err := reel.db.Collection(reelScheduleCollection).UpdateOne(
@@ -369,7 +407,7 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 	reelResponse := &model.ReelResponse{
 		ReelBaseInfo: model.ReelBaseInfo{
 			ApprovingStatus:    model.ReelApprovingStatusPending,
-			ID:                 reelID,
+			ID:                 videoDetails.UUID,
 			Title:              videoDetails.Name,
 			Description:        videoDetails.Support,
 			Content:            videoDetails.Description,
@@ -402,13 +440,13 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 	}
 
 	if videoDetails.Privacy.ID == int(model.PTPublic) {
-		reelResponse.ApprovingStatus = model.ReelApprovingStatusApproved
+		reelResponse.ReelBaseInfo.ApprovingStatus = model.ReelApprovingStatusApproved
 	} else if videoDetails.Privacy.ID == int(model.PTUnlisted) {
-		reelResponse.ApprovingStatus = model.ReelApprovingStatusPending
+		reelResponse.ReelBaseInfo.ApprovingStatus = model.ReelApprovingStatusPending
 	} else if videoDetails.Privacy.ID == int(model.PTInternal) {
-		reelResponse.Status = model.Draft
+		reelResponse.ReelBaseInfo.Status = model.Draft
 	} else if videoDetails.Privacy.ID == int(model.PTPrivate) {
-		reelResponse.ApprovingStatus = model.ReelApprovingStatusRejected
+		reelResponse.ReelBaseInfo.ApprovingStatus = model.ReelApprovingStatusRejected
 	}
 
 	reelResponse.TotalUnreadComments = totalUnreadComments
@@ -422,7 +460,7 @@ func (reel *reelRepository) GetReelResponseFromPeerTube(ctx context.Context, ree
 	} else {
 		owner, err := user.UserService().GetUserByID(ctx, ownerMapping.UserID, apiKey)
 		if err == nil {
-			reelResponse.OwnerID = owner.ID.String()
+			reelResponse.ReelBaseInfo.OwnerID = owner.ID.String()
 			reelResponse.Owner = &model.AuthorBaseInfoDto{
 				ID:        owner.ID,
 				Email:     owner.Email,
@@ -826,6 +864,16 @@ func (reel *reelRepository) FindOneByID(ctx context.Context, reelID string, filt
 	return reelBaseInfo, err
 }
 
+func (reel *reelRepository) FindOnePendingByID(ctx context.Context, reelID string, filter *bson.M) (model.ReelBaseInfo, error) {
+	reelBaseInfo := model.ReelBaseInfo{}
+	err := reel.db.Collection(pendingReelCollection).FindOne(ctx, bson.M{"$and": []bson.M{
+		bson.M{"_id": reelID},
+		*filter,
+	}}).Decode(&reelBaseInfo)
+
+	return reelBaseInfo, err
+}
+
 func (reel *reelRepository) StatsReelByID(ctx context.Context, reelID string, filter *bson.M) (model.ReelBaseStats, error) {
 	reelBaseInfo := model.ReelBaseStats{}
 	err := reel.db.Collection(reelStatsCollection).FindOne(ctx, bson.M{"$and": []bson.M{
@@ -954,4 +1002,28 @@ func (reel *reelRepository) FindReelSchedules(ctx context.Context, filter bson.M
 
 func (reel *reelRepository) CountReelSchedules(ctx context.Context, filter bson.M) (int64, error) {
 	return reel.db.Collection(reelScheduleCollection).CountDocuments(ctx, filter)
+}
+
+func (reel *reelRepository) FindPendingReelsWithPagination(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error) {
+	cursor, err := reel.db.Collection(pendingReelCollection).Find(ctx, filter, opts)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	var listReels []model.ReelBaseInfo
+	if err := cursor.All(ctx, &listReels); err != nil {
+		return nil, err
+	}
+
+	return listReels, nil
+}
+
+func (reel *reelRepository) CountPendingReels(ctx context.Context, filter bson.M) (int64, error) {
+	count, err := reel.db.Collection(pendingReelCollection).CountDocuments(ctx, filter)
+	if err != nil {
+		return 0, nil
+	}
+
+	return count, nil
 }

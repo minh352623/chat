@@ -16,6 +16,7 @@ type (
 		GetReelByIDForUser(ctx context.Context, reelID string, userID *string, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelResponse, error)
 		GetReelsWithCursorForAdmin(ctx context.Context, userID string, apiKey string, cursorParams model.ReelPaginationParams, userInfo model.JwtPayloadKc) (*model.ReelPaginationResponse, error)
 		GetReelsWithCursorForUser(ctx context.Context, userID *string, apiKey string, cursorParams model.ReelCursorParams, userInfo *model.JwtPayloadKc) (*model.ReelCursorResponse, error)
+		GetPendingReelsWithPagination(ctx context.Context, apiKey string, paginationParams model.ReelPaginationParams) (*model.ReelPaginationResponse, error)
 		ListCommentsByReelID(ctx context.Context, reelID string, limit int, cursor *string, key string, userInfo *model.JwtPayloadKc) (*model.ReelCommentResponse, error)
 		GetReelCommentByID(ctx context.Context, reelID string, commentID int, apiKey string, userInfo *model.JwtPayloadKc, limit int, cursor *string) (model.ReelCommentRepliesResponse, error)
 		GetMyReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, userInfo model.JwtPayloadKc) (*model.ReelCursorResponse, error)
@@ -42,6 +43,8 @@ type (
 		MarkCommentNotificationAsRead(ctx context.Context, commentIDs []int, userID string) error
 		MarkAllReelNotificationsAsRead(ctx context.Context, reelID string, userID string) (int64, error)
 		MigratePeerTubeVideosToMongo(ctx context.Context, apiKey string) (int, int, error)
+		ApprovingReelStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error)
+		CreateReelForDashboard(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKey string) (*model.ReelResponse, error)
 	}
 
 	IReelCacheService interface {
@@ -75,6 +78,7 @@ type (
 		ListSchedules(ctx context.Context, params model.ReelSchedulePaginationParams) (*model.ReelSchedulePaginationResponse, error)
 		GetScheduleDetail(ctx context.Context, scheduleID string) (*model.ReelSchedule, error)
 		StartScheduleCronjob() error
+		CreateReelFromImport(ctx context.Context, importSchedule model.ReelSchedule, token string) error
 	}
 )
 

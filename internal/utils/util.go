@@ -20,6 +20,18 @@ import (
 	"golang.org/x/exp/rand"
 )
 
+func IsVideoURL(str string) bool {
+	u, err := url.ParseRequestURI(str)
+	if err != nil {
+		return false
+	}
+
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return false
+	}
+	return true
+}
+
 func GenUsernameFromSsoID(uid string) string {
 	return fmt.Sprintf("%s", strings.ReplaceAll(uid, "-", ""))
 }

@@ -17,6 +17,8 @@ import (
 	"sync"
 
 	"github.com/google/uuid"
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"go.uber.org/zap"
 )
 
@@ -689,6 +691,143 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 
 	reelsResponse.Total = listVideos.Total
 	reelsResponse.TotalPage = (reelsResponse.Total + *cursorParams.PageSize - 1) / *cursorParams.PageSize
+
+	return reelsResponse, nil
+}
+
+func (reel *reelInfoServiceImpl) GetPendingReelsWithPagination(ctx context.Context, apiKey string, paginationParams model.ReelPaginationParams) (*model.ReelPaginationResponse, error) {
+	if paginationParams.PageSize == nil {
+		pageSize := 10
+		paginationParams.PageSize = &pageSize
+	}
+
+	if paginationParams.Page == nil {
+		page := 1
+		paginationParams.Page = &page
+	}
+
+	reelsResponse := &model.ReelPaginationResponse{
+		Reels:    make([]model.ReelResponse, 0),
+		Page:     *paginationParams.Page,
+		PageSize: *paginationParams.PageSize,
+	}
+
+	offset := (*paginationParams.Page - 1) * *paginationParams.PageSize
+
+	filter := bson.M{}
+
+	if paginationParams.Search != nil && *paginationParams.Search != "" {
+		filter["$or"] = []bson.M{
+			{"title": bson.M{"$regex": *paginationParams.Search, "$options": "i"}},
+			{"description": bson.M{"$regex": *paginationParams.Search, "$options": "i"}},
+			{"content": bson.M{"$regex": *paginationParams.Search, "$options": "i"}},
+		}
+	}
+
+	if len(paginationParams.Tags) > 0 {
+		filter["tags"] = bson.M{"$in": paginationParams.Tags}
+	}
+
+	filter["approving_status"] = model.ReelApprovingStatusPending
+
+	if paginationParams.Status != "" {
+		filter["status"] = paginationParams.Status
+	}
+
+	opts := options.Find().
+		SetSkip(int64(offset)).
+		SetLimit(int64(*paginationParams.PageSize))
+
+	sortField := "created_at"
+	sortOrder := -1
+
+	if paginationParams.Sort != nil && *paginationParams.Sort != "" {
+		sortField = *paginationParams.Sort
+	}
+
+	if paginationParams.Sorted != nil {
+		if *paginationParams.Sorted == model.ReelSortedASC {
+			sortOrder = 1
+		} else {
+			sortOrder = -1
+		}
+	}
+
+	opts.SetSort(bson.M{sortField: sortOrder})
+
+	var (
+		wg           sync.WaitGroup
+		err          error
+		pendingReels []model.ReelBaseInfo
+	)
+
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		total, err := reel.reelRepo.CountPendingReels(ctx, filter)
+		if err != nil {
+			err = fmt.Errorf("failed to count pending reels: %w", err)
+			return
+		}
+		reelsResponse.Total = int(total)
+	}()
+	go func() {
+		defer wg.Done()
+		pendingReels, err = reel.reelRepo.FindPendingReelsWithPagination(ctx, filter, opts)
+		if err != nil {
+			err = fmt.Errorf("failed to fetch pending reels: %w", err)
+			return
+		}
+	}()
+	wg.Wait()
+
+	if err != nil {
+		return nil, err
+	}
+
+	listReels := make([]model.ReelResponse, len(pendingReels))
+
+	wg.Add(len(pendingReels))
+	for idx, pendingReel := range pendingReels {
+		go func(idx int, pendingReel model.ReelBaseInfo) {
+			defer wg.Done()
+
+			reelResponse := &model.ReelResponse{
+				ReelBaseInfo:  pendingReel,
+				Likes:         0,
+				Dislikes:      0,
+				Views:         0,
+				TotalComments: 0,
+				Liked:         false,
+			}
+
+			if pendingReel.OwnerID != "" {
+				owner, err := user.UserService().GetUserByID(ctx, pendingReel.OwnerID, apiKey)
+				if err == nil {
+					reelResponse.Owner = &model.AuthorBaseInfoDto{
+						ID:        owner.ID,
+						Email:     owner.Email,
+						FirstName: owner.FirstName,
+						LastName:  owner.LastName,
+						Avatar:    owner.Avatar,
+					}
+				}
+			}
+
+			listReels[idx] = *reelResponse
+		}(idx, pendingReel)
+	}
+	wg.Wait()
+
+	var validReels []model.ReelResponse
+	for _, reelInfo := range listReels {
+		if reelInfo.ID != "" {
+			validReels = append(validReels, reelInfo)
+		}
+	}
+
+	reelsResponse.Reels = validReels
+	reelsResponse.TotalPage = (reelsResponse.Total + *paginationParams.PageSize - 1) / *paginationParams.PageSize
 
 	return reelsResponse, nil
 }
