@@ -15,6 +15,7 @@ import (
 	"ecom/internal/service/reels"
 	"ecom/internal/service/user"
 	"ecom/internal/utils"
+	"ecom/internal/vo"
 	"errors"
 	"fmt"
 	"strings"
@@ -29,15 +30,18 @@ import (
 type reelHandlerServiceImpl struct {
 	reelRepo        repo.IReelRepository
 	peerTubeService peertube.IPeerTubeService
+	userRepo        repo.IUserRepository
 }
 
 func NewReelHandlerServiceImpl(
 	reelRepo repo.IReelRepository,
 	peerTubeService peertube.IPeerTubeService,
 ) reels.IReelHandlerService {
+	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
 	return &reelHandlerServiceImpl{
 		reelRepo:        reelRepo,
 		peerTubeService: peerTubeService,
+		userRepo:        repo.NewUserRepository(db),
 	}
 }
 
@@ -103,7 +107,7 @@ func (reel *reelHandlerServiceImpl) CreateArticleForDashboard(ctx context.Contex
 		}
 	}
 	tags = append(tags, fmt.Sprintf("#%s", applicationInfo.Slug))
-
+	isInternalOwner := true
 	reelBaseInfo = model.ReelBaseInfo{
 		OwnerID:            userID,
 		CreatedAt:          time.Now(),
@@ -119,6 +123,7 @@ func (reel *reelHandlerServiceImpl) CreateArticleForDashboard(ctx context.Contex
 		IsAllowComment:     args.IsAllowComment,
 		ScheduledAt:        args.ScheduledAt,
 		NotificationStatus: model.NotificationSendStatusSent,
+		IsInternalOwner:    &isInternalOwner,
 	}
 
 	if args.ApprovedStatus != nil {
@@ -242,7 +247,7 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		}
 	}
 	tags = append(tags, fmt.Sprintf("#%s", applicationInfo.Slug))
-
+	isInternalOwner := true
 	reelBaseInfo = model.ReelBaseInfo{
 		OwnerID:            userID,
 		CreatedAt:          time.Now(),
@@ -258,6 +263,7 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		IsAllowComment:     args.IsAllowComment,
 		ScheduledAt:        args.ScheduledAt,
 		NotificationStatus: model.NotificationSendStatusSent,
+		IsInternalOwner:    &isInternalOwner,
 	}
 
 	if args.ApprovedStatus != nil {
@@ -338,6 +344,7 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		result.ReelBaseInfo.PeerTubeVideoUUID = &videoDetails.UUID
 		result.ReelBaseInfo.ID = videoDetails.UUID
 		result.ReelBaseInfo.Media = result.Media
+		result.IsInternalOwner = &isInternalOwner
 
 		_, err = reel.createReelBaseInfoRecord(ctx, result.ReelBaseInfo, videoDetails.UUID)
 		if err != nil {
@@ -599,7 +606,24 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		return nil, nil, err
 	}
 
-	owner, err := user.UserService().GetUserByID(ctx, reelBaseInfo.OwnerID, *apiKey)
+	var owner *vo.UserDto
+	if reelBaseInfo.IsInternalOwner != nil && *reelBaseInfo.IsInternalOwner {
+		internalOwner, err := reel.userRepo.FindByID(ctx, reelBaseInfo.OwnerID)
+		if err == nil {
+			owner = &vo.UserDto{
+				ID:        uuid.MustParse(internalOwner.ID),
+				Email:     internalOwner.Email,
+				FirstName: internalOwner.FirstName,
+				LastName:  internalOwner.LastName,
+				CreatedAt: internalOwner.CreatedAt,
+				UpdatedAt: internalOwner.UpdatedAt,
+				Avatar:    internalOwner.Avatar,
+			}
+		}
+	} else {
+		owner, err = user.UserService().GetUserByID(ctx, reelBaseInfo.OwnerID, *apiKey)
+	}
+
 	if err != nil {
 		return nil, nil, err
 	}
@@ -643,7 +667,9 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		//result.ReelBaseInfo.ApprovingStatus = model.ReelApprovingStatusApproved
 		//result.ReelBaseInfo.Media = result.Media
 		//result.ReelBaseInfo.ID = result.ID
+		isInternalOwner := true
 		approvedReelStatusArgs.ReelID = result.ID
+		result.ReelBaseInfo.IsInternalOwner = &isInternalOwner
 
 		reelBaseInfo, err = reel.createReelBaseInfoRecord(ctx, result.ReelBaseInfo, videoDetails.UUID)
 		if err != nil {
@@ -816,8 +842,10 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 		reelBaseInfo.Thumbnail.Type = reelBaseInfo.Media[0].Type
 	}
 
+	isInternalOwner := true
 	reelBaseInfo.ID = uuid.NewString()
 	reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusApproved
+	reelBaseInfo.IsInternalOwner = &isInternalOwner
 
 	_, err = reel.createArticleBaseInfoRecord(ctx, reelBaseInfo)
 	if err != nil {

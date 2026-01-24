@@ -37,6 +37,130 @@ func NewReelInfoServiceImpl(
 	}
 }
 
+func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Context, userID string, cursorParams model.ReelPaginationParams, userInfo model.JwtPayloadKc) (*model.ReelPaginationResponse, error) {
+	if cursorParams.PageSize == nil {
+		pageSize := 10
+		cursorParams.PageSize = &pageSize
+	}
+
+	if cursorParams.Page == nil {
+		page := 1
+		cursorParams.Page = &page
+	}
+
+	reelsResponse := &model.ReelPaginationResponse{
+		Reels:    make([]model.ReelResponse, 0),
+		Page:     *cursorParams.Page,
+		PageSize: *cursorParams.PageSize,
+	}
+
+	offset := (*cursorParams.Page - 1) * *cursorParams.PageSize
+
+	filter := bson.M{}
+
+	if cursorParams.Search != nil && *cursorParams.Search != "" {
+		filter["$or"] = []bson.M{
+			{"title": bson.M{"$regex": *cursorParams.Search, "$options": "i"}},
+			{"description": bson.M{"$regex": *cursorParams.Search, "$options": "i"}},
+			{"content": bson.M{"$regex": *cursorParams.Search, "$options": "i"}},
+		}
+	}
+
+	if len(cursorParams.Tags) > 0 {
+		filter["tags"] = bson.M{"$in": cursorParams.Tags}
+	}
+
+	if cursorParams.ApprovingStatus != "" {
+		filter["approving_status"] = cursorParams.ApprovingStatus
+	}
+
+	if cursorParams.Status != "" {
+		filter["status"] = cursorParams.Status
+	}
+
+	opts := options.Find().
+		SetSkip(int64(offset)).
+		SetLimit(int64(*cursorParams.PageSize))
+
+	sortField := "created_at"
+	sortOrder := -1
+
+	if cursorParams.Sort != nil && *cursorParams.Sort != "" {
+		sortField = *cursorParams.Sort
+	}
+
+	if cursorParams.Sorted != nil {
+		if *cursorParams.Sorted == model.ReelSortedASC {
+			sortOrder = 1
+		} else {
+			sortOrder = -1
+		}
+	}
+
+	opts.SetSort(bson.M{sortField: sortOrder})
+
+	var (
+		wg     sync.WaitGroup
+		err    error
+		reels  []model.ReelBaseInfo
+		apiKey string
+	)
+
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		total, err := reel.reelRepo.CountReels(ctx, filter)
+		if err != nil {
+			err = fmt.Errorf("failed to count reels: %w", err)
+			return
+		}
+		reelsResponse.Total = int(total)
+	}()
+	go func() {
+		defer wg.Done()
+		reels, err = reel.reelRepo.FindReelsWithPagination(ctx, filter, opts)
+		if err != nil {
+			err = fmt.Errorf("failed to fetch reels: %w", err)
+			return
+		}
+	}()
+	wg.Wait()
+
+	if err != nil {
+		return nil, err
+	}
+
+	listReels := make([]model.ReelResponse, len(reels))
+
+	wg.Add(len(reels))
+	for idx, reelInfo := range reels {
+		go func(idx int, reelInfo model.ReelBaseInfo) {
+			defer wg.Done()
+
+			reelResponse, err := reel.reelRepo.GetReelResponseFromDB(ctx, reelInfo.ID, &userID, apiKey, nil)
+			if err != nil {
+				fmt.Println(err, "ReelsPaginationForDashboard")
+				return
+			}
+
+			listReels[idx] = *reelResponse
+		}(idx, reelInfo)
+	}
+	wg.Wait()
+
+	var validReels []model.ReelResponse
+	for _, reelInfo := range listReels {
+		if reelInfo.ID != "" {
+			validReels = append(validReels, reelInfo)
+		}
+	}
+
+	reelsResponse.Reels = validReels
+	reelsResponse.TotalPage = (reelsResponse.Total + *cursorParams.PageSize - 1) / *cursorParams.PageSize
+
+	return reelsResponse, nil
+}
+
 func (reel *reelInfoServiceImpl) StatsOverview(ctx context.Context) (*model.StatsVideos, error) {
 	var (
 		totalLikes  int64

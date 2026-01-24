@@ -48,16 +48,12 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		reelCommentsRouter.POST("/read-all", reels.Reels.MarkAllReelNotificationsAsRead)
 	}
 
-	sysDashboardUserRouter := Router.Group("reels/dashboard")
-	sysDashboardUserRouter.Use(middlewares.JwtAuthMiddleware())
-	{
-		sysDashboardUserRouter.POST("", reels.Reels.CreateReelForDashboard)
-		sysDashboardUserRouter.POST("/article", reels.Reels.CreateArticleForDashboard)
-	}
-
 	sysDashboardRouter := Router.Group("reels/dashboard")
 	sysDashboardRouter.Use(middlewares.JWTAuth())
 	{
+		sysDashboardRouter.GET("", reels.Reels.ListsForDashboard)
+		sysDashboardRouter.POST("", reels.Reels.CreateReelForDashboard)
+		sysDashboardRouter.POST("/article", reels.Reels.CreateArticleForDashboard)
 		sysDashboardRouter.POST("/approve", reels.Reels.ApproveReel)
 		sysDashboardRouter.POST("/reject", reels.Reels.RejectReel)
 		sysDashboardRouter.POST("/approve-batch", reels.Reels.ApproveReels)

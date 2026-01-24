@@ -399,6 +399,7 @@ type ReelBaseInfo struct {
 	ScheduledAt        *time.Time             `json:"scheduled_at" bson:"scheduled_at" binding:"omitempty"`
 	NotificationStatus NotificationSentStatus `json:"notification_status" bson:"notification_status"`
 	PeerTubeVideoUUID  *string                `bson:"peer_tube_video_uuid,omitempty" json:"peer_tube_video_uuid,omitempty"`
+	IsInternalOwner    *bool                  `bson:"is_internal_owner,omitempty" json:"is_internal_owner,omitempty"`
 	Metadata           *PeerTubeImportRequest `bson:"metadata," json:"metadata,omitempty"`
 }
 

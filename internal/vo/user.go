@@ -8,25 +8,17 @@ import (
 )
 
 type UserDto struct {
-	ID            uuid.UUID  `json:"id"`
-	Email         string     `json:"email"`
-	FirstName     string     `json:"first_name"`
-	LastName      string     `json:"last_name"`
-	Code          *string    `json:"code"`
-	ExternalID    *string    `json:"external_id"`
-	Dob           *time.Time `json:"dob"`
-	Phone         *string    `json:"phone"`
-	WalletAddress string     `json:"wallet_address"`
-	RoleID        uuid.UUID  `json:"role_id"`
-	CreatedAt     time.Time  `json:"created_at"`
-	UpdatedAt     time.Time  `json:"updated_at"`
-	Gender        *string    `json:"gender"`
-	Avatar        string     `json:"avatar"`
-	ClassSlug     *string    `json:"class_slug"`
-	CohortSlug    *string    `json:"cohort_slug"`
-	Cohort        *CohortDto `json:"cohort"`
-	Class         *ClassDto  `json:"class"`
-	Role          *RoleDto   `json:"role"`
+	ID         uuid.UUID `json:"id"`
+	Email      string    `json:"email"`
+	FirstName  string    `json:"first_name"`
+	LastName   string    `json:"last_name"`
+	ExternalID *string   `json:"external_id"`
+	RoleID     uuid.UUID `json:"role_id"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
+	Gender     *string   `json:"gender"`
+	Avatar     string    `json:"avatar"`
+	Role       *RoleDto  `json:"role"`
 }
 
 type RoleDto struct {

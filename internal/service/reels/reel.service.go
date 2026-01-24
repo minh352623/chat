@@ -23,6 +23,7 @@ type (
 		GetUserLikedReels(ctx context.Context, userID string, apiKey string, pagination interface{}, userInfo model.JwtPayloadKc) (interface{}, error)
 		StatsOverview(ctx context.Context) (*model.StatsVideos, error)
 		ReelsWithCursor(ctx context.Context, params model.ReelCursorParams, apiKey string, userID *string, userMapping *model.PeerTubeUserMapping) (*model.ReelCursorResponse, error)
+		GetReelsWithCursorForDashboard(ctx context.Context, userID string, cursorParams model.ReelPaginationParams, userInfo model.JwtPayloadKc) (*model.ReelPaginationResponse, error)
 		ReelsByIDs(ctx context.Context, ids []string) []*model.ReelResponse
 	}
 

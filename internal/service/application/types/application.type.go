@@ -18,7 +18,22 @@ type ApplicationDto struct {
 	DateUpdated   *time.Time `json:"date_updated"`
 	MaxFileSize   int        `json:"max_file_size"`
 }
+
 type GetAcademicYearWithPaginationParams struct {
 	model.PaginationRequest
 	Q string `form:"q"`
+}
+
+type PaginationMeta struct {
+	CurrentPage int  `json:"current_page"`
+	PageSize    int  `json:"page_size"`
+	TotalItems  int  `json:"total_items"`
+	TotalPages  int  `json:"total_pages"`
+	HasNext     bool `json:"has_next"`
+	HasPrev     bool `json:"has_prev"`
+}
+
+type PaginatedApplicationsResponse struct {
+	Applications []ApplicationDto `json:"applications"`
+	Pagination   PaginationMeta   `json:"pagination"`
 }

@@ -49,6 +49,48 @@ func (a *applicationInfoImpl) GetApplicationInfo(ctx context.Context, params *ty
 	return codeResult, academicsDtos, nil
 }
 
+func (a *applicationInfoImpl) GetApplicationsWithPagination(ctx context.Context, params *types.GetAcademicYearWithPaginationParams) (int, []types.ApplicationDto, error) {
+	var filter map[string]interface{}
+	if params.Q != "" {
+		filter = map[string]interface{}{
+			"name": map[string]interface{}{
+				"$regex":   params.Q,
+				"$options": "i",
+			},
+		}
+	}
+
+	codeResult, applications, err := a.cmsClient.GetAllItems(ctx, &model.GetAllItemsParams{
+		Collection: consts.DashboardCollectionApplications,
+		Filter:     filter,
+		Search:     nil,
+	}, false)
+	if err != nil {
+		return codeResult, nil, err
+	}
+
+	applicationDtos, err := utils.ConvertTo[[]types.ApplicationDto](applications)
+	if err != nil {
+		return codeResult, nil, err
+	}
+
+	total := len(applicationDtos)
+
+	start := int((*params.Page - 1) * *params.Limit)
+	if start >= total {
+		return total, []types.ApplicationDto{}, nil
+	}
+
+	end := start + int(*params.Limit)
+	if end > total {
+		end = total
+	}
+
+	paginatedApplications := applicationDtos[start:end]
+
+	return total, paginatedApplications, nil
+}
+
 func (c *applicationInfoImpl) GetApplicationByKey(ctx context.Context, key string) (int, *types.ApplicationDto, error) {
 	start := time.Now()
 	codeResult, Applications, err := c.GetApplicationInfo(ctx, &types.GetAcademicYearWithPaginationParams{

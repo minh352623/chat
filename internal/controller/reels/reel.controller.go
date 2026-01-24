@@ -37,6 +37,43 @@ func NewReelController() *ReelController {
 	return &ReelController{}
 }
 
+// ListsForDashboard ListActivities godoc
+// @Summary List reels
+// @Description Cursor-based reels
+// @Tags Dashboard - Reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param query query model.ReelCursorParams false "Cursor for pagination"
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard [get]
+func (c *ReelController) ListsForDashboard(ctx *gin.Context) {
+	userInfo, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	var cursorParams model.ReelPaginationParams
+
+	if err := ctx.ShouldBindQuery(&cursorParams); err != nil {
+		fmt.Println(err)
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	userID := userInfo.Sub.String()
+	var res *model.ReelPaginationResponse
+	res, err = reels.ReelInfoService().GetReelsWithCursorForDashboard(ctx, userID, cursorParams, *userInfo)
+
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
 // CreateReelForDashboard CreatePost godoc
 // @Summary Create a new reel
 // @Description Create a new reel with the provided content and media files
@@ -53,7 +90,7 @@ func NewReelController() *ReelController {
 // @Router /reels/dashboard [post]
 // @Security bearerToken
 func (c *ReelController) CreateReelForDashboard(ctx *gin.Context) {
-	userInfo, err := auth.BindUserInfo(ctx)
+	userInfo, err := auth.BindInternalUser(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
@@ -2286,7 +2323,7 @@ func (c *ReelController) ReelsByIDs(ctx *gin.Context) {
 // @Router /reels/dashboard/article [post]
 // @Security bearerToken
 func (c *ReelController) CreateArticleForDashboard(ctx *gin.Context) {
-	userInfo, err := auth.BindUserInfo(ctx)
+	userInfo, err := auth.BindInternalUser(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
