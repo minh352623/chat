@@ -14,7 +14,7 @@ var Application = new(ApplicationController)
 
 // @Summary Get application info
 // @Description Get application info
-// @Tags Setting
+// @Tags Dashboard - Settings
 // @Accept json
 // @Produce json
 // @Router /settings/application-by-key [get]

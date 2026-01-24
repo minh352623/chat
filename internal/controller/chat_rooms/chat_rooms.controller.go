@@ -22,7 +22,7 @@ type ChatRoomsController struct {
 
 // @Summary Create a new chat room
 // @Description Create a new chat room with the given participants
-// @Tags Chat Rooms
+// @Tags Admin - Chat Rooms
 // @Accept json
 // @Produce json
 // @Param chat_room body model.ChatRoom true "Chat room data"
@@ -51,7 +51,7 @@ func (c *ChatRoomsController) CreateChatRoom(ctx *gin.Context) {
 
 // @Summary Get a chat room by ID
 // @Description Get a chat room by ID
-// @Tags Chat Rooms
+// @Tags Admin - Chat Rooms
 // @Accept json
 // @Produce json
 // @Param id path string true "Chat room ID"
@@ -71,7 +71,7 @@ func (c *ChatRoomsController) GetChatRoomByID(ctx *gin.Context) {
 
 // @Summary Get a chat room by participants
 // @Description Get a chat room by participants
-// @Tags Chat Rooms
+// @Tags Admin - Chat Rooms
 // @Accept json
 // @Produce json
 // @Param query query vo.GetRoomsChatByUserReq true "query"
@@ -100,7 +100,7 @@ func (c *ChatRoomsController) GetChatRoomByParticipants(ctx *gin.Context) {
 
 // @Summary Get detail participant chat by room chat
 // @Description Get detail participant chat by room chat
-// @Tags Chat Rooms
+// @Tags Admin - Chat Rooms
 // @Accept json
 // @Produce json
 // @Param id path string true "Chat room ID"
@@ -125,7 +125,7 @@ func (c *ChatRoomsController) GetDetailParticipantChatByRoomChat(ctx *gin.Contex
 
 // @Summary Get chat rooms by admin
 // @Description Get chat rooms by admin
-// @Tags Chat Rooms
+// @Tags Admin - Chat Rooms
 // @Accept json
 // @Produce json
 // @Param query query vo.GetRoomsChatByUserReq true "query"
@@ -154,7 +154,7 @@ func (c *ChatRoomsController) GetChatRoomsByAdmin(ctx *gin.Context) {
 
 // @Summary Check last seen room
 // @Description Check last seen room
-// @Tags Chat Rooms
+// @Tags Admin - Chat Rooms
 // @Accept json
 // @Produce json
 // @Param query query vo.CheckLastSeenRoomReq true "query"
@@ -183,7 +183,7 @@ func (c *ChatRoomsController) CheckLastSeenRoom(ctx *gin.Context) {
 
 // @Summary Check last seen room admin
 // @Description Check last seen room admin
-// @Tags Chat Rooms
+// @Tags Admin - Chat Rooms
 // @Accept json
 // @Produce json
 // @Param query query vo.CheckLastSeenRoomReq true "query"
@@ -212,7 +212,7 @@ func (c *ChatRoomsController) CheckLastSeenRoomAdmin(ctx *gin.Context) {
 
 // @Summary Get or create a chat room
 // @Description Get existing chat room or create a new one if not exists
-// @Tags Chat Rooms
+// @Tags Admin - Chat Rooms
 // @Accept json
 // @Produce json
 // @Param chat_room body vo.GetOrCreateChatRoomReq true "Chat room data"

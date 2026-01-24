@@ -789,8 +789,6 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 		//}
 	}
 
-	params.Tags = append(params.Tags, fmt.Sprintf("#%s", apiKey))
-
 	if len(params.Tags) > 0 {
 		additionalFilters["tags"] = bson.M{"$in": params.Tags}
 	}
@@ -860,6 +858,7 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 
 	reelResponses := make([]*model.ReelResponse, 0, len(listReels))
 	for _, reelInfo := range listReels {
+		fmt.Println(reelInfo.Type)
 		response, err := reel.GetReelResponseFromDB(ctx, reelInfo.ID, userID, apiKey, userMapping)
 		if err != nil {
 			continue

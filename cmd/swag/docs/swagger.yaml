@@ -1904,7 +1904,7 @@ paths:
       - bearerToken: []
       summary: Get user's liked reels
       tags:
-      - reels
+      - User - Reels
   /activities:
     get:
       consumes:
@@ -1940,7 +1940,7 @@ paths:
       - bearerToken: []
       summary: List activities (posts + chat rooms)
       tags:
-      - activities
+      - User - Activities
   /activities/{id}:
     get:
       consumes:
@@ -1971,7 +1971,7 @@ paths:
       - bearerToken: []
       summary: Get activity by ID (post or chat room)
       tags:
-      - activities
+      - User - Activities
   /chat-rooms:
     post:
       consumes:
@@ -1993,7 +1993,7 @@ paths:
             $ref: '#/definitions/model.ChatRoom'
       summary: Create a new chat room
       tags:
-      - Chat Rooms
+      - Admin - Chat Rooms
   /chat-rooms/{id}:
     get:
       consumes:
@@ -2014,7 +2014,7 @@ paths:
             $ref: '#/definitions/model.ChatRoom'
       summary: Get a chat room by ID
       tags:
-      - Chat Rooms
+      - Admin - Chat Rooms
   /chat-rooms/admin:
     get:
       consumes:
@@ -2041,7 +2041,7 @@ paths:
       - bearerToken: []
       summary: Get chat rooms by admin
       tags:
-      - Chat Rooms
+      - Admin - Chat Rooms
   /chat-rooms/check-last-seen-room:
     get:
       consumes:
@@ -2070,7 +2070,7 @@ paths:
       - bearerToken: []
       summary: Check last seen room
       tags:
-      - Chat Rooms
+      - Admin - Chat Rooms
   /chat-rooms/check-last-seen-room-admin:
     get:
       consumes:
@@ -2099,7 +2099,7 @@ paths:
       - bearerToken: []
       summary: Check last seen room admin
       tags:
-      - Chat Rooms
+      - Admin - Chat Rooms
   /chat-rooms/detail-participant/{id}:
     get:
       consumes:
@@ -2127,7 +2127,7 @@ paths:
       - bearerToken: []
       summary: Get detail participant chat by room chat
       tags:
-      - Chat Rooms
+      - Admin - Chat Rooms
   /chat-rooms/internal/get-or-create:
     post:
       consumes:
@@ -2151,7 +2151,7 @@ paths:
       - BasicAuth: []
       summary: Get or create a chat room
       tags:
-      - Chat Rooms
+      - Admin - Chat Rooms
   /chat-rooms/participants:
     get:
       consumes:
@@ -2178,7 +2178,7 @@ paths:
       - bearerToken: []
       summary: Get a chat room by participants
       tags:
-      - Chat Rooms
+      - Admin - Chat Rooms
   /comments:
     post:
       consumes:
@@ -2224,7 +2224,7 @@ paths:
       - bearerToken: []
       summary: Create a new comment or reply
       tags:
-      - comments
+      - User - Comments
   /comments/{id}:
     delete:
       consumes:
@@ -2268,7 +2268,7 @@ paths:
       - bearerToken: []
       summary: Delete a comment
       tags:
-      - comments
+      - User - Comments
     get:
       consumes:
       - application/json
@@ -2307,7 +2307,7 @@ paths:
       - bearerToken: []
       summary: Get a comment by ID
       tags:
-      - comments
+      - User - Comments
     put:
       consumes:
       - application/json
@@ -2356,7 +2356,7 @@ paths:
       - bearerToken: []
       summary: Update a comment
       tags:
-      - comments
+      - User - Comments
   /comments/{id}/like:
     post:
       consumes:
@@ -2400,7 +2400,7 @@ paths:
       - bearerToken: []
       summary: Like a comment or reply
       tags:
-      - comments
+      - User - Comments
   /comments/{id}/notifications/read-all:
     post:
       consumes:
@@ -2437,7 +2437,7 @@ paths:
       - bearerToken: []
       summary: Mark all comment notifications as read
       tags:
-      - comments
+      - User - Comments
   /comments/{id}/pin-comment:
     post:
       consumes:
@@ -2477,7 +2477,7 @@ paths:
       - bearerToken: []
       summary: Pin a comment
       tags:
-      - comments
+      - User - Comments
   /comments/{id}/unlike:
     post:
       consumes:
@@ -2521,7 +2521,7 @@ paths:
       - bearerToken: []
       summary: Unlike a comment or reply
       tags:
-      - comments
+      - User - Comments
   /comments/{id}/unpin-comment:
     post:
       consumes:
@@ -2561,7 +2561,7 @@ paths:
       - bearerToken: []
       summary: Unpin a comment
       tags:
-      - comments
+      - User - Comments
   /comments/by-ids:
     get:
       consumes:
@@ -2609,7 +2609,7 @@ paths:
       - bearerToken: []
       summary: Get comments by IDs and their direct child comments
       tags:
-      - comments
+      - User - Comments
   /comments/notifications/read:
     post:
       consumes:
@@ -2655,7 +2655,7 @@ paths:
       - bearerToken: []
       summary: Mark comment notifications as read
       tags:
-      - comments
+      - User - Comments
   /comments/post/{id}:
     get:
       consumes:
@@ -2703,7 +2703,7 @@ paths:
       - bearerToken: []
       summary: List comments for a post
       tags:
-      - comments
+      - User - Comments
   /comments/post/{id}/pinned:
     get:
       consumes:
@@ -2743,7 +2743,7 @@ paths:
       - bearerToken: []
       summary: Get pinned comment for a post
       tags:
-      - comments
+      - User - Comments
   /comments/replies:
     get:
       consumes:
@@ -2792,7 +2792,7 @@ paths:
       - bearerToken: []
       summary: Get replies by parent_comment_id and reply_to_comment_id
       tags:
-      - comments
+      - User - Comments
   /comments/tree:
     post:
       consumes:
@@ -2822,7 +2822,7 @@ paths:
             $ref: '#/definitions/response.ResponseData'
       summary: Create a comment tree
       tags:
-      - comments
+      - User - Comments
   /comments/tree-nodes:
     post:
       consumes:
@@ -2868,7 +2868,7 @@ paths:
       - bearerToken: []
       summary: Create a new comment or reply
       tags:
-      - comments
+      - User - Comments
   /comments/tree/post/{id}:
     get:
       consumes:
@@ -2901,7 +2901,7 @@ paths:
             $ref: '#/definitions/response.ResponseData'
       summary: Get comment tree by post ID
       tags:
-      - comments
+      - User - Comments
   /contacts:
     get:
       consumes:
@@ -2923,7 +2923,7 @@ paths:
       - bearerToken: []
       summary: Get all channel active
       tags:
-      - Contacts
+      - Admin - Contacts
   /contacts/online:
     get:
       consumes:
@@ -2940,7 +2940,7 @@ paths:
       - bearerToken: []
       summary: Get list user online
       tags:
-      - Contacts
+      - Admin - Contacts
   /contacts/save:
     post:
       consumes:
@@ -2964,7 +2964,7 @@ paths:
       - bearerToken: []
       summary: Save channels
       tags:
-      - Contacts
+      - Admin - Contacts
   /crawler/videos:
     get:
       consumes:
@@ -3021,7 +3021,7 @@ paths:
             $ref: '#/definitions/response.ResponseData'
       summary: Get videos from crawler
       tags:
-      - crawler
+      - Admin - Crawler
   /crawler/videos/{video_id}/preview:
     patch:
       consumes:
@@ -3056,7 +3056,7 @@ paths:
             $ref: '#/definitions/response.ResponseData'
       summary: Mark video as reviewed/previewed
       tags:
-      - crawler
+      - Admin - Crawler
   /logs:
     post:
       consumes:
@@ -3078,7 +3078,7 @@ paths:
             $ref: '#/definitions/model.Log'
       summary: Create log
       tags:
-      - Logs
+      - Dashboard - Logs
   /logs/action:
     get:
       consumes:
@@ -3108,7 +3108,7 @@ paths:
             type: array
       summary: Get logs by action
       tags:
-      - Logs
+      - Dashboard - Logs
   /messages:
     post:
       consumes:
@@ -3130,7 +3130,7 @@ paths:
             $ref: '#/definitions/model.Message'
       summary: Create a new message
       tags:
-      - Messages
+      - Admin - Messages
   /messages/{message_id}/detail:
     get:
       consumes:
@@ -3158,7 +3158,7 @@ paths:
       - bearerToken: []
       summary: Get message by id
       tags:
-      - Messages
+      - Admin - Messages
   /messages/new-messages-from-point:
     get:
       consumes:
@@ -3198,7 +3198,7 @@ paths:
       - bearerToken: []
       summary: Get new messages from point
       tags:
-      - Messages
+      - Admin - Messages
   /messages/room/{room_id}:
     get:
       consumes:
@@ -3229,7 +3229,7 @@ paths:
       - bearerToken: []
       summary: Get messages by room ID
       tags:
-      - Messages
+      - Admin - Messages
   /messages/send:
     post:
       consumes:
@@ -3253,7 +3253,7 @@ paths:
       - bearerToken: []
       summary: Send message
       tags:
-      - Messages
+      - Admin - Messages
   /messages/send-by-admin:
     post:
       consumes:
@@ -3282,7 +3282,7 @@ paths:
       - bearerToken: []
       summary: Send message by admin
       tags:
-      - Messages
+      - Admin - Messages
   /messages/send-by-admin-auto:
     post:
       consumes:
@@ -3311,7 +3311,7 @@ paths:
       - BasicAuth: []
       summary: Send message by admin
       tags:
-      - Messages
+      - Admin - Messages
   /messages/total-message-new:
     get:
       consumes:
@@ -3328,7 +3328,7 @@ paths:
       - bearerToken: []
       summary: Get total message new
       tags:
-      - Messages
+      - Admin - Messages
   /messages/total-message-new-admin:
     get:
       consumes:
@@ -3351,7 +3351,7 @@ paths:
       - bearerToken: []
       summary: Get total message new for admin
       tags:
-      - Messages
+      - Admin - Messages
   /notifications:
     get:
       consumes:
@@ -3391,7 +3391,7 @@ paths:
       - bearerToken: []
       summary: Get user notifications
       tags:
-      - notifications
+      - User - Notifications
   /notifications/count-notifications/{status}:
     get:
       consumes:
@@ -3433,7 +3433,7 @@ paths:
       - bearerToken: []
       summary: Count notification with status
       tags:
-      - notifications
+      - User - Notifications
   /notifications/read:
     post:
       consumes:
@@ -3473,7 +3473,7 @@ paths:
       - bearerToken: []
       summary: Mark notification as read
       tags:
-      - notifications
+      - User - Notifications
   /notifications/read-all:
     post:
       consumes:
@@ -3498,7 +3498,7 @@ paths:
       - bearerToken: []
       summary: Mark all notifications as read
       tags:
-      - notifications
+      - User - Notifications
   /posts:
     get:
       consumes:
@@ -3537,7 +3537,7 @@ paths:
       - bearerToken: []
       summary: List posts
       tags:
-      - posts
+      - Dashboard - Posts
     post:
       consumes:
       - application/json
@@ -3577,7 +3577,7 @@ paths:
       - bearerToken: []
       summary: Create a new post
       tags:
-      - posts
+      - Dashboard - Posts
   /posts/{id}:
     delete:
       consumes:
@@ -3619,7 +3619,7 @@ paths:
       - bearerToken: []
       summary: Delete a post
       tags:
-      - posts
+      - Dashboard - Posts
     get:
       consumes:
       - application/json
@@ -3658,7 +3658,7 @@ paths:
       - bearerToken: []
       summary: Get a post by ID
       tags:
-      - posts
+      - Dashboard - Posts
     put:
       consumes:
       - application/json
@@ -3707,7 +3707,7 @@ paths:
       - bearerToken: []
       summary: Update a post
       tags:
-      - posts
+      - Dashboard - Posts
   /posts/{id}/comments:
     get:
       consumes:
@@ -3767,7 +3767,7 @@ paths:
       - bearerToken: []
       summary: Get comments for a post with cursor pagination
       tags:
-      - posts
+      - Dashboard - Posts
   /posts/{id}/like:
     post:
       consumes:
@@ -3809,7 +3809,7 @@ paths:
       - bearerToken: []
       summary: Like a post
       tags:
-      - posts
+      - Dashboard - Posts
   /posts/{id}/post-with-comments:
     get:
       consumes:
@@ -3849,7 +3849,7 @@ paths:
       - bearerToken: []
       summary: Get a post by ID
       tags:
-      - posts
+      - Dashboard - Posts
   /posts/{id}/reacts:
     get:
       consumes:
@@ -3897,7 +3897,7 @@ paths:
       - bearerToken: []
       summary: Get reacts of user to a post with cursor pagination
       tags:
-      - posts
+      - Dashboard - Posts
   /posts/{id}/tree-nodes/comments:
     get:
       consumes:
@@ -3945,7 +3945,7 @@ paths:
       - bearerToken: []
       summary: Get comments for a post with cursor pagination
       tags:
-      - posts
+      - Dashboard - Posts
   /posts/{id}/unlike:
     post:
       consumes:
@@ -3987,7 +3987,7 @@ paths:
       - bearerToken: []
       summary: Unlike a post
       tags:
-      - posts
+      - Dashboard - Posts
   /posts/admin:
     get:
       consumes:
@@ -4066,7 +4066,7 @@ paths:
       - bearerToken: []
       summary: List posts by admin
       tags:
-      - posts
+      - Dashboard - Posts
   /recommendation:
     get:
       consumes:
@@ -4119,7 +4119,7 @@ paths:
       - bearerToken: []
       summary: Recommendations
       tags:
-      - recommendation
+      - User - Recommendations
   /recommendation/cbf:
     get:
       consumes:
@@ -4161,7 +4161,7 @@ paths:
       - bearerToken: []
       summary: CBF Recommendations
       tags:
-      - recommendation
+      - User - Recommendations
   /recommendation/cf:
     get:
       consumes:
@@ -4211,7 +4211,7 @@ paths:
       - bearerToken: []
       summary: CF Recommendations
       tags:
-      - recommendation
+      - User - Recommendations
   /recommendation/trending:
     get:
       consumes:
@@ -4260,7 +4260,7 @@ paths:
       - bearerToken: []
       summary: Trending Keywords
       tags:
-      - recommendation
+      - User - Recommendations
   /recommendation/user-search-history:
     get:
       consumes:
@@ -4297,7 +4297,7 @@ paths:
       - bearerToken: []
       summary: User Search History
       tags:
-      - recommendation
+      - User - Recommendations
   /reels:
     get:
       consumes:
@@ -4392,7 +4392,7 @@ paths:
       - bearerToken: []
       summary: List reels
       tags:
-      - reels
+      - User - Reels
     post:
       consumes:
       - multipart/form-data
@@ -4494,7 +4494,7 @@ paths:
       - bearerToken: []
       summary: Create a new reel
       tags:
-      - reels
+      - User - Reels
   /reels/{id}:
     delete:
       consumes:
@@ -4536,7 +4536,7 @@ paths:
       - bearerToken: []
       summary: Delete a reel
       tags:
-      - reels
+      - User - Reels
     get:
       consumes:
       - application/json
@@ -4567,7 +4567,7 @@ paths:
       - bearerToken: []
       summary: Detail reels
       tags:
-      - reels
+      - User - Reels
     put:
       consumes:
       - multipart/form-data
@@ -4668,7 +4668,7 @@ paths:
       - bearerToken: []
       summary: Update a reel
       tags:
-      - posts
+      - User - Reels
   /reels/{id}/comments:
     get:
       consumes:
@@ -4708,7 +4708,7 @@ paths:
       - bearerToken: []
       summary: Detail reels
       tags:
-      - reels
+      - User - Reels
     post:
       consumes:
       - application/json
@@ -4756,7 +4756,7 @@ paths:
       - bearerToken: []
       summary: Create a new comment or reply
       tags:
-      - comments
+      - User - Comments
   /reels/{id}/comments/{comment_id}:
     delete:
       parameters:
@@ -4804,7 +4804,7 @@ paths:
       - bearerToken: []
       summary: Delete a comment
       tags:
-      - comments
+      - User - Comments
     get:
       consumes:
       - application/json
@@ -4848,7 +4848,7 @@ paths:
       - bearerToken: []
       summary: Detail reels
       tags:
-      - reels
+      - User - Reels
   /reels/{id}/like:
     post:
       consumes:
@@ -4898,7 +4898,7 @@ paths:
       - bearerToken: []
       summary: Like a post
       tags:
-      - posts
+      - User - Reels
   /reels/{id}/notify-views:
     post:
       consumes:
@@ -4944,7 +4944,7 @@ paths:
       - bearerToken: []
       summary: Notify video view
       tags:
-      - reels
+      - Dashboard - Reels
   /reels/{id}/unlike:
     post:
       consumes:
@@ -4994,7 +4994,7 @@ paths:
       - bearerToken: []
       summary: Unlike a post
       tags:
-      - posts
+      - User - Reels
   /reels/admin:
     get:
       consumes:
@@ -5088,7 +5088,7 @@ paths:
       - bearerToken: []
       summary: List reels
       tags:
-      - reels
+      - Admin - Reels
     post:
       consumes:
       - multipart/form-data
@@ -5195,7 +5195,7 @@ paths:
       - bearerToken: []
       summary: Create a new reel
       tags:
-      - reels
+      - Admin - Reels
   /reels/admin/{id}:
     delete:
       consumes:
@@ -5237,7 +5237,7 @@ paths:
       - bearerToken: []
       summary: Delete a reel
       tags:
-      - reels
+      - Admin - Reels
     get:
       consumes:
       - application/json
@@ -5268,7 +5268,7 @@ paths:
       - bearerToken: []
       summary: Detail reels
       tags:
-      - reels
+      - Admin - Reels
     put:
       consumes:
       - application/json
@@ -5357,7 +5357,7 @@ paths:
       - bearerToken: []
       summary: Update a reel
       tags:
-      - posts
+      - Admin - Reels
   /reels/admin/approved-status:
     post:
       consumes:
@@ -5389,7 +5389,7 @@ paths:
       - bearerToken: []
       summary: Approved reels status
       tags:
-      - reels
+      - Admin - Reels
   /reels/by-ids:
     post:
       consumes:
@@ -5434,7 +5434,7 @@ paths:
       - BasicAuth: []
       summary: Get reels by IDs
       tags:
-      - reels
+      - Admin - Reels
   /reels/comments/notifications/read:
     post:
       consumes:
@@ -5481,7 +5481,7 @@ paths:
       - bearerToken: []
       summary: Mark reel comment notifications as read
       tags:
-      - notifications
+      - User - Notifications
   /reels/comments/notifications/read-all:
     post:
       consumes:
@@ -5529,7 +5529,7 @@ paths:
       - bearerToken: []
       summary: Mark all reel notifications as read
       tags:
-      - notifications
+      - User - Notifications
   /reels/dashboard:
     post:
       consumes:
@@ -5571,7 +5571,7 @@ paths:
       - bearerToken: []
       summary: Create a new reel
       tags:
-      - reels
+      - Dashboard - Reels
   /reels/dashboard/approve:
     post:
       consumes:
@@ -5599,7 +5599,7 @@ paths:
       - bearerToken: []
       summary: Approve a reel
       tags:
-      - reels
+      - Dashboard - Reels
   /reels/dashboard/approve-batch:
     post:
       consumes:
@@ -5627,7 +5627,7 @@ paths:
       - bearerToken: []
       summary: Approve multiple reels
       tags:
-      - reels
+      - Dashboard - Reels
   /reels/dashboard/article:
     post:
       consumes:
@@ -5670,7 +5670,7 @@ paths:
       - bearerToken: []
       summary: Create a new article reel
       tags:
-      - reels
+      - Dashboard - Reels
   /reels/dashboard/article/approve:
     post:
       consumes:
@@ -5712,7 +5712,7 @@ paths:
       - bearerToken: []
       summary: Approve or reject an article reel
       tags:
-      - reels
+      - Dashboard - Reels
   /reels/dashboard/publish-batch:
     post:
       consumes:
@@ -5741,7 +5741,7 @@ paths:
       - bearerToken: []
       summary: Update reels status
       tags:
-      - reels
+      - Dashboard - Reels
   /reels/dashboard/reject:
     post:
       consumes:
@@ -5769,7 +5769,7 @@ paths:
       - bearerToken: []
       summary: Reject a reel
       tags:
-      - reels
+      - Dashboard - Reels
   /reels/dashboard/reject-batch:
     post:
       consumes:
@@ -5797,7 +5797,7 @@ paths:
       - bearerToken: []
       summary: Reject multiple reels
       tags:
-      - reels
+      - Dashboard - Reels
   /reels/dashboard/schedules:
     get:
       consumes:
@@ -5845,7 +5845,7 @@ paths:
       - bearerToken: []
       summary: List reel schedules
       tags:
-      - reel-schedules
+      - Dashboard - Reel Schedules
     post:
       consumes:
       - application/json
@@ -5880,7 +5880,7 @@ paths:
       - bearerToken: []
       summary: Create a new reel schedule
       tags:
-      - reel-schedules
+      - Dashboard - Reel Schedules
   /reels/dashboard/schedules/{id}:
     delete:
       consumes:
@@ -5919,7 +5919,7 @@ paths:
       - bearerToken: []
       summary: Delete reel schedule
       tags:
-      - reel-schedules
+      - Dashboard - Reel Schedules
     get:
       consumes:
       - application/json
@@ -5957,7 +5957,7 @@ paths:
       - bearerToken: []
       summary: Get reel schedule detail
       tags:
-      - reel-schedules
+      - Dashboard - Reel Schedules
     put:
       consumes:
       - application/json
@@ -6001,7 +6001,7 @@ paths:
       - bearerToken: []
       summary: Update reel schedule
       tags:
-      - reel-schedules
+      - Dashboard - Reel Schedules
   /reels/dashboard/schedules/batch:
     post:
       consumes:
@@ -6037,7 +6037,7 @@ paths:
       - bearerToken: []
       summary: Create multiple reel schedules
       tags:
-      - reel-schedules
+      - Dashboard - Reel Schedules
   /reels/dashboard/schedules/imports/batch:
     post:
       consumes:
@@ -6073,7 +6073,7 @@ paths:
       - bearerToken: []
       summary: Create multiple reel imports with URLs
       tags:
-      - reel-schedules
+      - Dashboard - Reel Schedules
   /reels/my-reels:
     get:
       consumes:
@@ -6168,7 +6168,7 @@ paths:
       - bearerToken: []
       summary: List reels
       tags:
-      - reels
+      - User - Reels
   /reels/pending:
     get:
       consumes:
@@ -6272,7 +6272,7 @@ paths:
       - bearerToken: []
       summary: Get pending reels with pagination
       tags:
-      - reels
+      - Dashboard - Reels
   /reels/stats/overview:
     get:
       consumes:
@@ -6299,7 +6299,7 @@ paths:
       - bearerToken: []
       summary: Detail reels
       tags:
-      - reels
+      - Dashboard - Reels
   /search-history:
     delete:
       consumes:
@@ -6312,7 +6312,7 @@ paths:
           description: Search Deleted
       summary: Clear all search history
       tags:
-      - search-history
+      - User - Search History
     get:
       consumes:
       - application/json
@@ -6359,7 +6359,7 @@ paths:
             $ref: '#/definitions/model.SearchHistoryListResponse'
       summary: Get user's search history
       tags:
-      - search-history
+      - User - Search History
     post:
       consumes:
       - application/json
@@ -6378,7 +6378,7 @@ paths:
           description: Created
       summary: Record a search
       tags:
-      - search-history
+      - User - Search History
   /search-history/{id}:
     delete:
       consumes:
@@ -6404,7 +6404,7 @@ paths:
             $ref: '#/definitions/model.SearchHistoryResponse'
       summary: Delete a search history item
       tags:
-      - search-history
+      - User - Search History
   /search-history/me:
     get:
       consumes:
@@ -6442,7 +6442,7 @@ paths:
             $ref: '#/definitions/model.SearchHistoryCursorResponse'
       summary: Get user's search history
       tags:
-      - search-history
+      - User - Search History
   /settings/application-by-key:
     get:
       consumes:
@@ -6459,7 +6459,7 @@ paths:
       responses: {}
       summary: Get application info
       tags:
-      - Setting
+      - Dashboard - Settings
   /settings/cache-refresh-trigger:
     post:
       consumes:
@@ -6477,7 +6477,7 @@ paths:
       responses: {}
       summary: Trigger cache refresh
       tags:
-      - Setting
+      - Dashboard - Settings
   /users/login:
     post:
       consumes:
@@ -6518,7 +6518,7 @@ paths:
       - BasicAuth: []
       summary: User login
       tags:
-      - account
+      - User - Authentication
   /users/me/profile:
     get:
       consumes:
@@ -6558,7 +6558,7 @@ paths:
       - bearerToken: []
       summary: Get user profile
       tags:
-      - users
+      - User - Account
     put:
       consumes:
       - application/json
@@ -6607,7 +6607,7 @@ paths:
       - bearerToken: []
       summary: Update user profile
       tags:
-      - users
+      - User - Account
   /users/register:
     post:
       consumes:
@@ -6648,7 +6648,7 @@ paths:
       - BasicAuth: []
       summary: Register a new user
       tags:
-      - users
+      - User - Account
   /users/tokens/logout:
     post:
       consumes:
@@ -6683,7 +6683,7 @@ paths:
       - bearerToken: []
       summary: User logout
       tags:
-      - account
+      - User - Authentication
   /users/tokens/refresh:
     post:
       consumes:
@@ -6724,7 +6724,7 @@ paths:
       - BasicAuth: []
       summary: Refresh access token
       tags:
-      - account
+      - User - Authentication
   /users/tokens/validate:
     get:
       consumes:
@@ -6760,7 +6760,7 @@ paths:
       - BasicAuth: []
       summary: Validate access token
       tags:
-      - account
+      - User - Authentication
 securityDefinitions:
   BasicAuth:
     type: basic

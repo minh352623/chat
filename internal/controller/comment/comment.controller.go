@@ -29,7 +29,7 @@ func NewCommentController() *CommentController {
 // MarkCommentNotificationAsRead marks specific comment notifications as read
 // @Summary Mark comment notifications as read
 // @Description Mark specific comment notifications as read for the authenticated user
-// @Tags comments
+// @Tags User - Comments
 // @Accept json
 // @Produce json
 // @Param api_key query string true "Api key"
@@ -140,7 +140,7 @@ func (c *CommentController) MarkCommentNotificationAsRead(ctx *gin.Context) {
 // MarkAllCommentNotificationsAsRead marks all comment notifications as read
 // @Summary Mark all comment notifications as read
 // @Description Mark all unread comment notifications as read for the authenticated user
-// @Tags comments
+// @Tags User - Comments
 // @Accept json
 // @Produce json
 // @Param api_key query string true "Api key"
@@ -240,7 +240,7 @@ func (c *CommentController) MarkAllCommentNotificationsAsRead(ctx *gin.Context) 
 // CreateCommentWithTreeNodes godoc
 // @Summary Create a new comment or reply
 // @Description When parent_comment_id is provided, a reply will be created; otherwise a top-level comment on a post.
-// @Tags comments
+// @Tags User - Comments
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -281,7 +281,7 @@ func (c *CommentController) CreateCommentWithTreeNodes(ctx *gin.Context) {
 // CreateComment godoc
 // @Summary Create a new comment or reply
 // @Description When parent_comment_id is provided, a reply will be created; otherwise a top-level comment on a post.
-// @Tags comments
+// @Tags User - Comments
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -322,7 +322,7 @@ func (c *CommentController) CreateComment(ctx *gin.Context) {
 // GetComment godoc
 // @Summary Get a comment by ID
 // @Description Get a comment by its ID
-// @Tags comments
+// @Tags User - Comments
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -360,7 +360,7 @@ func (c *CommentController) GetComment(ctx *gin.Context) {
 // UnpinComment godoc
 // @Summary Unpin a comment
 // @Description Unpin a comment by its ID
-// @Tags comments
+// @Tags User - Comments
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -396,7 +396,7 @@ func (c *CommentController) UnpinComment(ctx *gin.Context) {
 // PinComment godoc
 // @Summary Pin a comment
 // @Description Pin a comment by its ID
-// @Tags comments
+// @Tags User - Comments
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -432,7 +432,7 @@ func (c *CommentController) PinComment(ctx *gin.Context) {
 // UpdateComment godoc
 // @Summary Update a comment
 // @Description Update a comment with the provided content
-// @Tags comments
+// @Tags User - Comments
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -477,7 +477,7 @@ func (c *CommentController) UpdateComment(ctx *gin.Context) {
 // DeleteComment godoc
 // @Summary Delete a comment
 // @Description Delete a comment by its ID
-// @Tags comments
+// @Tags User - Comments
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -523,7 +523,7 @@ func (c *CommentController) DeleteComment(ctx *gin.Context) {
 // ListCommentsByPostID godoc
 // @Summary List comments for a post
 // @Description Get a paginated list of comments for a post
-// @Tags comments
+// @Tags User - Comments
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -574,7 +574,7 @@ func (c *CommentController) ListCommentsByPostID(ctx *gin.Context) {
 // LikeComment godoc
 // @Summary Like a comment or reply
 // @Description Add a like to a comment or reply
-// @Tags comments
+// @Tags User - Comments
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -612,7 +612,7 @@ func (c *CommentController) LikeComment(ctx *gin.Context) {
 // UnlikeComment godoc
 // @Summary Unlike a comment or reply
 // @Description Remove a like from a comment or reply
-// @Tags comments
+// @Tags User - Comments
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -650,7 +650,7 @@ func (c *CommentController) UnlikeComment(ctx *gin.Context) {
 // GetPinnedCommentByPostID godoc
 // @Summary Get pinned comment for a post
 // @Description Get the pinned comment for a specific post by post ID
-// @Tags comments
+// @Tags User - Comments
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -692,7 +692,7 @@ func (c *CommentController) GetPinnedCommentByPostID(ctx *gin.Context) {
 // GetCommentsByIDsWithCursor godoc
 // @Summary Get comments by IDs and their direct child comments
 // @Description Return detail comments and list comments with parent_comment_id in IDs and reply_to_comment_id is null
-// @Tags comments
+// @Tags User - Comments
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -742,7 +742,7 @@ func (c *CommentController) GetCommentsByIDsWithCursor(ctx *gin.Context) {
 // GetRepliesByParentAndReplyToWithCursor godoc
 // @Summary Get replies by parent_comment_id and reply_to_comment_id
 // @Description Return the list of replies filtered by parent_comment_id and reply_to_comment_id
-// @Tags comments
+// @Tags User - Comments
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -794,7 +794,7 @@ func (c *CommentController) GetRepliesByParentAndReplyToWithCursor(ctx *gin.Cont
 // CreateCommentTree godoc
 // @Summary Create a comment tree
 // @Description Create a comment tree
-// @Tags comments
+// @Tags User - Comments
 // @Accept json
 // @Produce json
 // @Param request body model.CreateCommentTreeRequest true "Comment tree creation request"
@@ -822,7 +822,7 @@ func (c *CommentController) CreateCommentTree(ctx *gin.Context) {
 // GetCommentTreeByPostID godoc
 // @Summary Get comment tree by post ID
 // @Description Get comment tree by post ID
-// @Tags comments
+// @Tags User - Comments
 // @Accept json
 // @Produce json
 // @Param id path string true "Post ID"

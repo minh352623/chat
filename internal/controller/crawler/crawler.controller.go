@@ -21,7 +21,7 @@ func NewCrawlerController() *CrawlerController {
 // GetVideos godoc
 // @Summary Get videos from crawler
 // @Description Fetch list of videos from the crawler API with pagination and sorting
-// @Tags crawler
+// @Tags Admin - Crawler
 // @Accept json
 // @Produce json
 // @Param limit query int false "Number of videos to fetch (default: 50, max: 100)" minimum(1) maximum(100)
@@ -55,7 +55,7 @@ func (c *CrawlerController) GetVideos(ctx *gin.Context) {
 // MarkVideoAsReviewed godoc
 // @Summary Mark video as reviewed/previewed
 // @Description Mark a video as previewed (reviewed) in the crawler system
-// @Tags crawler
+// @Tags Admin - Crawler
 // @Accept json
 // @Produce json
 // @Param video_id path int true "Video ID"

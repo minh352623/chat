@@ -17,7 +17,7 @@ type CacheRefreshTriggerController struct {
 // Trigger cache refresh documentation
 // @Summary Trigger cache refresh
 // @Description Trigger cache refresh
-// @Tags Setting
+// @Tags Dashboard - Settings
 // @Accept json
 // @Produce json
 // @Router /settings/cache-refresh-trigger [post]

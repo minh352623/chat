@@ -25,7 +25,7 @@ func NewRecommendationController() *RecommendationController {
 // GetRecommendations godoc
 // @Summary Recommendations
 // @Description recommendation that a user is watching a video
-// @Tags recommendation
+// @Tags User - Recommendations
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -101,7 +101,7 @@ func (rc *RecommendationController) GetRecommendations(c *gin.Context) {
 // GetCBFRecommendations godoc
 // @Summary CBF Recommendations
 // @Description recommendation that a user is watching a video
-// @Tags recommendation
+// @Tags User - Recommendations
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -138,7 +138,7 @@ func (rc *RecommendationController) GetCBFRecommendations(c *gin.Context) {
 // GetCFRecommendations godoc
 // @Summary CF Recommendations
 // @Description recommendation that a user is watching a video
-// @Tags recommendation
+// @Tags User - Recommendations
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -186,7 +186,7 @@ func (rc *RecommendationController) GetCFRecommendations(c *gin.Context) {
 // GetTrendingKeywords godoc
 // @Summary Trending Keywords
 // @Description recommendation that a user is watching a video
-// @Tags recommendation
+// @Tags User - Recommendations
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -249,7 +249,7 @@ func (rc *RecommendationController) GetTrendingKeywords(c *gin.Context) {
 // GetUserSearchHistory godoc
 // @Summary User Search History
 // @Description recommendation that a user is watching a video
-// @Tags recommendation
+// @Tags User - Recommendations
 // @Accept json
 // @Produce json
 // @Security bearerToken
