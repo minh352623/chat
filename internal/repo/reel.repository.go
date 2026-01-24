@@ -8,6 +8,7 @@ import (
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/reels"
 	"ecom/internal/service/user"
+	"ecom/internal/vo"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -16,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
@@ -43,6 +45,8 @@ type IReelRepository interface {
 	FindOnePendingByID(ctx context.Context, reelID string, filter *bson.M) (model.ReelBaseInfo, error)
 	FindPendingReelsWithPagination(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
 	CountPendingReels(ctx context.Context, filter bson.M) (int64, error)
+	FindReelsWithPagination(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
+	CountReels(ctx context.Context, filter bson.M) (int64, error)
 	GetTotalComments(ctx context.Context, reelID string) (int64, error)
 	UpdateReelByID(ctx context.Context, reelID string, reelInfo model.ReelBaseInfo) error
 	FindManyWithCursor(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
@@ -72,7 +76,8 @@ type IReelRepository interface {
 }
 
 type reelRepository struct {
-	db *mongo.Database
+	db       *mongo.Database
+	userRepo IUserRepository
 }
 
 const (
@@ -595,8 +600,24 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 		return reelResponse, nil
 	} else {
 		if videoDetails.OwnerID != "" {
-			owner, err := user.UserService().GetUserByID(ctx, videoDetails.OwnerID, apiKey)
-			if err == nil {
+			var owner *vo.UserDto
+			if videoDetails.IsInternalOwner != nil && *videoDetails.IsInternalOwner {
+				internalOwner, err := reel.userRepo.FindByID(ctx, videoDetails.OwnerID)
+				if err == nil {
+					owner = &vo.UserDto{
+						ID:        uuid.MustParse(internalOwner.ID),
+						Email:     internalOwner.Email,
+						FirstName: internalOwner.FirstName,
+						LastName:  internalOwner.LastName,
+						CreatedAt: internalOwner.CreatedAt,
+						UpdatedAt: internalOwner.UpdatedAt,
+						Avatar:    internalOwner.Avatar,
+					}
+				}
+			} else {
+				owner, err = user.UserService().GetUserByID(ctx, videoDetails.OwnerID, apiKey)
+			}
+			if owner != nil {
 				reelResponse.OwnerID = owner.ID.String()
 				reelResponse.Owner = &model.AuthorBaseInfoDto{
 					ID:        owner.ID,
@@ -605,8 +626,6 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 					LastName:  owner.LastName,
 					Avatar:    owner.Avatar,
 				}
-			} else {
-				fmt.Errorf("failed to get owner: %w", err)
 			}
 		}
 		//if len(videoDetails.Account.Avatar) > 0 {
@@ -633,107 +652,11 @@ func (reel *reelRepository) GetReelsResponseFromDB(ctx context.Context, reelIDs 
 		wg.Add(1)
 		go func(id string) {
 			defer wg.Done()
-
-			cachedReelResponse := &model.ReelResponse{}
-			if err := reels.ReelCacheService().GetCachedReelResponse(ctx, id, cachedReelResponse); err == nil {
-				mu.Lock()
-				reelResponses = append(reelResponses, cachedReelResponse)
-				mu.Unlock()
+			reelResponse, err := reel.GetReelResponseFromDB(ctx, id, userID, apiKey, userMapping)
+			if err != nil {
+				errChan <- fmt.Errorf("failed to get reel %s: %w", id, err)
 				return
 			}
-
-			var (
-				internalErr           error
-				videoDetails          model.ReelBaseInfo
-				reelStats             model.ReelBaseStats
-				isLike                bool
-				totalUnreadComments   int64
-				oldestUnreadCommentID int64
-			)
-
-			innerWg := sync.WaitGroup{}
-			innerWg.Add(4)
-
-			go func() {
-				defer innerWg.Done()
-				reelStats, internalErr = reel.StatsReelByID(ctx, id, &bson.M{})
-			}()
-
-			go func() {
-				defer innerWg.Done()
-				videoDetails, internalErr = reel.FindOneByID(ctx, id, &bson.M{})
-			}()
-
-			go func() {
-				defer innerWg.Done()
-				if userMapping != nil {
-					cachedIsLiked := map[string]interface{}{}
-					if internalErr := reels.ReelCacheService().GetCachedIsLiked(ctx, reelID, userMapping.UserID, &cachedIsLiked); internalErr == nil {
-						isLike = cachedIsLiked["is_liked"].(bool)
-					}
-				}
-			}()
-
-			go func() {
-				defer innerWg.Done()
-				if userMapping != nil {
-					totalUnreadComments, oldestUnreadCommentID, internalErr = reel.CountUnreadComments(ctx, id, userID, userMapping.AccountID)
-				}
-			}()
-
-			innerWg.Wait()
-
-			if internalErr != nil {
-				errChan <- fmt.Errorf("failed to get reel %s: %w", id, internalErr)
-				return
-			}
-
-			allowedComment := videoDetails.IsAllowComment
-
-			reelResponse := &model.ReelResponse{
-				ReelBaseInfo: model.ReelBaseInfo{
-					ApprovingStatus:    videoDetails.ApprovingStatus,
-					ID:                 id,
-					OwnerID:            videoDetails.OwnerID,
-					Title:              videoDetails.Title,
-					Description:        videoDetails.Description,
-					Content:            videoDetails.Content,
-					Tags:               videoDetails.Tags,
-					IsAllowComment:     allowedComment,
-					Type:               model.PostReelType,
-					Status:             videoDetails.Status,
-					CreatedAt:          videoDetails.CreatedAt,
-					UpdatedAt:          videoDetails.UpdatedAt,
-					NotificationStatus: model.NotificationSendStatusSent,
-					Media:              videoDetails.Media,
-					Thumbnail:          videoDetails.Thumbnail,
-				},
-				Likes:         reelStats.Likes,
-				TotalComments: reelStats.TotalComments,
-				Dislikes:      reelStats.Dislikes,
-				Views:         reelStats.Views,
-				Liked:         isLike,
-			}
-
-			reelResponse.TotalUnreadComments = totalUnreadComments
-			reelResponse.OldestUnreadComment = &oldestUnreadCommentID
-
-			if videoDetails.OwnerID != "" {
-				owner, err := user.UserService().GetUserByID(ctx, videoDetails.OwnerID, apiKey)
-				if err == nil {
-					reelResponse.OwnerID = owner.ID.String()
-					reelResponse.Owner = &model.AuthorBaseInfoDto{
-						ID:        owner.ID,
-						Email:     owner.Email,
-						FirstName: owner.FirstName,
-						LastName:  owner.LastName,
-						Avatar:    owner.Avatar,
-					}
-				}
-			}
-
-			_ = reels.ReelCacheService().CacheReelResponse(ctx, id, reelResponse)
-
 			mu.Lock()
 			reelResponses = append(reelResponses, reelResponse)
 			mu.Unlock()
@@ -858,7 +781,7 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 
 	reelResponses := make([]*model.ReelResponse, 0, len(listReels))
 	for _, reelInfo := range listReels {
-		fmt.Println(reelInfo.Type)
+		fmt.Println(reelInfo.Type, "OKEE", reelInfo.ID)
 		response, err := reel.GetReelResponseFromDB(ctx, reelInfo.ID, userID, apiKey, userMapping)
 		if err != nil {
 			continue
@@ -957,7 +880,8 @@ func (reel *reelRepository) DetailVideoFromPeerTubeByUUID(ctx context.Context, i
 
 func NewReelRepo(db *mongo.Database) IReelRepository {
 	return &reelRepository{
-		db: db,
+		db:       db,
+		userRepo: NewUserRepository(db),
 	}
 }
 
@@ -1008,7 +932,7 @@ func (reel *reelRepository) NewApprovedReelRecord(ctx context.Context, args mode
 func (reel *reelRepository) FindOneByID(ctx context.Context, reelID string, filter *bson.M) (model.ReelBaseInfo, error) {
 	reelBaseInfo := model.ReelBaseInfo{}
 	err := reel.db.Collection(reelCollection).FindOne(ctx, bson.M{"$and": []bson.M{
-		bson.M{"peer_tube_video_uuid": reelID},
+		bson.M{"_id": reelID},
 		*filter,
 	}}).Decode(&reelBaseInfo)
 
@@ -1172,6 +1096,30 @@ func (reel *reelRepository) FindPendingReelsWithPagination(ctx context.Context, 
 
 func (reel *reelRepository) CountPendingReels(ctx context.Context, filter bson.M) (int64, error) {
 	count, err := reel.db.Collection(pendingReelCollection).CountDocuments(ctx, filter)
+	if err != nil {
+		return 0, nil
+	}
+
+	return count, nil
+}
+
+func (reel *reelRepository) FindReelsWithPagination(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error) {
+	cursor, err := reel.db.Collection(reelCollection).Find(ctx, filter, opts)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	var listReels []model.ReelBaseInfo
+	if err := cursor.All(ctx, &listReels); err != nil {
+		return nil, err
+	}
+
+	return listReels, nil
+}
+
+func (reel *reelRepository) CountReels(ctx context.Context, filter bson.M) (int64, error) {
+	count, err := reel.db.Collection(reelCollection).CountDocuments(ctx, filter)
 	if err != nil {
 		return 0, nil
 	}
