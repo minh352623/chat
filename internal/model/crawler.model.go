@@ -100,6 +100,7 @@ type CrawlerVideoParams struct {
 	SortOrder string `form:"sort_order" binding:"omitempty,oneof=asc desc"`
 	Page      int    `form:"page" binding:"omitempty,min=1"`
 	PageSize  int    `form:"page_size" binding:"omitempty,min=1,max=100"`
+	Search    string `form:"search" binding:"omitempty"`
 }
 
 // MarkVideoPreviewRequest represents request to mark video as previewed/reviewed
