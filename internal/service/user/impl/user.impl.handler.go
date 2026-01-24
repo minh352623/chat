@@ -52,7 +52,7 @@ func NewUserImplHandler() user.IUserHandler {
 	}
 }
 
-func (h *userImplHandler) Register(ctx context.Context, req *dtos.RegisterDTO) (*dtos.UserBaseInfo, error) {
+func (h *userImplHandler) Register(ctx context.Context, req *dtos.RegisterDTO) (*dtos.RegisterResDTO, error) {
 	// Validate email format
 	if !isValidEmail(req.Email) {
 		return nil, ErrInvalidEmailFormat
@@ -127,8 +127,19 @@ func (h *userImplHandler) Register(ctx context.Context, req *dtos.RegisterDTO) (
 		global.Logger.Info("PeerTube userArgs created successfully")
 	}
 
+	userAccessToken, err := user.AccountHandler().RequestAccessToken(ctx, &dtos.LoginRequestDTO{
+		Username: userArgs.Username,
+		Password: string(hashedPassword),
+	})
+	if err != nil {
+		global.Logger.Error("Failed to request access token", zap.Error(err))
+		return nil, err
+	}
 	global.Logger.Info("User created successfully")
-	return userArgs, nil
+	return &dtos.RegisterResDTO{
+		UserBaseInfo:     *userArgs,
+		TokenResponseDTO: *userAccessToken,
+	}, nil
 }
 
 func (h *userImplHandler) GetUserProfile(ctx context.Context, userID string) (*dtos.UserBaseInfo, error) {

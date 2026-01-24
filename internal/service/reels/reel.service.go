@@ -22,7 +22,7 @@ type (
 		GetMyReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, userInfo model.JwtPayloadKc) (*model.ReelCursorResponse, error)
 		GetUserLikedReels(ctx context.Context, userID string, apiKey string, pagination interface{}, userInfo model.JwtPayloadKc) (interface{}, error)
 		StatsOverview(ctx context.Context) (*model.StatsVideos, error)
-		ReelsWithCursor(ctx context.Context, params model.PeerTubeListVideosParams, apiKey string, userID *string, userMapping *model.PeerTubeUserMapping) (*model.ReelCursorResponse, error)
+		ReelsWithCursor(ctx context.Context, params model.ReelCursorParams, apiKey string, userID *string, userMapping *model.PeerTubeUserMapping) (*model.ReelCursorResponse, error)
 		ReelsByIDs(ctx context.Context, ids []string) []*model.ReelResponse
 	}
 
@@ -45,6 +45,8 @@ type (
 		MigratePeerTubeVideosToMongo(ctx context.Context, apiKey string) (int, int, error)
 		ApprovingReelStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error)
 		CreateReelForDashboard(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKey string) (*model.ReelResponse, error)
+		CreateArticleForDashboard(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKey string) (*model.ReelResponse, error)
+		ApprovingArticleStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error)
 	}
 
 	IReelCacheService interface {

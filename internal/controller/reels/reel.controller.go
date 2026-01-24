@@ -2269,3 +2269,111 @@ func (c *ReelController) ReelsByIDs(ctx *gin.Context) {
 
 	response.SuccessResponse(ctx, http.StatusOK, reelsResponse)
 }
+
+// CreateArticleForDashboard CreateArticle godoc
+// @Summary Create a new article reel
+// @Description Create a new article reel with image media (creates pending record for approval)
+// @Tags reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param api_key query string true "Api key"
+// @Param body body model.CreateReelForDashboardArgs true "Create Article Reel For dashboard"
+// @Success 201 {object} model.ReelResponse
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/article [post]
+// @Security bearerToken
+func (c *ReelController) CreateArticleForDashboard(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	var reelArgs model.CreateReelForDashboardArgs
+
+	if err := ctx.ShouldBindJSON(&reelArgs); err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	if reelArgs.Types != nil && *reelArgs.Types != model.PostArticleType {
+		response.ErrorResponse(ctx, response.BadRequest, "This endpoint only accepts article type reels")
+		return
+	}
+
+	newReel, err := reels.ReelHandlerService().CreateArticleForDashboard(ctx, *userInfo, reelArgs, apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusCreated, newReel)
+}
+
+// ApprovingArticleStatusForDashboard ApproveArticle godoc
+// @Summary Approve or reject an article reel
+// @Description Approve or reject an article reel (uploads images to R2 when approved)
+// @Tags reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param args body model.ApprovedReelStatusArgs true "Approve article reel status"
+// @Success 200 {object} response.ResponseData{data=model.ReelBaseInfo}
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/article/approve [post]
+// @Security bearerToken
+func (c *ReelController) ApprovingArticleStatusForDashboard(ctx *gin.Context) {
+	userInfo, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	var approvedArgs model.ApprovedReelStatusArgs
+
+	if err := ctx.ShouldBindJSON(&approvedArgs); err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	approvedArgs.ApprovingStatus = model.ReelApprovingStatusApproved
+
+	reelBaseInfo, approveRecord, err := reels.ReelHandlerService().ApprovingArticleStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	logEntry := model.Log{
+		Who:    userInfo.Sub.String(),
+		Email:  userInfo.Email,
+		Action: model.LogActionApproveReelsBatch,
+		Before: map[string]interface{}{
+			"reel_id": approvedArgs.ReelID,
+			"status":  "pending",
+		},
+		After: map[string]interface{}{
+			"reel_id": approvedArgs.ReelID,
+			"status":  approvedArgs.ApprovingStatus,
+			"reason":  approvedArgs.Reason,
+		},
+	}
+	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+		global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{
+		"reel":     reelBaseInfo,
+		"approval": approveRecord,
+	})
+}

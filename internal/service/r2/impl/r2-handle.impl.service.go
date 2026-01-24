@@ -7,11 +7,14 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/service/r2"
 	"ecom/internal/service/r2/dtos"
+	"ecom/internal/utils"
 	"encoding/base64"
 	"fmt"
 	"io"
 	"net/http"
+	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
@@ -49,6 +52,143 @@ func NewR2Service() r2.IR2Service {
 		bucket: global.Config.Service.R2.Bucket,
 		public: global.Config.Service.R2.Public,
 	}
+}
+
+func (s *r2ServiceImpl) UploadFromURL(ctx context.Context, tag string, data []dtos.R2UploadFromURLDto) (int, []dtos.UploadResponse, error) {
+	if len(data) == 0 {
+		return 0, nil, nil
+	}
+
+	var (
+		wg              sync.WaitGroup
+		mu              sync.Mutex
+		uploadResponses []dtos.UploadResponse
+		firstError      error
+	)
+	errorCount := 0
+
+	for _, dto := range data {
+		if !utils.IsVideoURL(dto.URL) && !utils.IsImageURL(dto.URL) {
+			errorCount++
+			continue
+		}
+
+		wg.Add(1)
+		go func(dto dtos.R2UploadFromURLDto) {
+			defer wg.Done()
+
+			resp, err := http.Get(dto.URL)
+			if err != nil {
+				mu.Lock()
+				errorCount++
+				if firstError == nil {
+					firstError = fmt.Errorf("failed to download file from URL %s: %w", dto.URL, err)
+				}
+				mu.Unlock()
+				return
+			}
+			defer resp.Body.Close()
+
+			if resp.StatusCode != http.StatusOK {
+				mu.Lock()
+				errorCount++
+				if firstError == nil {
+					firstError = fmt.Errorf("unexpected status code %d for URL %s", resp.StatusCode, dto.URL)
+				}
+				mu.Unlock()
+				return
+			}
+
+			fileBytes, err := io.ReadAll(resp.Body)
+			if err != nil {
+				mu.Lock()
+				errorCount++
+				if firstError == nil {
+					firstError = fmt.Errorf("failed to read response body from URL %s: %w", dto.URL, err)
+				}
+				mu.Unlock()
+				return
+			}
+
+			contentType := resp.Header.Get("Content-Type")
+			if contentType == "" {
+				ext := strings.ToLower(filepath.Ext(dto.URL))
+				if strings.Contains(ext, ".jpg") || strings.Contains(ext, ".jpeg") {
+					contentType = "image/jpeg"
+				} else if strings.Contains(ext, ".png") {
+					contentType = "image/png"
+				} else if strings.Contains(ext, ".gif") {
+					contentType = "image/gif"
+				} else if strings.Contains(ext, ".webp") {
+					contentType = "image/webp"
+				} else if strings.Contains(ext, ".mp4") {
+					contentType = "video/mp4"
+				} else if strings.Contains(ext, ".webm") {
+					contentType = "video/webm"
+				} else {
+					contentType = "application/octet-stream"
+				}
+			}
+
+			fileName := dto.Name
+			if fileName == "" {
+				fileName = uuid.New().String()
+			}
+
+			if contentType == "video/mp4" && !strings.HasSuffix(strings.ToLower(fileName), ".mp4") {
+				fileName += ".mp4"
+			} else if contentType == "video/webm" && !strings.HasSuffix(strings.ToLower(fileName), ".webm") {
+				fileName += ".webm"
+			} else if contentType == "image/jpeg" && !strings.HasSuffix(strings.ToLower(fileName), ".jpg") && !strings.HasSuffix(strings.ToLower(fileName), ".jpeg") {
+				fileName += ".jpg"
+			} else if contentType == "image/png" && !strings.HasSuffix(strings.ToLower(fileName), ".png") {
+				fileName += ".png"
+			} else if contentType == "image/gif" && !strings.HasSuffix(strings.ToLower(fileName), ".gif") {
+				fileName += ".gif"
+			} else if contentType == "image/webp" && !strings.HasSuffix(strings.ToLower(fileName), ".webp") {
+				fileName += ".webp"
+			}
+
+			key := fmt.Sprintf("%s/%s", tag, fileName)
+
+			_, err = s.client.PutObject(ctx, &s3.PutObjectInput{
+				Bucket:      aws.String(s.bucket),
+				Key:         aws.String(key),
+				Body:        bytes.NewReader(fileBytes),
+				ContentType: aws.String(contentType),
+			})
+			if err != nil {
+				mu.Lock()
+				errorCount++
+				if firstError == nil {
+					firstError = fmt.Errorf("failed to upload to R2 for URL %s: %w", dto.URL, err)
+				}
+				mu.Unlock()
+				return
+			}
+
+			publicURL := fmt.Sprintf("%s/%s", s.public, key)
+
+			response := dtos.UploadResponse{
+				Id:       uuid.New().String(),
+				Key:      key,
+				Url:      publicURL,
+				FileName: fileName,
+			}
+
+			mu.Lock()
+			uploadResponses = append(uploadResponses, response)
+			mu.Unlock()
+		}(dto)
+	}
+
+	wg.Wait()
+
+	if firstError != nil {
+		return errorCount, uploadResponses, firstError
+	}
+
+	return 0, uploadResponses, nil
 }
 
 // UploadFileHeader implements r2.IR2Service.

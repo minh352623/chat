@@ -2651,7 +2651,8 @@ const docTemplate = `{
                                 "alert",
                                 "warning",
                                 "danger",
-                                "reel"
+                                "reel",
+                                "article"
                             ],
                             "type": "string"
                         },
@@ -3712,6 +3713,11 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "name": "is_owner",
                         "in": "query"
                     },
                     {
@@ -4931,6 +4937,145 @@ const docTemplate = `{
                 }
             }
         },
+        "/reels/dashboard/article": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    },
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Create a new article reel with image media (creates pending record for approval)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Create a new article reel",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "description": "Create Article Reel For dashboard",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.CreateReelForDashboardArgs"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/model.ReelResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/reels/dashboard/article/approve": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    },
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Approve or reject an article reel (uploads images to R2 when approved)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reels"
+                ],
+                "summary": "Approve or reject an article reel",
+                "parameters": [
+                    {
+                        "description": "Approve article reel status",
+                        "name": "args",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.ApprovedReelStatusArgs"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.ResponseData"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/model.ReelBaseInfo"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/reels/dashboard/publish-batch": {
             "post": {
                 "security": [
@@ -5537,6 +5682,11 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "boolean",
+                        "name": "is_owner",
+                        "in": "query"
+                    },
+                    {
                         "type": "integer",
                         "name": "limit",
                         "in": "query"
@@ -5672,6 +5822,11 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "name": "is_owner",
                         "in": "query"
                     },
                     {
@@ -7546,7 +7701,6 @@ const docTemplate = `{
         "model.ApprovedReelStatusArgs": {
             "type": "object",
             "required": [
-                "approving_status",
                 "reel_id"
             ],
             "properties": {
@@ -8046,6 +8200,9 @@ const docTemplate = `{
                 },
                 "title": {
                     "type": "string"
+                },
+                "type": {
+                    "$ref": "#/definitions/model.PostTypes"
                 }
             }
         },
@@ -8504,9 +8661,6 @@ const docTemplate = `{
                 },
                 "targetUrl": {
                     "type": "string"
-                },
-                "thumbnailfile": {
-                    "type": "string"
                 }
             }
         },
@@ -8649,13 +8803,15 @@ const docTemplate = `{
                 "alert",
                 "warning",
                 "danger",
-                "reel"
+                "reel",
+                "article"
             ],
             "x-enum-varnames": [
                 "PostAlertType",
                 "PostWarningType",
                 "PostDangerType",
-                "PostReelType"
+                "PostReelType",
+                "PostArticleType"
             ]
         },
         "model.PostWithComments": {
@@ -8835,6 +8991,84 @@ const docTemplate = `{
                 "ReelApprovingStatusApproved",
                 "ReelApprovingStatusRejected"
             ]
+        },
+        "model.ReelBaseInfo": {
+            "type": "object",
+            "properties": {
+                "approving_status": {
+                    "$ref": "#/definitions/model.ReelApprovingStatus"
+                },
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_allow_comment": {
+                    "type": "boolean",
+                    "default": true
+                },
+                "media": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.Media"
+                    }
+                },
+                "metadata": {
+                    "$ref": "#/definitions/model.PeerTubeImportRequest"
+                },
+                "notification_status": {
+                    "$ref": "#/definitions/model.NotificationSentStatus"
+                },
+                "owner_id": {
+                    "type": "string"
+                },
+                "participants": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "peer_tube_video_uuid": {
+                    "type": "string"
+                },
+                "scheduled_at": {
+                    "type": "string"
+                },
+                "sound": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/model.ReelStatus"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "thumbnail": {
+                    "$ref": "#/definitions/model.Media"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "type": {
+                    "$ref": "#/definitions/model.PostTypes"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "updated_by": {
+                    "type": "string"
+                }
+            }
         },
         "model.ReelCursorResponse": {
             "type": "object",

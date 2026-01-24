@@ -52,6 +52,7 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 	sysDashboardUserRouter.Use(middlewares.JwtAuthMiddleware())
 	{
 		sysDashboardUserRouter.POST("", reels.Reels.CreateReelForDashboard)
+		sysDashboardUserRouter.POST("/article", reels.Reels.CreateArticleForDashboard)
 	}
 
 	sysDashboardRouter := Router.Group("reels/dashboard")
@@ -63,6 +64,7 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		sysDashboardRouter.POST("/reject-batch", reels.Reels.RejectReels)
 		sysDashboardRouter.POST("/publish-batch", reels.Reels.PublishReelsStatus)
 		sysDashboardRouter.GET("/pending", reels.Reels.GetPendingReels)
+		sysDashboardRouter.POST("/article/approve", reels.Reels.ApprovingArticleStatusForDashboard)
 	}
 
 	reelAdminRouter := Router.Group("reels/admin")

@@ -11,6 +11,7 @@ import (
 	"ecom/internal/service/logs"
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/r2"
+	"ecom/internal/service/r2/dtos"
 	"ecom/internal/service/reels"
 	"ecom/internal/service/user"
 	"ecom/internal/utils"
@@ -28,6 +29,150 @@ import (
 type reelHandlerServiceImpl struct {
 	reelRepo        repo.IReelRepository
 	peerTubeService peertube.IPeerTubeService
+}
+
+func NewReelHandlerServiceImpl(
+	reelRepo repo.IReelRepository,
+	peerTubeService peertube.IPeerTubeService,
+) reels.IReelHandlerService {
+	return &reelHandlerServiceImpl{
+		reelRepo:        reelRepo,
+		peerTubeService: peerTubeService,
+	}
+}
+
+func (reel *reelHandlerServiceImpl) CreateArticleForDashboard(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKey string) (*model.ReelResponse, error) {
+	var (
+		reelBaseInfo    model.ReelBaseInfo
+		wg              sync.WaitGroup
+		applicationInfo *types.ApplicationDto
+		err             error
+		ownerMapping    *model.PeerTubeUserMapping
+	)
+
+	totalReels := int64(0)
+
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		_, applicationInfo, err = application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		err := reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		ownerMapping, err = reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, owner)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
+	if err != nil {
+		return nil, err
+	}
+
+	userID := ownerMapping.UserID
+
+	var tags []string
+	if len(args.Tags) > 0 {
+		tagMap := make(map[string]bool)
+		for _, tag := range args.Tags {
+			tag = strings.TrimSpace(tag)
+			if tag != "" {
+				tagLower := strings.ToLower(tag)
+				if !tagMap[tagLower] {
+					tagMap[tagLower] = true
+				}
+			}
+		}
+		tags = make([]string, 0, len(tagMap))
+		for tag := range tagMap {
+			tags = append(tags, tag)
+			if len(tags) >= 5 {
+				break
+			}
+		}
+	}
+	tags = append(tags, fmt.Sprintf("#%s", applicationInfo.Slug))
+
+	reelBaseInfo = model.ReelBaseInfo{
+		OwnerID:            userID,
+		CreatedAt:          time.Now(),
+		UpdatedAt:          time.Now(),
+		Title:              args.Title,
+		Type:               model.PostArticleType,
+		Description:        args.Description,
+		Content:            args.Content,
+		Sound:              args.Sound,
+		Tags:               tags,
+		Status:             args.Status,
+		Participants:       []string{},
+		IsAllowComment:     args.IsAllowComment,
+		ScheduledAt:        args.ScheduledAt,
+		NotificationStatus: model.NotificationSendStatusSent,
+	}
+
+	if args.ApprovedStatus != nil {
+		reelBaseInfo.ApprovingStatus = *args.ApprovedStatus
+	} else {
+		reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusPending
+	}
+
+	if len(args.Media) == 0 {
+		return nil, fmt.Errorf("media is required for article")
+	}
+
+	for _, mediaURL := range args.Media {
+		if !utils.IsImageURL(mediaURL) {
+			return nil, fmt.Errorf("article media must be image URLs, invalid URL: %s", mediaURL)
+		}
+	}
+
+	if args.Thumbnail != "" && !utils.IsImageURL(args.Thumbnail) {
+		return nil, fmt.Errorf("thumbnail must be an image URL")
+	}
+
+	var mediaItems []model.Media
+	for _, mediaURL := range args.Media {
+		mediaItems = append(mediaItems, model.Media{
+			URL:  mediaURL,
+			Type: "image",
+		})
+	}
+	reelBaseInfo.Media = mediaItems
+
+	if args.Thumbnail != "" {
+		reelBaseInfo.Thumbnail = model.Media{
+			URL:  args.Thumbnail,
+			Type: "image",
+		}
+	}
+
+	result, err := reel.createReelBaseInfoPendingRecord(ctx, reelBaseInfo)
+	if err != nil {
+		global.Logger.Error("failed to create pending article reel base info", zap.Error(err))
+		return nil, err
+	}
+
+	logs.LogService().CreateLog(ctx, model.Log{
+		Who:    userID,
+		Action: model.LogActionCreateReel,
+		After:  result,
+		Email:  owner.Email,
+	})
+
+	return &model.ReelResponse{
+		ReelBaseInfo: result,
+	}, nil
 }
 
 func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKey string) (*model.ReelResponse, error) {
@@ -216,7 +361,6 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 			reelBaseInfo.Thumbnail = model.Media{
 				URL: args.Thumbnail,
 			}
-			importReq.ThumbnailFile = args.Thumbnail
 		}
 
 		reelBaseInfo.Metadata = &importReq
@@ -225,7 +369,6 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 			global.Logger.Error("failed to create peneding reel base info", zap.Error(err))
 		}
 
-		// Log the action
 		logs.LogService().CreateLog(ctx, model.Log{
 			Who:    userID,
 			Action: model.LogActionCreateReel,
@@ -255,6 +398,31 @@ func (reel *reelHandlerServiceImpl) createReelBaseInfoRecord(ctx context.Context
 
 	err = reel.reelRepo.CreateReelBaseStats(ctx, model.ReelBaseStats{
 		ReelID:        peerTubeVideoUUID,
+		Likes:         0,
+		Dislikes:      0,
+		Views:         0,
+		TotalComments: 0,
+	})
+	if err != nil {
+		return model.ReelBaseInfo{}, err
+	}
+
+	return created, nil
+}
+
+func (reel *reelHandlerServiceImpl) createArticleBaseInfoRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo) (model.ReelBaseInfo, error) {
+	if reelBaseInfo.IsAllowComment == false {
+	} else {
+		reelBaseInfo.IsAllowComment = true
+	}
+
+	created, err := reel.reelRepo.CreateReelBaseInfo(ctx, reelBaseInfo)
+	if err != nil {
+		return model.ReelBaseInfo{}, err
+	}
+
+	err = reel.reelRepo.CreateReelBaseStats(ctx, model.ReelBaseStats{
+		ReelID:        reelBaseInfo.ID,
 		Likes:         0,
 		Dislikes:      0,
 		Views:         0,
@@ -353,16 +521,6 @@ func (reel *reelHandlerServiceImpl) MigratePeerTubeVideosToMongo(ctx context.Con
 	}
 
 	return migrated, failed, nil
-}
-
-func NewReelHandlerServiceImpl(
-	reelRepo repo.IReelRepository,
-	peerTubeService peertube.IPeerTubeService,
-) reels.IReelHandlerService {
-	return &reelHandlerServiceImpl{
-		reelRepo:        reelRepo,
-		peerTubeService: peerTubeService,
-	}
 }
 
 func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error) {
@@ -504,6 +662,188 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 	reelBaseInfo.ApprovingStatus = args.ApprovingStatus
 
 	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		newApproveRecord, err = reel.reelRepo.NewApprovedReelRecord(ctx, approvedReelStatusArgs)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		err = reel.reelRepo.UpdatePendingReelStatusForDashboard(ctx, args.ReelID, reelBaseInfo)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return &reelBaseInfo, &newApproveRecord, nil
+}
+
+func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error) {
+	var (
+		wg               sync.WaitGroup
+		err              error
+		newApproveRecord model.ApprovedReelsBaseInfo
+		apps             []types.ApplicationDto
+		apiKey           *string
+		reelBaseInfo     model.ReelBaseInfo
+	)
+
+	totalReels := int64(0)
+
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		err := reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		reelBaseInfo, err = reel.reelRepo.FindOnePendingByID(ctx, args.ReelID, &bson.M{"approving_status": model.ReelApprovingStatusPending, "type": model.PostArticleType})
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		_, apps, err = application.ApplicationInfo().GetApplicationInfo(context.TODO(), &types.GetAcademicYearWithPaginationParams{
+			PaginationRequest: model.PaginationRequest{
+				Page:  nil,
+				Limit: nil,
+			},
+			Q: "",
+		}, true)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if reelBaseInfo.ID == "" {
+		return nil, nil, fmt.Errorf("article reel %s not found or already processed", args.ReelID)
+	}
+
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		apiKey = getAPIFromReelTags(apps, reelBaseInfo.Tags)
+		if apiKey == nil {
+			err = fmt.Errorf("failed to get API key for article reel %s", args.ReelID)
+			return
+		}
+	}()
+	wg.Wait()
+
+	if err != nil {
+		return nil, nil, err
+	}
+
+	owner, err := user.UserService().GetUserByID(ctx, reelBaseInfo.OwnerID, *apiKey)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	approvedReelStatusArgs := model.ApprovedReelsBaseInfo{
+		ReelID:          args.ReelID,
+		ApprovingStatus: args.ApprovingStatus,
+		ApprovedBy:      userID,
+		CreatedAt:       time.Now(),
+		UpdatedAt:       time.Now(),
+		ID:              bson.NewObjectID(),
+	}
+
+	var imageDtos []dtos.R2UploadFromURLDto
+	for i, mediaURL := range reelBaseInfo.Media {
+		if !utils.IsImageURL(mediaURL.URL) {
+			global.Logger.Error("Invalid image URL in article media", zap.String("url", mediaURL.URL))
+			continue
+		}
+		imageDtos = append(imageDtos, dtos.R2UploadFromURLDto{
+			URL:  mediaURL.URL,
+			Name: fmt.Sprintf("article_%s_%d_%s", reelBaseInfo.Title, i, strings.ReplaceAll(time.Now().String(), " ", "")),
+		})
+	}
+
+	if len(imageDtos) > 0 {
+		_, uploadResponse, err := r2.R2Service().UploadFromURL(ctx, fmt.Sprintf("articles-%s", strings.ReplaceAll(time.Now().String(), " ", "")), imageDtos)
+		if err != nil {
+			global.Logger.Error("Failed to upload article images to R2", zap.Error(err))
+			return nil, nil, err
+		}
+
+		var updatedMedia []model.Media
+		for i, image := range uploadResponse {
+			updatedMedia = append(updatedMedia, model.Media{
+				URL:  image.Url,
+				Type: "image",
+			})
+			if i < len(reelBaseInfo.Media) {
+				reelBaseInfo.Media[i].URL = image.Url
+			}
+		}
+		reelBaseInfo.Media = updatedMedia
+	}
+
+	if reelBaseInfo.Thumbnail.URL != "" && utils.IsImageURL(reelBaseInfo.Thumbnail.URL) {
+		var thumbArgs []dtos.R2UploadFromURLDto
+		thumbArgs = append(thumbArgs, dtos.R2UploadFromURLDto{
+			URL:  reelBaseInfo.Thumbnail.URL,
+			Name: fmt.Sprintf("article_thumbnail_%s_%s", reelBaseInfo.Title, strings.ReplaceAll(time.Now().String(), " ", "")),
+		})
+		_, uploadThumbnailResponse, err := r2.R2Service().UploadFromURL(ctx, fmt.Sprintf("articles-%s", strings.ReplaceAll(time.Now().String(), " ", "")), thumbArgs)
+		if err != nil {
+			global.Logger.Error("Failed to upload article thumbnail to R2", zap.Error(err))
+			return nil, nil, err
+		}
+		if len(uploadThumbnailResponse) > 0 {
+			reelBaseInfo.Thumbnail.URL = uploadThumbnailResponse[0].Url
+			reelBaseInfo.Thumbnail.Type = "image"
+		}
+	} else {
+		reelBaseInfo.Thumbnail.URL = reelBaseInfo.Media[0].URL
+		reelBaseInfo.Thumbnail.Type = reelBaseInfo.Media[0].Type
+	}
+
+	reelBaseInfo.ID = uuid.NewString()
+	reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusApproved
+
+	_, err = reel.createArticleBaseInfoRecord(ctx, reelBaseInfo)
+	if err != nil {
+		global.Logger.Error("failed to create approved article reel", zap.Error(err))
+		return nil, nil, err
+	}
+
+	totalReels += 1
+
+	logs.LogService().CreateLog(ctx, model.Log{
+		Who:    userID,
+		Action: model.LogActionCreateReel,
+		After:  reelBaseInfo,
+		Email:  owner.Email,
+	})
+
+	reelBaseInfo.ApprovingStatus = args.ApprovingStatus
+
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		err = reels.ReelCacheService().CacheTotalReels(ctx, totalReels)
+		if err != nil {
+			fmt.Println(err)
+		}
+	}()
 	go func() {
 		defer wg.Done()
 		newApproveRecord, err = reel.reelRepo.NewApprovedReelRecord(ctx, approvedReelStatusArgs)
