@@ -46,6 +46,9 @@ import (
 
 	implR2 "ecom/internal/service/r2/impl"
 	recommendationImpl "ecom/internal/service/recommendation/impl"
+
+	"ecom/internal/service/crawler"
+	crawlerImpl "ecom/internal/service/crawler/impl"
 )
 
 func InitServiceInterface() {
@@ -130,4 +133,7 @@ func InitServiceInterface() {
 		keywordLoggingService,
 		recommendationImpl.NewRecommendationRankingService(cbfService, cfService, newKeywordStatsRepo, newUserProfileRepo, searchHistoryRepo),
 	)
+
+	// Initialize crawler service
+	crawler.InitCrawlerService(crawlerImpl.NewCrawlerService())
 }
