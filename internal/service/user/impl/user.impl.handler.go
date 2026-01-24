@@ -129,7 +129,7 @@ func (h *userImplHandler) Register(ctx context.Context, req *dtos.RegisterDTO) (
 
 	userAccessToken, err := user.AccountHandler().RequestAccessToken(ctx, &dtos.LoginRequestDTO{
 		Username: userArgs.Username,
-		Password: string(hashedPassword),
+		Password: req.Password,
 	})
 	if err != nil {
 		global.Logger.Error("Failed to request access token", zap.Error(err))
