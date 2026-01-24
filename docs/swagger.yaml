@@ -359,10 +359,10 @@ definitions:
     required:
     - content
     type: object
-  model.CreateReelForDashboardArgs:
+  ecom_internal_model.CreateReelForDashboardArgs:
     properties:
       approved_status:
-        $ref: '#/definitions/model.ReelApprovingStatus'
+        $ref: '#/definitions/ecom_internal_model.ReelApprovingStatus'
       content:
         type: string
       description:
@@ -380,7 +380,7 @@ definitions:
         type: string
       status:
         allOf:
-        - $ref: '#/definitions/model.ReelStatus'
+        - $ref: '#/definitions/ecom_internal_model.ReelStatus'
         enum:
         - published
         - draft
@@ -401,7 +401,7 @@ definitions:
     - status
     - title
     type: object
-  model.CreateReelImportItem:
+  ecom_internal_model.CreateReelImportItem:
     properties:
       description:
         type: string
@@ -727,7 +727,18 @@ definitions:
       view_event:
         type: string
     type: object
-  model.PeerTubeImportRequest:
+  ecom_internal_model.Pagination:
+    properties:
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total:
+        type: integer
+      total_page:
+        type: integer
+    type: object
+  ecom_internal_model.PeerTubeImportRequest:
     properties:
       channelId:
         type: integer
@@ -752,7 +763,7 @@ definitions:
     - tags
     - targetUrl
     type: object
-  model.PostListResponse:
+  ecom_internal_model.PostListResponse:
     properties:
       has_next:
         type: boolean
@@ -1124,7 +1135,7 @@ definitions:
           $ref: '#/definitions/ecom_internal_model.Media'
         type: array
       metadata:
-        $ref: '#/definitions/model.PeerTubeImportRequest'
+        $ref: '#/definitions/ecom_internal_model.PeerTubeImportRequest'
       notification_status:
         $ref: '#/definitions/ecom_internal_model.NotificationSentStatus'
       oldest_unread_comment:
@@ -5478,26 +5489,26 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/model.CreateReelForDashboardArgs'
+          $ref: '#/definitions/ecom_internal_model.CreateReelForDashboardArgs'
       produces:
       - application/json
       responses:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/model.ReelResponse'
+            $ref: '#/definitions/ecom_internal_model.ReelResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/response.ResponseData'
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/response.ResponseData'
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/response.ResponseData'
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
       security:
       - bearerToken: []
       - bearerToken: []
@@ -6096,19 +6107,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/model.ReelPaginationResponse'
+            $ref: '#/definitions/ecom_internal_model.ReelPaginationResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/response.ResponseData'
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/response.ResponseData'
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/response.ResponseData'
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
       security:
       - bearerToken: []
       summary: Get pending reels with pagination
