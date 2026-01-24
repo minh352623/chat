@@ -29,6 +29,7 @@ func NewCrawlerController() *CrawlerController {
 // @Param sort_order query string false "Sort order" Enums(asc, desc) default(desc)
 // @Param page query int false "Page number (default: 1)" minimum(1)
 // @Param page_size query int false "Page size (default: 50, max: 100)" minimum(1) maximum(100)
+// @Param search query string false "Search query"
 // @Success 200 {object} model.CrawlerVideosResponse
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
@@ -90,6 +91,36 @@ func (c *CrawlerController) MarkVideoAsReviewed(ctx *gin.Context) {
 	result, err := crawler.CrawlerService().MarkVideoAsReviewed(ctx, videoID, req)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InternalServerError, "Failed to mark video as reviewed: "+err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, result)
+}
+
+// GetVideo godoc
+// @Summary Get video detailed information
+// @Description Fetch detailed information for a specific video from the crawler API
+// @Tags Admin - Crawler
+// @Accept json
+// @Produce json
+// @Param video_id path int true "Video ID"
+// @Success 200 {object} model.CrawledVideo
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /crawler/videos/{video_id} [get]
+func (c *CrawlerController) GetVideo(ctx *gin.Context) {
+	// Get video ID from path parameter
+	videoIDStr := ctx.Param("video_id")
+	var videoID int
+	if _, err := fmt.Sscanf(videoIDStr, "%d", &videoID); err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, "Invalid video ID")
+		return
+	}
+
+	// Call service to fetch video
+	result, err := crawler.CrawlerService().GetVideo(ctx, videoID)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InternalServerError, "Failed to fetch video: "+err.Error())
 		return
 	}
 
