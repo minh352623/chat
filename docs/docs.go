@@ -30,7 +30,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "User - Reels"
                 ],
                 "summary": "Get user's liked reels",
                 "parameters": [
@@ -114,7 +114,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "activities"
+                    "User - Activities"
                 ],
                 "summary": "List activities (posts + chat rooms)",
                 "parameters": [
@@ -169,7 +169,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "activities"
+                    "User - Activities"
                 ],
                 "summary": "Get activity by ID (post or chat room)",
                 "parameters": [
@@ -213,7 +213,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Chat Rooms"
+                    "Admin - Chat Rooms"
                 ],
                 "summary": "Create a new chat room",
                 "parameters": [
@@ -252,7 +252,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Chat Rooms"
+                    "Admin - Chat Rooms"
                 ],
                 "summary": "Get chat rooms by admin",
                 "parameters": [
@@ -296,7 +296,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Chat Rooms"
+                    "Admin - Chat Rooms"
                 ],
                 "summary": "Check last seen room",
                 "parameters": [
@@ -343,7 +343,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Chat Rooms"
+                    "Admin - Chat Rooms"
                 ],
                 "summary": "Check last seen room admin",
                 "parameters": [
@@ -390,7 +390,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Chat Rooms"
+                    "Admin - Chat Rooms"
                 ],
                 "summary": "Get detail participant chat by room chat",
                 "parameters": [
@@ -434,7 +434,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Chat Rooms"
+                    "Admin - Chat Rooms"
                 ],
                 "summary": "Get or create a chat room",
                 "parameters": [
@@ -473,7 +473,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Chat Rooms"
+                    "Admin - Chat Rooms"
                 ],
                 "summary": "Get a chat room by participants",
                 "parameters": [
@@ -512,7 +512,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Chat Rooms"
+                    "Admin - Chat Rooms"
                 ],
                 "summary": "Get a chat room by ID",
                 "parameters": [
@@ -549,7 +549,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "comments"
+                    "User - Comments"
                 ],
                 "summary": "Create a new comment or reply",
                 "parameters": [
@@ -619,7 +619,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "comments"
+                    "User - Comments"
                 ],
                 "summary": "Get comments by IDs and their direct child comments",
                 "parameters": [
@@ -691,7 +691,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "comments"
+                    "User - Comments"
                 ],
                 "summary": "Mark comment notifications as read",
                 "parameters": [
@@ -761,7 +761,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "comments"
+                    "User - Comments"
                 ],
                 "summary": "List comments for a post",
                 "parameters": [
@@ -835,7 +835,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "comments"
+                    "User - Comments"
                 ],
                 "summary": "Get pinned comment for a post",
                 "parameters": [
@@ -897,7 +897,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "comments"
+                    "User - Comments"
                 ],
                 "summary": "Get replies by parent_comment_id and reply_to_comment_id",
                 "parameters": [
@@ -967,7 +967,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "comments"
+                    "User - Comments"
                 ],
                 "summary": "Create a comment tree",
                 "parameters": [
@@ -1018,7 +1018,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "comments"
+                    "User - Comments"
                 ],
                 "summary": "Create a new comment or reply",
                 "parameters": [
@@ -1083,7 +1083,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "comments"
+                    "User - Comments"
                 ],
                 "summary": "Get comment tree by post ID",
                 "parameters": [
@@ -1138,7 +1138,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "comments"
+                    "User - Comments"
                 ],
                 "summary": "Get a comment by ID",
                 "parameters": [
@@ -1198,7 +1198,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "comments"
+                    "User - Comments"
                 ],
                 "summary": "Update a comment",
                 "parameters": [
@@ -1273,7 +1273,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "comments"
+                    "User - Comments"
                 ],
                 "summary": "Delete a comment",
                 "parameters": [
@@ -1341,7 +1341,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "comments"
+                    "User - Comments"
                 ],
                 "summary": "Like a comment or reply",
                 "parameters": [
@@ -1409,7 +1409,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "comments"
+                    "User - Comments"
                 ],
                 "summary": "Mark all comment notifications as read",
                 "parameters": [
@@ -1465,7 +1465,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "comments"
+                    "User - Comments"
                 ],
                 "summary": "Pin a comment",
                 "parameters": [
@@ -1527,7 +1527,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "comments"
+                    "User - Comments"
                 ],
                 "summary": "Unlike a comment or reply",
                 "parameters": [
@@ -1595,7 +1595,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "comments"
+                    "User - Comments"
                 ],
                 "summary": "Unpin a comment",
                 "parameters": [
@@ -1657,7 +1657,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Contacts"
+                    "Admin - Contacts"
                 ],
                 "summary": "Get all channel active",
                 "parameters": [
@@ -1693,7 +1693,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Contacts"
+                    "Admin - Contacts"
                 ],
                 "summary": "Get list user online",
                 "responses": {
@@ -1721,7 +1721,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Contacts"
+                    "Admin - Contacts"
                 ],
                 "summary": "Save channels",
                 "parameters": [
@@ -1755,7 +1755,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "crawler"
+                    "Admin - Crawler"
                 ],
                 "summary": "Get videos from crawler",
                 "parameters": [
@@ -1837,7 +1837,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "crawler"
+                    "Admin - Crawler"
                 ],
                 "summary": "Mark video as reviewed/previewed",
                 "parameters": [
@@ -1890,7 +1890,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Logs"
+                    "Dashboard - Logs"
                 ],
                 "summary": "Create log",
                 "parameters": [
@@ -1924,7 +1924,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Logs"
+                    "Dashboard - Logs"
                 ],
                 "summary": "Get logs by action",
                 "parameters": [
@@ -1970,7 +1970,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Messages"
+                    "Admin - Messages"
                 ],
                 "summary": "Create a new message",
                 "parameters": [
@@ -2009,7 +2009,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Messages"
+                    "Admin - Messages"
                 ],
                 "summary": "Get new messages from point",
                 "parameters": [
@@ -2071,7 +2071,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Messages"
+                    "Admin - Messages"
                 ],
                 "summary": "Get messages by room ID",
                 "parameters": [
@@ -2120,7 +2120,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Messages"
+                    "Admin - Messages"
                 ],
                 "summary": "Send message",
                 "parameters": [
@@ -2159,7 +2159,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Messages"
+                    "Admin - Messages"
                 ],
                 "summary": "Send message by admin",
                 "parameters": [
@@ -2205,7 +2205,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Messages"
+                    "Admin - Messages"
                 ],
                 "summary": "Send message by admin",
                 "parameters": [
@@ -2251,7 +2251,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Messages"
+                    "Admin - Messages"
                 ],
                 "summary": "Get total message new",
                 "responses": {
@@ -2279,7 +2279,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Messages"
+                    "Admin - Messages"
                 ],
                 "summary": "Get total message new for admin",
                 "parameters": [
@@ -2316,7 +2316,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Messages"
+                    "Admin - Messages"
                 ],
                 "summary": "Get message by id",
                 "parameters": [
@@ -2360,7 +2360,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "notifications"
+                    "User - Notifications"
                 ],
                 "summary": "Get user notifications",
                 "parameters": [
@@ -2422,7 +2422,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "notifications"
+                    "User - Notifications"
                 ],
                 "summary": "Count notification with status",
                 "parameters": [
@@ -2487,7 +2487,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "notifications"
+                    "User - Notifications"
                 ],
                 "summary": "Mark notification as read",
                 "parameters": [
@@ -2550,7 +2550,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "notifications"
+                    "User - Notifications"
                 ],
                 "summary": "Mark all notifications as read",
                 "responses": {
@@ -2590,7 +2590,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "posts"
+                    "Dashboard - Posts"
                 ],
                 "summary": "List posts",
                 "parameters": [
@@ -2649,7 +2649,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "posts"
+                    "Dashboard - Posts"
                 ],
                 "summary": "Create a new post",
                 "parameters": [
@@ -2713,7 +2713,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "posts"
+                    "Dashboard - Posts"
                 ],
                 "summary": "List posts by admin",
                 "parameters": [
@@ -2833,7 +2833,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "posts"
+                    "Dashboard - Posts"
                 ],
                 "summary": "Get a post by ID",
                 "parameters": [
@@ -2893,7 +2893,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "posts"
+                    "Dashboard - Posts"
                 ],
                 "summary": "Update a post",
                 "parameters": [
@@ -2968,7 +2968,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "posts"
+                    "Dashboard - Posts"
                 ],
                 "summary": "Delete a post",
                 "parameters": [
@@ -3033,7 +3033,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "posts"
+                    "Dashboard - Posts"
                 ],
                 "summary": "Get comments for a post with cursor pagination",
                 "parameters": [
@@ -3125,7 +3125,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "posts"
+                    "Dashboard - Posts"
                 ],
                 "summary": "Like a post",
                 "parameters": [
@@ -3190,7 +3190,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "posts"
+                    "Dashboard - Posts"
                 ],
                 "summary": "Get a post by ID",
                 "parameters": [
@@ -3252,7 +3252,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "posts"
+                    "Dashboard - Posts"
                 ],
                 "summary": "Get reacts of user to a post with cursor pagination",
                 "parameters": [
@@ -3326,7 +3326,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "posts"
+                    "Dashboard - Posts"
                 ],
                 "summary": "Get comments for a post with cursor pagination",
                 "parameters": [
@@ -3400,7 +3400,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "posts"
+                    "Dashboard - Posts"
                 ],
                 "summary": "Unlike a post",
                 "parameters": [
@@ -3465,7 +3465,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "recommendation"
+                    "User - Recommendations"
                 ],
                 "summary": "Recommendations",
                 "parameters": [
@@ -3550,7 +3550,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "recommendation"
+                    "User - Recommendations"
                 ],
                 "summary": "CBF Recommendations",
                 "parameters": [
@@ -3615,7 +3615,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "recommendation"
+                    "User - Recommendations"
                 ],
                 "summary": "CF Recommendations",
                 "parameters": [
@@ -3692,7 +3692,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "recommendation"
+                    "User - Recommendations"
                 ],
                 "summary": "Trending Keywords",
                 "parameters": [
@@ -3768,7 +3768,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "recommendation"
+                    "User - Recommendations"
                 ],
                 "summary": "User Search History",
                 "parameters": [
@@ -3826,7 +3826,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "User - Reels"
                 ],
                 "summary": "List reels",
                 "parameters": [
@@ -3960,7 +3960,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "User - Reels"
                 ],
                 "summary": "Create a new reel",
                 "parameters": [
@@ -4112,7 +4112,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "Admin - Reels"
                 ],
                 "summary": "List reels",
                 "parameters": [
@@ -4246,7 +4246,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "Admin - Reels"
                 ],
                 "summary": "Create a new reel",
                 "parameters": [
@@ -4404,7 +4404,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "Admin - Reels"
                 ],
                 "summary": "Approved reels status",
                 "parameters": [
@@ -4455,7 +4455,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "Admin - Reels"
                 ],
                 "summary": "Detail reels",
                 "parameters": [
@@ -4503,7 +4503,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "posts"
+                    "Admin - Reels"
                 ],
                 "summary": "Update a reel",
                 "parameters": [
@@ -4636,7 +4636,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "Admin - Reels"
                 ],
                 "summary": "Delete a reel",
                 "parameters": [
@@ -4701,7 +4701,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "Admin - Reels"
                 ],
                 "summary": "Get reels by IDs",
                 "parameters": [
@@ -4776,7 +4776,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "notifications"
+                    "User - Notifications"
                 ],
                 "summary": "Mark reel comment notifications as read",
                 "parameters": [
@@ -4853,7 +4853,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "notifications"
+                    "User - Notifications"
                 ],
                 "summary": "Mark all reel notifications as read",
                 "parameters": [
@@ -4933,7 +4933,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "Dashboard - Reels"
                 ],
                 "summary": "Create a new reel",
                 "parameters": [
@@ -4997,7 +4997,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "Dashboard - Reels"
                 ],
                 "summary": "Approve a reel",
                 "parameters": [
@@ -5042,7 +5042,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "Dashboard - Reels"
                 ],
                 "summary": "Approve multiple reels",
                 "parameters": [
@@ -5090,7 +5090,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "Dashboard - Reels"
                 ],
                 "summary": "Create a new article reel",
                 "parameters": [
@@ -5157,7 +5157,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "Dashboard - Reels"
                 ],
                 "summary": "Approve or reject an article reel",
                 "parameters": [
@@ -5226,7 +5226,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "Dashboard - Reels"
                 ],
                 "summary": "Update reels status",
                 "parameters": [
@@ -5271,7 +5271,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "Dashboard - Reels"
                 ],
                 "summary": "Reject a reel",
                 "parameters": [
@@ -5316,7 +5316,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "Dashboard - Reels"
                 ],
                 "summary": "Reject multiple reels",
                 "parameters": [
@@ -5361,7 +5361,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reel-schedules"
+                    "Dashboard - Reel Schedules"
                 ],
                 "summary": "List reel schedules",
                 "parameters": [
@@ -5433,7 +5433,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reel-schedules"
+                    "Dashboard - Reel Schedules"
                 ],
                 "summary": "Create a new reel schedule",
                 "parameters": [
@@ -5490,7 +5490,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reel-schedules"
+                    "Dashboard - Reel Schedules"
                 ],
                 "summary": "Create multiple reel schedules",
                 "parameters": [
@@ -5547,7 +5547,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reel-schedules"
+                    "Dashboard - Reel Schedules"
                 ],
                 "summary": "Create multiple reel imports with URLs",
                 "parameters": [
@@ -5604,7 +5604,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reel-schedules"
+                    "Dashboard - Reel Schedules"
                 ],
                 "summary": "Get reel schedule detail",
                 "parameters": [
@@ -5663,7 +5663,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reel-schedules"
+                    "Dashboard - Reel Schedules"
                 ],
                 "summary": "Update reel schedule",
                 "parameters": [
@@ -5731,7 +5731,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reel-schedules"
+                    "Dashboard - Reel Schedules"
                 ],
                 "summary": "Delete reel schedule",
                 "parameters": [
@@ -5792,7 +5792,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "User - Reels"
                 ],
                 "summary": "List reels",
                 "parameters": [
@@ -5928,7 +5928,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "Dashboard - Reels"
                 ],
                 "summary": "Get pending reels with pagination",
                 "parameters": [
@@ -6076,7 +6076,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "Dashboard - Reels"
                 ],
                 "summary": "Detail reels",
                 "parameters": [
@@ -6119,7 +6119,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "User - Reels"
                 ],
                 "summary": "Detail reels",
                 "parameters": [
@@ -6167,7 +6167,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "posts"
+                    "User - Reels"
                 ],
                 "summary": "Update a reel",
                 "parameters": [
@@ -6315,7 +6315,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "User - Reels"
                 ],
                 "summary": "Delete a reel",
                 "parameters": [
@@ -6380,7 +6380,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "User - Reels"
                 ],
                 "summary": "Detail reels",
                 "parameters": [
@@ -6439,7 +6439,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "comments"
+                    "User - Comments"
                 ],
                 "summary": "Create a new comment or reply",
                 "parameters": [
@@ -6516,7 +6516,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "User - Reels"
                 ],
                 "summary": "Detail reels",
                 "parameters": [
@@ -6579,7 +6579,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "comments"
+                    "User - Comments"
                 ],
                 "summary": "Delete a comment",
                 "parameters": [
@@ -6661,7 +6661,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "posts"
+                    "User - Reels"
                 ],
                 "summary": "Like a post",
                 "parameters": [
@@ -6742,7 +6742,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "reels"
+                    "Dashboard - Reels"
                 ],
                 "summary": "Notify video view",
                 "parameters": [
@@ -6813,7 +6813,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "posts"
+                    "User - Reels"
                 ],
                 "summary": "Unlike a post",
                 "parameters": [
@@ -6889,7 +6889,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "search-history"
+                    "User - Search History"
                 ],
                 "summary": "Get user's search history",
                 "parameters": [
@@ -6957,7 +6957,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "search-history"
+                    "User - Search History"
                 ],
                 "summary": "Record a search",
                 "parameters": [
@@ -6986,7 +6986,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "search-history"
+                    "User - Search History"
                 ],
                 "summary": "Clear all search history",
                 "responses": {
@@ -7006,7 +7006,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "search-history"
+                    "User - Search History"
                 ],
                 "summary": "Get user's search history",
                 "parameters": [
@@ -7062,7 +7062,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "search-history"
+                    "User - Search History"
                 ],
                 "summary": "Delete a search history item",
                 "parameters": [
@@ -7101,7 +7101,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Setting"
+                    "Dashboard - Settings"
                 ],
                 "summary": "Get application info",
                 "parameters": [
@@ -7126,7 +7126,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Setting"
+                    "Dashboard - Settings"
                 ],
                 "summary": "Trigger cache refresh",
                 "parameters": [
@@ -7158,7 +7158,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "account"
+                    "User - Authentication"
                 ],
                 "summary": "User login",
                 "parameters": [
@@ -7227,7 +7227,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "users"
+                    "User - Account"
                 ],
                 "summary": "Get user profile",
                 "parameters": [
@@ -7292,7 +7292,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "users"
+                    "User - Account"
                 ],
                 "summary": "Update user profile",
                 "parameters": [
@@ -7374,7 +7374,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "users"
+                    "User - Account"
                 ],
                 "summary": "Register a new user",
                 "parameters": [
@@ -7443,7 +7443,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "account"
+                    "User - Authentication"
                 ],
                 "summary": "User logout",
                 "parameters": [
@@ -7498,7 +7498,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "account"
+                    "User - Authentication"
                 ],
                 "summary": "Refresh access token",
                 "parameters": [
@@ -7567,7 +7567,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "account"
+                    "User - Authentication"
                 ],
                 "summary": "Validate access token",
                 "parameters": [

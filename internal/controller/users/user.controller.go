@@ -19,7 +19,7 @@ var User = new(UserController)
 // Register godoc
 // @Summary Register a new user
 // @Description Create a new user account with validation
-// @Tags users
+// @Tags User - Account
 // @Accept json
 // @Produce json
 // @Security BasicAuth
@@ -68,7 +68,7 @@ func (uc *UserController) Register(c *gin.Context) {
 // GetUserProfile godoc
 // @Summary Get user profile
 // @Description Get the authenticated user's profile information
-// @Tags users
+// @Tags User - Account
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -101,7 +101,7 @@ func (uc *UserController) GetUserProfile(c *gin.Context) {
 // UpdateUserProfile godoc
 // @Summary Update user profile
 // @Description Update the authenticated user's profile information
-// @Tags users
+// @Tags User - Account
 // @Accept json
 // @Produce json
 // @Security bearerToken

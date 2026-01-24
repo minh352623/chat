@@ -25,7 +25,7 @@ func NewReelScheduleController() *ReelScheduleController {
 // CreateReelSchedule godoc
 // @Summary Create a new reel schedule
 // @Description Create a new schedule for publishing a reel at a specific time
-// @Tags reel-schedules
+// @Tags Dashboard - Reel Schedules
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -83,7 +83,7 @@ func (c *ReelScheduleController) CreateReelSchedule(ctx *gin.Context) {
 // CreateReelSchedulesBatch godoc
 // @Summary Create multiple reel schedules
 // @Description Create multiple schedules for different reels at once
-// @Tags reel-schedules
+// @Tags Dashboard - Reel Schedules
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -145,7 +145,7 @@ func (c *ReelScheduleController) CreateReelSchedulesBatch(ctx *gin.Context) {
 // CreateReelImportsBatch godoc
 // @Summary Create multiple reel imports with URLs
 // @Description Create multiple reel imports using media URLs instead of files
-// @Tags reel-schedules
+// @Tags Dashboard - Reel Schedules
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -207,7 +207,7 @@ func (c *ReelScheduleController) CreateReelImportsBatch(ctx *gin.Context) {
 // ListReelSchedules godoc
 // @Summary List reel schedules
 // @Description Get paginated list of reel schedules with optional filters
-// @Tags reel-schedules
+// @Tags Dashboard - Reel Schedules
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -245,7 +245,7 @@ func (c *ReelScheduleController) ListReelSchedules(ctx *gin.Context) {
 // GetReelScheduleDetail godoc
 // @Summary Get reel schedule detail
 // @Description Get detailed information about a specific reel schedule
-// @Tags reel-schedules
+// @Tags Dashboard - Reel Schedules
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -281,7 +281,7 @@ func (c *ReelScheduleController) GetReelScheduleDetail(ctx *gin.Context) {
 // UpdateReelSchedule godoc
 // @Summary Update reel schedule
 // @Description Update an existing reel schedule
-// @Tags reel-schedules
+// @Tags Dashboard - Reel Schedules
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -356,7 +356,7 @@ func (c *ReelScheduleController) UpdateReelSchedule(ctx *gin.Context) {
 // DeleteReelSchedule godoc
 // @Summary Delete reel schedule
 // @Description Delete a reel schedule by ID
-// @Tags reel-schedules
+// @Tags Dashboard - Reel Schedules
 // @Accept json
 // @Produce json
 // @Security bearerToken

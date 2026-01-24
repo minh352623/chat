@@ -58,6 +58,9 @@ func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVide
 		params.PageSize,
 	)
 
+	if params.Search != "" {
+		url += fmt.Sprintf("&search=%s", params.Search)
+	}
 	global.Logger.Info("Fetching videos from crawler API",
 		zap.String("url", url),
 		zap.Int("limit", params.Limit),

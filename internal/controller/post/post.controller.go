@@ -26,7 +26,7 @@ func NewPostController() *PostController {
 // GetUserReactsToPost godoc
 // @Summary Get reacts of user to a post with cursor pagination
 // @Description Get reacts of user to a post using cursor-based pagination
-// @Tags posts
+// @Tags Dashboard - Posts
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -70,7 +70,7 @@ func (c *PostController) GetUserReactsToPost(ctx *gin.Context) {
 // CreatePost godoc
 // @Summary Create a new post
 // @Description Create a new post with the provided content
-// @Tags posts
+// @Tags Dashboard - Posts
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -140,7 +140,7 @@ func (c *PostController) CreatePost(ctx *gin.Context) {
 // GetPost godoc
 // @Summary Get a post by ID
 // @Description Get a post by its ID
-// @Tags posts
+// @Tags Dashboard - Posts
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -189,7 +189,7 @@ func (c *PostController) GetPost(ctx *gin.Context) {
 // GetPostWithComments godoc
 // @Summary Get a post by ID
 // @Description Get a post by its ID
-// @Tags posts
+// @Tags Dashboard - Posts
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -226,7 +226,7 @@ func (c *PostController) GetPostWithComments(ctx *gin.Context) {
 // UpdatePost godoc
 // @Summary Update a post
 // @Description Update a post with the provided content
-// @Tags posts
+// @Tags Dashboard - Posts
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -270,7 +270,7 @@ func (c *PostController) UpdatePost(ctx *gin.Context) {
 // DeletePost godoc
 // @Summary Delete a post
 // @Description Delete a post by its ID
-// @Tags posts
+// @Tags Dashboard - Posts
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -320,7 +320,7 @@ func (c *PostController) DeletePost(ctx *gin.Context) {
 // ListPostsByAdmin godoc
 // @Summary List posts by admin
 // @Description Get a paginated list of posts by admin
-// @Tags posts
+// @Tags Dashboard - Posts
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -354,7 +354,7 @@ func (c *PostController) ListPostsByAdmin(ctx *gin.Context) {
 // ListPosts godoc
 // @Summary List posts
 // @Description Get a paginated list of posts
-// @Tags posts
+// @Tags Dashboard - Posts
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -396,7 +396,7 @@ func (c *PostController) ListPosts(ctx *gin.Context) {
 // LikePost godoc
 // @Summary Like a post
 // @Description Add a like to a post
-// @Tags posts
+// @Tags Dashboard - Posts
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -433,7 +433,7 @@ func (c *PostController) LikePost(ctx *gin.Context) {
 // UnlikePost godoc
 // @Summary Unlike a post
 // @Description Remove a like from a post
-// @Tags posts
+// @Tags Dashboard - Posts
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -478,7 +478,7 @@ func (c *PostController) UnlikePost(ctx *gin.Context) {
 // GetPostComments godoc
 // @Summary Get comments for a post with cursor pagination
 // @Description Get comments for a post using cursor-based pagination
-// @Tags posts
+// @Tags Dashboard - Posts
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -533,7 +533,7 @@ func (c *PostController) GetPostComments(ctx *gin.Context) {
 // GetPostCommentsByTreeNodes godoc
 // @Summary Get comments for a post with cursor pagination
 // @Description Get comments for a post using cursor-based pagination
-// @Tags posts
+// @Tags Dashboard - Posts
 // @Accept json
 // @Produce json
 // @Security bearerToken

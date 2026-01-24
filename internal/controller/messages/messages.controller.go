@@ -23,7 +23,7 @@ var Messages = new(MessagesController)
 
 // @Summary Create a new message
 // @Description Create a new message with the given room ID and content
-// @Tags Messages
+// @Tags Admin - Messages
 // @Accept json
 // @Produce json
 // @Param message body model.Message true "Message data"
@@ -52,7 +52,7 @@ func (c *MessagesController) CreateMessage(ctx *gin.Context) {
 
 // @Summary Get messages by room ID
 // @Description Get messages by room ID
-// @Tags Messages
+// @Tags Admin - Messages
 // @Accept json
 // @Produce json
 // @Param query query vo.GetMessagesByRoomChatReq true "query"
@@ -83,7 +83,7 @@ func (c *MessagesController) GetMessagesByRoomID(ctx *gin.Context) {
 
 // @Summary Send message
 // @Description Send message
-// @Tags Messages
+// @Tags Admin - Messages
 // @Accept json
 // @Produce json
 // @Param body body vo.SendMessageReq true "body"
@@ -122,7 +122,7 @@ func (c *MessagesController) SendMessage(ctx *gin.Context) {
 
 // @Summary Send message by admin
 // @Description Send message by admin
-// @Tags Messages
+// @Tags Admin - Messages
 // @Accept json
 // @Produce json
 // @Param body body vo.SendMessageByAdminReq true "body"
@@ -157,7 +157,7 @@ func (c *MessagesController) SendMessageByAdmin(ctx *gin.Context) {
 
 // @Summary Send message by admin
 // @Description Send message by admin
-// @Tags Messages
+// @Tags Admin - Messages
 // @Accept json
 // @Produce json
 // @Param body body vo.SendMessageByAdminAutoReq true "body"
@@ -186,7 +186,7 @@ func (c *MessagesController) SendMessageByAdminAuto(ctx *gin.Context) {
 
 // @Summary Get total message new
 // @Description Get total message new
-// @Tags Messages
+// @Tags Admin - Messages
 // @Accept json
 // @Produce json
 // @Success 200 {object} int
@@ -208,7 +208,7 @@ func (c *MessagesController) GetTotalMessageNew(ctx *gin.Context) {
 
 // @Summary Get total message new for admin
 // @Description Get total message new for admin
-// @Tags Messages
+// @Tags Admin - Messages
 // @Accept json
 // @Produce json
 // @Success 200 {object} int
@@ -236,7 +236,7 @@ func (c *MessagesController) GetTotalMessageNewForAdmin(ctx *gin.Context) {
 
 // @Summary Get new messages from point
 // @Description Get new messages from point
-// @Tags Messages
+// @Tags Admin - Messages
 // @Accept json
 // @Produce json
 // @Success 200 {object} vo.GetMessagesByRoomChatRes
@@ -259,7 +259,7 @@ func (c *MessagesController) GetNewMessagesFromPoint(ctx *gin.Context) {
 
 // @Summary Get message by id
 // @Description Get message by id
-// @Tags Messages
+// @Tags Admin - Messages
 // @Accept json
 // @Produce json
 // @Success 200 {object} vo.GetMessageByIdReq

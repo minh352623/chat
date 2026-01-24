@@ -18,7 +18,7 @@ var Account = new(AccountController)
 // Login godoc
 // @Summary User login
 // @Description Authenticate user and return JWT tokens
-// @Tags account
+// @Tags User - Authentication
 // @Accept json
 // @Produce json
 // @Security BasicAuth
@@ -61,7 +61,7 @@ func (ac *AccountController) Login(c *gin.Context) {
 // RefreshToken godoc
 // @Summary Refresh access token
 // @Description Refresh JWT access token using refresh token
-// @Tags account
+// @Tags User - Authentication
 // @Accept json
 // @Produce json
 // @Security BasicAuth
@@ -100,7 +100,7 @@ func (ac *AccountController) RefreshToken(c *gin.Context) {
 // ValidateToken godoc
 // @Summary Validate access token
 // @Description Validate JWT access token
-// @Tags account
+// @Tags User - Authentication
 // @Accept json
 // @Produce json
 // @Security BasicAuth
@@ -135,7 +135,7 @@ func (ac *AccountController) ValidateToken(c *gin.Context) {
 // Logout godoc
 // @Summary User logout
 // @Description Logout user and invalidate access token
-// @Tags account
+// @Tags User - Authentication
 // @Accept json
 // @Produce json
 // @Security bearerToken

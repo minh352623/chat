@@ -17,7 +17,7 @@ var Log = new(LogController)
 
 // @Summary Get logs by action
 // @Description Get logs by action
-// @Tags Logs
+// @Tags Dashboard - Logs
 // @Accept json
 // @Produce json
 // @Param query query vo.GetLogsByActionReq true "query"
@@ -39,7 +39,7 @@ func (c *LogController) GetLogsByAction(ctx *gin.Context) {
 
 // @Summary Create log
 // @Description Create log
-// @Tags Logs
+// @Tags Dashboard - Logs
 // @Accept json
 // @Produce json
 // @Param log body model.Log true "Log"

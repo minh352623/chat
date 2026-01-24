@@ -23,7 +23,7 @@ func NewSearchController() *Controller {
 // MySearchHistory godoc
 // @Summary Get user's search history
 // @Description Get paginated search history for the authenticated user
-// @Tags search-history
+// @Tags User - Search History
 // @Accept json
 // @Produce json
 // @Param type query string false "Filter by search type" Enums(reel)
@@ -82,7 +82,7 @@ func (c *Controller) MySearchHistory(ctx *gin.Context) {
 // GetSearchHistory godoc
 // @Summary Get user's search history
 // @Description Get paginated search history for the authenticated user
-// @Tags search-history
+// @Tags User - Search History
 // @Accept json
 // @Produce json
 // @Param type query string false "Filter by search type" Enums(reel)
@@ -159,7 +159,7 @@ func (c *Controller) GetSearchHistory(ctx *gin.Context) {
 // DeleteSearchHistory godoc
 // @Summary Delete a search history item
 // @Description Delete a specific search history item for the authenticated user
-// @Tags search-history
+// @Tags User - Search History
 // @Accept json
 // @Produce json
 // @Param id path string true "Search history ID"
@@ -192,7 +192,7 @@ func (c *Controller) DeleteSearchHistory(ctx *gin.Context) {
 // ClearSearchHistory godoc
 // @Summary Clear all search history
 // @Description Delete all search history for the authenticated user
-// @Tags search-history
+// @Tags User - Search History
 // @Accept json
 // @Produce json
 // @Success 200 "Search Deleted"
@@ -211,7 +211,7 @@ func (c *Controller) ClearSearchHistory(ctx *gin.Context) {
 // RecordSearch godoc
 // @Summary Record a search
 // @Description Record a search query in the user's search history
-// @Tags search-history
+// @Tags User - Search History
 // @Accept json
 // @Produce json
 // @Param request body model.RecordSearchRequest true "Search details"
