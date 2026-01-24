@@ -21,7 +21,7 @@ type (
 	}
 
 	IUserHandler interface {
-		Register(ctx context.Context, req *dtos.RegisterDTO) (*dtos.UserBaseInfo, error)
+		Register(ctx context.Context, req *dtos.RegisterDTO) (*dtos.RegisterResDTO, error)
 		GetUserProfile(ctx context.Context, userID string) (*dtos.UserBaseInfo, error)
 		UpdateUserProfile(ctx context.Context, userID string, req *dtos.UpdateProfileDTO) (*dtos.UserBaseInfo, error)
 	}

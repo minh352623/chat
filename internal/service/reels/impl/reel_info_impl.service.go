@@ -522,21 +522,21 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 		params.Privacy = &filter
 	}
 
-	switch cursorParams.Status {
-	case model.Draft:
-		filter = int(model.PTInternal)
-	case model.Rejected:
-		filter = int(model.PTPrivate)
-	case model.Pending:
-		filter = int(model.PTUnlisted)
-	default:
-		break
-	}
-	params.Privacy = &filter
+	//switch cursorParams.Status {
+	//case model.Draft:
+	//	filter = int(model.PTInternal)
+	//case model.Rejected:
+	//	filter = int(model.PTPrivate)
+	//case model.Pending:
+	//	filter = int(model.PTUnlisted)
+	//default:
+	//	break
+	//}
+	//params.Privacy = &filter
 
-	params.Username = &strings.Split(userMapping.PeerTubeUsername, "@")[0]
-
-	reelsResponse, err = reel.ReelsWithCursor(ctx, params, apiKey, &userID, userMapping)
+	isOwner := true
+	cursorParams.IsOwner = &isOwner
+	reelsResponse, err = reel.ReelsWithCursor(ctx, cursorParams, apiKey, &userID, userMapping)
 	if err != nil {
 		return nil, err
 	}
@@ -562,37 +562,10 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForUser(ctx context.Context, 
 		}
 	}
 
-	params := model.PeerTubeListVideosParams{
-		Sort:   "-best",
-		Count:  10,
-		Search: cursorParams.Search,
-	}
+	cursorParams.ApprovingStatus = model.ReelApprovingStatusApproved
+	cursorParams.Status = model.Published
 
-	if cursorParams.Sort != nil {
-		params.Sort = *cursorParams.Sort
-	}
-
-	if cursorParams.Limit != nil {
-		params.Count = *cursorParams.Limit
-	}
-
-	if cursorParams.Cursor != nil && *cursorParams.Cursor != "" {
-		params.Start = 0
-		cursorAct, err := pagination.DecodeReelsCursor(*cursorParams.Cursor)
-		if err != nil {
-			return nil, fmt.Errorf("invalid cursor: %w", err)
-		}
-		params.Start = cursorAct.Start
-	}
-
-	if len(cursorParams.Tags) > 0 {
-		params.Tags = cursorParams.Tags
-	}
-
-	filterPrivacy := int(model.PTPassword)
-	params.Privacy = &filterPrivacy
-
-	reelsResponse, err = reel.ReelsWithCursor(ctx, params, apiKey, userID, userMapping)
+	reelsResponse, err = reel.ReelsWithCursor(ctx, cursorParams, apiKey, userID, userMapping)
 	if err != nil {
 		return nil, err
 	}
@@ -832,9 +805,8 @@ func (reel *reelInfoServiceImpl) GetPendingReelsWithPagination(ctx context.Conte
 	return reelsResponse, nil
 }
 
-func (reel *reelInfoServiceImpl) ReelsWithCursor(ctx context.Context, params model.PeerTubeListVideosParams, apiKey string, userID *string, userMapping *model.PeerTubeUserMapping) (*model.ReelCursorResponse, error) {
+func (reel *reelInfoServiceImpl) ReelsWithCursor(ctx context.Context, params model.ReelCursorParams, apiKey string, userID *string, userMapping *model.PeerTubeUserMapping) (*model.ReelCursorResponse, error) {
 	var (
-		wg  sync.WaitGroup
 		err error
 	)
 	reelsResponse := &model.ReelCursorResponse{
@@ -842,45 +814,9 @@ func (reel *reelInfoServiceImpl) ReelsWithCursor(ctx context.Context, params mod
 		HasNext: false,
 	}
 
-	listVideos, err := reel.peerTubeService.ListVideos(ctx, userMapping, params, apiKey)
+	reelsResponse, err = reel.reelRepo.GetReelsFromDBWithCursor(ctx, params, userID, apiKey, userMapping)
 	if err != nil {
 		return nil, err
-	}
-
-	listReels := make([]model.ReelResponse, len(listVideos.Data))
-
-	wg.Add(len(listVideos.Data))
-	for idx, video := range listVideos.Data {
-		go func(video model.PeerTubeVideoItem) {
-			defer wg.Done()
-			reelResponse, err := reel.reelRepo.GetReelResponseFromDB(ctx, video.UUID, userID, apiKey, userMapping)
-			if err != nil {
-				fmt.Println(err)
-				return
-			}
-			listReels[idx] = *reelResponse
-		}(video)
-	}
-	wg.Wait()
-
-	reelsResponse.Total = listVideos.Total
-	fmt.Println(listVideos.Total, len(listVideos.Data), "Total")
-
-	reelsResponse.Reels = listReels
-	reelsResponse.NumberOfItems = len(listReels)
-
-	if len(reelsResponse.Reels) > 0 {
-		lastItem := reelsResponse.Reels[len(reelsResponse.Reels)-1]
-
-		if reelsResponse.Total-params.Start > len(reelsResponse.Reels) {
-			reelsResponse.HasNext = true
-			reelsResponse.NextCursor, _ = pagination.EncodeCursorForReels(
-				pagination.CursorInfoForReels{
-					ID:    lastItem.ID,
-					Start: params.Start + params.Count,
-				},
-			)
-		}
 	}
 
 	return reelsResponse, nil

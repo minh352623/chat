@@ -8,6 +8,8 @@ import (
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/reels"
 	"ecom/internal/service/user"
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"reflect"
 	"strconv"
@@ -55,6 +57,7 @@ type IReelRepository interface {
 	StatsReelByID(ctx context.Context, reelID string, filter *bson.M) (model.ReelBaseStats, error)
 	GetReelResponseFromDB(ctx context.Context, reelID string, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) (*model.ReelResponse, error)
 	GetReelsResponseFromDB(ctx context.Context, reelIDs []string, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) ([]*model.ReelResponse, error)
+	GetReelsFromDBWithCursor(ctx context.Context, params model.ReelCursorParams, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) (*model.ReelCursorResponse, error)
 
 	// Reel Schedule
 	CreateReelSchedule(ctx context.Context, schedule model.ReelSchedule) (model.ReelSchedule, error)
@@ -750,6 +753,155 @@ func (reel *reelRepository) GetReelsResponseFromDB(ctx context.Context, reelIDs 
 	}
 
 	return reelResponses, nil
+}
+
+func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params model.ReelCursorParams, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) (*model.ReelCursorResponse, error) {
+	defaultLimit := 50
+	if params.Limit == nil {
+		params.Limit = &defaultLimit
+	}
+	limit := *params.Limit
+
+	additionalFilters := bson.M{}
+
+	if params.ApprovingStatus != "" {
+		additionalFilters["approving_status"] = params.ApprovingStatus
+	}
+
+	if params.Status != "" {
+		additionalFilters["status"] = params.Status
+	}
+
+	if params.Search != nil && *params.Search != "" {
+		additionalFilters["$or"] = []bson.M{
+			{"title": bson.M{"$regex": *params.Search, "$options": "i"}},
+			{"description": bson.M{"$regex": *params.Search, "$options": "i"}},
+			{"content": bson.M{"$regex": *params.Search, "$options": "i"}},
+		}
+	}
+
+	if params.IsOwner != nil && *params.IsOwner == true {
+		additionalFilters["owner_id"] = *params.IsOwner
+		//additionalFilters["$and"] = []bson.M{
+		//	{"owner_id": bson.M{"ne": *params.IsOwner}},
+		//	{"status": model.Published},
+		//	{"approving_status": model.ReelApprovingStatusApproved},
+		//}
+	}
+
+	params.Tags = append(params.Tags, fmt.Sprintf("#%s", apiKey))
+
+	if len(params.Tags) > 0 {
+		additionalFilters["tags"] = bson.M{"$in": params.Tags}
+	}
+
+	type ReelCursorInfo struct {
+		ID        string    `json:"id"`
+		UpdatedAt time.Time `json:"updated_at"`
+	}
+
+	var cursorInfo *ReelCursorInfo
+	if params.Cursor != nil && *params.Cursor != "" {
+		data, err := base64.URLEncoding.DecodeString(*params.Cursor)
+		if err != nil {
+			return nil, fmt.Errorf("failed to decode cursor: %w", err)
+		}
+
+		cursorInfo = &ReelCursorInfo{}
+		if err := json.Unmarshal(data, cursorInfo); err != nil {
+			return nil, fmt.Errorf("failed to unmarshal cursor info: %w", err)
+		}
+	}
+
+	filter := bson.M{}
+	for k, v := range additionalFilters {
+		filter[k] = v
+	}
+
+	if cursorInfo != nil {
+		filter["$or"] = []bson.M{
+			{"updated_at": bson.M{"$lt": cursorInfo.UpdatedAt}},
+			{
+				"updated_at": cursorInfo.UpdatedAt,
+			},
+		}
+	}
+
+	sortOrder := -1
+	if params.Sorted != nil && *params.Sorted == model.ReelSortedASC {
+		sortOrder = 1
+	}
+
+	sortField := "updated_at"
+	if params.Sort != nil && *params.Sort != "" {
+		sortField = *params.Sort
+	}
+
+	findOptions := options.Find().
+		SetSort(bson.M{sortField: sortOrder}).
+		SetLimit(int64(limit + 1))
+
+	collection := reel.db.Collection(reelCollection)
+	cursor, err := collection.Find(ctx, filter, findOptions)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query reels: %w", err)
+	}
+	defer cursor.Close(ctx)
+
+	var listReels []model.ReelBaseInfo
+	if err := cursor.All(ctx, &listReels); err != nil {
+		return nil, fmt.Errorf("failed to decode reels: %w", err)
+	}
+
+	hasNext := len(listReels) > limit
+	if hasNext {
+		listReels = listReels[:limit]
+	}
+
+	reelResponses := make([]*model.ReelResponse, 0, len(listReels))
+	for _, reelInfo := range listReels {
+		response, err := reel.GetReelResponseFromDB(ctx, reelInfo.ID, userID, apiKey, userMapping)
+		if err != nil {
+			continue
+		}
+		reelResponses = append(reelResponses, response)
+	}
+
+	var nextCursor string
+	if hasNext && len(listReels) > 0 {
+		lastReel := listReels[len(listReels)-1]
+		cursorInfo := ReelCursorInfo{
+			ID:        lastReel.ID,
+			UpdatedAt: lastReel.UpdatedAt,
+		}
+
+		data, err := json.Marshal(cursorInfo)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal next cursor: %w", err)
+		}
+		nextCursor = base64.URLEncoding.EncodeToString(data)
+	}
+
+	totalCount, err := collection.CountDocuments(ctx, additionalFilters)
+	if err != nil {
+		totalCount = 0
+	}
+
+	return &model.ReelCursorResponse{
+		Reels:         convertToReelResponses(reelResponses),
+		Total:         int(totalCount),
+		NumberOfItems: len(reelResponses),
+		HasNext:       hasNext,
+		NextCursor:    nextCursor,
+	}, nil
+}
+
+func convertToReelResponses(responses []*model.ReelResponse) []model.ReelResponse {
+	result := make([]model.ReelResponse, len(responses))
+	for i, resp := range responses {
+		result[i] = *resp
+	}
+	return result
 }
 
 func (reel *reelRepository) UserIsLikeVideo(ctx context.Context, id string, userMapping *model.PeerTubeUserMapping) (bool, error) {

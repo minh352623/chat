@@ -32,6 +32,27 @@ func IsVideoURL(str string) bool {
 	return true
 }
 
+func IsImageURL(str string) bool {
+	u, err := url.ParseRequestURI(str)
+	if err != nil {
+		return false
+	}
+
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return false
+	}
+
+	ext := strings.ToLower(filepath.Ext(u.Path))
+	imageExtensions := []string{".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp"}
+	for _, imgExt := range imageExtensions {
+		if ext == imgExt {
+			return true
+		}
+	}
+
+	return true
+}
+
 func GenUsernameFromSsoID(uid string) string {
 	return fmt.Sprintf("%s", strings.ReplaceAll(uid, "-", ""))
 }

@@ -27,3 +27,8 @@ type R2UploadFileBytesDto struct {
 	FileBytes   []byte
 	ContentType string
 }
+
+type R2UploadFromURLDto struct {
+	URL  string `json:"url"`
+	Name string `json:"name"`
+}

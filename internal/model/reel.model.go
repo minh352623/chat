@@ -114,13 +114,12 @@ type BatchImportError struct {
 }
 
 type PeerTubeImportRequest struct {
-	TargetURL     string   `json:"targetUrl" binding:"required,url"`
-	ThumbnailFile string   `json:"thumbnailfile" binding:"omitempty,url"`
-	ChannelID     int      `json:"channelId" binding:"required"`
-	Name          string   `json:"name" binding:"required"`
-	Tags          []string `json:"tags" binding:"required"`
-	Privacy       int      `json:"privacy" binding:"required"`
-	NSFW          bool     `json:"nsfw"`
+	TargetURL string   `bson:"targetUrl" json:"targetUrl" binding:"required,url"`
+	ChannelID int      `bson:"channelId" json:"channelId" binding:"required"`
+	Name      string   `bson:"name" json:"name" binding:"required"`
+	Tags      []string `bson:"tags" json:"tags" binding:"required"`
+	Privacy   int      `bson:"privacy" json:"privacy" binding:"required"`
+	NSFW      bool     `bson:"nsfw" json:"nsfw"`
 }
 
 type PeerTubeImportResponse struct {
@@ -226,7 +225,7 @@ const (
 type ApprovedReelStatusArgs struct {
 	ReelID          string              `json:"reel_id" binding:"required"`
 	Reason          *string             `json:"reason" binding:"omitempty"`
-	ApprovingStatus ReelApprovingStatus `json:"approving_status" binding:"required"`
+	ApprovingStatus ReelApprovingStatus `json:"approving_status" binding:"omitempty"`
 }
 
 type ApproveReelArgs struct {
@@ -303,6 +302,7 @@ type CreateReelForDashboardArgs struct {
 	Content        string               `json:"content" binding:"omitempty"`
 	Media          []string             `json:"media" binding:"required"`
 	Thumbnail      string               `json:"thumbnail" binding:"omitempty,url"`
+	Types          *PostTypes           `json:"type" binding:"omitempty"`
 	Sound          string               `json:"sound" binding:"omitempty,url"`
 	Title          string               `json:"title" binding:"required"`
 	Description    string               `json:"description" binding:"omitempty"`
@@ -363,6 +363,7 @@ type ReelCursorParams struct {
 	ApprovingStatus ReelApprovingStatus `form:"approving_status" json:"approving_status,omitempty"`
 	Status          ReelStatus          `form:"status" json:"status,omitempty"`
 	Limit           *int                `form:"limit" json:"limit,omitempty"`
+	IsOwner         *bool               `form:"is_owner" json:"is_owner,omitempty"`
 	Sort            *string             `form:"sort" json:"sort,omitempty"`
 	Search          *string             `form:"search" json:"search,omitempty"`
 	Tags            []string            `form:"tags" json:"tags,omitempty"`
@@ -398,7 +399,7 @@ type ReelBaseInfo struct {
 	ScheduledAt        *time.Time             `json:"scheduled_at" bson:"scheduled_at" binding:"omitempty"`
 	NotificationStatus NotificationSentStatus `json:"notification_status" bson:"notification_status"`
 	PeerTubeVideoUUID  *string                `bson:"peer_tube_video_uuid,omitempty" json:"peer_tube_video_uuid,omitempty"`
-	Metadata           *PeerTubeImportRequest `bson:"metadata" json:"metadata,omitempty"`
+	Metadata           *PeerTubeImportRequest `bson:"metadata," json:"metadata,omitempty"`
 }
 
 type ReelBaseStats struct {

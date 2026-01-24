@@ -154,7 +154,6 @@ definitions:
       reel_id:
         type: string
     required:
-    - approving_status
     - reel_id
     type: object
   model.AuthorBaseInfoDto:
@@ -475,6 +474,8 @@ definitions:
         type: string
       title:
         type: string
+      type:
+        $ref: '#/definitions/model.PostTypes'
     required:
     - media
     - status
@@ -787,8 +788,6 @@ definitions:
         type: array
       targetUrl:
         type: string
-      thumbnailfile:
-        type: string
     required:
     - channelId
     - name
@@ -892,12 +891,14 @@ definitions:
     - warning
     - danger
     - reel
+    - article
     type: string
     x-enum-varnames:
     - PostAlertType
     - PostWarningType
     - PostDangerType
     - PostReelType
+    - PostArticleType
   model.PostWithComments:
     properties:
       comments:
@@ -1017,6 +1018,58 @@ definitions:
     - ReelApprovingStatusPending
     - ReelApprovingStatusApproved
     - ReelApprovingStatusRejected
+  model.ReelBaseInfo:
+    properties:
+      approving_status:
+        $ref: '#/definitions/model.ReelApprovingStatus'
+      content:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      is_allow_comment:
+        default: true
+        type: boolean
+      media:
+        items:
+          $ref: '#/definitions/model.Media'
+        type: array
+      metadata:
+        $ref: '#/definitions/model.PeerTubeImportRequest'
+      notification_status:
+        $ref: '#/definitions/model.NotificationSentStatus'
+      owner_id:
+        type: string
+      participants:
+        items:
+          type: string
+        type: array
+      peer_tube_video_uuid:
+        type: string
+      scheduled_at:
+        type: string
+      sound:
+        type: string
+      status:
+        $ref: '#/definitions/model.ReelStatus'
+      tags:
+        items:
+          type: string
+        type: array
+      thumbnail:
+        $ref: '#/definitions/model.Media'
+      title:
+        type: string
+      type:
+        $ref: '#/definitions/model.PostTypes'
+      updated_at:
+        type: string
+      updated_by:
+        type: string
+    type: object
   model.ReelCursorResponse:
     properties:
       has_next:
@@ -3719,6 +3772,7 @@ paths:
           - warning
           - danger
           - reel
+          - article
           type: string
         name: types
         type: array
@@ -3993,6 +4047,9 @@ paths:
       - in: query
         name: cursor
         type: string
+      - in: query
+        name: is_owner
+        type: boolean
       - in: query
         name: limit
         type: integer
@@ -5300,6 +5357,91 @@ paths:
       summary: Approve multiple reels
       tags:
       - reels
+  /reels/dashboard/article:
+    post:
+      consumes:
+      - application/json
+      description: Create a new article reel with image media (creates pending record
+        for approval)
+      parameters:
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      - description: Create Article Reel For dashboard
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreateReelForDashboardArgs'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.ReelResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      - bearerToken: []
+      summary: Create a new article reel
+      tags:
+      - reels
+  /reels/dashboard/article/approve:
+    post:
+      consumes:
+      - application/json
+      description: Approve or reject an article reel (uploads images to R2 when approved)
+      parameters:
+      - description: Approve article reel status
+        in: body
+        name: args
+        required: true
+        schema:
+          $ref: '#/definitions/model.ApprovedReelStatusArgs'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.ReelBaseInfo'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      - bearerToken: []
+      summary: Approve or reject an article reel
+      tags:
+      - reels
   /reels/dashboard/publish-batch:
     post:
       consumes:
@@ -5682,6 +5824,9 @@ paths:
         name: cursor
         type: string
       - in: query
+        name: is_owner
+        type: boolean
+      - in: query
         name: limit
         type: integer
       - in: query
@@ -5779,6 +5924,9 @@ paths:
       - in: query
         name: cursor
         type: string
+      - in: query
+        name: is_owner
+        type: boolean
       - in: query
         name: limit
         type: integer

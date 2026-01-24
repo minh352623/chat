@@ -11,6 +11,7 @@ type (
 		UploadFileHeader(ctx context.Context, tag string, dto []dtos.R2UploadFileDto) (int, []dtos.UploadResponse, error)
 		UploadFileBytes(ctx context.Context, tag string, dto []dtos.R2UploadFileBytesDto) (int, []dtos.UploadResponse, error)
 		UploadFileBase64(ctx context.Context, tag string, dto []model.ImageDto) (int, []dtos.UploadResponse, error)
+		UploadFromURL(ctx context.Context, tag string, dtos []dtos.R2UploadFromURLDto) (int, []dtos.UploadResponse, error)
 	}
 )
 
