@@ -14,7 +14,7 @@ const userCollection = "users"
 
 type IUserRepository interface {
 	Create(ctx context.Context, user *dtos.UserBaseInfo) error
-	FindByUsername(ctx context.Context, username string) (*dtos.UserBaseInfo, error)
+	FindByUsernameAndEmail(ctx context.Context, username string) (*dtos.UserBaseInfo, error)
 	FindByEmail(ctx context.Context, email string) (*dtos.UserBaseInfo, error)
 	FindByID(ctx context.Context, id string) (*dtos.UserBaseInfo, error)
 	Update(ctx context.Context, id string, update *dtos.UpdateProfileDTO) error
@@ -33,11 +33,13 @@ func (r *userRepository) Create(ctx context.Context, user *dtos.UserBaseInfo) er
 	return err
 }
 
-func (r *userRepository) FindByUsername(ctx context.Context, username string) (*dtos.UserBaseInfo, error) {
+func (r *userRepository) FindByUsernameAndEmail(ctx context.Context, username string) (*dtos.UserBaseInfo, error) {
 	var user dtos.UserBaseInfo
 	err := r.db.Collection(userCollection).FindOne(ctx, bson.M{
-		"username":   username,
-		"is_deleted": false,
+		"$or": []bson.M{
+			bson.M{"username": username, "is_deleted": false},
+			bson.M{"email": username, "is_deleted": false},
+		},
 	}).Decode(&user)
 
 	if err != nil {
