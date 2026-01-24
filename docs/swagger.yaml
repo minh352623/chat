@@ -781,6 +781,10 @@ definitions:
         type: boolean
       privacy:
         type: integer
+      tags:
+        items:
+          type: string
+        type: array
       targetUrl:
         type: string
       thumbnailfile:
@@ -789,6 +793,7 @@ definitions:
     - channelId
     - name
     - privacy
+    - tags
     - targetUrl
     type: object
   model.PostListResponse:
@@ -5746,6 +5751,107 @@ paths:
       security:
       - bearerToken: []
       summary: List reels
+      tags:
+      - reels
+  /reels/pending:
+    get:
+      consumes:
+      - application/json
+      description: Get pending reels from the reels_pending_status collection with
+        pagination support
+      parameters:
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      - enum:
+        - pending
+        - approved
+        - rejected
+        in: query
+        name: approving_status
+        type: string
+        x-enum-varnames:
+        - ReelApprovingStatusPending
+        - ReelApprovingStatusApproved
+        - ReelApprovingStatusRejected
+      - in: query
+        name: cursor
+        type: string
+      - in: query
+        name: limit
+        type: integer
+      - in: query
+        name: search
+        type: string
+      - in: query
+        name: sort
+        type: string
+      - enum:
+        - asc
+        - desc
+        in: query
+        name: sorted
+        type: string
+        x-enum-varnames:
+        - ReelSortedASC
+        - ReelSortedDESC
+      - enum:
+        - published
+        - draft
+        - private
+        - deleted
+        - archived
+        - liked
+        - disliked
+        - shared
+        - approved
+        - rejected
+        - pending
+        in: query
+        name: status
+        type: string
+        x-enum-varnames:
+        - Published
+        - Draft
+        - Private
+        - Deleted
+        - Archived
+        - Liked
+        - Disliked
+        - Shared
+        - Approved
+        - Rejected
+        - Pending
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: tags
+        type: array
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.ReelPaginationResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get pending reels with pagination
       tags:
       - reels
   /reels/stats/overview:
