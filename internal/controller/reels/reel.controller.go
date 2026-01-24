@@ -40,7 +40,7 @@ func NewReelController() *ReelController {
 // CreateReelForDashboard CreatePost godoc
 // @Summary Create a new reel
 // @Description Create a new reel with the provided content and media files
-// @Tags reels
+// @Tags Dashboard - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -83,7 +83,7 @@ func (c *ReelController) CreateReelForDashboard(ctx *gin.Context) {
 // CreateReelForAdmin CreatePost godoc
 // @Summary Create a new reel
 // @Description Create a new reel with the provided content and media files
-// @Tags reels
+// @Tags Admin - Reels
 // @Accept multipart/form-data
 // @Produce json
 // @Security bearerToken
@@ -282,7 +282,7 @@ func (c *ReelController) CreateReelForAdmin(ctx *gin.Context) {
 // NotifyVideoView godoc
 // @Summary Notify video view
 // @Description Notify that a user is watching a video
-// @Tags reels
+// @Tags Dashboard - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -376,7 +376,7 @@ func (c *ReelController) NotifyVideoView(ctx *gin.Context) {
 // StatsVideos Detail godoc
 // @Summary Detail reels
 // @Description Cursor-based reels
-// @Tags reels
+// @Tags Dashboard - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -409,7 +409,7 @@ func (c *ReelController) StatsVideos(ctx *gin.Context) {
 // GetPendingReels godoc
 // @Summary Get pending reels with pagination
 // @Description Get pending reels from the reels_pending_status collection with pagination support
-// @Tags reels
+// @Tags Dashboard - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -453,7 +453,7 @@ func (c *ReelController) GetPendingReels(ctx *gin.Context) {
 // GetCommentByID Detail godoc
 // @Summary Detail reels
 // @Description Cursor-based reels
-// @Tags reels
+// @Tags User - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -505,7 +505,7 @@ func (c *ReelController) GetCommentByID(ctx *gin.Context) {
 // MarkAllReelNotificationsAsRead godoc
 // @Summary Mark all reel notifications as read
 // @Description Marks all notifications for a specific reel as read for the current user
-// @Tags notifications
+// @Tags User - Notifications
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -545,7 +545,7 @@ func (c *ReelController) MarkAllReelNotificationsAsRead(ctx *gin.Context) {
 // MarkReelCommentNotificationsAsRead godoc
 // @Summary Mark reel comment notifications as read
 // @Description Marks one or more reel comment notifications as read
-// @Tags notifications
+// @Tags User - Notifications
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -588,7 +588,7 @@ func (c *ReelController) MarkReelCommentNotificationsAsRead(ctx *gin.Context) {
 // LikeReel godoc
 // @Summary Like a post
 // @Description Add a like to a post
-// @Tags posts
+// @Tags User - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -627,7 +627,7 @@ func (c *ReelController) LikeReel(ctx *gin.Context) {
 // UnlikeReel godoc
 // @Summary Unlike a post
 // @Description Remove a like from a post
-// @Tags posts
+// @Tags User - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -665,7 +665,7 @@ func (c *ReelController) UnlikeReel(ctx *gin.Context) {
 
 // CreateComment godoc
 // @Summary Create a new comment or reply
-// @Tags comments
+// @Tags User - Comments
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -779,7 +779,7 @@ func (c *ReelController) CreateComment(ctx *gin.Context) {
 
 // DeleteComment godoc
 // @Summary Delete a comment
-// @Tags comments
+// @Tags User - Comments
 // @Produce json
 // @Security bearerToken
 // @Param id path string true "Reel ID"
@@ -830,7 +830,7 @@ func (c *ReelController) DeleteComment(ctx *gin.Context) {
 // UpdateReelForAdmin godoc
 // @Summary Update a reel
 // @Description Update a post with the provided content
-// @Tags posts
+// @Tags Admin - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -1018,7 +1018,7 @@ func (c *ReelController) UpdateReelForAdmin(ctx *gin.Context) {
 // GetReelByIDForAdmin Detail godoc
 // @Summary Detail reels
 // @Description Cursor-based reels
-// @Tags reels
+// @Tags Admin - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -1065,7 +1065,7 @@ func (c *ReelController) GetReelByIDForAdmin(ctx *gin.Context) {
 // DeleteReelForAdmin godoc
 // @Summary Delete a reel
 // @Description Delete a reel by its ID
-// @Tags reels
+// @Tags Admin - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -1106,7 +1106,7 @@ func (c *ReelController) DeleteReelForAdmin(ctx *gin.Context) {
 // AdminLists ListReelsByAdmin godoc
 // @Summary List reels
 // @Description Cursor-based reels
-// @Tags reels
+// @Tags Admin - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -1158,7 +1158,7 @@ func (c *ReelController) AdminLists(ctx *gin.Context) {
 // ApprovedReelStatus Approved the status of a reel ApprovedReelStatus godoc
 // @Summary Approved reels status
 // @Description Approved reel status
-// @Tags reels
+// @Tags Admin - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -1199,7 +1199,7 @@ func (c *ReelController) ApprovedReelStatus(ctx *gin.Context) {
 // ApproveReel godoc
 // @Summary Approve a reel
 // @Description Approve a single reel by ID
-// @Tags reels
+// @Tags Dashboard - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -1258,7 +1258,7 @@ func (c *ReelController) ApproveReel(ctx *gin.Context) {
 // RejectReel godoc
 // @Summary Reject a reel
 // @Description Reject a single reel by ID
-// @Tags reels
+// @Tags Dashboard - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -1317,7 +1317,7 @@ func (c *ReelController) RejectReel(ctx *gin.Context) {
 // ApproveReels godoc
 // @Summary Approve multiple reels
 // @Description Approve multiple reels by IDs
-// @Tags reels
+// @Tags Dashboard - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -1388,7 +1388,7 @@ func (c *ReelController) ApproveReels(ctx *gin.Context) {
 // RejectReels godoc
 // @Summary Reject multiple reels
 // @Description Reject multiple reels by IDs
-// @Tags reels
+// @Tags Dashboard - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -1460,7 +1460,7 @@ func (c *ReelController) RejectReels(ctx *gin.Context) {
 // PublishReelsStatus godoc
 // @Summary Update reels status
 // @Description Update multiple reels status field (published, draft, private, etc.)
-// @Tags reels
+// @Tags Dashboard - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -1506,7 +1506,7 @@ func (c *ReelController) PublishReelsStatus(ctx *gin.Context) {
 // ListCommentsByReelID Detail godoc
 // @Summary Detail reels
 // @Description Cursor-based reels
-// @Tags reels
+// @Tags User - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -1550,7 +1550,7 @@ func (c *ReelController) ListCommentsByReelID(ctx *gin.Context) {
 // GetReelByID Detail godoc
 // @Summary Detail reels
 // @Description Cursor-based reels
-// @Tags reels
+// @Tags User - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -1595,7 +1595,7 @@ func (c *ReelController) GetReelByID(ctx *gin.Context) {
 // Lists ListActivities godoc
 // @Summary List reels
 // @Description Cursor-based reels
-// @Tags reels
+// @Tags User - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -1655,7 +1655,7 @@ func (c *ReelController) Lists(ctx *gin.Context) {
 // MyVideos ListActivities godoc
 // @Summary List reels
 // @Description Cursor-based reels
-// @Tags reels
+// @Tags User - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -1707,7 +1707,7 @@ func (c *ReelController) MyVideos(ctx *gin.Context) {
 // CreateReel CreatePost godoc
 // @Summary Create a new reel
 // @Description Create a new reel with the provided content and media files
-// @Tags reels
+// @Tags User - Reels
 // @Accept multipart/form-data
 // @Produce json
 // @Security bearerToken
@@ -1903,7 +1903,7 @@ func (c *ReelController) CreateReel(ctx *gin.Context) {
 // UpdateReel godoc
 // @Summary Update a reel
 // @Description Update a post with the provided content
-// @Tags posts
+// @Tags User - Reels
 // @Accept multipart/form-data
 // @Produce json
 // @Security bearerToken
@@ -2100,7 +2100,7 @@ func (c *ReelController) UpdateReel(ctx *gin.Context) {
 // GetUserLikedReels godoc
 // @Summary Get user's liked reels
 // @Description Get list of reels that the current user has liked (supports both cursor and page-based pagination)
-// @Tags reels
+// @Tags User - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -2188,7 +2188,7 @@ func (c *ReelController) GetUserLikedReels(ctx *gin.Context) {
 // DeleteReel godoc
 // @Summary Delete a reel
 // @Description Delete a reel by its ID
-// @Tags reels
+// @Tags User - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -2229,7 +2229,7 @@ func (c *ReelController) DeleteReel(ctx *gin.Context) {
 // ReelsByIDs godoc
 // @Summary Get reels by IDs
 // @Description Retrieve multiple reels by their IDs using BasicAuth security
-// @Tags reels
+// @Tags Admin - Reels
 // @Accept json
 // @Produce json
 // @Security BasicAuth
@@ -2273,7 +2273,7 @@ func (c *ReelController) ReelsByIDs(ctx *gin.Context) {
 // CreateArticleForDashboard CreateArticle godoc
 // @Summary Create a new article reel
 // @Description Create a new article reel with image media (creates pending record for approval)
-// @Tags reels
+// @Tags Dashboard - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -2321,7 +2321,7 @@ func (c *ReelController) CreateArticleForDashboard(ctx *gin.Context) {
 // ApprovingArticleStatusForDashboard ApproveArticle godoc
 // @Summary Approve or reject an article reel
 // @Description Approve or reject an article reel (uploads images to R2 when approved)
-// @Tags reels
+// @Tags Dashboard - Reels
 // @Accept json
 // @Produce json
 // @Security bearerToken

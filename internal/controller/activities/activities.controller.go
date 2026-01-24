@@ -17,7 +17,7 @@ type ActivitiesController struct{}
 // GetActivityById godoc
 // @Summary Get activity by ID (post or chat room)
 // @Description Returns an activity item by id if accessible by the user
-// @Tags activities
+// @Tags User - Activities
 // @Accept json
 // @Produce json
 // @Security bearerToken
@@ -50,7 +50,7 @@ func (c *ActivitiesController) GetActivityById(ctx *gin.Context) {
 // ListActivities godoc
 // @Summary List activities (posts + chat rooms)
 // @Description Cursor-based feed combining posts and chat rooms visible to the user
-// @Tags activities
+// @Tags User - Activities
 // @Accept json
 // @Produce json
 // @Security bearerToken

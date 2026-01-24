@@ -19,7 +19,7 @@ var Contacts = new(ContactsController)
 
 // @Summary Get all channel active
 // @Description Get all channel active
-// @Tags Contacts
+// @Tags Admin - Contacts
 // @Accept json
 // @Produce json
 // @Success 200 {object} vo.ChannelsRes
@@ -48,7 +48,7 @@ func (c *ContactsController) GetAllChannelActive(ctx *gin.Context) {
 
 // @Summary Save channels
 // @Description Save channels
-// @Tags Contacts
+// @Tags Admin - Contacts
 // @Accept json
 // @Produce json
 // @Param channels body vo.SaveChannelsReq true "Channels"
@@ -71,7 +71,7 @@ func (c *ContactsController) SaveChannels(ctx *gin.Context) {
 
 // @Summary Get list user online
 // @Description Get list user online
-// @Tags Contacts
+// @Tags Admin - Contacts
 // @Accept json
 // @Produce json
 // @Success 200 {object} vo.ChannelsRes
