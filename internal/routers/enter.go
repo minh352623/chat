@@ -5,6 +5,7 @@ import (
 	chatroom "ecom/internal/routers/chat_room"
 	"ecom/internal/routers/comment"
 	"ecom/internal/routers/contacts"
+	"ecom/internal/routers/crawler"
 	"ecom/internal/routers/logs"
 	"ecom/internal/routers/messages"
 	"ecom/internal/routers/notification"
@@ -30,6 +31,7 @@ type RouterGroup struct {
 	ReelRouterGroup           reels.ReelRouterGroup
 	SearchRouterGroup         search.SearchRouterGroup
 	RecommendationRouterGroup recommendation.RecommendationRouterGroup
+	CrawlerRouterGroup        crawler.CrawlerRouterGroup
 }
 
 var RouterGroupApp = new(RouterGroup)

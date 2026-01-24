@@ -1745,6 +1745,141 @@ const docTemplate = `{
                 }
             }
         },
+        "/crawler/videos": {
+            "get": {
+                "description": "Fetch list of videos from the crawler API with pagination and sorting",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "crawler"
+                ],
+                "summary": "Get videos from crawler",
+                "parameters": [
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "description": "Number of videos to fetch (default: 50, max: 100)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "created_at",
+                            "published_at"
+                        ],
+                        "type": "string",
+                        "default": "created_at",
+                        "description": "Sort field",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "type": "string",
+                        "default": "desc",
+                        "description": "Sort order",
+                        "name": "sort_order",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "description": "Page number (default: 1)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "description": "Page size (default: 50, max: 100)",
+                        "name": "page_size",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_model.CrawlerVideosResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/crawler/videos/{video_id}/preview": {
+            "patch": {
+                "description": "Mark a video as previewed (reviewed) in the crawler system",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "crawler"
+                ],
+                "summary": "Mark video as reviewed/previewed",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Video ID",
+                        "name": "video_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Mark preview request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_model.MarkVideoPreviewRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_model.MarkVideoPreviewResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/logs": {
             "post": {
                 "description": "Create log",
@@ -4889,7 +5024,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.UpdateReelsStatusArgs"
+                            "$ref": "#/definitions/ecom_internal_model.UpdateReelsStatusArgs"
                         }
                     }
                 ],
@@ -4897,13 +5032,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -5210,7 +5345,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.CreateReelImportsBatchArgs"
+                            "$ref": "#/definitions/ecom_internal_model.CreateReelImportsBatchArgs"
                         }
                     }
                 ],
@@ -5218,25 +5353,25 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/model.CreateReelImportsBatchResponse"
+                            "$ref": "#/definitions/ecom_internal_model.CreateReelImportsBatchResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -7185,6 +7320,20 @@ const docTemplate = `{
                 }
             }
         },
+        "ecom_internal_model.BatchImportError": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string"
+                },
+                "scheduled_at": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
         "ecom_internal_model.BatchScheduleError": {
             "type": "object",
             "properties": {
@@ -7466,6 +7615,76 @@ const docTemplate = `{
                 }
             }
         },
+        "ecom_internal_model.CrawledVideo": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "download_attempts": {
+                    "type": "integer"
+                },
+                "download_error": {
+                    "type": "string"
+                },
+                "download_status": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "is_previewed": {
+                    "type": "boolean"
+                },
+                "is_published": {
+                    "type": "boolean"
+                },
+                "original_url": {
+                    "type": "string"
+                },
+                "platform": {
+                    "type": "string"
+                },
+                "publish_attempts": {
+                    "type": "integer"
+                },
+                "publish_error": {
+                    "type": "string"
+                },
+                "publish_metadata": {
+                    "$ref": "#/definitions/ecom_internal_model.PublishMetadata"
+                },
+                "published_at": {
+                    "type": "string"
+                },
+                "storage_url": {
+                    "type": "string"
+                },
+                "thumbnail_url": {
+                    "type": "string"
+                },
+                "video_id": {
+                    "type": "string"
+                },
+                "video_metadata": {
+                    "$ref": "#/definitions/ecom_internal_model.VideoMetadata"
+                }
+            }
+        },
+        "ecom_internal_model.CrawlerVideosResponse": {
+            "type": "object",
+            "properties": {
+                "pagination": {
+                    "$ref": "#/definitions/ecom_internal_model.Pagination"
+                },
+                "videos": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ecom_internal_model.CrawledVideo"
+                    }
+                }
+            }
+        },
         "ecom_internal_model.CreateCommentRequest": {
             "type": "object",
             "required": [
@@ -7573,6 +7792,85 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "reply_to_comment_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "ecom_internal_model.CreateReelImportItem": {
+            "type": "object",
+            "required": [
+                "media",
+                "scheduled_at",
+                "title"
+            ],
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "is_allow_comment": {
+                    "type": "boolean"
+                },
+                "media": {
+                    "type": "string"
+                },
+                "scheduled_at": {
+                    "type": "string"
+                },
+                "sound": {
+                    "type": "string"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "thumbnail": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "ecom_internal_model.CreateReelImportsBatchArgs": {
+            "type": "object",
+            "required": [
+                "imports"
+            ],
+            "properties": {
+                "imports": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/ecom_internal_model.CreateReelImportItem"
+                    }
+                }
+            }
+        },
+        "ecom_internal_model.CreateReelImportsBatchResponse": {
+            "type": "object",
+            "properties": {
+                "failed": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ecom_internal_model.BatchImportError"
+                    }
+                },
+                "failure_count": {
+                    "type": "integer"
+                },
+                "success_count": {
+                    "type": "integer"
+                },
+                "successful": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ecom_internal_model.ReelSchedule"
+                    }
+                },
+                "total": {
                     "type": "integer"
                 }
             }
@@ -7714,6 +8012,8 @@ const docTemplate = `{
                 "update_reels_status",
                 "create_reel_schedule",
                 "create_reel_schedules_batch",
+                "create_reel_imports_batch",
+                "create_reel_from_import",
                 "update_reel_schedule",
                 "delete_reel_schedule",
                 "publish_reel_from_schedule"
@@ -7727,6 +8027,8 @@ const docTemplate = `{
                 "LogActionUpdateReelsStatus",
                 "LogActionCreateReelSchedule",
                 "LogActionCreateReelSchedulesBatch",
+                "LogActionCreateReelImportsBatch",
+                "LogActionCreateReelFromImport",
                 "LogActionUpdateReelSchedule",
                 "LogActionDeleteReelSchedule",
                 "LogActionPublishReelFromSchedule"
@@ -7784,6 +8086,39 @@ const docTemplate = `{
                 }
             }
         },
+        "ecom_internal_model.MarkVideoPreviewRequest": {
+            "type": "object",
+            "required": [
+                "is_previewed",
+                "message",
+                "video_id"
+            ],
+            "properties": {
+                "is_previewed": {
+                    "type": "boolean"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "video_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "ecom_internal_model.MarkVideoPreviewResponse": {
+            "type": "object",
+            "properties": {
+                "is_previewed": {
+                    "type": "boolean"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "video_id": {
+                    "type": "integer"
+                }
+            }
+        },
         "ecom_internal_model.Media": {
             "type": "object",
             "properties": {
@@ -7798,6 +8133,26 @@ const docTemplate = `{
                 },
                 "type": {
                     "description": "image, video, etc.",
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "ecom_internal_model.MediaItem": {
+            "type": "object",
+            "properties": {
+                "download_url": {
+                    "type": "string"
+                },
+                "duration": {
+                    "type": "integer"
+                },
+                "poster": {
+                    "type": "string"
+                },
+                "type": {
                     "type": "string"
                 },
                 "url": {
@@ -7916,6 +8271,23 @@ const docTemplate = `{
                 },
                 "view_event": {
                     "type": "string"
+                }
+            }
+        },
+        "ecom_internal_model.Pagination": {
+            "type": "object",
+            "properties": {
+                "page": {
+                    "type": "integer"
+                },
+                "page_size": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                },
+                "total_page": {
+                    "type": "integer"
                 }
             }
         },
@@ -8169,6 +8541,111 @@ const docTemplate = `{
                 }
             }
         },
+        "ecom_internal_model.PublishData": {
+            "type": "object",
+            "properties": {
+                "approving_status": {
+                    "type": "string"
+                },
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "dislikes": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_allow_comment": {
+                    "type": "boolean"
+                },
+                "liked": {
+                    "type": "boolean"
+                },
+                "likes": {
+                    "type": "integer"
+                },
+                "media": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ecom_internal_model.MediaItem"
+                    }
+                },
+                "notification_status": {
+                    "type": "string"
+                },
+                "oldest_unread_comment": {
+                    "type": "integer"
+                },
+                "owner": {},
+                "owner_id": {
+                    "type": "string"
+                },
+                "participants": {},
+                "scheduled_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "thumbnail": {
+                    "$ref": "#/definitions/ecom_internal_model.MediaItem"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "total_comments": {
+                    "type": "integer"
+                },
+                "total_unread_comments": {
+                    "type": "integer"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "updated_by": {
+                    "type": "string"
+                },
+                "views": {
+                    "type": "integer"
+                }
+            }
+        },
+        "ecom_internal_model.PublishMetadata": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/ecom_internal_model.PublishData"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "success": {
+                    "type": "boolean"
+                },
+                "timestamp": {
+                    "type": "integer"
+                }
+            }
+        },
         "ecom_internal_model.RecommendationResponse": {
             "type": "object",
             "properties": {
@@ -8265,6 +8742,44 @@ const docTemplate = `{
                 },
                 "total": {
                     "type": "integer"
+                }
+            }
+        },
+        "ecom_internal_model.ReelImportSchedule": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "is_allow_comment": {
+                    "type": "boolean"
+                },
+                "media": {
+                    "type": "string"
+                },
+                "scheduled_at": {
+                    "type": "string"
+                },
+                "short_uuid": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/ecom_internal_model.ReelScheduleStatus"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "thumbnail": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "video_uuid": {
+                    "type": "string"
                 }
             }
         },
@@ -8402,6 +8917,9 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "metadata": {
+                    "$ref": "#/definitions/ecom_internal_model.ReelImportSchedule"
+                },
                 "reel_id": {
                     "type": "string"
                 },
@@ -8444,12 +8962,16 @@ const docTemplate = `{
             "enum": [
                 "pending",
                 "published",
-                "failed"
+                "failed",
+                "pending_import",
+                "imported"
             ],
             "x-enum-varnames": [
                 "ReelScheduleStatusPending",
                 "ReelScheduleStatusPublished",
-                "ReelScheduleStatusFailed"
+                "ReelScheduleStatusFailed",
+                "ReelScheduleStatusPendingImport",
+                "ReelScheduleStatusImported"
             ]
         },
         "ecom_internal_model.ReelSort": {
@@ -8733,8 +9255,7 @@ const docTemplate = `{
         "ecom_internal_model.UpdateReelsStatusArgs": {
             "type": "object",
             "required": [
-                "reel_ids",
-                "status"
+                "reel_ids"
             ],
             "properties": {
                 "reel_ids": {
@@ -8743,26 +9264,6 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
-                },
-                "status": {
-                    "enum": [
-                        "published",
-                        "draft",
-                        "private",
-                        "deleted",
-                        "archived",
-                        "liked",
-                        "disliked",
-                        "shared",
-                        "approved",
-                        "rejected",
-                        "pending"
-                    ],
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/ecom_internal_model.ReelStatus"
-                        }
-                    ]
                 }
             }
         },
@@ -8806,6 +9307,32 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/ecom_internal_model.UserReactToPost"
                     }
+                }
+            }
+        },
+        "ecom_internal_model.VideoMetadata": {
+            "type": "object",
+            "properties": {
+                "artists": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "channel_url": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "duration": {
+                    "type": "integer"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "uploader": {
+                    "type": "string"
                 }
             }
         },
@@ -8995,1840 +9522,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ApproveReelArgs": {
-            "type": "object",
-            "required": [
-                "reel_id"
-            ],
-            "properties": {
-                "reason": {
-                    "type": "string"
-                },
-                "reel_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.ApproveReelsArgs": {
-            "type": "object",
-            "required": [
-                "reel_ids"
-            ],
-            "properties": {
-                "reason": {
-                    "type": "string"
-                },
-                "reel_ids": {
-                    "type": "array",
-                    "minItems": 1,
-                    "items": {
-                        "type": "string"
-                    }
-                }
-            }
-        },
-        "model.ApprovedReelStatusArgs": {
-            "type": "object",
-            "required": [
-                "approving_status",
-                "reel_id"
-            ],
-            "properties": {
-                "approving_status": {
-                    "$ref": "#/definitions/model.ReelApprovingStatus"
-                },
-                "reason": {
-                    "type": "string"
-                },
-                "reel_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.AuthorBaseInfoDto": {
-            "type": "object",
-            "properties": {
-                "avatar": {
-                    "type": "string"
-                },
-                "email": {
-                    "type": "string"
-                },
-                "first_name": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "last_name": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.BatchImportError": {
-            "type": "object",
-            "properties": {
-                "error": {
-                    "type": "string"
-                },
-                "scheduled_at": {
-                    "type": "string"
-                },
-                "title": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.BatchScheduleError": {
-            "type": "object",
-            "properties": {
-                "error": {
-                    "type": "string"
-                },
-                "reel_id": {
-                    "type": "string"
-                },
-                "scheduled_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.Channel": {
-            "type": "object",
-            "required": [
-                "channel_slug",
-                "name"
-            ],
-            "properties": {
-                "active": {
-                    "type": "boolean"
-                },
-                "channel_slug": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "is_online": {
-                    "type": "boolean"
-                },
-                "logo": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.ChatRoom": {
-            "type": "object",
-            "required": [
-                "name",
-                "participants"
-            ],
-            "properties": {
-                "api_key": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "logo": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "participants": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.Comment": {
-            "type": "object",
-            "properties": {
-                "commenter_id": {
-                    "type": "string"
-                },
-                "content": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "likes": {
-                    "type": "integer"
-                },
-                "parent_comment_id": {
-                    "type": "string"
-                },
-                "post_id": {
-                    "type": "string"
-                },
-                "reel_id": {
-                    "type": "integer"
-                },
-                "reply_to_comment_id": {
-                    "type": "string"
-                },
-                "time_pin": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.CommentCursorResponse": {
-            "type": "object",
-            "properties": {
-                "comments": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.CommentReply"
-                    }
-                },
-                "has_next": {
-                    "type": "boolean"
-                },
-                "next_cursor": {
-                    "type": "string"
-                },
-                "total_comments": {
-                    "type": "integer"
-                },
-                "total_count": {
-                    "type": "integer"
-                }
-            }
-        },
-        "model.CommentListResponse": {
-            "type": "object",
-            "properties": {
-                "comments": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.CommentReply"
-                    }
-                },
-                "page": {
-                    "type": "integer"
-                },
-                "page_size": {
-                    "type": "integer"
-                },
-                "total_count": {
-                    "type": "integer"
-                }
-            }
-        },
-        "model.CommentReply": {
-            "type": "object",
-            "properties": {
-                "commenter": {
-                    "$ref": "#/definitions/model.AuthorBaseInfoDto"
-                },
-                "commenter_id": {
-                    "type": "string"
-                },
-                "content": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "is_read": {
-                    "type": "boolean"
-                },
-                "liked": {
-                    "description": "Whether the requesting user has liked this comment",
-                    "type": "boolean"
-                },
-                "likes": {
-                    "type": "integer"
-                },
-                "parent_comment_id": {
-                    "type": "string"
-                },
-                "post_id": {
-                    "type": "string"
-                },
-                "replied_comments": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.RepliedComment"
-                    }
-                },
-                "replies": {
-                    "type": "integer"
-                },
-                "reply_to_comment": {
-                    "$ref": "#/definitions/model.ReplyToComment"
-                },
-                "reply_to_comment_id": {
-                    "type": "string"
-                },
-                "time_pin": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.CommentTree": {
-            "type": "object",
-            "properties": {
-                "comment_left": {
-                    "type": "integer"
-                },
-                "comment_right": {
-                    "type": "integer"
-                },
-                "commenter_id": {
-                    "type": "string"
-                },
-                "content": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "likes": {
-                    "type": "integer"
-                },
-                "parent_comment_id": {
-                    "type": "string"
-                },
-                "post_id": {
-                    "type": "string"
-                },
-                "time_pin": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.ConditionDto": {
-            "type": "object",
-            "required": [
-                "attribute",
-                "condition",
-                "value"
-            ],
-            "properties": {
-                "attribute": {
-                    "type": "string"
-                },
-                "condition": {
-                    "type": "string"
-                },
-                "value": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                }
-            }
-        },
-        "model.CreateCommentRequest": {
-            "type": "object",
-            "required": [
-                "content"
-            ],
-            "properties": {
-                "content": {
-                    "type": "string"
-                },
-                "parent_comment_id": {
-                    "type": "string"
-                },
-                "post_id": {
-                    "type": "string"
-                },
-                "reply_to_comment_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.CreateCommentTreeRequest": {
-            "type": "object",
-            "properties": {
-                "commenter_id": {
-                    "type": "string"
-                },
-                "content": {
-                    "type": "string"
-                },
-                "parent_comment_id": {
-                    "type": "string"
-                },
-                "post_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.CreatePostRequest": {
-            "type": "object",
-            "required": [
-                "content"
-            ],
-            "properties": {
-                "conditions": {
-                    "$ref": "#/definitions/model.ConditionDto"
-                },
-                "content": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "info": {
-                    "type": "string"
-                },
-                "is_allow_comment": {
-                    "type": "boolean",
-                    "default": true
-                },
-                "media": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "participants": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "scheduled_at": {
-                    "type": "string"
-                },
-                "sound": {
-                    "type": "string"
-                },
-                "status": {
-                    "$ref": "#/definitions/model.PostStatus"
-                },
-                "tags": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "title": {
-                    "type": "string"
-                },
-                "type": {
-                    "$ref": "#/definitions/model.PostTypes"
-                },
-                "value": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.CreateReelComment": {
-            "type": "object",
-            "required": [
-                "content"
-            ],
-            "properties": {
-                "content": {
-                    "type": "string"
-                },
-                "reply_to_comment_id": {
-                    "type": "integer"
-                }
-            }
-        },
-        "model.CreateReelImportItem": {
-            "type": "object",
-            "required": [
-                "media",
-                "scheduled_at",
-                "title"
-            ],
-            "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "is_allow_comment": {
-                    "type": "boolean"
-                },
-                "media": {
-                    "type": "string"
-                },
-                "scheduled_at": {
-                    "type": "string"
-                },
-                "sound": {
-                    "type": "string"
-                },
-                "tags": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "thumbnail": {
-                    "type": "string"
-                },
-                "title": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.CreateReelImportsBatchArgs": {
-            "type": "object",
-            "required": [
-                "imports"
-            ],
-            "properties": {
-                "imports": {
-                    "type": "array",
-                    "maxItems": 50,
-                    "minItems": 1,
-                    "items": {
-                        "$ref": "#/definitions/model.CreateReelImportItem"
-                    }
-                }
-            }
-        },
-        "model.CreateReelImportsBatchResponse": {
-            "type": "object",
-            "properties": {
-                "failed": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.BatchImportError"
-                    }
-                },
-                "failure_count": {
-                    "type": "integer"
-                },
-                "success_count": {
-                    "type": "integer"
-                },
-                "successful": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.ReelSchedule"
-                    }
-                },
-                "total": {
-                    "type": "integer"
-                }
-            }
-        },
-        "model.CreateReelScheduleArgs": {
-            "type": "object",
-            "required": [
-                "reel_id",
-                "scheduled_at"
-            ],
-            "properties": {
-                "reel_id": {
-                    "type": "string"
-                },
-                "scheduled_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.CreateReelScheduleItem": {
-            "type": "object",
-            "required": [
-                "reel_id",
-                "scheduled_at"
-            ],
-            "properties": {
-                "reel_id": {
-                    "type": "string"
-                },
-                "scheduled_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.CreateReelSchedulesBatchArgs": {
-            "type": "object",
-            "required": [
-                "schedules"
-            ],
-            "properties": {
-                "schedules": {
-                    "type": "array",
-                    "maxItems": 50,
-                    "minItems": 1,
-                    "items": {
-                        "$ref": "#/definitions/model.CreateReelScheduleItem"
-                    }
-                }
-            }
-        },
-        "model.CreateReelSchedulesBatchResponse": {
-            "type": "object",
-            "properties": {
-                "failed": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.BatchScheduleError"
-                    }
-                },
-                "failure_count": {
-                    "type": "integer"
-                },
-                "success_count": {
-                    "type": "integer"
-                },
-                "successful": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.ReelSchedule"
-                    }
-                },
-                "total": {
-                    "type": "integer"
-                }
-            }
-        },
-        "model.KeywordRecommendation": {
-            "type": "object",
-            "properties": {
-                "cbf_score": {
-                    "type": "number"
-                },
-                "cf_score": {
-                    "type": "number"
-                },
-                "frequency": {
-                    "type": "integer"
-                },
-                "keyword": {
-                    "type": "string"
-                },
-                "reason": {
-                    "type": "string"
-                },
-                "recency": {
-                    "type": "number"
-                },
-                "score": {
-                    "type": "number"
-                },
-                "trending_score": {
-                    "type": "number"
-                }
-            }
-        },
-        "model.Log": {
-            "type": "object",
-            "properties": {
-                "action": {
-                    "$ref": "#/definitions/model.LogActions"
-                },
-                "after": {},
-                "before": {},
-                "created_at": {
-                    "type": "string"
-                },
-                "email": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                },
-                "who": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.LogActions": {
-            "type": "string",
-            "enum": [
-                "create_reel",
-                "approve_reel",
-                "reject_reel",
-                "approve_reels_batch",
-                "reject_reels_batch",
-                "update_reels_status",
-                "create_reel_schedule",
-                "create_reel_schedules_batch",
-                "create_reel_imports_batch",
-                "create_reel_from_import",
-                "update_reel_schedule",
-                "delete_reel_schedule",
-                "publish_reel_from_schedule"
-            ],
-            "x-enum-varnames": [
-                "LogActionCreateReel",
-                "LogActionApproveReel",
-                "LogActionRejectReel",
-                "LogActionApproveReelsBatch",
-                "LogActionRejectReelsBatch",
-                "LogActionUpdateReelsStatus",
-                "LogActionCreateReelSchedule",
-                "LogActionCreateReelSchedulesBatch",
-                "LogActionCreateReelImportsBatch",
-                "LogActionCreateReelFromImport",
-                "LogActionUpdateReelSchedule",
-                "LogActionDeleteReelSchedule",
-                "LogActionPublishReelFromSchedule"
-            ]
-        },
-        "model.MarkAllReelNotificationsReadRequest": {
-            "type": "object",
-            "required": [
-                "reel_id"
-            ],
-            "properties": {
-                "reel_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.MarkNotificationReadRequest": {
-            "type": "object",
-            "required": [
-                "notification_id"
-            ],
-            "properties": {
-                "notification_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.MarkNotificationsReadRequest": {
-            "type": "object",
-            "required": [
-                "notification_ids"
-            ],
-            "properties": {
-                "notification_ids": {
-                    "type": "array",
-                    "minItems": 1,
-                    "items": {
-                        "type": "string"
-                    }
-                }
-            }
-        },
-        "model.MarkReelCommentNotificationsReadRequest": {
-            "type": "object",
-            "required": [
-                "notification_ids"
-            ],
-            "properties": {
-                "notification_ids": {
-                    "type": "array",
-                    "minItems": 1,
-                    "items": {
-                        "type": "integer"
-                    }
-                }
-            }
-        },
-        "model.Media": {
-            "type": "object",
-            "properties": {
-                "download_url": {
-                    "type": "string"
-                },
-                "duration": {
-                    "type": "integer"
-                },
-                "poster": {
-                    "type": "string"
-                },
-                "type": {
-                    "description": "image, video, etc.",
-                    "type": "string"
-                },
-                "url": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.Message": {
-            "type": "object",
-            "properties": {
-                "content": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "participants_readed": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "room_id": {
-                    "type": "string"
-                },
-                "sender_id": {
-                    "type": "string"
-                },
-                "timestamp": {
-                    "type": "string"
-                },
-                "type": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.NotificationListResponse": {
-            "type": "object",
-            "properties": {
-                "notifications": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.NotificationResponse"
-                    }
-                },
-                "page": {
-                    "type": "integer"
-                },
-                "page_size": {
-                    "type": "integer"
-                },
-                "total_count": {
-                    "type": "integer"
-                }
-            }
-        },
-        "model.NotificationResponse": {
-            "type": "object",
-            "properties": {
-                "content": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "created_by": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "notification_id": {
-                    "type": "string"
-                },
-                "post_id": {
-                    "type": "string"
-                },
-                "read_at": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                },
-                "title": {
-                    "type": "string"
-                },
-                "type": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.NotificationSentStatus": {
-            "type": "string",
-            "enum": [
-                "unsent",
-                "sent",
-                "deleted"
-            ],
-            "x-enum-varnames": [
-                "NotificationSendStatusUnsent",
-                "NotificationSendStatusSent",
-                "NotificationSendStatusDeleted"
-            ]
-        },
-        "model.NotifyVideoViewRequest": {
-            "type": "object",
-            "properties": {
-                "current_time": {
-                    "type": "integer"
-                },
-                "view_event": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.PostListResponse": {
-            "type": "object",
-            "properties": {
-                "has_next": {
-                    "type": "boolean"
-                },
-                "next_cursor": {
-                    "type": "string"
-                },
-                "posts": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.PostResponse"
-                    }
-                },
-                "total_count": {
-                    "type": "integer"
-                }
-            }
-        },
-        "model.PostResponse": {
-            "type": "object",
-            "required": [
-                "description",
-                "participants"
-            ],
-            "properties": {
-                "content": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "info": {
-                    "type": "string"
-                },
-                "is_allow_comment": {
-                    "type": "boolean",
-                    "default": true
-                },
-                "liked": {
-                    "type": "boolean"
-                },
-                "likes": {
-                    "type": "integer"
-                },
-                "media": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.Media"
-                    }
-                },
-                "notification_status": {
-                    "default": "sent",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/model.NotificationSentStatus"
-                        }
-                    ]
-                },
-                "oldest_unread_comment": {
-                    "type": "string"
-                },
-                "owner_id": {
-                    "type": "string"
-                },
-                "participants": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "peer_tube_video_uuid": {
-                    "type": "string"
-                },
-                "scheduled_at": {
-                    "type": "string"
-                },
-                "sound": {
-                    "type": "string"
-                },
-                "status": {
-                    "$ref": "#/definitions/model.PostStatus"
-                },
-                "tags": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "title": {
-                    "type": "string"
-                },
-                "total_comments": {
-                    "type": "integer"
-                },
-                "total_unread_comments": {
-                    "type": "integer"
-                },
-                "type": {
-                    "$ref": "#/definitions/model.PostTypes"
-                },
-                "updated_at": {
-                    "type": "string"
-                },
-                "value": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.PostStatus": {
-            "type": "string",
-            "enum": [
-                "draft",
-                "published",
-                "private",
-                "deleted",
-                "archived"
-            ],
-            "x-enum-varnames": [
-                "PostStatusDraft",
-                "PostStatusPublished",
-                "PostStatusPrivate",
-                "PostStatusDeleted",
-                "PostStatusArchived"
-            ]
-        },
-        "model.PostTypes": {
-            "type": "string",
-            "enum": [
-                "alert",
-                "warning",
-                "danger",
-                "reel"
-            ],
-            "x-enum-varnames": [
-                "PostAlertType",
-                "PostWarningType",
-                "PostDangerType",
-                "PostReelType"
-            ]
-        },
-        "model.PostWithComments": {
-            "type": "object",
-            "required": [
-                "description",
-                "participants"
-            ],
-            "properties": {
-                "comments": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.CommentReply"
-                    }
-                },
-                "content": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "info": {
-                    "type": "string"
-                },
-                "is_allow_comment": {
-                    "type": "boolean",
-                    "default": true
-                },
-                "is_read": {
-                    "type": "boolean"
-                },
-                "likes": {
-                    "type": "integer"
-                },
-                "media": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.Media"
-                    }
-                },
-                "notification_id": {
-                    "type": "string"
-                },
-                "notification_status": {
-                    "default": "sent",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/model.NotificationSentStatus"
-                        }
-                    ]
-                },
-                "owner_id": {
-                    "type": "string"
-                },
-                "participants": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "peer_tube_video_uuid": {
-                    "type": "string"
-                },
-                "scheduled_at": {
-                    "type": "string"
-                },
-                "sound": {
-                    "type": "string"
-                },
-                "status": {
-                    "$ref": "#/definitions/model.PostStatus"
-                },
-                "tags": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "title": {
-                    "type": "string"
-                },
-                "total_comments": {
-                    "type": "integer"
-                },
-                "type": {
-                    "$ref": "#/definitions/model.PostTypes"
-                },
-                "updated_at": {
-                    "type": "string"
-                },
-                "updated_by": {
-                    "type": "string"
-                },
-                "value": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.RecommendationResponse": {
-            "type": "object",
-            "properties": {
-                "all_recommendations": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.KeywordRecommendation"
-                    }
-                },
-                "cbf_recommendations": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.KeywordRecommendation"
-                    }
-                },
-                "cf_recommendations": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.KeywordRecommendation"
-                    }
-                },
-                "has_next": {
-                    "type": "boolean"
-                },
-                "keyword": {
-                    "type": "string"
-                },
-                "next_cursor": {
-                    "type": "string"
-                },
-                "requested_at": {
-                    "type": "string"
-                },
-                "total": {
-                    "type": "integer"
-                },
-                "trending_keywords": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.KeywordRecommendation"
-                    }
-                }
-            }
-        },
-        "model.RecordSearchRequest": {
-            "type": "object",
-            "required": [
-                "query",
-                "type"
-            ],
-            "properties": {
-                "metadata": {
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "query": {
-                    "type": "string"
-                },
-                "type": {
-                    "$ref": "#/definitions/model.SearchHistoryType"
-                }
-            }
-        },
-        "model.ReelApprovingStatus": {
-            "type": "string",
-            "enum": [
-                "pending",
-                "approved",
-                "rejected"
-            ],
-            "x-enum-varnames": [
-                "ReelApprovingStatusPending",
-                "ReelApprovingStatusApproved",
-                "ReelApprovingStatusRejected"
-            ]
-        },
-        "model.ReelCursorResponse": {
-            "type": "object",
-            "properties": {
-                "has_next": {
-                    "type": "boolean"
-                },
-                "next_cursor": {
-                    "type": "string"
-                },
-                "number_of_items": {
-                    "type": "integer"
-                },
-                "reels": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.ReelResponse"
-                    }
-                },
-                "total": {
-                    "type": "integer"
-                }
-            }
-        },
-        "model.ReelImportSchedule": {
-            "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "is_allow_comment": {
-                    "type": "boolean"
-                },
-                "media": {
-                    "type": "string"
-                },
-                "scheduled_at": {
-                    "type": "string"
-                },
-                "short_uuid": {
-                    "type": "string"
-                },
-                "status": {
-                    "$ref": "#/definitions/model.ReelScheduleStatus"
-                },
-                "tags": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "thumbnail": {
-                    "type": "string"
-                },
-                "title": {
-                    "type": "string"
-                },
-                "video_uuid": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.ReelPaginationResponse": {
-            "type": "object",
-            "properties": {
-                "page": {
-                    "type": "integer"
-                },
-                "page_size": {
-                    "type": "integer"
-                },
-                "reels": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.ReelResponse"
-                    }
-                },
-                "total": {
-                    "type": "integer"
-                },
-                "total_page": {
-                    "type": "integer"
-                }
-            }
-        },
-        "model.ReelResponse": {
-            "type": "object",
-            "properties": {
-                "approving_status": {
-                    "$ref": "#/definitions/model.ReelApprovingStatus"
-                },
-                "content": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "dislikes": {
-                    "type": "integer"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "is_allow_comment": {
-                    "type": "boolean",
-                    "default": true
-                },
-                "liked": {
-                    "type": "boolean"
-                },
-                "likes": {
-                    "type": "integer"
-                },
-                "media": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.Media"
-                    }
-                },
-                "notification_status": {
-                    "$ref": "#/definitions/model.NotificationSentStatus"
-                },
-                "oldest_unread_comment": {
-                    "type": "integer"
-                },
-                "owner": {
-                    "$ref": "#/definitions/model.AuthorBaseInfoDto"
-                },
-                "owner_id": {
-                    "type": "string"
-                },
-                "participants": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "peer_tube_video_uuid": {
-                    "type": "string"
-                },
-                "scheduled_at": {
-                    "type": "string"
-                },
-                "sound": {
-                    "type": "string"
-                },
-                "status": {
-                    "$ref": "#/definitions/model.ReelStatus"
-                },
-                "tags": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "thumbnail": {
-                    "$ref": "#/definitions/model.Media"
-                },
-                "title": {
-                    "type": "string"
-                },
-                "total_comments": {
-                    "type": "integer"
-                },
-                "total_unread_comments": {
-                    "type": "integer"
-                },
-                "type": {
-                    "$ref": "#/definitions/model.PostTypes"
-                },
-                "updated_at": {
-                    "type": "string"
-                },
-                "updated_by": {
-                    "type": "string"
-                },
-                "views": {
-                    "type": "integer"
-                }
-            }
-        },
-        "model.ReelSchedule": {
-            "type": "object",
-            "properties": {
-                "created_at": {
-                    "type": "string"
-                },
-                "created_by": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "metadata": {
-                    "$ref": "#/definitions/model.ReelImportSchedule"
-                },
-                "reel_id": {
-                    "type": "string"
-                },
-                "scheduled_at": {
-                    "type": "string"
-                },
-                "status": {
-                    "$ref": "#/definitions/model.ReelScheduleStatus"
-                },
-                "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.ReelSchedulePaginationResponse": {
-            "type": "object",
-            "properties": {
-                "page": {
-                    "type": "integer"
-                },
-                "page_size": {
-                    "type": "integer"
-                },
-                "schedules": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.ReelSchedule"
-                    }
-                },
-                "total": {
-                    "type": "integer"
-                },
-                "total_page": {
-                    "type": "integer"
-                }
-            }
-        },
-        "model.ReelScheduleStatus": {
-            "type": "string",
-            "enum": [
-                "pending",
-                "published",
-                "failed",
-                "pending_import",
-                "imported"
-            ],
-            "x-enum-varnames": [
-                "ReelScheduleStatusPending",
-                "ReelScheduleStatusPublished",
-                "ReelScheduleStatusFailed",
-                "ReelScheduleStatusPendingImport",
-                "ReelScheduleStatusImported"
-            ]
-        },
-        "model.ReelSort": {
-            "type": "string",
-            "enum": [
-                "asc",
-                "desc"
-            ],
-            "x-enum-varnames": [
-                "ReelSortedASC",
-                "ReelSortedDESC"
-            ]
-        },
-        "model.ReelStatus": {
-            "type": "string",
-            "enum": [
-                "published",
-                "draft",
-                "private",
-                "deleted",
-                "archived",
-                "liked",
-                "disliked",
-                "shared",
-                "approved",
-                "rejected",
-                "pending"
-            ],
-            "x-enum-varnames": [
-                "Published",
-                "Draft",
-                "Private",
-                "Deleted",
-                "Archived",
-                "Liked",
-                "Disliked",
-                "Shared",
-                "Approved",
-                "Rejected",
-                "Pending"
-            ]
-        },
-        "model.RejectReelArgs": {
-            "type": "object",
-            "required": [
-                "reel_id"
-            ],
-            "properties": {
-                "reason": {
-                    "type": "string"
-                },
-                "reel_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.RejectReelsArgs": {
-            "type": "object",
-            "required": [
-                "reel_ids"
-            ],
-            "properties": {
-                "reason": {
-                    "type": "string"
-                },
-                "reel_ids": {
-                    "type": "array",
-                    "minItems": 1,
-                    "items": {
-                        "type": "string"
-                    }
-                }
-            }
-        },
-        "model.RepliedComment": {
-            "type": "object",
-            "properties": {
-                "comment_left": {
-                    "description": "For tree nodes",
-                    "type": "integer"
-                },
-                "comment_right": {
-                    "description": "For tree nodes",
-                    "type": "integer"
-                },
-                "commenter": {
-                    "$ref": "#/definitions/model.AuthorBaseInfoDto"
-                },
-                "commenter_id": {
-                    "type": "string"
-                },
-                "content": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "liked": {
-                    "description": "Whether the requesting user has liked this comment",
-                    "type": "boolean"
-                },
-                "likes": {
-                    "type": "integer"
-                },
-                "parent_comment_id": {
-                    "type": "string"
-                },
-                "post_id": {
-                    "type": "string"
-                },
-                "replies": {
-                    "type": "integer"
-                },
-                "reply_to_comment": {
-                    "$ref": "#/definitions/model.ReplyToComment"
-                },
-                "reply_to_comment_id": {
-                    "type": "string"
-                },
-                "time_pin": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.ReplyToComment": {
-            "type": "object",
-            "properties": {
-                "commenter": {
-                    "$ref": "#/definitions/model.AuthorBaseInfoDto"
-                },
-                "commenter_id": {
-                    "type": "string"
-                },
-                "content": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "likes": {
-                    "type": "integer"
-                },
-                "parent_comment_id": {
-                    "type": "string"
-                },
-                "post_id": {
-                    "type": "string"
-                },
-                "reply_to_comment_id": {
-                    "type": "string"
-                },
-                "time_pin": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.SearchHistoryCursorResponse": {
-            "type": "object",
-            "properties": {
-                "cursor": {
-                    "type": "string"
-                },
-                "has_next": {
-                    "type": "boolean"
-                },
-                "history": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.SearchHistoryResponse"
-                    }
-                },
-                "total": {
-                    "type": "integer"
-                }
-            }
-        },
-        "model.SearchHistoryListResponse": {
-            "type": "object",
-            "properties": {
-                "data": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.SearchHistoryResponse"
-                    }
-                },
-                "page": {
-                    "type": "integer"
-                },
-                "size": {
-                    "type": "integer"
-                },
-                "total": {
-                    "type": "integer"
-                }
-            }
-        },
-        "model.SearchHistoryResponse": {
-            "type": "object",
-            "properties": {
-                "created_at": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "metadata": {
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "query": {
-                    "type": "string"
-                },
-                "type": {
-                    "$ref": "#/definitions/model.SearchHistoryType"
-                }
-            }
-        },
-        "model.SearchHistoryType": {
-            "type": "string",
-            "enum": [
-                "reel"
-            ],
-            "x-enum-varnames": [
-                "ReelSearchHistoryType"
-            ]
-        },
-        "model.UpdateCommentRequest": {
-            "type": "object",
-            "required": [
-                "content"
-            ],
-            "properties": {
-                "content": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.UpdatePostRequest": {
-            "type": "object",
-            "properties": {
-                "content": {
-                    "type": "string"
-                },
-                "media": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.Media"
-                    }
-                },
-                "scheduledAt": {
-                    "type": "string"
-                },
-                "status": {
-                    "$ref": "#/definitions/model.PostStatus"
-                }
-            }
-        },
-        "model.UpdateReelScheduleArgs": {
-            "type": "object",
-            "properties": {
-                "scheduled_at": {
-                    "type": "string"
-                },
-                "status": {
-                    "$ref": "#/definitions/model.ReelScheduleStatus"
-                }
-            }
-        },
-        "model.UpdateReelsStatusArgs": {
-            "type": "object",
-            "required": [
-                "reel_ids"
-            ],
-            "properties": {
-                "reel_ids": {
-                    "type": "array",
-                    "minItems": 1,
-                    "items": {
-                        "type": "string"
-                    }
-                }
-            }
-        },
-        "model.UserReactToPost": {
-            "type": "object",
-            "properties": {
-                "avatar": {
-                    "type": "string"
-                },
-                "email": {
-                    "type": "string"
-                },
-                "first_name": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "last_name": {
-                    "type": "string"
-                },
-                "reacted_at_time": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.UserReactToPostCursorResponse": {
-            "type": "object",
-            "properties": {
-                "has_next": {
-                    "type": "boolean"
-                },
-                "next_cursor": {
-                    "type": "string"
-                },
-                "total_count": {
-                    "type": "integer"
-                },
-                "users": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.UserReactToPost"
-                    }
-                }
-            }
-        },
-        "response.ResponseData": {
-            "type": "object",
-            "properties": {
-                "code": {
-                    "type": "integer"
-                },
-                "data": {},
-                "message": {
-                    "type": "string"
-                },
-                "success": {
-                    "type": "boolean"
-                },
-                "timestamp": {
-                    "type": "integer"
-                }
-            }
-        },
-        "vo.ChannelsRes": {
+        "ecom_internal_vo.ChannelsRes": {
             "type": "object",
             "properties": {
                 "channels": {
