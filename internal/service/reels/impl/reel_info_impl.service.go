@@ -118,7 +118,14 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	}()
 	go func() {
 		defer wg.Done()
-		reels, err = reel.reelRepo.FindReelsWithPagination(ctx, filter, opts)
+		switch cursorParams.ApprovingStatus {
+		case model.ReelApprovingStatusPending:
+			reels, err = reel.reelRepo.FindPendingReelsWithPagination(ctx, filter, opts)
+			break
+		default:
+			reels, err = reel.reelRepo.FindReelsWithPagination(ctx, filter, opts)
+			break
+		}
 		if err != nil {
 			err = fmt.Errorf("failed to fetch reels: %w", err)
 			return
@@ -137,13 +144,19 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 		go func(idx int, reelInfo model.ReelBaseInfo) {
 			defer wg.Done()
 
-			reelResponse, err := reel.reelRepo.GetReelResponseFromDB(ctx, reelInfo.ID, &userID, apiKey, nil)
-			if err != nil {
-				fmt.Println(err, "ReelsPaginationForDashboard")
-				return
+			switch cursorParams.ApprovingStatus {
+			case model.ReelApprovingStatusPending:
+				listReels[idx].ReelBaseInfo = reelInfo
+				break
+			default:
+				reelResponse, err := reel.reelRepo.GetReelResponseFromDB(ctx, reelInfo.ID, &userID, apiKey, nil)
+				if err != nil {
+					fmt.Println(err, "ReelsPaginationForDashboard")
+					return
+				}
+				listReels[idx] = *reelResponse
+				break
 			}
-
-			listReels[idx] = *reelResponse
 		}(idx, reelInfo)
 	}
 	wg.Wait()
