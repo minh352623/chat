@@ -4182,13 +4182,15 @@ const docTemplate = `{
                         "enum": [
                             "pending",
                             "approved",
-                            "rejected"
+                            "rejected",
+                            "draft"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
                             "ReelApprovingStatusPending",
                             "ReelApprovingStatusApproved",
-                            "ReelApprovingStatusRejected"
+                            "ReelApprovingStatusRejected",
+                            "ReelApprovingStatusDraft"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -4468,13 +4470,15 @@ const docTemplate = `{
                         "enum": [
                             "pending",
                             "approved",
-                            "rejected"
+                            "rejected",
+                            "draft"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
                             "ReelApprovingStatusPending",
                             "ReelApprovingStatusApproved",
-                            "ReelApprovingStatusRejected"
+                            "ReelApprovingStatusRejected",
+                            "ReelApprovingStatusDraft"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -5211,13 +5215,15 @@ const docTemplate = `{
                         "enum": [
                             "pending",
                             "approved",
-                            "rejected"
+                            "rejected",
+                            "draft"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
                             "ReelApprovingStatusPending",
                             "ReelApprovingStatusApproved",
-                            "ReelApprovingStatusRejected"
+                            "ReelApprovingStatusRejected",
+                            "ReelApprovingStatusDraft"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -5461,6 +5467,61 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/reels/dashboard/approving-status-types": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get list of approving status types with name and slug",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard - Reels"
+                ],
+                "summary": "Get approving status types",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.ResponseData"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/model.ApprovingStatusType"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
@@ -6346,13 +6407,15 @@ const docTemplate = `{
                         "enum": [
                             "pending",
                             "approved",
-                            "rejected"
+                            "rejected",
+                            "draft"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
                             "ReelApprovingStatusPending",
                             "ReelApprovingStatusApproved",
-                            "ReelApprovingStatusRejected"
+                            "ReelApprovingStatusRejected",
+                            "ReelApprovingStatusDraft"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -6489,13 +6552,15 @@ const docTemplate = `{
                         "enum": [
                             "pending",
                             "approved",
-                            "rejected"
+                            "rejected",
+                            "draft"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
                             "ReelApprovingStatusPending",
                             "ReelApprovingStatusApproved",
-                            "ReelApprovingStatusRejected"
+                            "ReelApprovingStatusRejected",
+                            "ReelApprovingStatusDraft"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -8427,6 +8492,17 @@ const docTemplate = `{
                 }
             }
         },
+        "model.ApprovingStatusType": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "slug": {
+                    "type": "string"
+                }
+            }
+        },
         "model.AuthorBaseInfoDto": {
             "type": "object",
             "properties": {
@@ -9941,12 +10017,14 @@ const docTemplate = `{
             "enum": [
                 "pending",
                 "approved",
-                "rejected"
+                "rejected",
+                "draft"
             ],
             "x-enum-varnames": [
                 "ReelApprovingStatusPending",
                 "ReelApprovingStatusApproved",
-                "ReelApprovingStatusRejected"
+                "ReelApprovingStatusRejected",
+                "ReelApprovingStatusDraft"
             ]
         },
         "model.ReelBaseInfo": {

@@ -2457,3 +2457,37 @@ func (c *ReelController) ApprovingArticleStatusForDashboard(ctx *gin.Context) {
 		"approval": approveRecord,
 	})
 }
+
+// GetApprovingStatusTypes godoc
+// @Summary Get approving status types
+// @Description Get list of approving status types with name and slug
+// @Tags Dashboard - Reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Success 200 {object} response.ResponseData{data=[]model.ApprovingStatusType}
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/approving-status-types [get]
+func (c *ReelController) GetApprovingStatusTypes(ctx *gin.Context) {
+	statusTypes := []model.ApprovingStatusType{
+		{
+			Name: "Pending",
+			Slug: string(model.ReelApprovingStatusPending),
+		},
+		{
+			Name: "Approved",
+			Slug: string(model.ReelApprovingStatusApproved),
+		},
+		{
+			Name: "Rejected",
+			Slug: string(model.ReelApprovingStatusRejected),
+		},
+		{
+			Name: "Draft",
+			Slug: string(model.ReelApprovingStatusDraft),
+		},
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, statusTypes)
+}
