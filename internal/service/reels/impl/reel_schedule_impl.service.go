@@ -115,6 +115,10 @@ func (s *reelScheduleServiceImpl) CreateReelImportsBatch(ctx context.Context, us
 			continue
 		}
 
+		if importItem.Status == "" {
+			importItem.Status = model.Published
+		}
+
 		importSchedule := model.ReelImportSchedule{
 			Title:          importItem.Title,
 			Description:    importItem.Description,
@@ -123,7 +127,8 @@ func (s *reelScheduleServiceImpl) CreateReelImportsBatch(ctx context.Context, us
 			Tags:           importItem.Tags,
 			ScheduledAt:    importItem.ScheduledAt,
 			IsAllowComment: importItem.IsAllowComment,
-			Status:         model.ReelScheduleStatusPendingImport,
+			Status:         importItem.Status,
+			Content:        importItem.Content,
 		}
 
 		result, err := s.reelRepo.CreateReelSchedule(ctx, model.ReelSchedule{
@@ -331,7 +336,7 @@ func (s *reelScheduleServiceImpl) processDueSchedules(ctx context.Context) error
 			continue
 		}
 		importSchedule.Metadata.ShortUUID = importResp.Video.ShortUUID
-		importSchedule.Metadata.VideoUUID = uuid.MustParse(importResp.Video.UUID)
+		importSchedule.Metadata.VideoUUID = importResp.Video.UUID
 		importSchedule.Status = model.ReelScheduleStatusImported
 
 		if err := s.CreateReelFromImport(ctx, importSchedule, userToken.AccessToken); err != nil {
@@ -364,10 +369,11 @@ func (s *reelScheduleServiceImpl) publishReel(ctx context.Context, schedule mode
 		if err != nil {
 			global.Logger.Error("Failed to update PeerTube video privacy", zap.Error(err))
 		} else {
-			err := s.reelRepo.UpdateReelByID(ctx, schedule.ReelID, model.ReelBaseInfo{
-				Status:    model.Published,
-				UpdatedAt: time.Now(),
-			})
+			reel.Status = model.Published
+			reel.UpdatedAt = time.Now()
+			reel.ScheduledAt = &schedule.ScheduledAt
+
+			err := s.reelRepo.UpdateReelByID(ctx, schedule.ReelID, reel)
 			if err != nil {
 				return fmt.Errorf("failed to update reel status to published: %w", err)
 			}
@@ -398,7 +404,7 @@ func (s *reelScheduleServiceImpl) publishReel(ctx context.Context, schedule mode
 
 func (s *reelScheduleServiceImpl) CreateReelFromImport(ctx context.Context, importSchedule model.ReelSchedule, token string) error {
 	reelImport := *importSchedule.Metadata
-	parseUUID := importSchedule.Metadata.VideoUUID.String()
+	parseUUID := importSchedule.Metadata.VideoUUID
 	reel := model.ReelBaseInfo{
 		ID:                 uuid.NewString(),
 		PeerTubeVideoUUID:  &parseUUID,
@@ -413,9 +419,10 @@ func (s *reelScheduleServiceImpl) CreateReelFromImport(ctx context.Context, impo
 		ApprovingStatus:    model.ReelApprovingStatusApproved,
 		NotificationStatus: model.NotificationSendStatusSent,
 		Type:               model.PostReelType,
+		ScheduledAt:        &importSchedule.ScheduledAt,
 	}
 
-	videoDetails, err := s.peertube.WaitForVideoReady(ctx, importSchedule.Metadata.VideoUUID.String(), token)
+	videoDetails, err := s.peertube.WaitForVideoReady(ctx, importSchedule.Metadata.VideoUUID, token)
 
 	if err != nil {
 		return fmt.Errorf("failed to wait for video ready in CreateReelFromImport: %w", err)

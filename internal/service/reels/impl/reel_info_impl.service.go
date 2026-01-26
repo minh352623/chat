@@ -47,7 +47,7 @@ func NewReelDashboardInfoServiceImpl(
 	}
 }
 
-func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Context, userID string, cursorParams model.ReelPaginationParams, userInfo model.JwtPayloadKc) (*model.ReelPaginationResponse, error) {
+func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Context, userID string, cursorParams model.ReelPaginationParams) (*model.ReelPaginationResponse, error) {
 	if cursorParams.PageSize == nil {
 		pageSize := 10
 		cursorParams.PageSize = &pageSize
@@ -80,12 +80,16 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 		filter["tags"] = bson.M{"$in": cursorParams.Tags}
 	}
 
-	if cursorParams.ApprovingStatus != "" {
-		filter["approving_status"] = cursorParams.ApprovingStatus
-	}
-
 	if cursorParams.Status != "" {
 		filter["status"] = cursorParams.Status
+	}
+
+	if cursorParams.ApprovingStatus != "" {
+		if cursorParams.ApprovingStatus != model.ReelApprovingStatusScheduled {
+			filter["approving_status"] = cursorParams.ApprovingStatus
+		} else {
+			filter["status"] = model.ReelScheduleStatusPendingImport
+		}
 	}
 
 	opts := options.Find().
@@ -119,12 +123,38 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		total, err := reel.reelRepo.CountReels(ctx, filter)
-		if err != nil {
-			err = fmt.Errorf("failed to count reels: %w", err)
-			return
+		switch cursorParams.ApprovingStatus {
+		case model.ReelApprovingStatusPending:
+			{
+				total, err := reel.reelRepo.CountPendingReels(ctx, filter)
+				if err != nil {
+					err = fmt.Errorf("failed to count reels: %w", err)
+					return
+				}
+				reelsResponse.Total = int(total)
+				break
+			}
+		case model.ReelApprovingStatusScheduled:
+			{
+				total, err := reel.reelRepo.CountReelSchedules(ctx, filter)
+				if err != nil {
+					err = fmt.Errorf("failed to count reels: %w", err)
+					return
+				}
+				reelsResponse.Total = int(total)
+				break
+			}
+		default:
+			{
+				total, err := reel.reelRepo.CountReels(ctx, filter)
+				if err != nil {
+					err = fmt.Errorf("failed to count reels: %w", err)
+					return
+				}
+				reelsResponse.Total = int(total)
+				break
+			}
 		}
-		reelsResponse.Total = int(total)
 	}()
 	go func() {
 		defer wg.Done()
@@ -132,13 +162,26 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 		case model.ReelApprovingStatusPending:
 			reels, err = reel.reelRepo.FindPendingReelsWithPagination(ctx, filter, opts)
 			break
+		case model.ReelApprovingStatusScheduled:
+			{
+				scheduledReels, err := reel.reelRepo.FindReelSchedules(ctx, filter, opts)
+				if err != nil {
+					return
+				}
+				for _, scheduledReel := range scheduledReels {
+
+					parseToReelBaseInfo := reel.mappedScheduleToReelBaseInfo(ctx, scheduledReel)
+					if parseToReelBaseInfo != nil {
+						reels = append(reels, *parseToReelBaseInfo)
+					} else {
+						continue
+					}
+				}
+				break
+			}
 		default:
 			reels, err = reel.reelRepo.FindReelsWithPagination(ctx, filter, opts)
 			break
-		}
-		if err != nil {
-			err = fmt.Errorf("failed to fetch reels: %w", err)
-			return
 		}
 	}()
 	wg.Wait()
@@ -156,6 +199,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 
 			switch cursorParams.ApprovingStatus {
 			case model.ReelApprovingStatusPending:
+			case model.ReelApprovingStatusScheduled:
 				listReels[idx].ReelBaseInfo = reelInfo
 				break
 			default:
@@ -182,6 +226,48 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	reelsResponse.TotalPage = (reelsResponse.Total + *cursorParams.PageSize - 1) / *cursorParams.PageSize
 
 	return reelsResponse, nil
+}
+
+func (reel *reelInfoServiceImpl) mappedScheduleToReelBaseInfo(ctx context.Context, scheduledReel model.ReelSchedule) *model.ReelBaseInfo {
+	scheduleMetadata := scheduledReel.Metadata
+	if scheduleMetadata != nil {
+		media := model.Media{
+			URL:  scheduleMetadata.Media,
+			Type: "video",
+		}
+		thumbnail := model.Media{
+			URL:  scheduleMetadata.Thumbnail,
+			Type: "image",
+		}
+		isInternalUser := true
+		return &model.ReelBaseInfo{
+			ID:                 scheduledReel.ID.Hex(),
+			Title:              scheduleMetadata.Title,
+			Type:               model.PostReelType,
+			Description:        scheduleMetadata.Description,
+			OwnerID:            scheduledReel.CreatedBy,
+			Content:            scheduleMetadata.Title,
+			Media:              []model.Media{media},
+			Thumbnail:          thumbnail,
+			Tags:               scheduleMetadata.Tags,
+			Status:             scheduleMetadata.Status,
+			ApprovingStatus:    model.ReelApprovingStatusScheduled,
+			IsAllowComment:     scheduleMetadata.IsAllowComment,
+			CreatedAt:          scheduledReel.CreatedAt,
+			UpdatedAt:          scheduledReel.UpdatedAt,
+			ScheduledAt:        &scheduledReel.ScheduledAt,
+			NotificationStatus: model.NotificationSendStatusUnsent,
+			IsInternalOwner:    &isInternalUser,
+		}
+	} else {
+		if scheduledReel.ReelID != "" {
+			reelBaseInfo, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, scheduledReel.ReelID, &scheduledReel.CreatedBy, "")
+			if err == nil {
+				return &reelBaseInfo.ReelBaseInfo
+			}
+		}
+		return nil
+	}
 }
 
 func (reel *reelInfoServiceImpl) StatsOverview(ctx context.Context) (*model.StatsVideos, error) {
