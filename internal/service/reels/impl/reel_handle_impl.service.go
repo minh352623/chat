@@ -320,13 +320,6 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		IsAllowComment:  reelBaseInfo.IsAllowComment,
 	}
 
-	switch args.Status {
-	case model.Draft:
-		baseReq.Privacy = model.PTInternal
-	default:
-		break
-	}
-
 	if len(args.Media) == 0 {
 		return nil, fmt.Errorf("media is required")
 	}
@@ -346,83 +339,84 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		Tags:      tags,
 	}
 
-	switch baseReq.Privacy {
-	case model.PTPublic:
-		tokenResp, err := httpclient.NewPeerTubeClient().GetUserToken(ctx, ownerMapping.PeerTubeUsername, ownerMapping.PeerTubePassword, owner.Sub.String())
-		if err != nil {
-			return nil, err
+	//switch baseReq.Privacy {
+	//case model.PTPublic:
+	//	tokenResp, err := httpclient.NewPeerTubeClient().GetUserToken(ctx, ownerMapping.PeerTubeUsername, ownerMapping.PeerTubePassword, owner.Sub.String())
+	//	if err != nil {
+	//		return nil, err
+	//	}
+	//	importResp, err := peertube.PeerTubeService().ImportVideoByURL(ctx, importReq, tokenResp.AccessToken)
+	//	if err != nil {
+	//		global.Logger.Error("Failed to import video", zap.Error(err))
+	//		return nil, err
+	//	}
+	//
+	//	videoDetails, err := peertube.PeerTubeService().WaitForVideoReady(ctx, importResp.Video.UUID, tokenResp.AccessToken)
+	//
+	//	if err != nil {
+	//		return nil, fmt.Errorf("failed to wait for video ready in CreateReelFromImport: %w", err)
+	//	}
+	//
+	//	totalReels += 1
+	//	result, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, videoDetails.UUID, &userID, apiKeys[0], ownerMapping)
+	//	if err != nil {
+	//		return nil, err
+	//	}
+	//	err = reels.ReelCacheService().CacheTotalReels(ctx, totalReels)
+	//	if err != nil {
+	//		return nil, err
+	//	}
+	//	result.ReelBaseInfo.OwnerID = userID
+	//	result.ReelBaseInfo.Thumbnail = result.Thumbnail
+	//	result.ReelBaseInfo.Title = result.Title
+	//	result.ReelBaseInfo.Description = result.Description
+	//	result.ReelBaseInfo.PeerTubeVideoUUID = &videoDetails.UUID
+	//	result.ReelBaseInfo.ID = videoDetails.UUID
+	//	result.ReelBaseInfo.Media = result.Media
+	//	result.IsInternalOwner = &isInternalOwner
+	//
+	//	_, err = reel.createReelBaseInfoRecord(ctx, result.ReelBaseInfo, videoDetails.UUID)
+	//	if err != nil {
+	//		global.Logger.Error("failed to create reel base info", zap.Error(err))
+	//		//return nil, err
+	//	}
+	//
+	//	logs.LogService().CreateLog(ctx, model.Log{
+	//		Who:    userID,
+	//		Action: model.LogActionCreateReel,
+	//		After:  result,
+	//		Email:  owner.Email,
+	//	})
+	//
+	//	return result, nil
+	//default:
+	//
+	//}
+	reelBaseInfo.Media = append(reelBaseInfo.Media, model.Media{
+		URL: args.Media[0],
+	})
+	if args.Thumbnail != "" {
+		reelBaseInfo.Thumbnail = model.Media{
+			URL: args.Thumbnail,
 		}
-		importResp, err := peertube.PeerTubeService().ImportVideoByURL(ctx, importReq, tokenResp.AccessToken)
-		if err != nil {
-			global.Logger.Error("Failed to import video", zap.Error(err))
-			return nil, err
-		}
-
-		videoDetails, err := peertube.PeerTubeService().WaitForVideoReady(ctx, importResp.Video.UUID, tokenResp.AccessToken)
-
-		if err != nil {
-			return nil, fmt.Errorf("failed to wait for video ready in CreateReelFromImport: %w", err)
-		}
-
-		totalReels += 1
-		result, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, videoDetails.UUID, &userID, apiKeys[0], ownerMapping)
-		if err != nil {
-			return nil, err
-		}
-		err = reels.ReelCacheService().CacheTotalReels(ctx, totalReels)
-		if err != nil {
-			return nil, err
-		}
-		result.ReelBaseInfo.OwnerID = userID
-		result.ReelBaseInfo.Thumbnail = result.Thumbnail
-		result.ReelBaseInfo.Title = result.Title
-		result.ReelBaseInfo.Description = result.Description
-		result.ReelBaseInfo.PeerTubeVideoUUID = &videoDetails.UUID
-		result.ReelBaseInfo.ID = videoDetails.UUID
-		result.ReelBaseInfo.Media = result.Media
-		result.IsInternalOwner = &isInternalOwner
-
-		_, err = reel.createReelBaseInfoRecord(ctx, result.ReelBaseInfo, videoDetails.UUID)
-		if err != nil {
-			global.Logger.Error("failed to create reel base info", zap.Error(err))
-			//return nil, err
-		}
-
-		logs.LogService().CreateLog(ctx, model.Log{
-			Who:    userID,
-			Action: model.LogActionCreateReel,
-			After:  result,
-			Email:  owner.Email,
-		})
-
-		return result, nil
-	default:
-		reelBaseInfo.Media = append(reelBaseInfo.Media, model.Media{
-			URL: args.Media[0],
-		})
-		if args.Thumbnail != "" {
-			reelBaseInfo.Thumbnail = model.Media{
-				URL: args.Thumbnail,
-			}
-		}
-
-		reelBaseInfo.Metadata = &importReq
-		result, err := reel.createReelBaseInfoPendingRecord(ctx, reelBaseInfo)
-		if err != nil {
-			global.Logger.Error("failed to create peneding reel base info", zap.Error(err))
-		}
-
-		logs.LogService().CreateLog(ctx, model.Log{
-			Who:    userID,
-			Action: model.LogActionCreateReel,
-			After:  result,
-			Email:  owner.Email,
-		})
-
-		return &model.ReelResponse{
-			ReelBaseInfo: reelBaseInfo,
-		}, nil
 	}
+
+	reelBaseInfo.Metadata = &importReq
+	result, err := reel.createReelBaseInfoPendingRecord(ctx, reelBaseInfo)
+	if err != nil {
+		global.Logger.Error("failed to create peneding reel base info", zap.Error(err))
+	}
+
+	logs.LogService().CreateLog(ctx, model.Log{
+		Who:    userID,
+		Action: model.LogActionCreateReel,
+		After:  result,
+		Email:  owner.Email,
+	})
+
+	return &model.ReelResponse{
+		ReelBaseInfo: reelBaseInfo,
+	}, nil
 }
 
 func (reel *reelHandlerServiceImpl) createReelBaseInfoRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo, peerTubeVideoUUID string) (model.ReelBaseInfo, error) {
