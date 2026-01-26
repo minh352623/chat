@@ -47,15 +47,20 @@ func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVide
 	if params.PageSize == 0 {
 		params.PageSize = 50
 	}
+	isPreviewed := false
+	if params.IsPreviewed {
+		isPreviewed = true
+	}
 
 	// Build URL with query parameters
-	url := fmt.Sprintf("%s/api/videos?limit=%d&sort_by=%s&sort_order=%s&page=%d&page_size=%d",
+	url := fmt.Sprintf("%s/api/videos?limit=%d&sort_by=%s&sort_order=%s&page=%d&page_size=%d&is_previewed=%t",
 		s.baseURL,
 		params.Limit,
 		params.SortBy,
 		params.SortOrder,
 		params.Page,
 		params.PageSize,
+		isPreviewed,
 	)
 
 	if params.Search != "" {
