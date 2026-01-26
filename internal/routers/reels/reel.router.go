@@ -54,6 +54,7 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 	{
 		reelReportsRouter.GET("/report-reasons", reels.VideoReports.ListReportReasonsForUser)
 		reelReportsRouter.POST("/reports", reels.VideoReports.CreateVideoReport)
+		reelReportsRouter.POST("/reports/batch", reels.VideoReports.CreateVideoReportWithReasons)
 	}
 
 	sysDashboardRouter := Router.Group("reels/dashboard")

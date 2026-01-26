@@ -16,6 +16,7 @@ type (
 
 		// Video Reports
 		CreateVideoReport(ctx context.Context, userID string, args model.CreateVideoReportArgs) (*model.VideoReport, error)
+		CreateVideoReportWithReasons(ctx context.Context, userID string, args model.CreateVideoReportWithReasonsArgs) (*model.CreateVideoReportWithReasonsResponse, error)
 		GetVideoReportByID(ctx context.Context, reportID string) (*model.VideoReportDetail, error)
 		GetReportsByVideoID(ctx context.Context, videoID string) (*model.VideoReportDetailWithVideoInfo, error)
 		GetReportedVideosGrouped(ctx context.Context, params model.ReportedVideosGroupPaginationParams) (*model.ReportedVideosGroupCursorResponse, error)

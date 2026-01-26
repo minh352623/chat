@@ -535,6 +535,45 @@ definitions:
     - reason_id
     - video_id
     type: object
+  ecom_internal_model.CreateVideoReportWithReasonsArgs:
+    properties:
+      description:
+        type: string
+      reason_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+      video_id:
+        type: string
+    required:
+    - reason_ids
+    - video_id
+    type: object
+  ecom_internal_model.CreateVideoReportWithReasonsItem:
+    properties:
+      error:
+        type: string
+      reason_id:
+        type: string
+      report_id:
+        type: string
+      success:
+        type: boolean
+    type: object
+  ecom_internal_model.CreateVideoReportWithReasonsResponse:
+    properties:
+      failed:
+        type: integer
+      reports:
+        items:
+          $ref: '#/definitions/ecom_internal_model.CreateVideoReportWithReasonsItem'
+        type: array
+      success:
+        type: integer
+      video_id:
+        type: string
+    type: object
   ecom_internal_model.KeywordRecommendation:
     properties:
       cbf_score:
@@ -7479,6 +7518,51 @@ paths:
       security:
       - bearerToken: []
       summary: Report a video
+      tags:
+      - User - Video Reports
+  /reels/reports/batch:
+    post:
+      consumes:
+      - application/json
+      description: Submit multiple reports for a specific video with different reasons
+      parameters:
+      - description: Create Video Report with Multiple Reasons
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/ecom_internal_model.CreateVideoReportWithReasonsArgs'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/ecom_pkg_response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/ecom_internal_model.CreateVideoReportWithReasonsResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ecom_pkg_response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Report a video with multiple reasons
       tags:
       - User - Video Reports
   /reels/stats/overview:
