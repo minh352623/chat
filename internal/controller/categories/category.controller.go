@@ -3,7 +3,7 @@ package categories
 import (
 	"ecom/global"
 	"ecom/internal/service/categories"
-	dtos2 "ecom/internal/service/categories/dtos"
+	"ecom/internal/service/categories/dtos"
 	"ecom/internal/utils/auth"
 	"ecom/pkg/response"
 	"net/http"
@@ -27,14 +27,14 @@ var Category = new(CategoryController)
 // @Param page query int false "Page number (default: 1)"
 // @Param limit query int false "Items per page (default: 10)"
 // @Param q query string false "Search query"
-// @Params query query dtos2.CategoryPaginationParams
-// @Success 200 {object} response.ResponseData{data=dtos2.CategoryPaginationResponse}
+// @Params query query dtos.CategoryPaginationParams
+// @Success 200 {object} response.ResponseData{data=dtos.CategoryPaginationResponse}
 // @Failure 400 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /categories/dashboard [get]
 func (c *CategoryController) Categories(ctx *gin.Context) {
-	var params dtos2.CategoryPaginationParams
+	var params dtos.CategoryPaginationParams
 
 	_, err := auth.BindInternalUser(ctx)
 	if err != nil {

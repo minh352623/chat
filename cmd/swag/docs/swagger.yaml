@@ -659,6 +659,27 @@ definitions:
       total:
         type: integer
     type: object
+  model.CreateReportReasonArgs:
+    properties:
+      description:
+        type: string
+      title:
+        type: string
+    required:
+    - title
+    type: object
+  model.CreateVideoReportArgs:
+    properties:
+      description:
+        type: string
+      reason_id:
+        type: string
+      video_id:
+        type: string
+    required:
+    - reason_id
+    - video_id
+    type: object
   model.KeywordRecommendation:
     properties:
       cbf_score:
@@ -710,6 +731,12 @@ definitions:
     - update_reel_schedule
     - delete_reel_schedule
     - publish_reel_from_schedule
+    - create_video_report
+    - update_video_hidden_status
+    - update_multiple_videos_hidden_status
+    - create_report_reason
+    - update_report_reason
+    - delete_report_reason
     type: string
     x-enum-varnames:
     - LogActionCreateReel
@@ -725,6 +752,12 @@ definitions:
     - LogActionUpdateReelSchedule
     - LogActionDeleteReelSchedule
     - LogActionPublishReelFromSchedule
+    - LogActionCreateVideoReport
+    - LogActionUpdateVideoHiddenStatus
+    - LogActionUpdateMultipleVideosHiddenStatus
+    - LogActionCreateReportReason
+    - LogActionUpdateReportReason
+    - LogActionDeleteReportReason
   model.MarkAllReelNotificationsReadRequest:
     properties:
       reel_id:
@@ -1230,6 +1263,8 @@ definitions:
       is_allow_comment:
         default: true
         type: boolean
+      is_hidden:
+        type: boolean
       is_internal_owner:
         type: boolean
       media:
@@ -1342,6 +1377,8 @@ definitions:
         type: string
       is_allow_comment:
         default: true
+        type: boolean
+      is_hidden:
         type: boolean
       is_internal_owner:
         type: boolean
@@ -1562,6 +1599,80 @@ definitions:
       updated_at:
         type: string
     type: object
+  model.ReportReason:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      title:
+        type: string
+      updated_at:
+        type: string
+    required:
+    - title
+    type: object
+  model.ReportReasonCursorResponse:
+    properties:
+      has_next:
+        type: boolean
+      next_cursor:
+        type: string
+      number_of_items:
+        type: integer
+      reasons:
+        items:
+          $ref: '#/definitions/model.ReportReason'
+        type: array
+      total:
+        type: integer
+    type: object
+  model.ReportStatus:
+    enum:
+    - pending
+    - reviewed
+    - resolved
+    - rejected
+    type: string
+    x-enum-varnames:
+    - ReportStatusPending
+    - ReportStatusReviewed
+    - ReportStatusResolved
+    - ReportStatusRejected
+  model.ReportedVideoGroupResponse:
+    properties:
+      latest_report:
+        type: string
+      report_count:
+        type: integer
+      reports:
+        items:
+          $ref: '#/definitions/model.VideoReport'
+        type: array
+      video_id:
+        type: string
+      video_info:
+        $ref: '#/definitions/model.ReelBaseInfo'
+    type: object
+  model.ReportedVideosGroupCursorResponse:
+    properties:
+      has_next:
+        type: boolean
+      next_cursor:
+        type: string
+      number_of_items:
+        type: integer
+      total:
+        type: integer
+      videos:
+        items:
+          $ref: '#/definitions/model.ReportedVideoGroupResponse'
+        type: array
+    type: object
   model.SearchHistoryCursorResponse:
     properties:
       cursor:
@@ -1645,6 +1756,38 @@ definitions:
     required:
     - reel_ids
     type: object
+  model.UpdateReportReasonArgs:
+    properties:
+      description:
+        type: string
+      is_active:
+        type: boolean
+      title:
+        type: string
+    type: object
+  model.UpdateVideoHiddenStatusArgs:
+    properties:
+      is_hidden:
+        type: boolean
+      video_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+    required:
+    - video_ids
+    type: object
+  model.UpdateVideoHiddenStatusResponse:
+    properties:
+      error:
+        type: string
+      is_hidden:
+        type: boolean
+      success:
+        type: boolean
+      video_id:
+        type: string
+    type: object
   model.UserReactToPost:
     properties:
       avatar:
@@ -1689,6 +1832,65 @@ definitions:
         type: string
       uploader:
         type: string
+    type: object
+  model.VideoReport:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      reason_id:
+        type: string
+      status:
+        $ref: '#/definitions/model.ReportStatus'
+      updated_at:
+        type: string
+      user_reporter:
+        type: string
+      video_id:
+        type: string
+    required:
+    - reason_id
+    - user_reporter
+    - video_id
+    type: object
+  model.VideoReportDetail:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      reason:
+        $ref: '#/definitions/model.ReportReason'
+      reason_id:
+        type: string
+      reporter:
+        $ref: '#/definitions/model.AuthorBaseInfoDto'
+      status:
+        $ref: '#/definitions/model.ReportStatus'
+      updated_at:
+        type: string
+      user_reporter:
+        type: string
+      video_id:
+        type: string
+    required:
+    - reason_id
+    - user_reporter
+    - video_id
+    type: object
+  model.VideoReportDetailWithVideoInfo:
+    properties:
+      reports:
+        items:
+          $ref: '#/definitions/model.VideoReportDetail'
+        type: array
+      video_info:
+        $ref: '#/definitions/model.ReelBaseInfo'
     type: object
   response.ResponseData:
     properties:
@@ -5975,6 +6177,10 @@ paths:
         in: query
         name: api_key
         type: string
+      - description: Approving status
+        in: query
+        name: approving_status
+        type: string
       produces:
       - application/json
       responses:
@@ -6307,6 +6513,316 @@ paths:
       summary: Reject multiple reels
       tags:
       - Dashboard - Reels
+  /reels/dashboard/report-reasons:
+    get:
+      consumes:
+      - application/json
+      description: Get a cursor-paginated list of report reasons
+      parameters:
+      - description: Cursor for pagination
+        in: query
+        name: cursor
+        type: string
+      - description: 'Number of items to fetch (default: 10)'
+        in: query
+        name: limit
+        type: integer
+      - description: Filter by active status
+        in: query
+        name: is_active
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.ReportReasonCursorResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: List all report reasons with cursor pagination
+      tags:
+      - Dashboard - Video Reports
+    post:
+      consumes:
+      - application/json
+      description: Create a new predefined reason for reporting videos
+      parameters:
+      - description: Create Report Reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreateReportReasonArgs'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.ReportReason'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Create a new report reason
+      tags:
+      - Dashboard - Video Reports
+  /reels/dashboard/report-reasons/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete an existing report reason
+      parameters:
+      - description: Report Reason ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Delete a report reason
+      tags:
+      - Dashboard - Video Reports
+    get:
+      consumes:
+      - application/json
+      description: Get details of a specific report reason
+      parameters:
+      - description: Report Reason ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.ReportReason'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get a report reason by ID
+      tags:
+      - Dashboard - Video Reports
+    put:
+      consumes:
+      - application/json
+      description: Update an existing report reason
+      parameters:
+      - description: Report Reason ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Update Report Reason
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.UpdateReportReasonArgs'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.ReportReason'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Update a report reason
+      tags:
+      - Dashboard - Video Reports
+  /reels/dashboard/reported-videos:
+    get:
+      consumes:
+      - application/json
+      description: Get a cursor-paginated list of reported videos grouped by video
+        ID with report counts
+      parameters:
+      - description: Cursor for pagination
+        in: query
+        name: cursor
+        type: string
+      - description: 'Number of items to fetch (default: 10)'
+        in: query
+        name: limit
+        type: integer
+      - description: Filter by report status (pending, reviewed, resolved, rejected)
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.ReportedVideosGroupCursorResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get reported videos grouped by video ID with cursor pagination
+      tags:
+      - Dashboard - Video Reports
+  /reels/dashboard/reported-videos/{id}/reports:
+    get:
+      consumes:
+      - application/json
+      description: Get all reports for a specific video by video ID with video info
+      parameters:
+      - description: Video ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.VideoReportDetailWithVideoInfo'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get reports for a specific video
+      tags:
+      - Dashboard - Video Reports
   /reels/dashboard/schedules:
     get:
       consumes:
@@ -6583,6 +7099,96 @@ paths:
       summary: Create multiple reel imports with URLs
       tags:
       - Dashboard - Reel Schedules
+  /reels/dashboard/videos/{id}/hidden:
+    put:
+      consumes:
+      - application/json
+      description: Update the hidden status of a single video
+      parameters:
+      - description: Video ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 'Hidden status (is_hidden: true/false)'
+        in: body
+        name: body
+        required: true
+        schema:
+          additionalProperties:
+            type: boolean
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Update video hidden status
+      tags:
+      - Dashboard - Video Reports
+  /reels/dashboard/videos/hidden-batch:
+    put:
+      consumes:
+      - application/json
+      description: Update the hidden status of multiple videos at once
+      parameters:
+      - description: Update Multiple Videos Hidden Status
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.UpdateVideoHiddenStatusArgs'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/model.UpdateVideoHiddenStatusResponse'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Update hidden status for multiple videos
+      tags:
+      - Dashboard - Video Reports
   /reels/my-reels:
     get:
       consumes:
@@ -6790,6 +7396,95 @@ paths:
       summary: Get pending reels with pagination
       tags:
       - Dashboard - Reels
+  /reels/report-reasons:
+    get:
+      consumes:
+      - application/json
+      description: Get a cursor-paginated list of active report reasons that users
+        can use to report videos
+      parameters:
+      - description: Cursor for pagination
+        in: query
+        name: cursor
+        type: string
+      - description: 'Number of items to fetch (default: 10)'
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.ReportReasonCursorResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: List active report reasons for users with cursor pagination
+      tags:
+      - User - Video Reports
+  /reels/reports:
+    post:
+      consumes:
+      - application/json
+      description: Submit a report for a specific video
+      parameters:
+      - description: Create Video Report
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreateVideoReportArgs'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.VideoReport'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Report a video
+      tags:
+      - User - Video Reports
   /reels/stats/overview:
     get:
       consumes:

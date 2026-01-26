@@ -2285,6 +2285,7 @@ func (c *ReelController) DeleteReel(ctx *gin.Context) {
 // @Security bearerToken
 // @Param id path string true "Reel id"
 // @Param api_key query string false "Api key"
+// @Param approving_status query string false "Approving status"
 // @Success 200 {object} response.ResponseData{data=model.ReelResponse}
 // @Failure 400 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
@@ -2299,9 +2300,11 @@ func (c *ReelController) ReelsByID(ctx *gin.Context) {
 	reelID := ctx.Param("id")
 
 	apiKey := ctx.Query("api_key")
+	approvingStatus := ctx.Query("approving_status")
 	uid := userInfo.Sub.String()
-	reelsResponse, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, reelID, &uid, apiKey)
+	reelsResponse, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, reelID, &uid, apiKey, &approvingStatus)
 	if reelsResponse == nil {
+		fmt.Println(err)
 		response.ErrorResponse(ctx, response.InternalServerError, "Failed to retrieve reels")
 		return
 	}

@@ -409,11 +409,13 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 	//
 	//}
 	reelBaseInfo.Media = append(reelBaseInfo.Media, model.Media{
-		URL: args.Media[0],
+		Type: "video",
+		URL:  args.Media[0],
 	})
 	if args.Thumbnail != "" {
 		reelBaseInfo.Thumbnail = model.Media{
-			URL: args.Thumbnail,
+			URL:  args.Thumbnail,
+			Type: "image",
 		}
 	}
 

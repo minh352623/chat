@@ -263,7 +263,7 @@ func (reel *reelInfoServiceImpl) mappedScheduleToReelBaseInfo(ctx context.Contex
 		}
 	} else {
 		if scheduledReel.ReelID != "" {
-			reelBaseInfo, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, scheduledReel.ReelID, &scheduledReel.CreatedBy, "")
+			reelBaseInfo, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, scheduledReel.ReelID, &scheduledReel.CreatedBy, "", nil)
 			if err == nil {
 				return &reelBaseInfo.ReelBaseInfo
 			}
@@ -636,8 +636,44 @@ func (reel *reelInfoServiceImpl) GetReelByIDForUser(ctx context.Context, reelID 
 	return reelResponse, nil
 }
 
-func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, reelID string, userID *string, apiKey string) (*model.ReelResponse, error) {
-	reelResponse, err := reel.reelRepo.GetReelResponseFromDB(ctx, reelID, userID, apiKey, nil)
+func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, reelID string, userID *string, apiKey string, status *string) (*model.ReelResponse, error) {
+	var (
+		reelResponse *model.ReelResponse
+		err          error
+	)
+	if status != nil {
+		switch *status {
+		case string(model.Pending):
+			{
+				reelBaseInfo, err := reel.reelRepo.FindOnePendingByID(ctx, reelID, &bson.M{})
+				if err == nil {
+					reelResponse, err = reel.reelRepo.GetReelStatsFromDB(ctx, reelBaseInfo, userID, apiKey, nil)
+					if err != nil {
+						return nil, err
+					}
+					return reelResponse, nil
+				}
+				return nil, err
+			}
+		case string(model.ReelApprovingStatusScheduled):
+			{
+				parseID, _ := bson.ObjectIDFromHex(reelID)
+				scheduledReel, err := reel.reelRepo.FindReelScheduleByID(ctx, parseID)
+				if err == nil {
+					reelBaseInfo := reel.mappedScheduleToReelBaseInfo(ctx, scheduledReel)
+					reelResponse, err = reel.reelRepo.GetReelStatsFromDB(ctx, *reelBaseInfo, userID, apiKey, nil)
+					if err != nil {
+						return nil, err
+					}
+					return reelResponse, nil
+				}
+				return nil, err
+			}
+		default:
+			break
+		}
+	}
+	reelResponse, err = reel.reelRepo.GetReelResponseFromDB(ctx, reelID, userID, apiKey, nil)
 	if err != nil {
 		return nil, err
 	}
