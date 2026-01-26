@@ -21,6 +21,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.uber.org/zap"
 )
 
 const (
@@ -829,7 +830,13 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 		UpdatedAt time.Time `json:"updated_at"`
 	}
 
-	var cursorInfo *ReelCursorInfo
+	var (
+		cursorInfo *ReelCursorInfo
+		totalCount int64
+		wg         sync.WaitGroup
+		err        error
+		listReels  []model.ReelBaseInfo
+	)
 	if params.Cursor != nil && *params.Cursor != "" {
 		data, err := base64.URLEncoding.DecodeString(*params.Cursor)
 		if err != nil {
@@ -869,16 +876,30 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 	findOptions := options.Find().
 		SetSort(bson.M{sortField: sortOrder}).
 		SetLimit(int64(limit + 1))
-
 	collection := reel.db.Collection(reelCollection)
-	cursor, err := collection.Find(ctx, filter, findOptions)
-	if err != nil {
-		return nil, fmt.Errorf("failed to query reels: %w", err)
-	}
-	defer cursor.Close(ctx)
 
-	var listReels []model.ReelBaseInfo
-	if err := cursor.All(ctx, &listReels); err != nil {
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		totalCount, err = collection.CountDocuments(ctx, additionalFilters)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		cursor, err := collection.Find(ctx, filter, findOptions)
+		if err != nil {
+			return
+		}
+		defer cursor.Close(ctx)
+		if err := cursor.All(ctx, &listReels); err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
+	if err != nil {
 		return nil, fmt.Errorf("failed to decode reels: %w", err)
 	}
 
@@ -888,13 +909,20 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 	}
 
 	reelResponses := make([]*model.ReelResponse, 0, len(listReels))
-	for _, reelInfo := range listReels {
-		response, err := reel.GetReelStatsFromDB(ctx, reelInfo, userID, apiKey, userMapping)
-		if err != nil {
-			continue
-		}
-		reelResponses = append(reelResponses, response)
+	wg.Add(len(listReels))
+	for idx, reelInfo := range listReels {
+		start := time.Now()
+		go func(idx int, reelInfo model.ReelBaseInfo) {
+			defer wg.Done()
+			response, err := reel.GetReelStatsFromDB(ctx, reelInfo, userID, apiKey, userMapping)
+			if err != nil {
+				return
+			}
+			reelResponses = append(reelResponses, response)
+		}(idx, reelInfo)
+		global.Logger.Info("GetReelStatsFromDB", zap.Any("time", time.Since(start)))
 	}
+	wg.Wait()
 
 	var nextCursor string
 	if hasNext && len(listReels) > 0 {
@@ -909,11 +937,6 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 			return nil, fmt.Errorf("failed to marshal next cursor: %w", err)
 		}
 		nextCursor = base64.URLEncoding.EncodeToString(data)
-	}
-
-	totalCount, err := collection.CountDocuments(ctx, additionalFilters)
-	if err != nil {
-		totalCount = 0
 	}
 
 	return &model.ReelCursorResponse{
