@@ -680,6 +680,45 @@ definitions:
     - reason_id
     - video_id
     type: object
+  model.CreateVideoReportWithReasonsArgs:
+    properties:
+      description:
+        type: string
+      reason_ids:
+        items:
+          type: string
+        minItems: 1
+        type: array
+      video_id:
+        type: string
+    required:
+    - reason_ids
+    - video_id
+    type: object
+  model.CreateVideoReportWithReasonsItem:
+    properties:
+      error:
+        type: string
+      reason_id:
+        type: string
+      report_id:
+        type: string
+      success:
+        type: boolean
+    type: object
+  model.CreateVideoReportWithReasonsResponse:
+    properties:
+      failed:
+        type: integer
+      reports:
+        items:
+          $ref: '#/definitions/model.CreateVideoReportWithReasonsItem'
+        type: array
+      success:
+        type: integer
+      video_id:
+        type: string
+    type: object
   model.KeywordRecommendation:
     properties:
       cbf_score:
@@ -6177,6 +6216,10 @@ paths:
         in: query
         name: api_key
         type: string
+      - description: Approving status
+        in: query
+        name: approving_status
+        type: string
       produces:
       - application/json
       responses:
@@ -7479,6 +7522,51 @@ paths:
       security:
       - bearerToken: []
       summary: Report a video
+      tags:
+      - User - Video Reports
+  /reels/reports/batch:
+    post:
+      consumes:
+      - application/json
+      description: Submit multiple reports for a specific video with different reasons
+      parameters:
+      - description: Create Video Report with Multiple Reasons
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreateVideoReportWithReasonsArgs'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.CreateVideoReportWithReasonsResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Report a video with multiple reasons
       tags:
       - User - Video Reports
   /reels/stats/overview:

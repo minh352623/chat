@@ -156,6 +156,88 @@ func (s *videoReportServiceImpl) CreateVideoReport(ctx context.Context, userID s
 	return &created, nil
 }
 
+func (s *videoReportServiceImpl) CreateVideoReportWithReasons(ctx context.Context, userID string, args model.CreateVideoReportWithReasonsArgs) (*model.CreateVideoReportWithReasonsResponse, error) {
+	// Validate that the video exists
+	_, err := s.reelRepo.FindOneByID(ctx, args.VideoID, &bson.M{})
+	if err != nil {
+		return nil, fmt.Errorf("video not found: %w", err)
+	}
+
+	response := &model.CreateVideoReportWithReasonsResponse{
+		VideoID: args.VideoID,
+		Reports: make([]model.CreateVideoReportWithReasonsItem, 0, len(args.ReasonIDs)),
+		Success: 0,
+		Failed:  0,
+	}
+
+	reportIDs := make([]string, 0)
+
+	for _, reasonID := range args.ReasonIDs {
+		item := model.CreateVideoReportWithReasonsItem{
+			ReasonID: reasonID,
+		}
+
+		// Validate that the reason exists
+		reasonObjID, err := bson.ObjectIDFromHex(reasonID)
+		if err != nil {
+			item.Success = false
+			item.Error = "invalid reason ID format"
+			response.Reports = append(response.Reports, item)
+			response.Failed++
+			continue
+		}
+
+		_, err = s.videoReportRepo.FindReportReasonByID(ctx, reasonObjID)
+		if err != nil {
+			item.Success = false
+			item.Error = "report reason not found"
+			response.Reports = append(response.Reports, item)
+			response.Failed++
+			continue
+		}
+
+		report := model.VideoReport{
+			VideoID:      args.VideoID,
+			ReasonID:     reasonID,
+			UserReporter: userID,
+			Description:  args.Description,
+			Status:       model.ReportStatusPending,
+			CreatedAt:    time.Now(),
+			UpdatedAt:    time.Now(),
+		}
+
+		created, err := s.videoReportRepo.CreateVideoReport(ctx, report)
+		if err != nil {
+			item.Success = false
+			item.Error = err.Error()
+			response.Reports = append(response.Reports, item)
+			response.Failed++
+			continue
+		}
+
+		item.Success = true
+		item.ReportID = created.ID.Hex()
+		response.Reports = append(response.Reports, item)
+		response.Success++
+		reportIDs = append(reportIDs, created.ID.Hex())
+	}
+
+	// Log the action
+	logs.LogService().CreateLog(ctx, model.Log{
+		Who:    userID,
+		Action: model.LogActionCreateVideoReport,
+		After: map[string]interface{}{
+			"video_id":   args.VideoID,
+			"reason_ids": args.ReasonIDs,
+			"report_ids": reportIDs,
+			"success":    response.Success,
+			"failed":     response.Failed,
+		},
+	})
+
+	return response, nil
+}
+
 func (s *videoReportServiceImpl) GetVideoReportByID(ctx context.Context, reportID string) (*model.VideoReportDetail, error) {
 	objectID, err := bson.ObjectIDFromHex(reportID)
 	if err != nil {
