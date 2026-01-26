@@ -15,7 +15,7 @@ type LogController struct {
 
 var Log = new(LogController)
 
-// @Summary Get logs by action
+// GetLogsByAction @Summary Get logs by action
 // @Description Get logs by action
 // @Tags Dashboard - Logs
 // @Accept json
@@ -29,12 +29,47 @@ func (c *LogController) GetLogsByAction(ctx *gin.Context) {
 		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
 		return
 	}
+
+	if req.Page == 0 {
+		req.Page = 1
+	}
+	if req.Limit == 0 {
+		req.Limit = 10
+	}
+
 	logs, err := logs.LogService().GetLogsByAction(ctx, req)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return
 	}
 	response.SuccessResponse(ctx, http.StatusOK, logs)
+}
+
+// GetLogsPaginated @Summary Get logs with pagination
+// @Description Get logs with pagination and optional filters
+// @Tags Dashboard - Logs
+// @Accept json
+// @Produce json
+// @Param action query string false "Filter by action"
+// @Param from_date query string false "Filter by start date (RFC3339 format)"
+// @Param to_date query string false "Filter by end date (RFC3339 format)"
+// @Param page query int true "Page number" minimum(1)
+// @Param limit query int true "Items per page" minimum(1) maximum(100)
+// @Success 200 {object} vo.GetLogsPaginatedRes
+// @Router /logs [get]
+func (c *LogController) GetLogsPaginated(ctx *gin.Context) {
+	var req vo.GetLogsPaginatedReq
+	if err := ctx.ShouldBindQuery(&req); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	result, err := logs.LogService().GetLogsPaginated(ctx, req)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, result)
 }
 
 // @Summary Create log

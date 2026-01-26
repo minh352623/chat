@@ -2009,6 +2009,63 @@ const docTemplate = `{
             }
         },
         "/logs": {
+            "get": {
+                "description": "Get logs with pagination and optional filters",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard - Logs"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Filter by action",
+                        "name": "action",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by start date (RFC3339 format)",
+                        "name": "from_date",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by end date (RFC3339 format)",
+                        "name": "to_date",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "description": "Items per page",
+                        "name": "limit",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/vo.GetLogsPaginatedRes"
+                        }
+                    }
+                }
+            },
             "post": {
                 "description": "Create log",
                 "consumes": [
@@ -2054,7 +2111,6 @@ const docTemplate = `{
                 "tags": [
                     "Dashboard - Logs"
                 ],
-                "summary": "Get logs by action",
                 "parameters": [
                     {
                         "type": "string",
@@ -2067,6 +2123,19 @@ const docTemplate = `{
                         "name": "from_date",
                         "in": "query",
                         "required": true
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "name": "page",
+                        "in": "query"
                     },
                     {
                         "type": "string",
@@ -5344,8 +5413,12 @@ const docTemplate = `{
                 "summary": "Create a new reel",
                 "parameters": [
                     {
-                        "type": "string",
-                        "description": "Api key",
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Api keys",
                         "name": "api_key",
                         "in": "query",
                         "required": true
@@ -10649,6 +10722,18 @@ const docTemplate = `{
                 }
             }
         },
+        "vo.GetLogsPaginatedRes": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {}
+                },
+                "meta": {
+                    "$ref": "#/definitions/vo.PaginationMeta"
+                }
+            }
+        },
         "vo.GetMessageByIdReq": {
             "type": "object",
             "properties": {
@@ -10743,6 +10828,23 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "page": {
+                    "type": "integer"
+                },
+                "total_items": {
+                    "type": "integer"
+                },
+                "total_pages": {
+                    "type": "integer"
+                }
+            }
+        },
+        "vo.PaginationMeta": {
+            "type": "object",
+            "properties": {
+                "current_page": {
+                    "type": "integer"
+                },
+                "per_page": {
                     "type": "integer"
                 },
                 "total_items": {

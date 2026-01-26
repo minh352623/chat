@@ -1764,6 +1764,14 @@ definitions:
     required:
     - participants
     type: object
+  vo.GetLogsPaginatedRes:
+    properties:
+      data:
+        items: {}
+        type: array
+      meta:
+        $ref: '#/definitions/vo.PaginationMeta'
+    type: object
   vo.GetMessageByIdReq:
     properties:
       content:
@@ -1827,6 +1835,17 @@ definitions:
   vo.Pagination:
     properties:
       page:
+        type: integer
+      total_items:
+        type: integer
+      total_pages:
+        type: integer
+    type: object
+  vo.PaginationMeta:
+    properties:
+      current_page:
+        type: integer
+      per_page:
         type: integer
       total_items:
         type: integer
@@ -3212,6 +3231,45 @@ paths:
       tags:
       - Admin - Crawler
   /logs:
+    get:
+      consumes:
+      - application/json
+      description: Get logs with pagination and optional filters
+      parameters:
+      - description: Filter by action
+        in: query
+        name: action
+        type: string
+      - description: Filter by start date (RFC3339 format)
+        in: query
+        name: from_date
+        type: string
+      - description: Filter by end date (RFC3339 format)
+        in: query
+        name: to_date
+        type: string
+      - description: Page number
+        in: query
+        minimum: 1
+        name: page
+        required: true
+        type: integer
+      - description: Items per page
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/vo.GetLogsPaginatedRes'
+      tags:
+      - Dashboard - Logs
     post:
       consumes:
       - application/json
@@ -3248,6 +3306,15 @@ paths:
         required: true
         type: string
       - in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - in: query
+        minimum: 1
+        name: page
+        type: integer
+      - in: query
         name: to_date
         required: true
         type: string
@@ -3260,7 +3327,6 @@ paths:
             items:
               $ref: '#/definitions/model.Log'
             type: array
-      summary: Get logs by action
       tags:
       - Dashboard - Logs
   /messages:
@@ -5870,11 +5936,14 @@ paths:
       - application/json
       description: Create a new reel with the provided content and media files
       parameters:
-      - description: Api key
+      - collectionFormat: csv
+        description: Api keys
         in: query
+        items:
+          type: string
         name: api_key
         required: true
-        type: string
+        type: array
       - description: Create Pending Reel For dashboard
         in: body
         name: body

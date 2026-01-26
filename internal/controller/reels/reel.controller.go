@@ -81,7 +81,7 @@ func (c *ReelController) ListsForDashboard(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Security bearerToken
-// @Param api_key query string true "Api key"
+// @Param api_key query []string true "Api keys"
 // @Param body body model.CreateReelForDashboardArgs true "Create Pending Reel For dashboard"
 // @Success 201 {object} model.ReelResponse
 // @Failure 400 {object} response.ResponseData
@@ -95,9 +95,9 @@ func (c *ReelController) CreateReelForDashboard(ctx *gin.Context) {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
-	apiKey := ctx.Query("api_key")
-	if apiKey == "" {
-		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+	apiKeys := ctx.QueryArray("api_key")
+	if len(apiKeys) == 0 {
+		response.ErrorResponse(ctx, response.BadRequest, "Api keys are required")
 		return
 	}
 
@@ -108,7 +108,7 @@ func (c *ReelController) CreateReelForDashboard(ctx *gin.Context) {
 		return
 	}
 
-	newReal, err := reels.ReelHandlerService().CreateReelForDashboard(ctx, *userInfo, reelArgs, apiKey)
+	newReal, err := reels.ReelHandlerService().CreateReelForDashboard(ctx, *userInfo, reelArgs, apiKeys)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return

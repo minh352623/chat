@@ -34,3 +34,21 @@ func (s *logImplService) CreateLog(ctx context.Context, log model.Log) error {
 func (s *logImplService) GetLogsByAction(ctx context.Context, req vo.GetLogsByActionReq) ([]model.Log, error) {
 	return s.logsRepository.GetLogsByAction(ctx, bson.M{"action": req.Action, "created_at": bson.M{"$gte": req.FromDate, "$lte": req.ToDate}})
 }
+
+func (s *logImplService) GetLogsPaginated(ctx context.Context, req vo.GetLogsPaginatedReq) (vo.GetLogsPaginatedRes, error) {
+	filter := bson.M{}
+
+	if req.Action != nil {
+		filter["action"] = *req.Action
+	}
+
+	if req.FromDate != nil && req.ToDate != nil {
+		filter["created_at"] = bson.M{"$gte": *req.FromDate, "$lte": *req.ToDate}
+	} else if req.FromDate != nil {
+		filter["created_at"] = bson.M{"$gte": *req.FromDate}
+	} else if req.ToDate != nil {
+		filter["created_at"] = bson.M{"$lte": *req.ToDate}
+	}
+
+	return s.logsRepository.GetLogsPaginated(ctx, filter, req.Page, req.Limit)
+}
