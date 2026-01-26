@@ -62,6 +62,7 @@ type IReelRepository interface {
 	GetReelResponseFromDB(ctx context.Context, reelID string, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) (*model.ReelResponse, error)
 	GetReelsResponseFromDB(ctx context.Context, reelIDs []string, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) ([]*model.ReelResponse, error)
 	GetReelsFromDBWithCursor(ctx context.Context, params model.ReelCursorParams, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) (*model.ReelCursorResponse, error)
+	GetReelStatsFromDB(ctx context.Context, reelBaseInfo model.ReelBaseInfo, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) (*model.ReelResponse, error)
 
 	// Reel Schedule
 	CreateReelSchedule(ctx context.Context, schedule model.ReelSchedule) (model.ReelSchedule, error)
@@ -636,6 +637,110 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 	}
 
 	_ = reels.ReelCacheService().CacheReelResponse(ctx, reelID, reelResponse)
+
+	return reelResponse, nil
+}
+
+func (reel *reelRepository) GetReelStatsFromDB(ctx context.Context, reelBaseInfo model.ReelBaseInfo, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) (*model.ReelResponse, error) {
+	cachedReelResponse := &model.ReelResponse{}
+	if err := reels.ReelCacheService().GetCachedReelResponse(ctx, reelBaseInfo.ID, cachedReelResponse); err == nil {
+		return cachedReelResponse, nil
+	}
+
+	var (
+		wg                    sync.WaitGroup
+		err                   error
+		videoDetails          model.ReelBaseInfo
+		reelStats             model.ReelBaseStats
+		isLike                bool
+		totalUnreadComments   int64
+		oldestUnreadCommentID int64
+	)
+
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		reelStats, err = reel.StatsReelByID(ctx, reelBaseInfo.ID, &bson.M{})
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		if userMapping != nil {
+			isLike, err = reel.UserIsLikeVideo(ctx, reelBaseInfo.ID, userMapping)
+			if err != nil {
+				return
+			}
+		} else {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		if userMapping != nil {
+			totalUnreadComments, oldestUnreadCommentID, err = reel.CountUnreadComments(ctx, reelBaseInfo.ID, userID, userMapping.AccountID)
+			if err != nil {
+				return
+			}
+		} else {
+			return
+		}
+	}()
+	wg.Wait()
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to get video details from PeerTube: %w", err)
+	}
+
+	reelResponse := &model.ReelResponse{
+		ReelBaseInfo:        reelBaseInfo,
+		Likes:               reelStats.Likes,
+		TotalComments:       reelStats.TotalComments,
+		Dislikes:            reelStats.Dislikes,
+		Views:               reelStats.Views,
+		Liked:               isLike,
+		TotalUnreadComments: totalUnreadComments,
+		OldestUnreadComment: &oldestUnreadCommentID,
+	}
+	if err != nil {
+		_ = reels.ReelCacheService().CacheReelResponse(ctx, reelBaseInfo.ID, reelResponse)
+		return reelResponse, nil
+	} else {
+		if videoDetails.OwnerID != "" {
+			var owner *vo.UserDto
+			if videoDetails.IsInternalOwner != nil && *videoDetails.IsInternalOwner {
+				internalOwner, err := reel.userRepo.FindByID(ctx, videoDetails.OwnerID)
+				if err == nil {
+					owner = &vo.UserDto{
+						ID:        uuid.MustParse(internalOwner.ID),
+						Email:     internalOwner.Email,
+						FirstName: internalOwner.FirstName,
+						LastName:  internalOwner.LastName,
+						CreatedAt: internalOwner.CreatedAt,
+						UpdatedAt: internalOwner.UpdatedAt,
+						Avatar:    internalOwner.Avatar,
+					}
+				}
+			} else {
+				if apiKey != "" {
+					owner, err = user.UserService().GetUserByID(ctx, videoDetails.OwnerID, apiKey)
+				}
+			}
+			if owner != nil {
+				reelResponse.OwnerID = owner.ID.String()
+				reelResponse.Owner = &model.AuthorBaseInfoDto{
+					ID:        owner.ID,
+					Email:     owner.Email,
+					FirstName: owner.FirstName,
+					LastName:  owner.LastName,
+					Avatar:    owner.Avatar,
+				}
+			}
+		}
+	}
+
+	_ = reels.ReelCacheService().CacheReelResponse(ctx, reelBaseInfo.ID, reelResponse)
 
 	return reelResponse, nil
 }
