@@ -180,7 +180,7 @@ func (reel *reelHandlerServiceImpl) CreateArticleForDashboard(ctx context.Contex
 	}, nil
 }
 
-func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKey string) (*model.ReelResponse, error) {
+func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKeys []string) (*model.ReelResponse, error) {
 	var (
 		reelBaseInfo    model.ReelBaseInfo
 		wg              sync.WaitGroup
@@ -191,12 +191,49 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 
 	totalReels := int64(0)
 
+	if len(apiKeys) == 0 {
+		return nil, fmt.Errorf("at least one API key is required")
+	}
+
+	type applicationResult struct {
+		apiKey          string
+		applicationInfo *types.ApplicationDto
+		err             error
+	}
+
+	applicationResults := make(chan applicationResult, len(apiKeys))
+
+	for _, key := range apiKeys {
+		go func(apiKey string) {
+			_, appInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
+			applicationResults <- applicationResult{
+				apiKey:          apiKey,
+				applicationInfo: appInfo,
+				err:             err,
+			}
+		}(key)
+	}
+
 	wg.Add(3)
 	go func() {
 		defer wg.Done()
-		_, applicationInfo, err = application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
-		if err != nil {
-			return
+		var firstValidApp *types.ApplicationDto
+		var firstError error
+
+		for i := 0; i < len(apiKeys); i++ {
+			result := <-applicationResults
+			if result.err == nil && firstValidApp == nil {
+				firstValidApp = result.applicationInfo
+			}
+			if firstError == nil && result.err != nil {
+				firstError = result.err
+			}
+		}
+
+		if firstValidApp != nil {
+			applicationInfo = firstValidApp
+		} else if firstError != nil {
+			err = firstError
 		}
 	}()
 	go func() {
@@ -329,7 +366,7 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		}
 
 		totalReels += 1
-		result, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, videoDetails.UUID, &userID, apiKey, ownerMapping)
+		result, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, videoDetails.UUID, &userID, apiKeys[0], ownerMapping)
 		if err != nil {
 			return nil, err
 		}
