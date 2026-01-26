@@ -1277,7 +1277,11 @@ func (c *ReelController) ApproveReel(ctx *gin.Context) {
 		ApprovingStatus: model.ReelApprovingStatusApproved,
 	}
 
-	_, res, err := reels.ReelHandlerService().ApprovingReelStatus(ctx, userInfo.Sub.String(), approvedArgs)
+	reelBaseInfo, approveRecord, err := reels.ReelDashboardHandlerService().ApprovingReelStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -1302,7 +1306,10 @@ func (c *ReelController) ApproveReel(ctx *gin.Context) {
 		global.Logger.Error("Failed to create log entry for approve reel", zap.Error(err))
 	}
 
-	response.SuccessResponse(ctx, http.StatusOK, res)
+	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{
+		"reel":     reelBaseInfo,
+		"approval": approveRecord,
+	})
 }
 
 // RejectReel godoc
@@ -2440,7 +2447,7 @@ func (c *ReelController) ApprovingArticleStatusForDashboard(ctx *gin.Context) {
 
 	approvedArgs.ApprovingStatus = model.ReelApprovingStatusApproved
 
-	reelBaseInfo, res, err := reels.ReelDashboardHandlerService().ApprovingReelStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
+	reelBaseInfo, approveRecord, err := reels.ReelDashboardHandlerService().ApprovingArticleStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -2466,7 +2473,7 @@ func (c *ReelController) ApprovingArticleStatusForDashboard(ctx *gin.Context) {
 
 	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{
 		"reel":     reelBaseInfo,
-		"approval": res,
+		"approval": approveRecord,
 	})
 }
 
