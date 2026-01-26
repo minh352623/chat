@@ -19,4 +19,12 @@ const (
 	LogActionUpdateReelSchedule       LogActions = "update_reel_schedule"
 	LogActionDeleteReelSchedule       LogActions = "delete_reel_schedule"
 	LogActionPublishReelFromSchedule  LogActions = "publish_reel_from_schedule"
+
+	// Video report actions
+	LogActionCreateVideoReport                LogActions = "create_video_report"
+	LogActionUpdateVideoHiddenStatus          LogActions = "update_video_hidden_status"
+	LogActionUpdateMultipleVideosHiddenStatus LogActions = "update_multiple_videos_hidden_status"
+	LogActionCreateReportReason               LogActions = "create_report_reason"
+	LogActionUpdateReportReason               LogActions = "update_report_reason"
+	LogActionDeleteReportReason               LogActions = "delete_report_reason"
 )
