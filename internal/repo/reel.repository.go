@@ -650,7 +650,6 @@ func (reel *reelRepository) GetReelStatsFromDB(ctx context.Context, reelBaseInfo
 	var (
 		wg                    sync.WaitGroup
 		err                   error
-		videoDetails          model.ReelBaseInfo
 		reelStats             model.ReelBaseStats
 		isLike                bool
 		totalUnreadComments   int64
@@ -707,10 +706,10 @@ func (reel *reelRepository) GetReelStatsFromDB(ctx context.Context, reelBaseInfo
 		_ = reels.ReelCacheService().CacheReelResponse(ctx, reelBaseInfo.ID, reelResponse)
 		return reelResponse, nil
 	} else {
-		if videoDetails.OwnerID != "" {
+		if reelBaseInfo.OwnerID != "" {
 			var owner *vo.UserDto
-			if videoDetails.IsInternalOwner != nil && *videoDetails.IsInternalOwner {
-				internalOwner, err := reel.userRepo.FindByID(ctx, videoDetails.OwnerID)
+			if reelBaseInfo.IsInternalOwner != nil && *reelBaseInfo.IsInternalOwner {
+				internalOwner, err := reel.userRepo.FindByID(ctx, reelBaseInfo.OwnerID)
 				if err == nil {
 					owner = &vo.UserDto{
 						ID:        uuid.MustParse(internalOwner.ID),
@@ -724,7 +723,7 @@ func (reel *reelRepository) GetReelStatsFromDB(ctx context.Context, reelBaseInfo
 				}
 			} else {
 				if apiKey != "" {
-					owner, err = user.UserService().GetUserByID(ctx, videoDetails.OwnerID, apiKey)
+					owner, err = user.UserService().GetUserByID(ctx, reelBaseInfo.OwnerID, apiKey)
 				}
 			}
 			if owner != nil {
@@ -890,7 +889,7 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 
 	reelResponses := make([]*model.ReelResponse, 0, len(listReels))
 	for _, reelInfo := range listReels {
-		response, err := reel.GetReelResponseFromDB(ctx, reelInfo.ID, userID, apiKey, userMapping)
+		response, err := reel.GetReelStatsFromDB(ctx, reelInfo, userID, apiKey, userMapping)
 		if err != nil {
 			continue
 		}
