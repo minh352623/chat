@@ -823,6 +823,8 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 		additionalFilters["tags"] = bson.M{"$in": params.Tags}
 	}
 
+	additionalFilters["is_hidden"] = bson.M{"$ne": true}
+
 	type ReelCursorInfo struct {
 		ID        string    `json:"id"`
 		UpdatedAt time.Time `json:"updated_at"`
@@ -888,7 +890,6 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 
 	reelResponses := make([]*model.ReelResponse, 0, len(listReels))
 	for _, reelInfo := range listReels {
-		fmt.Println(reelInfo.Type, "OKEE", reelInfo.ID)
 		response, err := reel.GetReelResponseFromDB(ctx, reelInfo.ID, userID, apiKey, userMapping)
 		if err != nil {
 			continue
