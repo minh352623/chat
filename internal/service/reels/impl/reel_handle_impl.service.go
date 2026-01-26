@@ -245,7 +245,7 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 	}()
 	go func() {
 		defer wg.Done()
-		ownerMapping, err = reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, owner)
+		ownerMapping, err = peertube.PeerTubeService().GetPeerTubeUserMapping(ctx, owner.Sub.String(), owner)
 		if err != nil {
 			return
 		}
