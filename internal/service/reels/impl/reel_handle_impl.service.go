@@ -182,11 +182,11 @@ func (reel *reelHandlerServiceImpl) CreateArticleForDashboard(ctx context.Contex
 
 func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKeys []string) (*model.ReelResponse, error) {
 	var (
-		reelBaseInfo    model.ReelBaseInfo
-		wg              sync.WaitGroup
-		applicationInfo *types.ApplicationDto
-		err             error
-		ownerMapping    *model.PeerTubeUserMapping
+		reelBaseInfo     model.ReelBaseInfo
+		wg               sync.WaitGroup
+		applicationInfos []*types.ApplicationDto
+		err              error
+		ownerMapping     *model.PeerTubeUserMapping
 	)
 
 	totalReels := int64(0)
@@ -217,21 +217,21 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 	wg.Add(3)
 	go func() {
 		defer wg.Done()
-		var firstValidApp *types.ApplicationDto
+		var validApps []*types.ApplicationDto
 		var firstError error
 
 		for i := 0; i < len(apiKeys); i++ {
 			result := <-applicationResults
-			if result.err == nil && firstValidApp == nil {
-				firstValidApp = result.applicationInfo
+			if result.err == nil && result.applicationInfo != nil {
+				validApps = append(validApps, result.applicationInfo)
 			}
 			if firstError == nil && result.err != nil {
 				firstError = result.err
 			}
 		}
 
-		if firstValidApp != nil {
-			applicationInfo = firstValidApp
+		if len(validApps) > 0 {
+			applicationInfos = validApps
 		} else if firstError != nil {
 			err = firstError
 		}
@@ -278,7 +278,11 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 			}
 		}
 	}
-	tags = append(tags, fmt.Sprintf("#%s", applicationInfo.Slug))
+	for _, appInfo := range applicationInfos {
+		if appInfo != nil && appInfo.Slug != "" {
+			tags = append(tags, fmt.Sprintf("#%s", appInfo.Slug))
+		}
+	}
 	isInternalOwner := true
 	reelBaseInfo = model.ReelBaseInfo{
 		OwnerID:            userID,
