@@ -710,6 +710,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		reelResponse.ReelBaseInfo.Content = reelBaseInfo.Content
 		reelResponse.ReelBaseInfo.Description = reelBaseInfo.Description
 		reelResponse.ReelBaseInfo.OwnerID = reelBaseInfo.OwnerID
+		reelResponse.ReelBaseInfo.Tags = reelBaseInfo.Tags
 
 		reelBaseInfo, err = reel.createReelBaseInfoRecord(ctx, reelResponse.ReelBaseInfo, videoDetails.UUID)
 		if err != nil {
