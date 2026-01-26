@@ -70,7 +70,7 @@ type ReelImportSchedule struct {
 	IsAllowComment bool       `bson:"is_allow_comment" json:"is_allow_comment,omitempty"`
 	Status         ReelStatus `bson:"status" json:"status,omitempty"`
 	ShortUUID      string     `bson:"short_uuid" json:"short_uuid,omitempty"`
-	VideoUUID      uuid.UUID  `bson:"video_uuid" json:"video_uuid,omitempty"`
+	VideoUUID      string     `bson:"video_uuid" json:"video_uuid,omitempty"`
 }
 
 type CreateReelScheduleArgs struct {
