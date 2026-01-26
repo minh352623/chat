@@ -45,6 +45,18 @@ func NewReelHandlerServiceImpl(
 	}
 }
 
+func NewReelDashboardHandlerServiceImpl(
+	reelRepo repo.IReelRepository,
+	peerTubeService peertube.IPeerTubeService,
+) reels.IReelDashboardHandlerService {
+	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
+	return &reelHandlerServiceImpl{
+		reelRepo:        reelRepo,
+		peerTubeService: peerTubeService,
+		userRepo:        repo.NewUserRepository(db),
+	}
+}
+
 func (reel *reelHandlerServiceImpl) CreateArticleForDashboard(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKey string) (*model.ReelResponse, error) {
 	var (
 		reelBaseInfo    model.ReelBaseInfo

@@ -124,7 +124,7 @@ func InitServiceInterface() {
 		global.Logger.Error("Failed to start reel schedule cronjob", zap.Error(err))
 	}
 
-	reels.InitReelService(reelImpl.NewReelInfoServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelHandlerServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelCacheService(redis.RedisService()), reelNotificationService, reelScheduleService)
+	reels.InitReelService(reelImpl.NewReelInfoServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelHandlerServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelCacheService(redis.RedisService()), reelNotificationService, reelScheduleService, reelImpl.NewReelDashboardInfoServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelDashboardHandlerServiceImpl(reelRepo, peerTubeRepo))
 
 	cbfService := recommendationImpl.NewCBFService(newKeywordStatsRepo, newKeywordRelationRepo, newSimilarityMatrixRepo)
 	cfService := recommendationImpl.NewCFService(newKeywordStatsRepo, newKeywordRelationRepo, newUserProfileRepo, newSearchHistoryRepo)

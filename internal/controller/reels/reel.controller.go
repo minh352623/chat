@@ -64,7 +64,7 @@ func (c *ReelController) ListsForDashboard(ctx *gin.Context) {
 
 	userID := userInfo.Sub.String()
 	var res *model.ReelPaginationResponse
-	res, err = reels.ReelInfoService().GetReelsWithCursorForDashboard(ctx, userID, cursorParams, *userInfo)
+	res, err = reels.ReelDashboardInfoService().GetReelsWithCursorForDashboard(ctx, userID, cursorParams, *userInfo)
 
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
@@ -108,7 +108,7 @@ func (c *ReelController) CreateReelForDashboard(ctx *gin.Context) {
 		return
 	}
 
-	newReal, err := reels.ReelHandlerService().CreateReelForDashboard(ctx, *userInfo, reelArgs, apiKeys)
+	newReal, err := reels.ReelDashboardHandlerService().CreateReelForDashboard(ctx, *userInfo, reelArgs, apiKeys)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -434,7 +434,7 @@ func (c *ReelController) StatsVideos(ctx *gin.Context) {
 		return
 	}
 
-	res, err := reels.ReelInfoService().StatsOverview(ctx)
+	res, err := reels.ReelDashboardInfoService().StatsOverview(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -1384,7 +1384,7 @@ func (c *ReelController) ApproveReels(ctx *gin.Context) {
 			ApprovingStatus: model.ReelApprovingStatusApproved,
 		}
 
-		_, res, err := reels.ReelHandlerService().ApprovingReelStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
+		_, res, err := reels.ReelDashboardHandlerService().ApprovingReelStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
 		if err != nil {
 			results = append(results, map[string]interface{}{
 				"reel_id": reelID,
@@ -2287,7 +2287,7 @@ func (c *ReelController) ReelsByID(ctx *gin.Context) {
 
 	apiKey := ctx.Query("api_key")
 	uid := userInfo.Sub.String()
-	reelsResponse, err := reels.ReelInfoService().GetReelByIDForDashboard(ctx, reelID, &uid, apiKey)
+	reelsResponse, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, reelID, &uid, apiKey)
 	if reelsResponse == nil {
 		response.ErrorResponse(ctx, response.InternalServerError, "Failed to retrieve reels")
 		return
@@ -2385,7 +2385,7 @@ func (c *ReelController) CreateArticleForDashboard(ctx *gin.Context) {
 		return
 	}
 
-	newReel, err := reels.ReelHandlerService().CreateArticleForDashboard(ctx, *userInfo, reelArgs, apiKey)
+	newReel, err := reels.ReelDashboardHandlerService().CreateArticleForDashboard(ctx, *userInfo, reelArgs, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -2424,7 +2424,7 @@ func (c *ReelController) ApprovingArticleStatusForDashboard(ctx *gin.Context) {
 
 	approvedArgs.ApprovingStatus = model.ReelApprovingStatusApproved
 
-	reelBaseInfo, approveRecord, err := reels.ReelHandlerService().ApprovingArticleStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
+	reelBaseInfo, approveRecord, err := reels.ReelDashboardHandlerService().ApprovingArticleStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
