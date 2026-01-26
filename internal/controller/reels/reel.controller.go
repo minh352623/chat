@@ -2440,7 +2440,7 @@ func (c *ReelController) ApprovingArticleStatusForDashboard(ctx *gin.Context) {
 
 	approvedArgs.ApprovingStatus = model.ReelApprovingStatusApproved
 
-	reelBaseInfo, approveRecord, err := reels.ReelDashboardHandlerService().ApprovingArticleStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
+	reelBaseInfo, res, err := reels.ReelDashboardHandlerService().ApprovingReelStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -2466,7 +2466,7 @@ func (c *ReelController) ApprovingArticleStatusForDashboard(ctx *gin.Context) {
 
 	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{
 		"reel":     reelBaseInfo,
-		"approval": approveRecord,
+		"approval": res,
 	})
 }
 

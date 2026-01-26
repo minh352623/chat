@@ -208,9 +208,9 @@ func (n *notificationHandlerImpl) SendNotification(sendNotificationDto types.Not
 
 func (n *notificationHandlerImpl) SendDataToSocket(message map[string]interface{}) error {
 	url := fmt.Sprintf("%s/centrifugal/publish", global.Config.Service.GatewayUrl)
-	global.Logger.Info("SendDataToSocket", zap.Any("data", message))
-	global.Logger.Info("SendDataToSocket", zap.Any("url", url))
-	data, err := request.CallHttpWithInternal(request.RequestInternal{
+	//global.Logger.Info("SendDataToSocket", zap.Any("data", message))
+	//global.Logger.Info("SendDataToSocket", zap.Any("url", url))
+	_, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
 		Data:   message,
 		Method: http.MethodPost,
@@ -224,7 +224,7 @@ func (n *notificationHandlerImpl) SendDataToSocket(message map[string]interface{
 	//	global.Logger.Error("SendNotification", zap.Error(err))
 	//	return err
 	//}
-	global.Logger.Info("SendDataToSocket sent", zap.Any("data", data))
+	//global.Logger.Info("SendDataToSocket sent", zap.Any("data", data))
 	return nil
 }
 
