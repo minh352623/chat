@@ -170,7 +170,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 				}
 				for _, scheduledReel := range scheduledReels {
 
-					parseToReelBaseInfo := mappedScheduleToReelBaseInfo(scheduledReel)
+					parseToReelBaseInfo := reel.mappedScheduleToReelBaseInfo(ctx, scheduledReel)
 					if parseToReelBaseInfo != nil {
 						reels = append(reels, *parseToReelBaseInfo)
 					} else {
@@ -228,7 +228,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	return reelsResponse, nil
 }
 
-func mappedScheduleToReelBaseInfo(scheduledReel model.ReelSchedule) *model.ReelBaseInfo {
+func (reel *reelInfoServiceImpl) mappedScheduleToReelBaseInfo(ctx context.Context, scheduledReel model.ReelSchedule) *model.ReelBaseInfo {
 	scheduleMetadata := scheduledReel.Metadata
 	if scheduleMetadata != nil {
 		media := model.Media{
@@ -260,6 +260,12 @@ func mappedScheduleToReelBaseInfo(scheduledReel model.ReelSchedule) *model.ReelB
 			IsInternalOwner:    &isInternalUser,
 		}
 	} else {
+		if scheduledReel.ReelID != "" {
+			reelBaseInfo, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, scheduledReel.ReelID, &scheduledReel.CreatedBy, nil)
+			if err == nil {
+				return &reelBaseInfo.ReelBaseInfo
+			}
+		}
 		return nil
 	}
 }

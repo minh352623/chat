@@ -5355,6 +5355,9 @@ paths:
         name: page_size
         type: integer
       - in: query
+        name: platform
+        type: string
+      - in: query
         name: search
         type: string
       - in: query

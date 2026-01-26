@@ -369,10 +369,11 @@ func (s *reelScheduleServiceImpl) publishReel(ctx context.Context, schedule mode
 		if err != nil {
 			global.Logger.Error("Failed to update PeerTube video privacy", zap.Error(err))
 		} else {
-			err := s.reelRepo.UpdateReelByID(ctx, schedule.ReelID, model.ReelBaseInfo{
-				Status:    model.Published,
-				UpdatedAt: time.Now(),
-			})
+			reel.Status = model.Published
+			reel.UpdatedAt = time.Now()
+			reel.ScheduledAt = &schedule.ScheduledAt
+
+			err := s.reelRepo.UpdateReelByID(ctx, schedule.ReelID, reel)
 			if err != nil {
 				return fmt.Errorf("failed to update reel status to published: %w", err)
 			}
@@ -418,6 +419,7 @@ func (s *reelScheduleServiceImpl) CreateReelFromImport(ctx context.Context, impo
 		ApprovingStatus:    model.ReelApprovingStatusApproved,
 		NotificationStatus: model.NotificationSendStatusSent,
 		Type:               model.PostReelType,
+		ScheduledAt:        &importSchedule.ScheduledAt,
 	}
 
 	videoDetails, err := s.peertube.WaitForVideoReady(ctx, importSchedule.Metadata.VideoUUID, token)
