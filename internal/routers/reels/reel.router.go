@@ -51,6 +51,8 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 	sysDashboardRouter := Router.Group("reels/dashboard")
 	sysDashboardRouter.Use(middlewares.JWTAuth())
 	{
+		sysDashboardRouter.GET("/:id", reels.Reels.ReelsByID)
+		sysDashboardRouter.GET("/by-ids", reels.Reels.ReelsByIDs)
 		sysDashboardRouter.GET("", reels.Reels.ListsForDashboard)
 		sysDashboardRouter.POST("", reels.Reels.CreateReelForDashboard)
 		sysDashboardRouter.POST("/article", reels.Reels.CreateArticleForDashboard)
@@ -84,11 +86,5 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		reelScheduleRouter.GET("/:id", reels.ReelSchedules.GetReelScheduleDetail)
 		reelScheduleRouter.PUT("/:id", reels.ReelSchedules.UpdateReelSchedule)
 		reelScheduleRouter.DELETE("/:id", reels.ReelSchedules.DeleteReelSchedule)
-	}
-
-	reelBasicRouter := Router.Group("reels")
-	reelBasicRouter.Use(middlewares.BasicAuthMiddleware())
-	{
-		reelBasicRouter.POST("/by-ids", reels.Reels.ReelsByIDs)
 	}
 }

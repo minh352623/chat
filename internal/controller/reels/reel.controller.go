@@ -2263,20 +2263,63 @@ func (c *ReelController) DeleteReel(ctx *gin.Context) {
 	})
 }
 
+// ReelsByID godoc
+// @Summary Get reels by IDs
+// @Description Retrieve multiple reels by their IDs using Bearer security
+// @Tags Dashboard - Reel
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Reel id"
+// @Success 200 {object} response.ResponseData{data=model.ReelResponse}
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/{id} [get]
+func (c *ReelController) ReelsByID(ctx *gin.Context) {
+	userInfo, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	reelID := ctx.Param("id")
+
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	uid := userInfo.Sub.String()
+	reelsResponse, err := reels.ReelInfoService().GetReelByIDForDashboard(ctx, reelID, &uid, apiKey)
+	if reelsResponse == nil {
+		response.ErrorResponse(ctx, response.InternalServerError, "Failed to retrieve reels")
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, reelsResponse)
+}
+
 // ReelsByIDs godoc
 // @Summary Get reels by IDs
 // @Description Retrieve multiple reels by their IDs using BasicAuth security
 // @Tags Admin - Reels
 // @Accept json
 // @Produce json
-// @Security BasicAuth
+// @Security bearerToken
 // @Param ids body []string true "Array of reel IDs"
 // @Success 200 {object} response.ResponseData{data=[]model.ReelResponse}
 // @Failure 400 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /reels/by-ids [post]
+// @Router /reels/dashboard/by-ids [post]
 func (c *ReelController) ReelsByIDs(ctx *gin.Context) {
+	_, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
 	var req struct {
 		IDs []string `json:"ids" binding:"required,min=1"`
 	}
