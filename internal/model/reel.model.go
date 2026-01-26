@@ -399,6 +399,7 @@ type ReelBaseInfo struct {
 	ApprovingStatus    ReelApprovingStatus    `bson:"approving_status" json:"approving_status"`
 	Participants       []string               `json:"participants" bson:"participants"`
 	IsAllowComment     bool                   `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
+	IsHidden           bool                   `json:"is_hidden" bson:"is_hidden"`
 	CreatedAt          time.Time              `bson:"created_at" json:"created_at"`
 	UpdatedAt          time.Time              `bson:"updated_at" json:"updated_at"`
 	UpdatedBy          *string                `bson:"updated_by" json:"updated_by"`

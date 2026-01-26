@@ -126,6 +126,10 @@ func InitServiceInterface() {
 
 	reels.InitReelService(reelImpl.NewReelInfoServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelHandlerServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelCacheService(redis.RedisService()), reelNotificationService, reelScheduleService, reelImpl.NewReelDashboardInfoServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelDashboardHandlerServiceImpl(reelRepo, peerTubeRepo))
 
+	// Initialize Video Report Service
+	videoReportRepo := repo.NewVideoReportRepository(db)
+	reels.InitVideoReportService(reelImpl.NewVideoReportServiceImpl(videoReportRepo, reelRepo))
+
 	cbfService := recommendationImpl.NewCBFService(newKeywordStatsRepo, newKeywordRelationRepo, newSimilarityMatrixRepo)
 	cfService := recommendationImpl.NewCFService(newKeywordStatsRepo, newKeywordRelationRepo, newUserProfileRepo, newSearchHistoryRepo)
 	keywordLoggingService := recommendationImpl.NewKeywordLoggingService(newSearchHistoryRepo, newKeywordStatsRepo, newUserProfileRepo, cbfService, cfService)
