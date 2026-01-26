@@ -615,7 +615,9 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 					}
 				}
 			} else {
-				owner, err = user.UserService().GetUserByID(ctx, videoDetails.OwnerID, apiKey)
+				if apiKey != "" {
+					owner, err = user.UserService().GetUserByID(ctx, videoDetails.OwnerID, apiKey)
+				}
 			}
 			if owner != nil {
 				reelResponse.OwnerID = owner.ID.String()
