@@ -48,6 +48,14 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		reelCommentsRouter.POST("/read-all", reels.Reels.MarkAllReelNotificationsAsRead)
 	}
 
+	// User Video Report Routes
+	reelReportsRouter := Router.Group("reels")
+	reelReportsRouter.Use(middlewares.JwtAuthMiddleware())
+	{
+		reelReportsRouter.GET("/report-reasons", reels.VideoReports.ListReportReasonsForUser)
+		reelReportsRouter.POST("/reports", reels.VideoReports.CreateVideoReport)
+	}
+
 	sysDashboardRouter := Router.Group("reels/dashboard")
 	sysDashboardRouter.Use(middlewares.JWTAuth())
 	{
@@ -64,6 +72,21 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		sysDashboardRouter.POST("/publish-batch", reels.Reels.PublishReelsStatus)
 		sysDashboardRouter.GET("/pending", reels.Reels.GetPendingReels)
 		sysDashboardRouter.POST("/article/approve", reels.Reels.ApprovingArticleStatusForDashboard)
+
+		// Video Report Management - Report Reasons
+		sysDashboardRouter.POST("/report-reasons", reels.VideoReports.CreateReportReason)
+		sysDashboardRouter.GET("/report-reasons", reels.VideoReports.ListReportReasons)
+		sysDashboardRouter.GET("/report-reasons/:id", reels.VideoReports.GetReportReasonByID)
+		sysDashboardRouter.PUT("/report-reasons/:id", reels.VideoReports.UpdateReportReason)
+		sysDashboardRouter.DELETE("/report-reasons/:id", reels.VideoReports.DeleteReportReason)
+
+		// Video Report Management - Reported Videos
+		sysDashboardRouter.GET("/reported-videos", reels.VideoReports.GetReportedVideosGrouped)
+		sysDashboardRouter.GET("/reported-videos/:id/reports", reels.VideoReports.GetReportsByVideoID)
+
+		// Video Hidden Status Management
+		sysDashboardRouter.PUT("/videos/:id/hidden", reels.VideoReports.UpdateVideoHiddenStatus)
+		sysDashboardRouter.PUT("/videos/hidden-batch", reels.VideoReports.UpdateMultipleVideosHiddenStatus)
 	}
 
 	reelAdminRouter := Router.Group("reels/admin")

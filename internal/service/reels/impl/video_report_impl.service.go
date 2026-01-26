@@ -1,0 +1,278 @@
+package impl
+
+import (
+	"context"
+	"ecom/global"
+	"ecom/internal/model"
+	"ecom/internal/repo"
+	"ecom/internal/service/logs"
+	"ecom/internal/service/reels"
+	"fmt"
+	"time"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.uber.org/zap"
+)
+
+type videoReportServiceImpl struct {
+	videoReportRepo repo.IVideoReportRepository
+	reelRepo        repo.IReelRepository
+}
+
+func NewVideoReportServiceImpl(
+	videoReportRepo repo.IVideoReportRepository,
+	reelRepo repo.IReelRepository,
+) reels.IVideoReportService {
+	return &videoReportServiceImpl{
+		videoReportRepo: videoReportRepo,
+		reelRepo:        reelRepo,
+	}
+}
+
+// Report Reasons Implementation
+
+func (s *videoReportServiceImpl) CreateReportReason(ctx context.Context, args model.CreateReportReasonArgs) (*model.ReportReason, error) {
+	reason := model.ReportReason{
+		Title:       args.Title,
+		Description: args.Description,
+		IsActive:    true,
+		CreatedAt:   time.Now(),
+		UpdatedAt:   time.Now(),
+	}
+
+	created, err := s.videoReportRepo.CreateReportReason(ctx, reason)
+	if err != nil {
+		global.Logger.Error("Failed to create report reason", zap.Error(err))
+		return nil, err
+	}
+
+	return &created, nil
+}
+
+func (s *videoReportServiceImpl) UpdateReportReason(ctx context.Context, reasonID string, args model.UpdateReportReasonArgs) (*model.ReportReason, error) {
+	objectID, err := bson.ObjectIDFromHex(reasonID)
+	if err != nil {
+		return nil, fmt.Errorf("invalid reason ID: %w", err)
+	}
+
+	update := bson.M{}
+	if args.Title != nil {
+		update["title"] = *args.Title
+	}
+	if args.Description != nil {
+		update["description"] = *args.Description
+	}
+	if args.IsActive != nil {
+		update["is_active"] = *args.IsActive
+	}
+
+	if len(update) == 0 {
+		return nil, fmt.Errorf("no fields to update")
+	}
+
+	err = s.videoReportRepo.UpdateReportReason(ctx, objectID, update)
+	if err != nil {
+		global.Logger.Error("Failed to update report reason", zap.Error(err))
+		return nil, err
+	}
+
+	return s.GetReportReasonByID(ctx, reasonID)
+}
+
+func (s *videoReportServiceImpl) DeleteReportReason(ctx context.Context, reasonID string) error {
+	objectID, err := bson.ObjectIDFromHex(reasonID)
+	if err != nil {
+		return fmt.Errorf("invalid reason ID: %w", err)
+	}
+
+	return s.videoReportRepo.DeleteReportReason(ctx, objectID)
+}
+
+func (s *videoReportServiceImpl) GetReportReasonByID(ctx context.Context, reasonID string) (*model.ReportReason, error) {
+	objectID, err := bson.ObjectIDFromHex(reasonID)
+	if err != nil {
+		return nil, fmt.Errorf("invalid reason ID: %w", err)
+	}
+
+	reason, err := s.videoReportRepo.FindReportReasonByID(ctx, objectID)
+	if err != nil {
+		return nil, err
+	}
+
+	return &reason, nil
+}
+
+func (s *videoReportServiceImpl) ListReportReasons(ctx context.Context, params model.ReportReasonCursorParams) (*model.ReportReasonCursorResponse, error) {
+	return s.videoReportRepo.GetReportReasonsWithCursor(ctx, params)
+}
+
+// Video Reports Implementation
+
+func (s *videoReportServiceImpl) CreateVideoReport(ctx context.Context, userID string, args model.CreateVideoReportArgs) (*model.VideoReport, error) {
+	// Validate that the video exists
+	_, err := s.reelRepo.FindOneByID(ctx, args.VideoID, &bson.M{})
+	if err != nil {
+		return nil, fmt.Errorf("video not found: %w", err)
+	}
+
+	// Validate that the reason exists
+	reasonID, err := bson.ObjectIDFromHex(args.ReasonID)
+	if err != nil {
+		return nil, fmt.Errorf("invalid reason ID: %w", err)
+	}
+
+	_, err = s.videoReportRepo.FindReportReasonByID(ctx, reasonID)
+	if err != nil {
+		return nil, fmt.Errorf("report reason not found: %w", err)
+	}
+
+	report := model.VideoReport{
+		VideoID:      args.VideoID,
+		ReasonID:     args.ReasonID,
+		UserReporter: userID,
+		Description:  args.Description,
+		Status:       model.ReportStatusPending,
+		CreatedAt:    time.Now(),
+		UpdatedAt:    time.Now(),
+	}
+
+	created, err := s.videoReportRepo.CreateVideoReport(ctx, report)
+	if err != nil {
+		global.Logger.Error("Failed to create video report", zap.Error(err))
+		return nil, err
+	}
+
+	// Log the action
+	logs.LogService().CreateLog(ctx, model.Log{
+		Who:    userID,
+		Action: model.LogActionCreateVideoReport,
+		After: map[string]interface{}{
+			"video_id":  args.VideoID,
+			"reason_id": args.ReasonID,
+			"report_id": created.ID.Hex(),
+		},
+	})
+
+	return &created, nil
+}
+
+func (s *videoReportServiceImpl) GetVideoReportByID(ctx context.Context, reportID string) (*model.VideoReportDetail, error) {
+	objectID, err := bson.ObjectIDFromHex(reportID)
+	if err != nil {
+		return nil, fmt.Errorf("invalid report ID: %w", err)
+	}
+
+	report, err := s.videoReportRepo.FindVideoReportByID(ctx, objectID)
+	if err != nil {
+		return nil, err
+	}
+
+	detail := &model.VideoReportDetail{
+		VideoReport: report,
+	}
+
+	// Get reason info
+	reasonID, err := bson.ObjectIDFromHex(report.ReasonID)
+	if err == nil {
+		reason, err := s.videoReportRepo.FindReportReasonByID(ctx, reasonID)
+		if err == nil {
+			detail.Reason = &reason
+		}
+	}
+
+	return detail, nil
+}
+
+func (s *videoReportServiceImpl) GetReportsByVideoID(ctx context.Context, videoID string) (*model.VideoReportDetailWithVideoInfo, error) {
+	reports, err := s.videoReportRepo.FindVideoReportsByVideoID(ctx, videoID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Get video info once for all reports (same video)
+	var videoInfo *model.ReelBaseInfo
+	video, err := s.reelRepo.FindOneByID(ctx, videoID, &bson.M{})
+	if err == nil {
+		videoInfo = &video
+	}
+
+	var details []model.VideoReportDetail
+	for _, report := range reports {
+		detail := model.VideoReportDetail{
+			VideoReport: report,
+		}
+
+		// Get reason info
+		reasonID, err := bson.ObjectIDFromHex(report.ReasonID)
+		if err == nil {
+			reason, err := s.videoReportRepo.FindReportReasonByID(ctx, reasonID)
+			if err == nil {
+				detail.Reason = &reason
+			}
+		}
+
+		details = append(details, detail)
+	}
+
+	return &model.VideoReportDetailWithVideoInfo{
+		Reports:   details,
+		VideoInfo: videoInfo,
+	}, nil
+}
+
+func (s *videoReportServiceImpl) GetReportedVideosGrouped(ctx context.Context, params model.ReportedVideosGroupPaginationParams) (*model.ReportedVideosGroupCursorResponse, error) {
+	return s.videoReportRepo.GetReportedVideosGroupedWithCursor(ctx, params)
+}
+
+// Video Hidden Status Implementation
+
+func (s *videoReportServiceImpl) UpdateVideoHiddenStatus(ctx context.Context, videoID string, isHidden bool, userID string) error {
+	// Validate that the video exists
+	video, err := s.reelRepo.FindOneByID(ctx, videoID, &bson.M{})
+	if err != nil {
+		return fmt.Errorf("video not found: %w", err)
+	}
+
+	err = s.videoReportRepo.UpdateVideoHiddenStatus(ctx, videoID, isHidden)
+	if err != nil {
+		global.Logger.Error("Failed to update video hidden status", zap.Error(err))
+		return err
+	}
+
+	// Log the action
+	logs.LogService().CreateLog(ctx, model.Log{
+		Who:    userID,
+		Action: model.LogActionUpdateVideoHiddenStatus,
+		Before: map[string]interface{}{
+			"video_id":  videoID,
+			"is_hidden": video.IsHidden,
+		},
+		After: map[string]interface{}{
+			"video_id":  videoID,
+			"is_hidden": isHidden,
+		},
+	})
+
+	return nil
+}
+
+func (s *videoReportServiceImpl) UpdateMultipleVideosHiddenStatus(ctx context.Context, args model.UpdateVideoHiddenStatusArgs, userID string) ([]model.UpdateVideoHiddenStatusResponse, error) {
+	responses, err := s.videoReportRepo.UpdateMultipleVideosHiddenStatus(ctx, args.VideoIDs, args.IsHidden)
+	if err != nil {
+		global.Logger.Error("Failed to update multiple videos hidden status", zap.Error(err))
+		return nil, err
+	}
+
+	// Log the action
+	logs.LogService().CreateLog(ctx, model.Log{
+		Who:    userID,
+		Action: model.LogActionUpdateMultipleVideosHiddenStatus,
+		After: map[string]interface{}{
+			"video_ids": args.VideoIDs,
+			"is_hidden": args.IsHidden,
+			"responses": responses,
+		},
+	})
+
+	return responses, nil
+}
