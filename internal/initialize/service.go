@@ -49,6 +49,9 @@ import (
 
 	"ecom/internal/service/crawler"
 	crawlerImpl "ecom/internal/service/crawler/impl"
+
+	"ecom/internal/service/categories"
+	categoryImpl "ecom/internal/service/categories/impl"
 )
 
 func InitServiceInterface() {
@@ -136,4 +139,6 @@ func InitServiceInterface() {
 
 	// Initialize crawler service
 	crawler.InitCrawlerService(crawlerImpl.NewCrawlerService())
+
+	categories.InitCategoryInfo(categoryImpl.NewCategoryInfoImpl(cmsClient))
 }

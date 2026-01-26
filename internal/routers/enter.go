@@ -3,6 +3,7 @@ package routers
 import (
 	"ecom/internal/routers/activities"
 	"ecom/internal/routers/application"
+	"ecom/internal/routers/categories"
 	chatroom "ecom/internal/routers/chat_room"
 	"ecom/internal/routers/comment"
 	"ecom/internal/routers/contacts"
@@ -34,6 +35,7 @@ type RouterGroup struct {
 	RecommendationRouterGroup recommendation.RecommendationRouterGroup
 	CrawlerRouterGroup        crawler.CrawlerRouterGroup
 	ApplicationRouterGroup    application.ApplicationRouter
+	CategoryRouterGroup       categories.CategoryRouterGroup
 }
 
 var RouterGroupApp = new(RouterGroup)
