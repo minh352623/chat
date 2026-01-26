@@ -10,6 +10,19 @@ import (
 )
 
 type (
+	IReelDashboardInfoService interface {
+		GetReelsWithCursorForDashboard(ctx context.Context, userID string, cursorParams model.ReelPaginationParams, userInfo model.JwtPayloadKc) (*model.ReelPaginationResponse, error)
+		GetReelByIDForDashboard(ctx context.Context, reelID string, userID *string, apiKey string) (*model.ReelResponse, error)
+		StatsOverview(ctx context.Context) (*model.StatsVideos, error)
+	}
+
+	IReelDashboardHandlerService interface {
+		ApprovingReelStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error)
+		CreateReelForDashboard(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKeys []string) (*model.ReelResponse, error)
+		CreateArticleForDashboard(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKey string) (*model.ReelResponse, error)
+		ApprovingArticleStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error)
+	}
+
 	IReelInfoService interface {
 		ConvertPeerTubeCommentToCommentReply(ptComment *model.PeerTubeComment) model.ReelSimpleComment
 		GetReelByID(ctx context.Context, reelID string, userID string, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelResponse, error)
@@ -21,11 +34,8 @@ type (
 		GetReelCommentByID(ctx context.Context, reelID string, commentID int, apiKey string, userInfo *model.JwtPayloadKc, limit int, cursor *string) (model.ReelCommentRepliesResponse, error)
 		GetMyReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, userInfo model.JwtPayloadKc) (*model.ReelCursorResponse, error)
 		GetUserLikedReels(ctx context.Context, userID string, apiKey string, pagination interface{}, userInfo model.JwtPayloadKc) (interface{}, error)
-		StatsOverview(ctx context.Context) (*model.StatsVideos, error)
 		ReelsWithCursor(ctx context.Context, params model.ReelCursorParams, apiKey string, userID *string, userMapping *model.PeerTubeUserMapping) (*model.ReelCursorResponse, error)
-		GetReelsWithCursorForDashboard(ctx context.Context, userID string, cursorParams model.ReelPaginationParams, userInfo model.JwtPayloadKc) (*model.ReelPaginationResponse, error)
 		ReelsByIDs(ctx context.Context, ids []string) []*model.ReelResponse
-		GetReelByIDForDashboard(ctx context.Context, reelID string, userID *string, apiKey string) (*model.ReelResponse, error)
 	}
 
 	IReelHandlerService interface {
@@ -45,10 +55,6 @@ type (
 		MarkCommentNotificationAsRead(ctx context.Context, commentIDs []int, userID string) error
 		MarkAllReelNotificationsAsRead(ctx context.Context, reelID string, userID string) (int64, error)
 		MigratePeerTubeVideosToMongo(ctx context.Context, apiKey string) (int, int, error)
-		ApprovingReelStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error)
-		CreateReelForDashboard(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKeys []string) (*model.ReelResponse, error)
-		CreateArticleForDashboard(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKey string) (*model.ReelResponse, error)
-		ApprovingArticleStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error)
 	}
 
 	IReelCacheService interface {
@@ -87,19 +93,23 @@ type (
 )
 
 var (
-	localReelInfoService         IReelInfoService
-	localReelHandlerService      IReelHandlerService
-	localReelCacheService        IReelCacheService
-	localReelNotificationService IReelNotificationService
-	localReelScheduleService     IReelScheduleService
+	localReelInfoService             IReelInfoService
+	localReelHandlerService          IReelHandlerService
+	localReelCacheService            IReelCacheService
+	localReelNotificationService     IReelNotificationService
+	localReelScheduleService         IReelScheduleService
+	localReelDashboardInfoService    IReelDashboardInfoService
+	localReelDashboardHandlerService IReelDashboardHandlerService
 )
 
-func InitReelService(info IReelInfoService, handler IReelHandlerService, cache IReelCacheService, notification IReelNotificationService, schedule IReelScheduleService) {
+func InitReelService(info IReelInfoService, handler IReelHandlerService, cache IReelCacheService, notification IReelNotificationService, schedule IReelScheduleService, dashboardInfo IReelDashboardInfoService, dashboardHandler IReelDashboardHandlerService) {
 	localReelInfoService = info
 	localReelHandlerService = handler
 	localReelCacheService = cache
 	localReelNotificationService = notification
 	localReelScheduleService = schedule
+	localReelDashboardInfoService = dashboardInfo
+	localReelDashboardHandlerService = dashboardHandler
 }
 
 func ReelInfoService() IReelInfoService {
@@ -135,4 +145,18 @@ func ReelScheduleService() IReelScheduleService {
 		panic("IReelScheduleService not initialized")
 	}
 	return localReelScheduleService
+}
+
+func ReelDashboardInfoService() IReelDashboardInfoService {
+	if localReelDashboardInfoService == nil {
+		panic("IReelDashboardInfoService not initialized")
+	}
+	return localReelDashboardInfoService
+}
+
+func ReelDashboardHandlerService() IReelDashboardHandlerService {
+	if localReelDashboardHandlerService == nil {
+		panic("IReelDashboardHandlerService not initialized")
+	}
+	return localReelDashboardHandlerService
 }

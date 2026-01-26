@@ -37,6 +37,16 @@ func NewReelInfoServiceImpl(
 	}
 }
 
+func NewReelDashboardInfoServiceImpl(
+	reelRepo repo.IReelRepository,
+	peerTubeService peertube.IPeerTubeService,
+) reels.IReelDashboardInfoService {
+	return &reelInfoServiceImpl{
+		reelRepo:        reelRepo,
+		peerTubeService: peerTubeService,
+	}
+}
+
 func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Context, userID string, cursorParams model.ReelPaginationParams, userInfo model.JwtPayloadKc) (*model.ReelPaginationResponse, error) {
 	if cursorParams.PageSize == nil {
 		pageSize := 10
