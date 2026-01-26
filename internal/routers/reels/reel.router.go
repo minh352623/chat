@@ -53,6 +53,7 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 	{
 		sysDashboardRouter.GET("/:id", reels.Reels.ReelsByID)
 		sysDashboardRouter.GET("/by-ids", reels.Reels.ReelsByIDs)
+		sysDashboardRouter.GET("/approving-status-types", reels.Reels.GetApprovingStatusTypes)
 		sysDashboardRouter.GET("", reels.Reels.ListsForDashboard)
 		sysDashboardRouter.POST("", reels.Reels.CreateReelForDashboard)
 		sysDashboardRouter.POST("/article", reels.Reels.CreateArticleForDashboard)

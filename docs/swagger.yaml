@@ -176,6 +176,13 @@ definitions:
     required:
     - reel_id
     type: object
+  model.ApprovingStatusType:
+    properties:
+      name:
+        type: string
+      slug:
+        type: string
+    type: object
   model.AuthorBaseInfoDto:
     properties:
       avatar:
@@ -1195,11 +1202,13 @@ definitions:
     - pending
     - approved
     - rejected
+    - draft
     type: string
     x-enum-varnames:
     - ReelApprovingStatusPending
     - ReelApprovingStatusApproved
     - ReelApprovingStatusRejected
+    - ReelApprovingStatusDraft
   model.ReelBaseInfo:
     properties:
       approving_status:
@@ -4619,6 +4628,7 @@ paths:
         - pending
         - approved
         - rejected
+        - draft
         in: query
         name: approving_status
         type: string
@@ -4626,6 +4636,7 @@ paths:
         - ReelApprovingStatusPending
         - ReelApprovingStatusApproved
         - ReelApprovingStatusRejected
+        - ReelApprovingStatusDraft
       - in: query
         name: cursor
         type: string
@@ -5316,6 +5327,7 @@ paths:
         - pending
         - approved
         - rejected
+        - draft
         in: query
         name: approving_status
         type: string
@@ -5323,6 +5335,7 @@ paths:
         - ReelApprovingStatusPending
         - ReelApprovingStatusApproved
         - ReelApprovingStatusRejected
+        - ReelApprovingStatusDraft
       - default: 1
         in: query
         name: page
@@ -5806,6 +5819,7 @@ paths:
         - pending
         - approved
         - rejected
+        - draft
         in: query
         name: approving_status
         type: string
@@ -5813,6 +5827,7 @@ paths:
         - ReelApprovingStatusPending
         - ReelApprovingStatusApproved
         - ReelApprovingStatusRejected
+        - ReelApprovingStatusDraft
       - in: query
         name: cursor
         type: string
@@ -6024,6 +6039,38 @@ paths:
       security:
       - bearerToken: []
       summary: Approve multiple reels
+      tags:
+      - Dashboard - Reels
+  /reels/dashboard/approving-status-types:
+    get:
+      consumes:
+      - application/json
+      description: Get list of approving status types with name and slug
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/model.ApprovingStatusType'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get approving status types
       tags:
       - Dashboard - Reels
   /reels/dashboard/article:
@@ -6527,6 +6574,7 @@ paths:
         - pending
         - approved
         - rejected
+        - draft
         in: query
         name: approving_status
         type: string
@@ -6534,6 +6582,7 @@ paths:
         - ReelApprovingStatusPending
         - ReelApprovingStatusApproved
         - ReelApprovingStatusRejected
+        - ReelApprovingStatusDraft
       - in: query
         name: cursor
         type: string
@@ -6628,6 +6677,7 @@ paths:
         - pending
         - approved
         - rejected
+        - draft
         in: query
         name: approving_status
         type: string
@@ -6635,6 +6685,7 @@ paths:
         - ReelApprovingStatusPending
         - ReelApprovingStatusApproved
         - ReelApprovingStatusRejected
+        - ReelApprovingStatusDraft
       - in: query
         name: cursor
         type: string

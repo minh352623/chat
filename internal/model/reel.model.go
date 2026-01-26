@@ -13,7 +13,13 @@ const (
 	ReelApprovingStatusPending  ReelApprovingStatus = "pending"
 	ReelApprovingStatusApproved ReelApprovingStatus = "approved"
 	ReelApprovingStatusRejected ReelApprovingStatus = "rejected"
+	ReelApprovingStatusDraft    ReelApprovingStatus = "draft"
 )
+
+type ApprovingStatusType struct {
+	Name string `json:"name"`
+	Slug string `json:"slug"`
+}
 
 type ReelStatus string
 
