@@ -525,6 +525,15 @@ func (reel *reelInfoServiceImpl) GetReelByIDForUser(ctx context.Context, reelID 
 	return reelResponse, nil
 }
 
+func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, reelID string, userID *string, apiKey string) (*model.ReelResponse, error) {
+	reelResponse, err := reel.reelRepo.GetReelResponseFromDB(ctx, reelID, userID, apiKey, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return reelResponse, nil
+}
+
 func (reel *reelInfoServiceImpl) GetReelByID(ctx context.Context, reelID string, userID string, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelResponse, error) {
 	var (
 		wg            sync.WaitGroup

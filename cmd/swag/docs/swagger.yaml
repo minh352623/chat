@@ -5701,51 +5701,6 @@ paths:
       summary: Approved reels status
       tags:
       - Admin - Reels
-  /reels/by-ids:
-    post:
-      consumes:
-      - application/json
-      description: Retrieve multiple reels by their IDs using BasicAuth security
-      parameters:
-      - description: Array of reel IDs
-        in: body
-        name: ids
-        required: true
-        schema:
-          items:
-            type: string
-          type: array
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/response.ResponseData'
-            - properties:
-                data:
-                  items:
-                    $ref: '#/definitions/model.ReelResponse'
-                  type: array
-              type: object
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-      security:
-      - BasicAuth: []
-      summary: Get reels by IDs
-      tags:
-      - Admin - Reels
   /reels/comments/notifications/read:
     post:
       consumes:
@@ -5975,6 +5930,46 @@ paths:
       summary: Create a new reel
       tags:
       - Dashboard - Reels
+  /reels/dashboard/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve multiple reels by their IDs using Bearer security
+      parameters:
+      - description: Reel id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.ReelResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get reels by IDs
+      tags:
+      - Dashboard - Reel
   /reels/dashboard/approve:
     post:
       consumes:
@@ -6116,6 +6111,51 @@ paths:
       summary: Approve or reject an article reel
       tags:
       - Dashboard - Reels
+  /reels/dashboard/by-ids:
+    post:
+      consumes:
+      - application/json
+      description: Retrieve multiple reels by their IDs using BasicAuth security
+      parameters:
+      - description: Array of reel IDs
+        in: body
+        name: ids
+        required: true
+        schema:
+          items:
+            type: string
+          type: array
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/model.ReelResponse'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get reels by IDs
+      tags:
+      - Admin - Reels
   /reels/dashboard/publish-batch:
     post:
       consumes:
