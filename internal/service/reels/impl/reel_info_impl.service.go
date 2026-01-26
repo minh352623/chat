@@ -199,6 +199,8 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 
 			switch cursorParams.ApprovingStatus {
 			case model.ReelApprovingStatusPending:
+				listReels[idx].ReelBaseInfo = reelInfo
+				break
 			case model.ReelApprovingStatusScheduled:
 				listReels[idx].ReelBaseInfo = reelInfo
 				break
