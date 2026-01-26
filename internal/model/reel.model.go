@@ -357,6 +357,7 @@ type ReelPaginationParams struct {
 	Status          ReelStatus          `form:"status" json:"status,omitempty"`
 	Sort            *string             `form:"sort" json:"sort,omitempty"`
 	Search          *string             `form:"search" json:"search,omitempty"`
+	Platform        *string             `form:"platform" json:"platform,omitempty"`
 	Sorted          *ReelSort           `form:"sorted" json:"sorted,omitempty"`
 }
 

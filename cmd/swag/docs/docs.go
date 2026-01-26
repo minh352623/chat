@@ -4499,6 +4499,11 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "name": "platform",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
                         "name": "search",
                         "in": "query"
                     },
