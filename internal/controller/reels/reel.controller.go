@@ -64,7 +64,20 @@ func (c *ReelController) ListsForDashboard(ctx *gin.Context) {
 
 	userID := userInfo.Sub.String()
 	var res *model.ReelPaginationResponse
-	res, err = reels.ReelDashboardInfoService().GetReelsWithCursorForDashboard(ctx, userID, cursorParams, *userInfo)
+
+	if cursorParams.ApprovingStatus != "" {
+		switch cursorParams.ApprovingStatus {
+		case model.ReelApprovingStatusPending:
+		case model.ReelApprovingStatusApproved:
+		case model.ReelApprovingStatusRejected:
+		case model.ReelApprovingStatusScheduled:
+			break
+		default:
+			cursorParams.Status = model.Published
+			break
+		}
+	}
+	res, err = reels.ReelDashboardInfoService().GetReelsWithCursorForDashboard(ctx, userID, cursorParams)
 
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
@@ -2482,6 +2495,14 @@ func (c *ReelController) GetApprovingStatusTypes(ctx *gin.Context) {
 		{
 			Name: "Draft",
 			Slug: string(model.ReelApprovingStatusDraft),
+		},
+		{
+			Name: "Published",
+			Slug: string(model.Published),
+		},
+		{
+			Name: "Scheduled",
+			Slug: string(model.ReelApprovingStatusScheduled),
 		},
 	}
 

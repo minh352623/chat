@@ -10,10 +10,11 @@ import (
 type ReelApprovingStatus string
 
 const (
-	ReelApprovingStatusPending  ReelApprovingStatus = "pending"
-	ReelApprovingStatusApproved ReelApprovingStatus = "approved"
-	ReelApprovingStatusRejected ReelApprovingStatus = "rejected"
-	ReelApprovingStatusDraft    ReelApprovingStatus = "draft"
+	ReelApprovingStatusPending   ReelApprovingStatus = "pending"
+	ReelApprovingStatusApproved  ReelApprovingStatus = "approved"
+	ReelApprovingStatusRejected  ReelApprovingStatus = "rejected"
+	ReelApprovingStatusDraft     ReelApprovingStatus = "draft"
+	ReelApprovingStatusScheduled ReelApprovingStatus = "scheduled"
 )
 
 type ApprovingStatusType struct {
@@ -59,16 +60,17 @@ type ReelSchedule struct {
 }
 
 type ReelImportSchedule struct {
-	Title          string             `bson:"title" json:"title"`
-	Description    string             `bson:"description" json:"description,omitempty"`
-	Media          string             `bson:"media" json:"media"`
-	Thumbnail      string             `bson:"thumbnail" json:"thumbnail,omitempty"`
-	Tags           []string           `bson:"tags" json:"tags,omitempty"`
-	ScheduledAt    time.Time          `bson:"scheduled_at" json:"scheduled_at"`
-	IsAllowComment bool               `bson:"is_allow_comment" json:"is_allow_comment,omitempty"`
-	Status         ReelScheduleStatus `bson:"status" json:"status,omitempty"`
-	ShortUUID      string             `bson:"short_uuid" json:"short_uuid,omitempty"`
-	VideoUUID      uuid.UUID          `bson:"video_uuid" json:"video_uuid,omitempty"`
+	Title          string     `bson:"title" json:"title"`
+	Description    string     `bson:"description" json:"description,omitempty"`
+	Media          string     `bson:"media" json:"media"`
+	Content        string     `bson:"content" json:"content,omitempty"`
+	Thumbnail      string     `bson:"thumbnail" json:"thumbnail,omitempty"`
+	Tags           []string   `bson:"tags" json:"tags,omitempty"`
+	ScheduledAt    time.Time  `bson:"scheduled_at" json:"scheduled_at"`
+	IsAllowComment bool       `bson:"is_allow_comment" json:"is_allow_comment,omitempty"`
+	Status         ReelStatus `bson:"status" json:"status,omitempty"`
+	ShortUUID      string     `bson:"short_uuid" json:"short_uuid,omitempty"`
+	VideoUUID      uuid.UUID  `bson:"video_uuid" json:"video_uuid,omitempty"`
 }
 
 type CreateReelScheduleArgs struct {
@@ -82,14 +84,16 @@ type CreateReelScheduleItem struct {
 }
 
 type CreateReelImportItem struct {
-	Title          string    `json:"title" binding:"required"`
-	Description    string    `json:"description,omitempty"`
-	MediaURL       string    `json:"media" binding:"required,url"`
-	ThumbnailURL   string    `json:"thumbnail,omitempty"`
-	SoundURL       string    `json:"sound,omitempty"`
-	Tags           []string  `json:"tags,omitempty"`
-	ScheduledAt    time.Time `json:"scheduled_at" binding:"required"`
-	IsAllowComment bool      `json:"is_allow_comment"`
+	Title          string     `json:"title" binding:"required"`
+	Content        string     `json:"content" binding:"omitempty"`
+	Description    string     `json:"description,omitempty"`
+	MediaURL       string     `json:"media" binding:"required,url"`
+	ThumbnailURL   string     `json:"thumbnail,omitempty"`
+	Status         ReelStatus `json:"status,omitempty"`
+	SoundURL       string     `json:"sound,omitempty"`
+	Tags           []string   `json:"tags,omitempty"`
+	ScheduledAt    time.Time  `json:"scheduled_at" binding:"required"`
+	IsAllowComment bool       `json:"is_allow_comment"`
 }
 
 type CreateReelImportsBatchArgs struct {

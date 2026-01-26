@@ -4181,14 +4181,16 @@ const docTemplate = `{
                             "pending",
                             "approved",
                             "rejected",
-                            "draft"
+                            "draft",
+                            "scheduled"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
                             "ReelApprovingStatusPending",
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
-                            "ReelApprovingStatusDraft"
+                            "ReelApprovingStatusDraft",
+                            "ReelApprovingStatusScheduled"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -4469,14 +4471,16 @@ const docTemplate = `{
                             "pending",
                             "approved",
                             "rejected",
-                            "draft"
+                            "draft",
+                            "scheduled"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
                             "ReelApprovingStatusPending",
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
-                            "ReelApprovingStatusDraft"
+                            "ReelApprovingStatusDraft",
+                            "ReelApprovingStatusScheduled"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -5214,14 +5218,16 @@ const docTemplate = `{
                             "pending",
                             "approved",
                             "rejected",
-                            "draft"
+                            "draft",
+                            "scheduled"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
                             "ReelApprovingStatusPending",
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
-                            "ReelApprovingStatusDraft"
+                            "ReelApprovingStatusDraft",
+                            "ReelApprovingStatusScheduled"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -6412,14 +6418,16 @@ const docTemplate = `{
                             "pending",
                             "approved",
                             "rejected",
-                            "draft"
+                            "draft",
+                            "scheduled"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
                             "ReelApprovingStatusPending",
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
-                            "ReelApprovingStatusDraft"
+                            "ReelApprovingStatusDraft",
+                            "ReelApprovingStatusScheduled"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -6557,14 +6565,16 @@ const docTemplate = `{
                             "pending",
                             "approved",
                             "rejected",
-                            "draft"
+                            "draft",
+                            "scheduled"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
                             "ReelApprovingStatusPending",
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
-                            "ReelApprovingStatusDraft"
+                            "ReelApprovingStatusDraft",
+                            "ReelApprovingStatusScheduled"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -9076,6 +9086,9 @@ const docTemplate = `{
                 "title"
             ],
             "properties": {
+                "content": {
+                    "type": "string"
+                },
                 "description": {
                     "type": "string"
                 },
@@ -9090,6 +9103,9 @@ const docTemplate = `{
                 },
                 "sound": {
                     "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/model.ReelStatus"
                 },
                 "tags": {
                     "type": "array",
@@ -10022,13 +10038,15 @@ const docTemplate = `{
                 "pending",
                 "approved",
                 "rejected",
-                "draft"
+                "draft",
+                "scheduled"
             ],
             "x-enum-varnames": [
                 "ReelApprovingStatusPending",
                 "ReelApprovingStatusApproved",
                 "ReelApprovingStatusRejected",
-                "ReelApprovingStatusDraft"
+                "ReelApprovingStatusDraft",
+                "ReelApprovingStatusScheduled"
             ]
         },
         "model.ReelBaseInfo": {
@@ -10138,6 +10156,9 @@ const docTemplate = `{
         "model.ReelImportSchedule": {
             "type": "object",
             "properties": {
+                "content": {
+                    "type": "string"
+                },
                 "description": {
                     "type": "string"
                 },
@@ -10154,7 +10175,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "status": {
-                    "$ref": "#/definitions/model.ReelScheduleStatus"
+                    "$ref": "#/definitions/model.ReelStatus"
                 },
                 "tags": {
                     "type": "array",

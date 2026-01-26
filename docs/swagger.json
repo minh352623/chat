@@ -4170,14 +4170,16 @@
                             "pending",
                             "approved",
                             "rejected",
-                            "draft"
+                            "draft",
+                            "scheduled"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
                             "ReelApprovingStatusPending",
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
-                            "ReelApprovingStatusDraft"
+                            "ReelApprovingStatusDraft",
+                            "ReelApprovingStatusScheduled"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -4458,14 +4460,16 @@
                             "pending",
                             "approved",
                             "rejected",
-                            "draft"
+                            "draft",
+                            "scheduled"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
                             "ReelApprovingStatusPending",
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
-                            "ReelApprovingStatusDraft"
+                            "ReelApprovingStatusDraft",
+                            "ReelApprovingStatusScheduled"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -5203,14 +5207,16 @@
                             "pending",
                             "approved",
                             "rejected",
-                            "draft"
+                            "draft",
+                            "scheduled"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
                             "ReelApprovingStatusPending",
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
-                            "ReelApprovingStatusDraft"
+                            "ReelApprovingStatusDraft",
+                            "ReelApprovingStatusScheduled"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -6401,14 +6407,16 @@
                             "pending",
                             "approved",
                             "rejected",
-                            "draft"
+                            "draft",
+                            "scheduled"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
                             "ReelApprovingStatusPending",
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
-                            "ReelApprovingStatusDraft"
+                            "ReelApprovingStatusDraft",
+                            "ReelApprovingStatusScheduled"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -6546,14 +6554,16 @@
                             "pending",
                             "approved",
                             "rejected",
-                            "draft"
+                            "draft",
+                            "scheduled"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
                             "ReelApprovingStatusPending",
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
-                            "ReelApprovingStatusDraft"
+                            "ReelApprovingStatusDraft",
+                            "ReelApprovingStatusScheduled"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -9065,6 +9075,9 @@
                 "title"
             ],
             "properties": {
+                "content": {
+                    "type": "string"
+                },
                 "description": {
                     "type": "string"
                 },
@@ -9079,6 +9092,9 @@
                 },
                 "sound": {
                     "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/model.ReelStatus"
                 },
                 "tags": {
                     "type": "array",
@@ -10011,13 +10027,15 @@
                 "pending",
                 "approved",
                 "rejected",
-                "draft"
+                "draft",
+                "scheduled"
             ],
             "x-enum-varnames": [
                 "ReelApprovingStatusPending",
                 "ReelApprovingStatusApproved",
                 "ReelApprovingStatusRejected",
-                "ReelApprovingStatusDraft"
+                "ReelApprovingStatusDraft",
+                "ReelApprovingStatusScheduled"
             ]
         },
         "model.ReelBaseInfo": {
@@ -10127,6 +10145,9 @@
         "model.ReelImportSchedule": {
             "type": "object",
             "properties": {
+                "content": {
+                    "type": "string"
+                },
                 "description": {
                     "type": "string"
                 },
@@ -10143,7 +10164,7 @@
                     "type": "string"
                 },
                 "status": {
-                    "$ref": "#/definitions/model.ReelScheduleStatus"
+                    "$ref": "#/definitions/model.ReelStatus"
                 },
                 "tags": {
                     "type": "array",
