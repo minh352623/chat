@@ -261,7 +261,7 @@ func (reel *reelInfoServiceImpl) mappedScheduleToReelBaseInfo(ctx context.Contex
 		}
 	} else {
 		if scheduledReel.ReelID != "" {
-			reelBaseInfo, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, scheduledReel.ReelID, &scheduledReel.CreatedBy, nil)
+			reelBaseInfo, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, scheduledReel.ReelID, &scheduledReel.CreatedBy, "")
 			if err == nil {
 				return &reelBaseInfo.ReelBaseInfo
 			}
