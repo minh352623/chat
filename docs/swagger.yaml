@@ -1,4 +1,24 @@
 definitions:
+  dtos.Category:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      slug:
+        type: string
+    type: object
+  dtos.CategoryPaginationResponse:
+    properties:
+      categories:
+        items:
+          $ref: '#/definitions/dtos.Category'
+        type: array
+      pagination:
+        $ref: '#/definitions/types.PaginationMeta'
+    type: object
   dtos.LoginRequestDTO:
     properties:
       password:
@@ -2025,6 +2045,53 @@ paths:
       summary: Get activity by ID (post or chat room)
       tags:
       - User - Activities
+  /categories/dashboard:
+    get:
+      consumes:
+      - application/json
+      description: Paginated categories
+      parameters:
+      - description: 'Page number (default: 1)'
+        in: query
+        name: page
+        type: integer
+      - description: 'Items per page (default: 10)'
+        in: query
+        name: limit
+        type: integer
+      - description: Search query
+        in: query
+        name: q
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/dtos.CategoryPaginationResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Paginated categories
+      tags:
+      - Dashboard - Categories
   /chat-rooms:
     post:
       consumes:
