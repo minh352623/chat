@@ -6,6 +6,7 @@ import (
 	"ecom/internal/httpclient"
 	"ecom/internal/model"
 	"ecom/internal/service/peertube"
+	redisService "ecom/internal/service/redis"
 	"ecom/internal/service/reels"
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
@@ -78,8 +79,9 @@ type IReelRepository interface {
 }
 
 type reelRepository struct {
-	db       *mongo.Database
-	userRepo IUserRepository
+	db           *mongo.Database
+	userRepo     IUserRepository
+	redisService redisService.IRedisService
 }
 
 const (
@@ -274,6 +276,8 @@ func (reel *reelRepository) UpdateReelBaseStats(ctx context.Context, stats model
 			},
 		},
 	)
+	cacheKey := fmt.Sprintf("reel_stats:%s:%v", stats.ReelID, &bson.M{})
+	redisService.RedisService().Del(ctx, cacheKey)
 	return err
 }
 
@@ -286,6 +290,8 @@ func (reel *reelRepository) IncReelBaseStats(ctx context.Context, reelID string,
 		},
 		options.UpdateOne().SetUpsert(true),
 	)
+	cacheKey := fmt.Sprintf("reel_stats:%s:%v", reelID, &bson.M{})
+	redisService.RedisService().Del(ctx, cacheKey)
 	return err
 }
 
@@ -1010,8 +1016,9 @@ func (reel *reelRepository) DetailVideoFromPeerTubeByUUID(ctx context.Context, i
 
 func NewReelRepo(db *mongo.Database) IReelRepository {
 	return &reelRepository{
-		db:       db,
-		userRepo: NewUserRepository(db),
+		db:           db,
+		userRepo:     NewUserRepository(db),
+		redisService: redisService.RedisService(),
 	}
 }
 
@@ -1080,11 +1087,34 @@ func (reel *reelRepository) FindOnePendingByID(ctx context.Context, reelID strin
 }
 
 func (reel *reelRepository) StatsReelByID(ctx context.Context, reelID string, filter *bson.M) (model.ReelBaseStats, error) {
+	cacheKey := fmt.Sprintf("reel_stats:%s:%v", reelID, *filter)
+	cachedData, err := reel.redisService.Get(ctx, cacheKey)
+	if err == nil {
+		var reelBaseInfo model.ReelBaseStats
+		if err := json.Unmarshal([]byte(cachedData), &reelBaseInfo); err == nil {
+			return reelBaseInfo, nil
+		}
+		global.Logger.Warn("Failed to deserialize cached reel stats", zap.String("reelID", reelID), zap.Error(err))
+	}
+
 	reelBaseInfo := model.ReelBaseStats{}
-	err := reel.db.Collection(reelStatsCollection).FindOne(ctx, bson.M{"$and": []bson.M{
+	err = reel.db.Collection(reelStatsCollection).FindOne(ctx, bson.M{"$and": []bson.M{
 		bson.M{"_id": reelID},
 		*filter,
 	}}).Decode(&reelBaseInfo)
+
+	if err != nil {
+		return reelBaseInfo, err
+	}
+
+	serializedData, marshalErr := json.Marshal(reelBaseInfo)
+	if marshalErr != nil {
+		global.Logger.Error("Failed to serialize reel stats for caching", zap.String("reelID", reelID), zap.Error(marshalErr))
+	} else {
+		if cacheErr := reel.redisService.Set(ctx, cacheKey, string(serializedData), 60*time.Second); cacheErr != nil {
+			global.Logger.Error("Failed to cache reel stats", zap.String("reelID", reelID), zap.Error(cacheErr))
+		}
+	}
 
 	return reelBaseInfo, err
 }

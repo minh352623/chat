@@ -136,6 +136,7 @@ func (reel *reelHandlerServiceImpl) CreateArticleForDashboard(ctx context.Contex
 		ScheduledAt:        args.ScheduledAt,
 		NotificationStatus: model.NotificationSendStatusSent,
 		IsInternalOwner:    &isInternalOwner,
+		ID:                 uuid.NewString(),
 	}
 
 	if args.ApprovedStatus != nil {
@@ -297,6 +298,7 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 	}
 	isInternalOwner := true
 	reelBaseInfo = model.ReelBaseInfo{
+		ID:                 uuid.NewString(),
 		OwnerID:            userID,
 		CreatedAt:          time.Now(),
 		UpdatedAt:          time.Now(),
@@ -496,8 +498,6 @@ func (reel *reelHandlerServiceImpl) createReelBaseInfoPendingRecord(ctx context.
 		reelBaseInfo.IsAllowComment = true
 	}
 
-	reelBaseInfo.ID = uuid.NewString()
-
 	created, err := reel.reelRepo.CreateReelBaseInfoPendingRecord(ctx, reelBaseInfo)
 	if err != nil {
 		return model.ReelBaseInfo{}, err
@@ -586,7 +586,6 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		pc               = httpclient.NewPeerTubeClient()
 		newApproveRecord model.ApprovedReelsBaseInfo
 		apps             []types.ApplicationDto
-		ownerMapping     *model.PeerTubeUserMapping
 		apiKey           *string
 	)
 
@@ -632,14 +631,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		return nil, nil, fmt.Errorf("reel %s is already update %s", args.ReelID, reelBaseInfo.ApprovingStatus)
 	}
 
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
-		ownerMapping, err = reel.peerTubeService.GetPeerTubeUserMapping(ctx, reelBaseInfo.OwnerID)
-		if err != nil {
-			return
-		}
-	}()
+	wg.Add(1)
 	go func() {
 		defer wg.Done()
 		apiKey = getAPIFromReelTags(apps, reelBaseInfo.Tags)
@@ -685,8 +677,6 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		ID:              bson.NewObjectID(),
 	}
 
-	var reelResponse *model.ReelResponse
-
 	if args.ApprovingStatus == model.ReelApprovingStatusApproved {
 		importResp, err := peertube.PeerTubeService().ImportVideoByURL(ctx, *reelBaseInfo.Metadata, tokenResp.AccessToken)
 		if err != nil {
@@ -701,32 +691,34 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		}
 
 		totalReels += 1
-		reelResponse, err = reel.reelRepo.GetReelResponseFromPeerTube(ctx, videoDetails.UUID, &userID, *apiKey, ownerMapping)
-		if err != nil {
-			return nil, nil, err
-		}
 		err = reels.ReelCacheService().CacheTotalReels(ctx, totalReels)
 		if err != nil {
 			return nil, nil, err
 		}
 
-		//result.ReelBaseInfo.OwnerID = userID
-		//result.ReelBaseInfo.Thumbnail = result.Thumbnail
-		//result.ReelBaseInfo.Title = result.Title
-		//result.ReelBaseInfo.Description = result.Description
-		//result.ReelBaseInfo.ApprovingStatus = model.ReelApprovingStatusApproved
-		//result.ReelBaseInfo.Media = result.Media
-		//result.ReelBaseInfo.ID = result.ID
 		isInternalOwner := true
-		approvedReelStatusArgs.ReelID = reelResponse.ID
-		reelResponse.ReelBaseInfo.IsInternalOwner = &isInternalOwner
-		reelResponse.ReelBaseInfo.Title = reelBaseInfo.Title
-		reelResponse.ReelBaseInfo.Content = reelBaseInfo.Content
-		reelResponse.ReelBaseInfo.Description = reelBaseInfo.Description
-		reelResponse.ReelBaseInfo.OwnerID = reelBaseInfo.OwnerID
-		reelResponse.ReelBaseInfo.Tags = reelBaseInfo.Tags
+		approvedReelStatusArgs.ReelID = reelBaseInfo.ID
+		reelBaseInfo.IsInternalOwner = &isInternalOwner
+		downloadURL := ""
+		if videoDetails != nil && len(videoDetails.StreamingPlaylists) > 0 && len(videoDetails.StreamingPlaylists[0].Files) > 0 {
+			downloadURL = videoDetails.StreamingPlaylists[0].Files[0].FileDownloadURL
+		}
+		reelBaseInfo.Media = []model.Media{
+			{
+				URL:         videoDetails.PlaylistURL,
+				Type:        "video",
+				Duration:    &videoDetails.Duration,
+				Poster:      fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.PreviewPath),
+				DownloadURL: fmt.Sprintf("%s", downloadURL),
+			},
+		}
+		reelBaseInfo.Thumbnail = model.Media{
+			URL:  fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.ThumbnailPath),
+			Type: "image",
+		}
+		reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusApproved
 
-		reelBaseInfo, err = reel.createReelBaseInfoRecord(ctx, reelResponse.ReelBaseInfo, videoDetails.UUID)
+		reelBaseInfo, err = reel.createReelBaseInfoRecord(ctx, reelBaseInfo, videoDetails.UUID)
 		if err != nil {
 			global.Logger.Error("failed to create reel base info", zap.Error(err))
 		}
@@ -735,7 +727,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		logs.LogService().CreateLog(ctx, model.Log{
 			Who:    userID,
 			Action: model.LogActionCreateReel,
-			After:  reelResponse,
+			After:  reelBaseInfo,
 			Email:  owner.Email,
 		})
 	}
@@ -750,7 +742,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 	}()
 	go func() {
 		defer wg.Done()
-		err = reel.reelRepo.UpdatePendingReelStatusForDashboard(ctx, args.ReelID, reelResponse.ReelBaseInfo)
+		err = reel.reelRepo.UpdatePendingReelStatusForDashboard(ctx, args.ReelID, reelBaseInfo)
 		if err != nil {
 			return
 		}
@@ -761,7 +753,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		return nil, nil, err
 	}
 
-	return &reelResponse.ReelBaseInfo, &newApproveRecord, nil
+	return &reelBaseInfo, &newApproveRecord, nil
 }
 
 func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error) {
