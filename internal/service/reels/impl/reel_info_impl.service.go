@@ -80,16 +80,16 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 		filter["tags"] = bson.M{"$in": cursorParams.Tags}
 	}
 
+	if cursorParams.Status != "" {
+		filter["status"] = cursorParams.Status
+	}
+
 	if cursorParams.ApprovingStatus != "" {
 		if cursorParams.ApprovingStatus != model.ReelApprovingStatusScheduled {
 			filter["approving_status"] = cursorParams.ApprovingStatus
 		} else {
 			filter["status"] = model.ReelScheduleStatusPendingImport
 		}
-	}
-
-	if cursorParams.Status != "" {
-		filter["status"] = cursorParams.Status
 	}
 
 	opts := options.Find().
@@ -123,12 +123,38 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		total, err := reel.reelRepo.CountReels(ctx, filter)
-		if err != nil {
-			err = fmt.Errorf("failed to count reels: %w", err)
-			return
+		switch cursorParams.ApprovingStatus {
+		case model.ReelApprovingStatusPending:
+			{
+				total, err := reel.reelRepo.CountPendingReels(ctx, filter)
+				if err != nil {
+					err = fmt.Errorf("failed to count reels: %w", err)
+					return
+				}
+				reelsResponse.Total = int(total)
+				break
+			}
+		case model.ReelApprovingStatusScheduled:
+			{
+				total, err := reel.reelRepo.CountReelSchedules(ctx, filter)
+				if err != nil {
+					err = fmt.Errorf("failed to count reels: %w", err)
+					return
+				}
+				reelsResponse.Total = int(total)
+				break
+			}
+		default:
+			{
+				total, err := reel.reelRepo.CountReels(ctx, filter)
+				if err != nil {
+					err = fmt.Errorf("failed to count reels: %w", err)
+					return
+				}
+				reelsResponse.Total = int(total)
+				break
+			}
 		}
-		reelsResponse.Total = int(total)
 	}()
 	go func() {
 		defer wg.Done()
@@ -137,28 +163,25 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 			reels, err = reel.reelRepo.FindPendingReelsWithPagination(ctx, filter, opts)
 			break
 		case model.ReelApprovingStatusScheduled:
-			scheduledReels, err := reel.reelRepo.FindReelSchedules(ctx, filter, opts)
-			if err != nil {
-				return
-			}
-			for _, scheduledReel := range scheduledReels {
-				fmt.Println(scheduledReel.ID, *scheduledReel.Metadata)
-
-				parseToReelBaseInfo := mappedScheduleToReelBaseInfo(scheduledReel)
-				if parseToReelBaseInfo != nil {
-					reels = append(reels, *parseToReelBaseInfo)
-				} else {
-					continue
+			{
+				scheduledReels, err := reel.reelRepo.FindReelSchedules(ctx, filter, opts)
+				if err != nil {
+					return
 				}
+				for _, scheduledReel := range scheduledReels {
+
+					parseToReelBaseInfo := mappedScheduleToReelBaseInfo(scheduledReel)
+					if parseToReelBaseInfo != nil {
+						reels = append(reels, *parseToReelBaseInfo)
+					} else {
+						continue
+					}
+				}
+				break
 			}
-			break
 		default:
 			reels, err = reel.reelRepo.FindReelsWithPagination(ctx, filter, opts)
 			break
-		}
-		if err != nil {
-			err = fmt.Errorf("failed to fetch reels: %w", err)
-			return
 		}
 	}()
 	wg.Wait()

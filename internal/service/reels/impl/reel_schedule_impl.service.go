@@ -336,7 +336,7 @@ func (s *reelScheduleServiceImpl) processDueSchedules(ctx context.Context) error
 			continue
 		}
 		importSchedule.Metadata.ShortUUID = importResp.Video.ShortUUID
-		importSchedule.Metadata.VideoUUID = uuid.MustParse(importResp.Video.UUID)
+		importSchedule.Metadata.VideoUUID = importResp.Video.UUID
 		importSchedule.Status = model.ReelScheduleStatusImported
 
 		if err := s.CreateReelFromImport(ctx, importSchedule, userToken.AccessToken); err != nil {
@@ -403,7 +403,7 @@ func (s *reelScheduleServiceImpl) publishReel(ctx context.Context, schedule mode
 
 func (s *reelScheduleServiceImpl) CreateReelFromImport(ctx context.Context, importSchedule model.ReelSchedule, token string) error {
 	reelImport := *importSchedule.Metadata
-	parseUUID := importSchedule.Metadata.VideoUUID.String()
+	parseUUID := importSchedule.Metadata.VideoUUID
 	reel := model.ReelBaseInfo{
 		ID:                 uuid.NewString(),
 		PeerTubeVideoUUID:  &parseUUID,
@@ -420,7 +420,7 @@ func (s *reelScheduleServiceImpl) CreateReelFromImport(ctx context.Context, impo
 		Type:               model.PostReelType,
 	}
 
-	videoDetails, err := s.peertube.WaitForVideoReady(ctx, importSchedule.Metadata.VideoUUID.String(), token)
+	videoDetails, err := s.peertube.WaitForVideoReady(ctx, importSchedule.Metadata.VideoUUID, token)
 
 	if err != nil {
 		return fmt.Errorf("failed to wait for video ready in CreateReelFromImport: %w", err)
