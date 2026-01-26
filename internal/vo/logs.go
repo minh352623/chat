@@ -14,8 +14,8 @@ type GetLogsPaginatedReq struct {
 	Action   *string    `form:"action,omitempty"`
 	FromDate *time.Time `form:"from_date,omitempty"`
 	ToDate   *time.Time `form:"to_date,omitempty"`
-	Page     int        `form:"page" binding:"required,min=1"`
-	Limit    int        `form:"limit" binding:"required,min=1,max=100"`
+	Page     *int       `form:"page" binding:"omitempty,min=1"`
+	Limit    *int       `form:"limit" binding:"omitempty,min=1,max=100"`
 }
 
 type PaginationMeta struct {

@@ -49,6 +49,14 @@ func (s *logImplService) GetLogsPaginated(ctx context.Context, req vo.GetLogsPag
 	} else if req.ToDate != nil {
 		filter["created_at"] = bson.M{"$lte": *req.ToDate}
 	}
+	if req.Page == nil {
+		defaultPage := 1
+		req.Page = &defaultPage
+	}
+	if req.Limit == nil {
+		defaultLimit := 50
+		req.Limit = &defaultLimit
+	}
 
-	return s.logsRepository.GetLogsPaginated(ctx, filter, req.Page, req.Limit)
+	return s.logsRepository.GetLogsPaginated(ctx, filter, *req.Page, *req.Limit)
 }

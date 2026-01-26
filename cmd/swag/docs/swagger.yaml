@@ -3261,14 +3261,12 @@ paths:
         in: query
         minimum: 1
         name: page
-        required: true
         type: integer
       - description: Items per page
         in: query
         maximum: 100
         minimum: 1
         name: limit
-        required: true
         type: integer
       produces:
       - application/json
@@ -5955,6 +5953,10 @@ paths:
         in: path
         name: id
         required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
         type: string
       produces:
       - application/json
