@@ -58,6 +58,29 @@ type CreateVideoReportArgs struct {
 	Description string `json:"description"`
 }
 
+// CreateVideoReportWithReasonsArgs represents the arguments for creating video reports with multiple reasons
+type CreateVideoReportWithReasonsArgs struct {
+	VideoID     string   `json:"video_id" binding:"required"`
+	ReasonIDs   []string `json:"reason_ids" binding:"required,min=1"`
+	Description string   `json:"description"`
+}
+
+// CreateVideoReportWithReasonsResponse represents the response for creating video reports with multiple reasons
+type CreateVideoReportWithReasonsResponse struct {
+	VideoID string                             `json:"video_id"`
+	Reports []CreateVideoReportWithReasonsItem `json:"reports"`
+	Success int                                `json:"success"`
+	Failed  int                                `json:"failed"`
+}
+
+// CreateVideoReportWithReasonsItem represents each report result
+type CreateVideoReportWithReasonsItem struct {
+	ReasonID string `json:"reason_id"`
+	ReportID string `json:"report_id,omitempty"`
+	Success  bool   `json:"success"`
+	Error    string `json:"error,omitempty"`
+}
+
 // ReportedVideoGroupResponse represents a video with its report count
 type ReportedVideoGroupResponse struct {
 	VideoID      string        `json:"video_id" bson:"_id"`

@@ -283,6 +283,42 @@ func (c *VideoReportController) CreateVideoReport(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusCreated, report)
 }
 
+// CreateVideoReportWithReasons godoc
+// @Summary Report a video with multiple reasons
+// @Description Submit multiple reports for a specific video with different reasons
+// @Tags User - Video Reports
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param body body model.CreateVideoReportWithReasonsArgs true "Create Video Report with Multiple Reasons"
+// @Success 201 {object} response.ResponseData{data=model.CreateVideoReportWithReasonsResponse}
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/reports/batch [post]
+func (c *VideoReportController) CreateVideoReportWithReasons(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	var args model.CreateVideoReportWithReasonsArgs
+	if err := ctx.ShouldBindJSON(&args); err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	result, err := reels.VideoReportService().CreateVideoReportWithReasons(ctx, userInfo.Sub.String(), args)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InternalServerError, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusCreated, result)
+}
+
 // GetReportedVideosGrouped godoc
 // @Summary Get reported videos grouped by video ID with cursor pagination
 // @Description Get a cursor-paginated list of reported videos grouped by video ID with report counts
