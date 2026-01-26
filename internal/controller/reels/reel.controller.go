@@ -2303,9 +2303,9 @@ func (c *ReelController) ReelsByID(ctx *gin.Context) {
 	approvingStatus := ctx.Query("approving_status")
 	uid := userInfo.Sub.String()
 	reelsResponse, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, reelID, &uid, apiKey, &approvingStatus)
-	if reelsResponse == nil {
+	if reelsResponse == nil || reelsResponse.Media == nil || len(reelsResponse.Media) == 0 {
 		fmt.Println(err)
-		response.ErrorResponse(ctx, response.InternalServerError, "Failed to retrieve reels")
+		response.ErrorResponse(ctx, response.InternalServerError, fmt.Sprintf("Reel not found with approving: %s - %s", reelID, approvingStatus))
 		return
 	}
 

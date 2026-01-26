@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -26,6 +27,7 @@ func NewUserImplService() user.IUserService {
 }
 
 func (s *userImplService) GetUserByID(ctx context.Context, id string, key string) (*vo.UserDto, error) {
+	start := time.Now()
 	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, key)
 	if err != nil {
 		return nil, err
@@ -37,24 +39,29 @@ func (s *userImplService) GetUserByID(ctx context.Context, id string, key string
 	}, applicationInfo.BasicAuth)
 	if err != nil {
 		global.Logger.Error("GetUserByID", zap.Error(err))
+		global.Logger.Info("GetUserByID", zap.Any("time", time.Since(start)))
 		return nil, err
 	}
 	data, err := request.FormatResponse(res, "data")
 	if err != nil {
 		global.Logger.Error("GetUserByID", zap.Error(err))
+		global.Logger.Info("GetUserByID", zap.Any("time", time.Since(start)))
 		return nil, err
 	}
 	userDto := &vo.UserDto{}
 	dataBytes, err := json.Marshal(data)
 	if err != nil {
 		global.Logger.Error("GetUserByID", zap.Error(err))
+		global.Logger.Info("GetUserByID", zap.Any("time", time.Since(start)))
 		return nil, err
 	}
 	err = json.Unmarshal(dataBytes, userDto)
 	if err != nil {
 		global.Logger.Error("GetUserByID", zap.Error(err))
+		global.Logger.Info("GetUserByID", zap.Any("time", time.Since(start)))
 		return nil, err
 	}
+	global.Logger.Info("GetUserByID", zap.Any("time", time.Since(start)))
 	return userDto, nil
 }
 
