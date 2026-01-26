@@ -2271,6 +2271,7 @@ func (c *ReelController) DeleteReel(ctx *gin.Context) {
 // @Produce json
 // @Security bearerToken
 // @Param id path string true "Reel id"
+// @Param api_key query string false "Api key"
 // @Success 200 {object} response.ResponseData{data=model.ReelResponse}
 // @Failure 400 {object} response.ResponseData
 // @Failure 401 {object} response.ResponseData
@@ -2285,11 +2286,6 @@ func (c *ReelController) ReelsByID(ctx *gin.Context) {
 	reelID := ctx.Param("id")
 
 	apiKey := ctx.Query("api_key")
-	if apiKey == "" {
-		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
-		return
-	}
-
 	uid := userInfo.Sub.String()
 	reelsResponse, err := reels.ReelInfoService().GetReelByIDForDashboard(ctx, reelID, &uid, apiKey)
 	if reelsResponse == nil {
