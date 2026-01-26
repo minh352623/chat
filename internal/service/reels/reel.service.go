@@ -11,7 +11,7 @@ import (
 
 type (
 	IReelDashboardInfoService interface {
-		GetReelsWithCursorForDashboard(ctx context.Context, userID string, cursorParams model.ReelPaginationParams, userInfo model.JwtPayloadKc) (*model.ReelPaginationResponse, error)
+		GetReelsWithCursorForDashboard(ctx context.Context, userID string, cursorParams model.ReelPaginationParams) (*model.ReelPaginationResponse, error)
 		GetReelByIDForDashboard(ctx context.Context, reelID string, userID *string, apiKey string) (*model.ReelResponse, error)
 		StatsOverview(ctx context.Context) (*model.StatsVideos, error)
 	}

@@ -47,7 +47,7 @@ func NewReelDashboardInfoServiceImpl(
 	}
 }
 
-func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Context, userID string, cursorParams model.ReelPaginationParams, userInfo model.JwtPayloadKc) (*model.ReelPaginationResponse, error) {
+func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Context, userID string, cursorParams model.ReelPaginationParams) (*model.ReelPaginationResponse, error) {
 	if cursorParams.PageSize == nil {
 		pageSize := 10
 		cursorParams.PageSize = &pageSize
@@ -81,7 +81,11 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	}
 
 	if cursorParams.ApprovingStatus != "" {
-		filter["approving_status"] = cursorParams.ApprovingStatus
+		if cursorParams.ApprovingStatus != model.ReelApprovingStatusScheduled {
+			filter["approving_status"] = cursorParams.ApprovingStatus
+		} else {
+			filter["status"] = model.ReelScheduleStatusPendingImport
+		}
 	}
 
 	if cursorParams.Status != "" {
@@ -132,6 +136,22 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 		case model.ReelApprovingStatusPending:
 			reels, err = reel.reelRepo.FindPendingReelsWithPagination(ctx, filter, opts)
 			break
+		case model.ReelApprovingStatusScheduled:
+			scheduledReels, err := reel.reelRepo.FindReelSchedules(ctx, filter, opts)
+			if err != nil {
+				return
+			}
+			for _, scheduledReel := range scheduledReels {
+				fmt.Println(scheduledReel.ID, *scheduledReel.Metadata)
+
+				parseToReelBaseInfo := mappedScheduleToReelBaseInfo(scheduledReel)
+				if parseToReelBaseInfo != nil {
+					reels = append(reels, *parseToReelBaseInfo)
+				} else {
+					continue
+				}
+			}
+			break
 		default:
 			reels, err = reel.reelRepo.FindReelsWithPagination(ctx, filter, opts)
 			break
@@ -156,6 +176,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 
 			switch cursorParams.ApprovingStatus {
 			case model.ReelApprovingStatusPending:
+			case model.ReelApprovingStatusScheduled:
 				listReels[idx].ReelBaseInfo = reelInfo
 				break
 			default:
@@ -182,6 +203,42 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	reelsResponse.TotalPage = (reelsResponse.Total + *cursorParams.PageSize - 1) / *cursorParams.PageSize
 
 	return reelsResponse, nil
+}
+
+func mappedScheduleToReelBaseInfo(scheduledReel model.ReelSchedule) *model.ReelBaseInfo {
+	scheduleMetadata := scheduledReel.Metadata
+	if scheduleMetadata != nil {
+		media := model.Media{
+			URL:  scheduleMetadata.Media,
+			Type: "video",
+		}
+		thumbnail := model.Media{
+			URL:  scheduleMetadata.Thumbnail,
+			Type: "image",
+		}
+		isInternalUser := true
+		return &model.ReelBaseInfo{
+			ID:                 scheduledReel.ID.Hex(),
+			Title:              scheduleMetadata.Title,
+			Type:               model.PostReelType,
+			Description:        scheduleMetadata.Description,
+			OwnerID:            scheduledReel.CreatedBy,
+			Content:            scheduleMetadata.Title,
+			Media:              []model.Media{media},
+			Thumbnail:          thumbnail,
+			Tags:               scheduleMetadata.Tags,
+			Status:             scheduleMetadata.Status,
+			ApprovingStatus:    model.ReelApprovingStatusScheduled,
+			IsAllowComment:     scheduleMetadata.IsAllowComment,
+			CreatedAt:          scheduledReel.CreatedAt,
+			UpdatedAt:          scheduledReel.UpdatedAt,
+			ScheduledAt:        &scheduledReel.ScheduledAt,
+			NotificationStatus: model.NotificationSendStatusUnsent,
+			IsInternalOwner:    &isInternalUser,
+		}
+	} else {
+		return nil
+	}
 }
 
 func (reel *reelInfoServiceImpl) StatsOverview(ctx context.Context) (*model.StatsVideos, error) {

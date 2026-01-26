@@ -115,6 +115,10 @@ func (s *reelScheduleServiceImpl) CreateReelImportsBatch(ctx context.Context, us
 			continue
 		}
 
+		if importItem.Status == "" {
+			importItem.Status = model.Published
+		}
+
 		importSchedule := model.ReelImportSchedule{
 			Title:          importItem.Title,
 			Description:    importItem.Description,
@@ -123,7 +127,8 @@ func (s *reelScheduleServiceImpl) CreateReelImportsBatch(ctx context.Context, us
 			Tags:           importItem.Tags,
 			ScheduledAt:    importItem.ScheduledAt,
 			IsAllowComment: importItem.IsAllowComment,
-			Status:         model.ReelScheduleStatusPendingImport,
+			Status:         importItem.Status,
+			Content:        importItem.Content,
 		}
 
 		result, err := s.reelRepo.CreateReelSchedule(ctx, model.ReelSchedule{
