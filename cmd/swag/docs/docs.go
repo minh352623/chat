@@ -11197,7 +11197,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "sound": {
-                    "type": "string"
+                    "$ref": "#/definitions/model.Media"
                 },
                 "status": {
                     "$ref": "#/definitions/model.ReelStatus"
@@ -11383,7 +11383,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "sound": {
-                    "type": "string"
+                    "$ref": "#/definitions/model.Media"
                 },
                 "status": {
                     "$ref": "#/definitions/model.ReelStatus"

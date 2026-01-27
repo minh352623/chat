@@ -162,40 +162,9 @@ func (reel *reelHandlerServiceImpl) CreateArticleForDashboard(ctx context.Contex
 			return nil, fmt.Errorf("sound size exceeds limit")
 		}
 
-		contentType, err := utils.ValidateBase64Audio(args.Sound)
+		_, err := utils.ValidateBase64Audio(args.Sound)
 		if err != nil {
 			return nil, fmt.Errorf("invalid sound file: %w", err)
-		}
-
-		soundImageDto := model.ImageDto{
-			Key:    fmt.Sprintf("article_sound_%s_%s", strings.ReplaceAll(args.Title, " ", "_"), strings.ReplaceAll(time.Now().String(), " ", "")),
-			Base64: args.Sound,
-		}
-
-		var fileExtension string
-		switch contentType {
-		case "audio/mpeg", "audio/mp3":
-			fileExtension = ".mp3"
-		case "audio/wav", "audio/wave", "audio/x-wav":
-			fileExtension = ".wav"
-		case "audio/ogg":
-			fileExtension = ".ogg"
-		case "audio/webm":
-			fileExtension = ".webm"
-		default:
-			fileExtension = ".mp3"
-		}
-
-		soundImageDto.Key += fileExtension
-
-		_, uploadResponse, err := r2.R2Service().UploadFileBase64(ctx, fmt.Sprintf("article-sounds-%s", strings.ReplaceAll(time.Now().String(), " ", "")), []model.ImageDto{soundImageDto})
-		if err != nil {
-			global.Logger.Error("Failed to upload article sound to R2", zap.Error(err))
-			return nil, fmt.Errorf("failed to upload sound: %w", err)
-		}
-
-		if len(uploadResponse) > 0 {
-			reelBaseInfo.Sound = uploadResponse[0].Url
 		}
 	}
 
@@ -212,6 +181,13 @@ func (reel *reelHandlerServiceImpl) CreateArticleForDashboard(ctx context.Contex
 		reelBaseInfo.Thumbnail = model.Media{
 			URL:  args.Thumbnail,
 			Type: "image",
+		}
+	}
+
+	if args.Sound != "" {
+		reelBaseInfo.Sound = model.Media{
+			URL:  args.Sound,
+			Type: "audio",
 		}
 	}
 
@@ -905,6 +881,45 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 		reelBaseInfo.Thumbnail.Type = reelBaseInfo.Media[0].Type
 	}
 
+	if reelBaseInfo.Sound.URL != "" {
+		contentType, err := utils.ValidateBase64Audio(reelBaseInfo.Sound.URL)
+		if err != nil {
+			return nil, nil, fmt.Errorf("invalid sound file: %w", err)
+		}
+
+		soundImageDto := model.ImageDto{
+			Key:    fmt.Sprintf("article_sound_%s_%s", strings.ReplaceAll(reelBaseInfo.Title, " ", "_"), strings.ReplaceAll(time.Now().String(), " ", "")),
+			Base64: reelBaseInfo.Sound.URL,
+		}
+
+		var fileExtension string
+		switch contentType {
+		case "audio/mpeg", "audio/mp3":
+			fileExtension = ".mp3"
+		case "audio/wav", "audio/wave", "audio/x-wav":
+			fileExtension = ".wav"
+		case "audio/ogg":
+			fileExtension = ".ogg"
+		case "audio/webm":
+			fileExtension = ".webm"
+		default:
+			fileExtension = ".mp3"
+		}
+
+		soundImageDto.Key += fileExtension
+
+		_, uploadResponse, err := r2.R2Service().UploadFileBase64(ctx, fmt.Sprintf("article-sounds-%s", strings.ReplaceAll(time.Now().String(), " ", "")), []model.ImageDto{soundImageDto})
+		if err != nil {
+			global.Logger.Error("Failed to upload article sound to R2", zap.Error(err))
+			return nil, nil, fmt.Errorf("failed to upload sound: %w", err)
+		}
+
+		if len(uploadResponse) > 0 {
+			reelBaseInfo.Sound.URL = uploadResponse[0].Url
+			reelBaseInfo.Sound.Type = "audio"
+		}
+	}
+
 	isInternalOwner := true
 	reelBaseInfo.ID = uuid.NewString()
 	reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusApproved
@@ -1161,7 +1176,6 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		Type:               model.PostReelType,
 		Description:        args.Description,
 		Content:            args.Content,
-		Sound:              args.Sound,
 		Tags:               tags,
 		Status:             args.Status,
 		Participants:       []string{},

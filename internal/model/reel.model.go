@@ -397,7 +397,7 @@ type ReelBaseInfo struct {
 	Content            string                 `bson:"content" json:"content" binding:"omitempty"`
 	Media              []Media                `bson:"media,omitempty" json:"media,omitempty"`
 	Thumbnail          Media                  `bson:"thumbnail,omitempty" json:"thumbnail,omitempty"`
-	Sound              string                 `json:"sound,omitempty"`
+	Sound              Media                  `json:"sound,omitempty"`
 	Tags               []string               `json:"tags" bson:"tags"`
 	Status             ReelStatus             `bson:"status" json:"status"`
 	ApprovingStatus    ReelApprovingStatus    `bson:"approving_status" json:"approving_status"`
