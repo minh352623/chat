@@ -49,4 +49,5 @@ type DashboardCollection string
 var (
 	DashboardCollectionApplications DashboardCollection = "applications"
 	DashboardCollectionCategory     DashboardCollection = "categories"
+	DashboardCollectionReelStatus   DashboardCollection = "status"
 )
