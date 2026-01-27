@@ -76,6 +76,7 @@ type IReelRepository interface {
 	UpdateReelImportSchedule(ctx context.Context, scheduleID bson.ObjectID, update bson.M) error
 	UpdatePendingReelStatusForDashboard(ctx context.Context, reelTmpID string, reelBaseInfo model.ReelBaseInfo) error
 	CreateReelBaseInfoPendingRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo) (model.ReelBaseInfo, error)
+	FindReelScheduleByReelID(ctx context.Context, reelID string) (model.ReelSchedule, error)
 }
 
 type reelRepository struct {
@@ -673,6 +674,7 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 func (reel *reelRepository) GetReelStatsFromDB(ctx context.Context, reelBaseInfo model.ReelBaseInfo, userID *string, apiKey string, userMapping *model.PeerTubeUserMapping) (*model.ReelResponse, error) {
 	cachedReelResponse := &model.ReelResponse{}
 	if err := reels.ReelCacheService().GetCachedReelResponse(ctx, reelBaseInfo.ID, cachedReelResponse); err == nil {
+		cachedReelResponse.ReelBaseInfo = reelBaseInfo
 		return cachedReelResponse, nil
 	}
 
@@ -1242,6 +1244,12 @@ func (reel *reelRepository) DeleteReelSchedule(ctx context.Context, scheduleID b
 func (reel *reelRepository) FindReelScheduleByID(ctx context.Context, scheduleID bson.ObjectID) (model.ReelSchedule, error) {
 	var schedule model.ReelSchedule
 	err := reel.db.Collection(reelScheduleCollection).FindOne(ctx, bson.M{"_id": scheduleID}).Decode(&schedule)
+	return schedule, err
+}
+
+func (reel *reelRepository) FindReelScheduleByReelID(ctx context.Context, reelID string) (model.ReelSchedule, error) {
+	var schedule model.ReelSchedule
+	err := reel.db.Collection(reelScheduleCollection).FindOne(ctx, bson.M{"reel_id": reelID}).Decode(&schedule)
 	return schedule, err
 }
 
