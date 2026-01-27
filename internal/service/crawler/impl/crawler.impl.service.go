@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"time"
 
 	"go.uber.org/zap"
@@ -47,22 +48,28 @@ func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVide
 	if params.PageSize == 0 {
 		params.PageSize = 50
 	}
+	isPreviewed := false
+	if params.IsPreviewed {
+		isPreviewed = true
+	}
 
 	// Build URL with query parameters
-	url := fmt.Sprintf("%s/api/videos?limit=%d&sort_by=%s&sort_order=%s&page=%d&page_size=%d",
-		s.baseURL,
-		params.Limit,
-		params.SortBy,
-		params.SortOrder,
-		params.Page,
-		params.PageSize,
-	)
+	q := url.Values{}
+	q.Set("limit", fmt.Sprintf("%d", params.Limit))
+	q.Set("sort_by", params.SortBy)
+	q.Set("sort_order", params.SortOrder)
+	q.Set("page", fmt.Sprintf("%d", params.Page))
+	q.Set("page_size", fmt.Sprintf("%d", params.PageSize))
+	q.Set("is_previewed", fmt.Sprintf("%t", isPreviewed))
 
 	if params.Search != "" {
-		url += fmt.Sprintf("&search=%s", params.Search)
+		q.Set("search", params.Search)
 	}
+
+	requestURL := fmt.Sprintf("%s/api/videos?%s", s.baseURL, q.Encode())
+
 	global.Logger.Info("Fetching videos from crawler API",
-		zap.String("url", url),
+		zap.String("url", requestURL),
 		zap.Int("limit", params.Limit),
 		zap.String("sort_by", params.SortBy),
 		zap.String("sort_order", params.SortOrder),
@@ -71,7 +78,7 @@ func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVide
 	)
 
 	// Create HTTP request with context
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, requestURL, nil)
 	if err != nil {
 		global.Logger.Error("Failed to create HTTP request", zap.Error(err))
 		return nil, fmt.Errorf("failed to create request: %w", err)
