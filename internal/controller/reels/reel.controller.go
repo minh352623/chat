@@ -1343,7 +1343,7 @@ func (c *ReelController) RejectReel(ctx *gin.Context) {
 		ApprovingStatus: model.ReelApprovingStatusRejected,
 	}
 
-	_, res, err := reels.ReelHandlerService().ApprovingReelStatus(ctx, userInfo.Sub.String(), approvedArgs)
+	_, res, err := reels.ReelDashboardHandlerService().ApprovingReelStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -1476,7 +1476,7 @@ func (c *ReelController) RejectReels(ctx *gin.Context) {
 			ApprovingStatus: model.ReelApprovingStatusRejected,
 		}
 
-		_, res, err := reels.ReelHandlerService().ApprovingReelStatus(ctx, userInfo.Sub.String(), approvedArgs)
+		_, res, err := reels.ReelDashboardHandlerService().ApprovingReelStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
 		if err != nil {
 			results = append(results, map[string]interface{}{
 				"reel_id": reelID,
