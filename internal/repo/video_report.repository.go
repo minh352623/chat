@@ -542,7 +542,7 @@ func (r *videoReportRepository) UpdateMultipleReportsStatus(ctx context.Context,
 func (r *videoReportRepository) UpdateReportStatusByVideoIDs(ctx context.Context, videoIDs []string, status model.ReportStatus) error {
 	_, err := r.db.Collection(videoReportCollection).UpdateMany(
 		ctx,
-		bson.M{"video_id": bson.M{"$in": videoIDs}},
+		bson.M{"video_id": bson.M{"$in": videoIDs}, "status": model.ReportStatusReviewed}, // with status = reviewed
 		bson.M{
 			"$set": bson.M{
 				"status":     status,
