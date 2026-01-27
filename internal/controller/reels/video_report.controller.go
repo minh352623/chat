@@ -274,7 +274,7 @@ func (c *VideoReportController) CreateVideoReport(ctx *gin.Context) {
 		return
 	}
 
-	report, err := reels.VideoReportService().CreateVideoReport(ctx, userInfo.Sub.String(), args)
+	report, err := reels.VideoReportService().CreateVideoReport(ctx, userInfo, args)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InternalServerError, err.Error())
 		return
@@ -406,7 +406,7 @@ func (c *VideoReportController) MarkReportsAsReviewed(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /reels/dashboard/reported-videos/{id}/reports [get]
 func (c *VideoReportController) GetReportsByVideoID(ctx *gin.Context) {
-	_, err := auth.BindInternalUser(ctx)
+	userInfo, err := auth.BindInternalUser(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
@@ -418,7 +418,7 @@ func (c *VideoReportController) GetReportsByVideoID(ctx *gin.Context) {
 		return
 	}
 
-	reports, err := reels.VideoReportService().GetReportsByVideoID(ctx, videoID)
+	reports, err := reels.VideoReportService().GetReportsByVideoID(ctx, videoID, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InternalServerError, err.Error())
 		return

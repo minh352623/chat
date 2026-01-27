@@ -1590,6 +1590,17 @@ definitions:
           $ref: '#/definitions/ecom_internal_model.ReportedVideoGroupResponse'
         type: array
     type: object
+  ecom_internal_model.ReporterInfo:
+    properties:
+      email:
+        type: string
+      name:
+        type: string
+      user_id:
+        type: string
+      username:
+        type: string
+    type: object
   ecom_internal_model.SearchHistoryCursorResponse:
     properties:
       cursor:
@@ -1760,6 +1771,8 @@ definitions:
         type: string
       reason_id:
         type: string
+      reporter_info:
+        $ref: '#/definitions/ecom_internal_model.ReporterInfo'
       status:
         $ref: '#/definitions/ecom_internal_model.ReportStatus'
       updated_at:
@@ -1787,6 +1800,8 @@ definitions:
         type: string
       reporter:
         $ref: '#/definitions/ecom_internal_model.AuthorBaseInfoDto'
+      reporter_info:
+        $ref: '#/definitions/ecom_internal_model.ReporterInfo'
       status:
         $ref: '#/definitions/ecom_internal_model.ReportStatus'
       updated_at:
@@ -1807,7 +1822,7 @@ definitions:
           $ref: '#/definitions/ecom_internal_model.VideoReportDetail'
         type: array
       video_info:
-        $ref: '#/definitions/ecom_internal_model.ReelBaseInfo'
+        $ref: '#/definitions/ecom_internal_model.ReelResponse'
     type: object
   ecom_internal_service_application_types.ApplicationDto:
     properties:

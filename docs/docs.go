@@ -11548,6 +11548,23 @@ const docTemplate = `{
                 }
             }
         },
+        "ecom_internal_model.ReporterInfo": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
         "ecom_internal_model.SearchHistoryCursorResponse": {
             "type": "object",
             "properties": {
@@ -11813,6 +11830,9 @@ const docTemplate = `{
                 "reason_id": {
                     "type": "string"
                 },
+                "reporter_info": {
+                    "$ref": "#/definitions/ecom_internal_model.ReporterInfo"
+                },
                 "status": {
                     "$ref": "#/definitions/ecom_internal_model.ReportStatus"
                 },
@@ -11853,6 +11873,9 @@ const docTemplate = `{
                 "reporter": {
                     "$ref": "#/definitions/ecom_internal_model.AuthorBaseInfoDto"
                 },
+                "reporter_info": {
+                    "$ref": "#/definitions/ecom_internal_model.ReporterInfo"
+                },
                 "status": {
                     "$ref": "#/definitions/ecom_internal_model.ReportStatus"
                 },
@@ -11877,7 +11900,7 @@ const docTemplate = `{
                     }
                 },
                 "video_info": {
-                    "$ref": "#/definitions/ecom_internal_model.ReelBaseInfo"
+                    "$ref": "#/definitions/ecom_internal_model.ReelResponse"
                 }
             }
         },
