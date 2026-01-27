@@ -4,6 +4,7 @@ import (
 	"context"
 	"ecom/global"
 	"ecom/internal/httpclient"
+	"ecom/internal/mapper"
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/application"
@@ -13,9 +14,7 @@ import (
 	"ecom/internal/service/r2"
 	"ecom/internal/service/r2/dtos"
 	"ecom/internal/service/reels"
-	"ecom/internal/service/user"
 	"ecom/internal/utils"
-	"ecom/internal/vo"
 	"errors"
 	"fmt"
 	"strings"
@@ -31,29 +30,34 @@ type reelHandlerServiceImpl struct {
 	reelRepo        repo.IReelRepository
 	peerTubeService peertube.IPeerTubeService
 	userRepo        repo.IUserRepository
+	reelsMapper     mapper.IReelsMapper
 }
 
 func NewReelHandlerServiceImpl(
 	reelRepo repo.IReelRepository,
 	peerTubeService peertube.IPeerTubeService,
+	reelsMapper mapper.IReelsMapper,
 ) reels.IReelHandlerService {
 	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
 	return &reelHandlerServiceImpl{
 		reelRepo:        reelRepo,
 		peerTubeService: peerTubeService,
 		userRepo:        repo.NewUserRepository(db),
+		reelsMapper:     reelsMapper,
 	}
 }
 
 func NewReelDashboardHandlerServiceImpl(
 	reelRepo repo.IReelRepository,
 	peerTubeService peertube.IPeerTubeService,
+	reelsMapper mapper.IReelsMapper,
 ) reels.IReelDashboardHandlerService {
 	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
 	return &reelHandlerServiceImpl{
 		reelRepo:        reelRepo,
 		peerTubeService: peerTubeService,
 		userRepo:        repo.NewUserRepository(db),
+		reelsMapper:     reelsMapper,
 	}
 }
 
@@ -585,13 +589,11 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		err              error
 		pc               = httpclient.NewPeerTubeClient()
 		newApproveRecord model.ApprovedReelsBaseInfo
-		apps             []types.ApplicationDto
-		apiKey           *string
 	)
 
 	totalReels := int64(0)
 
-	wg.Add(3)
+	wg.Add(2)
 	go func() {
 		defer wg.Done()
 		tokenResp, err = pc.GetAdminToken(ctx)
@@ -606,19 +608,6 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 			return
 		}
 	}()
-	go func() {
-		defer wg.Done()
-		_, apps, err = application.ApplicationInfo().GetApplicationInfo(context.TODO(), &types.GetAcademicYearWithPaginationParams{
-			PaginationRequest: model.PaginationRequest{
-				Page:  nil,
-				Limit: nil,
-			},
-			Q: "",
-		}, true)
-		if err != nil {
-			return
-		}
-	}()
 	wg.Wait()
 
 	if err != nil {
@@ -629,43 +618,6 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 	if err != nil || reelBaseInfo.ID == "" {
 		fmt.Println(err, args.ReelID, reelBaseInfo.ApprovingStatus)
 		return nil, nil, fmt.Errorf("reel %s is already update %s", args.ReelID, reelBaseInfo.ApprovingStatus)
-	}
-
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		apiKey = getAPIFromReelTags(apps, reelBaseInfo.Tags)
-		if apiKey == nil {
-			err = fmt.Errorf("reel %s is not uploaded to PeerTube", args.ReelID)
-			return
-		}
-	}()
-	wg.Wait()
-
-	if err != nil {
-		return nil, nil, err
-	}
-
-	var owner *vo.UserDto
-	if reelBaseInfo.IsInternalOwner != nil && *reelBaseInfo.IsInternalOwner {
-		internalOwner, err := reel.userRepo.FindByID(ctx, reelBaseInfo.OwnerID)
-		if err == nil {
-			owner = &vo.UserDto{
-				ID:        uuid.MustParse(internalOwner.ID),
-				Email:     internalOwner.Email,
-				FirstName: internalOwner.FirstName,
-				LastName:  internalOwner.LastName,
-				CreatedAt: internalOwner.CreatedAt,
-				UpdatedAt: internalOwner.UpdatedAt,
-				Avatar:    internalOwner.Avatar,
-			}
-		}
-	} else {
-		owner, err = user.UserService().GetUserByID(ctx, reelBaseInfo.OwnerID, *apiKey)
-	}
-
-	if err != nil {
-		return nil, nil, err
 	}
 
 	approvedReelStatusArgs := model.ApprovedReelsBaseInfo{
@@ -702,19 +654,19 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		downloadURL := ""
 		if videoDetails != nil && len(videoDetails.StreamingPlaylists) > 0 && len(videoDetails.StreamingPlaylists[0].Files) > 0 {
 			downloadURL = videoDetails.StreamingPlaylists[0].Files[0].FileDownloadURL
-		}
-		reelBaseInfo.Media = []model.Media{
-			{
-				URL:         videoDetails.PlaylistURL,
-				Type:        "video",
-				Duration:    &videoDetails.Duration,
-				Poster:      fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.PreviewPath),
-				DownloadURL: fmt.Sprintf("%s", downloadURL),
-			},
-		}
-		reelBaseInfo.Thumbnail = model.Media{
-			URL:  fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.ThumbnailPath),
-			Type: "image",
+			reelBaseInfo.Media = []model.Media{
+				{
+					URL:         videoDetails.PlaylistURL,
+					Type:        "video",
+					Duration:    &videoDetails.Duration,
+					Poster:      fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.PreviewPath),
+					DownloadURL: fmt.Sprintf("%s", downloadURL),
+				},
+			}
+			reelBaseInfo.Thumbnail = model.Media{
+				URL:  fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.ThumbnailPath),
+				Type: "image",
+			}
 		}
 		reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusApproved
 
@@ -728,7 +680,6 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 			Who:    userID,
 			Action: model.LogActionCreateReel,
 			After:  reelBaseInfo,
-			Email:  owner.Email,
 		})
 	}
 
@@ -761,14 +712,12 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 		wg               sync.WaitGroup
 		err              error
 		newApproveRecord model.ApprovedReelsBaseInfo
-		apps             []types.ApplicationDto
-		apiKey           *string
 		reelBaseInfo     model.ReelBaseInfo
 	)
 
 	totalReels := int64(0)
 
-	wg.Add(3)
+	wg.Add(2)
 	go func() {
 		defer wg.Done()
 		err := reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
@@ -783,19 +732,6 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 			return
 		}
 	}()
-	go func() {
-		defer wg.Done()
-		_, apps, err = application.ApplicationInfo().GetApplicationInfo(context.TODO(), &types.GetAcademicYearWithPaginationParams{
-			PaginationRequest: model.PaginationRequest{
-				Page:  nil,
-				Limit: nil,
-			},
-			Q: "",
-		}, true)
-		if err != nil {
-			return
-		}
-	}()
 	wg.Wait()
 
 	if err != nil {
@@ -806,22 +742,6 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 		return nil, nil, fmt.Errorf("article reel %s not found or already processed", args.ReelID)
 	}
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		apiKey = getAPIFromReelTags(apps, reelBaseInfo.Tags)
-		if apiKey == nil {
-			err = fmt.Errorf("failed to get API key for article reel %s", args.ReelID)
-			return
-		}
-	}()
-	wg.Wait()
-
-	if err != nil {
-		return nil, nil, err
-	}
-
-	owner, err := user.UserService().GetUserByID(ctx, reelBaseInfo.OwnerID, *apiKey)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -904,7 +824,6 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 		Who:    userID,
 		Action: model.LogActionCreateReel,
 		After:  reelBaseInfo,
-		Email:  owner.Email,
 	})
 
 	reelBaseInfo.ApprovingStatus = args.ApprovingStatus
@@ -1564,7 +1483,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 		return nil, nil, err
 	}
 
-	reelBaseInfo, err := reel.reelRepo.FindOneByID(ctx, args.ReelID, &bson.M{})
+	reelBaseInfo, err := reel.reelRepo.FindOnePendingByID(ctx, args.ReelID, &bson.M{"approving_status": model.ReelApprovingStatusPending, "type": model.PostReelType})
 	if err != nil {
 		return nil, nil, err
 	}

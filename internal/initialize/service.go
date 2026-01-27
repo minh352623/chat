@@ -4,6 +4,7 @@ import (
 	"ecom/global"
 	"ecom/internal/cronjob"
 	"ecom/internal/httpclient"
+	"ecom/internal/mapper"
 	"ecom/internal/repo"
 	"ecom/internal/service/activities"
 	activitiesImpl "ecom/internal/service/activities/impl"
@@ -85,6 +86,8 @@ func InitServiceInterface() {
 	newSimilarityMatrixRepo := repo.NewSimilarityMatrixRepository(db)
 	newSearchHistoryRepo := repo.NewSearchHistoryRepository(db)
 
+	reelsMapper := mapper.NewReelsMapper()
+
 	application.InitApplicationInfo(applicationImpl.NewApplicationInfoImpl(cmsClient))
 
 	chat.InitChatInfo(impl.NewChatInfoImplService(chatRoomRepo, messageRepo, chatRoomUserRepo))
@@ -124,7 +127,7 @@ func InitServiceInterface() {
 		global.Logger.Error("Failed to start reel schedule cronjob", zap.Error(err))
 	}
 
-	reels.InitReelService(reelImpl.NewReelInfoServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelHandlerServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelCacheService(redis.RedisService()), reelNotificationService, reelScheduleService, reelImpl.NewReelDashboardInfoServiceImpl(reelRepo, peerTubeRepo), reelImpl.NewReelDashboardHandlerServiceImpl(reelRepo, peerTubeRepo))
+	reels.InitReelService(reelImpl.NewReelInfoServiceImpl(reelRepo, peerTubeRepo, reelsMapper), reelImpl.NewReelHandlerServiceImpl(reelRepo, peerTubeRepo, reelsMapper), reelImpl.NewReelCacheService(redis.RedisService()), reelNotificationService, reelScheduleService, reelImpl.NewReelDashboardInfoServiceImpl(reelRepo, peerTubeRepo, reelsMapper), reelImpl.NewReelDashboardHandlerServiceImpl(reelRepo, peerTubeRepo, reelsMapper))
 
 	// Initialize Video Report Service
 	videoReportRepo := repo.NewVideoReportRepository(db)

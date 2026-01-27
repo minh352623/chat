@@ -4,6 +4,7 @@ import (
 	"context"
 	"ecom/global"
 	"ecom/internal/httpclient"
+	"ecom/internal/mapper"
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/peertube"
@@ -25,25 +26,30 @@ import (
 type reelInfoServiceImpl struct {
 	reelRepo        repo.IReelRepository
 	peerTubeService peertube.IPeerTubeService
+	reelsMapper     mapper.IReelsMapper
 }
 
 func NewReelInfoServiceImpl(
 	reelRepo repo.IReelRepository,
 	peerTubeService peertube.IPeerTubeService,
+	reelsMapper mapper.IReelsMapper,
 ) reels.IReelInfoService {
 	return &reelInfoServiceImpl{
 		reelRepo:        reelRepo,
 		peerTubeService: peerTubeService,
+		reelsMapper:     reelsMapper,
 	}
 }
 
 func NewReelDashboardInfoServiceImpl(
 	reelRepo repo.IReelRepository,
 	peerTubeService peertube.IPeerTubeService,
+	reelsMapper mapper.IReelsMapper,
 ) reels.IReelDashboardInfoService {
 	return &reelInfoServiceImpl{
 		reelRepo:        reelRepo,
 		peerTubeService: peerTubeService,
+		reelsMapper:     reelsMapper,
 	}
 }
 
@@ -168,15 +174,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 				if err != nil {
 					return
 				}
-				for _, scheduledReel := range scheduledReels {
-
-					parseToReelBaseInfo := reel.mappedScheduleToReelBaseInfo(ctx, scheduledReel)
-					if parseToReelBaseInfo != nil {
-						reels = append(reels, *parseToReelBaseInfo)
-					} else {
-						continue
-					}
-				}
+				reels = reel.reelsMapper.SchedulesToReelsBaseInfo(ctx, scheduledReels)
 				break
 			}
 		default:
@@ -196,7 +194,6 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	for idx, reelInfo := range reels {
 		go func(idx int, reelInfo model.ReelBaseInfo) {
 			defer wg.Done()
-
 			switch cursorParams.ApprovingStatus {
 			case model.ReelApprovingStatusPending:
 				listReels[idx].ReelBaseInfo = reelInfo
@@ -228,48 +225,6 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	reelsResponse.TotalPage = (reelsResponse.Total + *cursorParams.PageSize - 1) / *cursorParams.PageSize
 
 	return reelsResponse, nil
-}
-
-func (reel *reelInfoServiceImpl) mappedScheduleToReelBaseInfo(ctx context.Context, scheduledReel model.ReelSchedule) *model.ReelBaseInfo {
-	scheduleMetadata := scheduledReel.Metadata
-	if scheduleMetadata != nil {
-		media := model.Media{
-			URL:  scheduleMetadata.Media,
-			Type: "video",
-		}
-		thumbnail := model.Media{
-			URL:  scheduleMetadata.Thumbnail,
-			Type: "image",
-		}
-		isInternalUser := true
-		return &model.ReelBaseInfo{
-			ID:                 scheduledReel.ID.Hex(),
-			Title:              scheduleMetadata.Title,
-			Type:               model.PostReelType,
-			Description:        scheduleMetadata.Description,
-			OwnerID:            scheduledReel.CreatedBy,
-			Content:            scheduleMetadata.Title,
-			Media:              []model.Media{media},
-			Thumbnail:          thumbnail,
-			Tags:               scheduleMetadata.Tags,
-			Status:             scheduleMetadata.Status,
-			ApprovingStatus:    model.ReelApprovingStatusScheduled,
-			IsAllowComment:     scheduleMetadata.IsAllowComment,
-			CreatedAt:          scheduledReel.CreatedAt,
-			UpdatedAt:          scheduledReel.UpdatedAt,
-			ScheduledAt:        &scheduledReel.ScheduledAt,
-			NotificationStatus: model.NotificationSendStatusUnsent,
-			IsInternalOwner:    &isInternalUser,
-		}
-	} else {
-		if scheduledReel.ReelID != "" {
-			reelBaseInfo, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, scheduledReel.ReelID, &scheduledReel.CreatedBy, "", nil)
-			if err == nil {
-				return &reelBaseInfo.ReelBaseInfo
-			}
-		}
-		return nil
-	}
 }
 
 func (reel *reelInfoServiceImpl) StatsOverview(ctx context.Context) (*model.StatsVideos, error) {
@@ -660,7 +615,7 @@ func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, re
 				parseID, _ := bson.ObjectIDFromHex(reelID)
 				scheduledReel, err := reel.reelRepo.FindReelScheduleByID(ctx, parseID)
 				if err == nil {
-					reelBaseInfo := reel.mappedScheduleToReelBaseInfo(ctx, scheduledReel)
+					reelBaseInfo := reel.reelsMapper.ScheduleToReelBaseInfo(ctx, scheduledReel)
 					reelResponse, err = reel.reelRepo.GetReelStatsFromDB(ctx, *reelBaseInfo, userID, apiKey, nil)
 					if err != nil {
 						return nil, err
