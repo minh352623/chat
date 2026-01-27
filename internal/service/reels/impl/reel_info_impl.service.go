@@ -94,7 +94,10 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 		if cursorParams.ApprovingStatus != model.ReelApprovingStatusScheduled {
 			filter["approving_status"] = cursorParams.ApprovingStatus
 		} else {
-			filter["status"] = model.ReelScheduleStatusPendingImport
+			filter["$or"] = []bson.M{
+				bson.M{"status": model.ReelScheduleStatusPendingImport},
+				bson.M{"status": model.ReelScheduleStatusPending},
+			}
 		}
 	}
 
