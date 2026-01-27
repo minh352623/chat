@@ -437,6 +437,47 @@ definitions:
           $ref: '#/definitions/model.CrawledVideo'
         type: array
     type: object
+  model.CreateArticleForUserArgs:
+    properties:
+      content:
+        type: string
+      description:
+        type: string
+      is_allow_comment:
+        default: true
+        type: boolean
+      media:
+        items:
+          type: string
+        type: array
+      scheduled_at:
+        type: string
+      sound:
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/model.ReelStatus'
+        enum:
+        - published
+        - draft
+        - private
+        - archived
+      tags:
+        items:
+          type: string
+        maxItems: 4
+        minItems: 1
+        type: array
+      thumbnail:
+        type: string
+      title:
+        type: string
+      type:
+        $ref: '#/definitions/model.PostTypes'
+    required:
+    - media
+    - title
+    type: object
   model.CreateCommentRequest:
     properties:
       content:
