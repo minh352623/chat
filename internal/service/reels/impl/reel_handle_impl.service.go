@@ -134,19 +134,14 @@ func (reel *reelHandlerServiceImpl) CreateArticleForDashboard(ctx context.Contex
 		Content:            args.Content,
 		Sound:              args.Sound,
 		Tags:               tags,
-		Status:             args.Status,
+		Status:             model.Private,
 		Participants:       []string{},
 		IsAllowComment:     args.IsAllowComment,
 		ScheduledAt:        args.ScheduledAt,
 		NotificationStatus: model.NotificationSendStatusSent,
 		IsInternalOwner:    &isInternalOwner,
 		ID:                 uuid.NewString(),
-	}
-
-	if args.ApprovedStatus != nil {
-		reelBaseInfo.ApprovingStatus = *args.ApprovedStatus
-	} else {
-		reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusPending
+		ApprovingStatus:    model.ReelApprovingStatusPending,
 	}
 
 	if len(args.Media) == 0 {
@@ -192,9 +187,7 @@ func (reel *reelHandlerServiceImpl) CreateArticleForDashboard(ctx context.Contex
 		Email:  owner.Email,
 	})
 
-	return &model.ReelResponse{
-		ReelBaseInfo: result,
-	}, nil
+	return &result, nil
 }
 
 func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKeys []string) (*model.ReelResponse, error) {
@@ -312,18 +305,13 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		Content:            args.Content,
 		Sound:              args.Sound,
 		Tags:               tags,
-		Status:             args.Status,
+		Status:             model.Private,
 		Participants:       []string{},
 		IsAllowComment:     args.IsAllowComment,
 		ScheduledAt:        args.ScheduledAt,
 		NotificationStatus: model.NotificationSendStatusSent,
 		IsInternalOwner:    &isInternalOwner,
-	}
-
-	if args.ApprovedStatus != nil {
-		reelBaseInfo.ApprovingStatus = *args.ApprovedStatus
-	} else {
-		reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusPending
+		ApprovingStatus:    model.ReelApprovingStatusPending,
 	}
 
 	ptStatus := model.PTUnlisted
@@ -443,7 +431,12 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 	}, nil
 }
 
-func (reel *reelHandlerServiceImpl) createReelBaseInfoRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo, peerTubeVideoUUID string) (model.ReelBaseInfo, error) {
+func (reel *reelHandlerServiceImpl) createReelBaseInfoRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo, peerTubeVideoUUID string) (model.ReelResponse, error) {
+	var (
+		reelStats model.ReelBaseStats
+		wg        sync.WaitGroup
+		err       error
+	)
 	if reelBaseInfo.IsAllowComment == false {
 	} else {
 		reelBaseInfo.IsAllowComment = true
@@ -452,73 +445,136 @@ func (reel *reelHandlerServiceImpl) createReelBaseInfoRecord(ctx context.Context
 	reelBaseInfo.PeerTubeVideoUUID = &peerTubeVideoUUID
 	reelBaseInfo.ID = peerTubeVideoUUID
 
-	created, err := reel.reelRepo.CreateReelBaseInfo(ctx, reelBaseInfo)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		reelBaseInfo, err = reel.reelRepo.CreateReelBaseInfo(ctx, reelBaseInfo)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		reelStats, err = reel.reelRepo.CreateReelBaseStats(ctx, model.ReelBaseStats{
+			ReelID:        peerTubeVideoUUID,
+			Likes:         0,
+			Dislikes:      0,
+			Views:         0,
+			TotalComments: 0,
+		})
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
 	if err != nil {
-		return model.ReelBaseInfo{}, err
+		return model.ReelResponse{}, err
 	}
 
-	err = reel.reelRepo.CreateReelBaseStats(ctx, model.ReelBaseStats{
-		ReelID:        peerTubeVideoUUID,
-		Likes:         0,
-		Dislikes:      0,
-		Views:         0,
-		TotalComments: 0,
-	})
-	if err != nil {
-		return model.ReelBaseInfo{}, err
-	}
-
-	return created, nil
+	return model.ReelResponse{
+		ReelBaseInfo:  reelBaseInfo,
+		Likes:         reelStats.Likes,
+		Dislikes:      reelStats.Dislikes,
+		Views:         reelStats.Views,
+		TotalComments: reelStats.TotalComments,
+	}, nil
 }
 
-func (reel *reelHandlerServiceImpl) createArticleBaseInfoRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo) (model.ReelBaseInfo, error) {
+func (reel *reelHandlerServiceImpl) createArticleBaseInfoRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo) (model.ReelResponse, error) {
+	var (
+		reelStats model.ReelBaseStats
+		wg        sync.WaitGroup
+		err       error
+	)
+
 	if reelBaseInfo.IsAllowComment == false {
 	} else {
 		reelBaseInfo.IsAllowComment = true
 	}
 
-	created, err := reel.reelRepo.CreateReelBaseInfo(ctx, reelBaseInfo)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		reelBaseInfo, err = reel.reelRepo.CreateReelBaseInfo(ctx, reelBaseInfo)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		reelStats, err = reel.reelRepo.CreateReelBaseStats(ctx, model.ReelBaseStats{
+			ReelID:        reelBaseInfo.ID,
+			Likes:         0,
+			Dislikes:      0,
+			Views:         0,
+			TotalComments: 0,
+		})
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
 	if err != nil {
-		return model.ReelBaseInfo{}, err
+		return model.ReelResponse{}, err
 	}
 
-	err = reel.reelRepo.CreateReelBaseStats(ctx, model.ReelBaseStats{
-		ReelID:        reelBaseInfo.ID,
-		Likes:         0,
-		Dislikes:      0,
-		Views:         0,
-		TotalComments: 0,
-	})
-	if err != nil {
-		return model.ReelBaseInfo{}, err
-	}
-
-	return created, nil
+	return model.ReelResponse{
+		ReelBaseInfo:  reelBaseInfo,
+		Likes:         reelStats.Likes,
+		Dislikes:      reelStats.Dislikes,
+		Views:         reelStats.Views,
+		TotalComments: reelStats.TotalComments,
+	}, nil
 }
 
-func (reel *reelHandlerServiceImpl) createReelBaseInfoPendingRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo) (model.ReelBaseInfo, error) {
+func (reel *reelHandlerServiceImpl) createReelBaseInfoPendingRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo) (model.ReelResponse, error) {
+	var (
+		reelStats model.ReelBaseStats
+		wg        sync.WaitGroup
+		err       error
+	)
+
 	if reelBaseInfo.IsAllowComment == false {
 	} else {
 		reelBaseInfo.IsAllowComment = true
 	}
 
-	created, err := reel.reelRepo.CreateReelBaseInfoPendingRecord(ctx, reelBaseInfo)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		reelBaseInfo, err = reel.reelRepo.CreateReelBaseInfoPendingRecord(ctx, reelBaseInfo)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		reelStats, err = reel.reelRepo.CreateReelBaseStats(ctx, model.ReelBaseStats{
+			ReelID:        reelBaseInfo.ID,
+			Likes:         0,
+			Dislikes:      0,
+			Views:         0,
+			TotalComments: 0,
+		})
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
 	if err != nil {
-		return model.ReelBaseInfo{}, err
+		return model.ReelResponse{}, err
 	}
 
-	err = reel.reelRepo.CreateReelBaseStats(ctx, model.ReelBaseStats{
-		ReelID:        reelBaseInfo.ID,
-		Likes:         0,
-		Dislikes:      0,
-		Views:         0,
-		TotalComments: 0,
-	})
-	if err != nil {
-		return model.ReelBaseInfo{}, err
-	}
-
-	return created, nil
+	return model.ReelResponse{
+		ReelBaseInfo:  reelBaseInfo,
+		Likes:         reelStats.Likes,
+		Dislikes:      reelStats.Dislikes,
+		Views:         reelStats.Views,
+		TotalComments: reelStats.TotalComments,
+	}, nil
 }
 
 func (reel *reelHandlerServiceImpl) MigratePeerTubeVideosToMongo(ctx context.Context, apiKey string) (int, int, error) {
@@ -582,13 +638,14 @@ func (reel *reelHandlerServiceImpl) MigratePeerTubeVideosToMongo(ctx context.Con
 	return migrated, failed, nil
 }
 
-func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error) {
+func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelResponse, *model.ApprovedReelsBaseInfo, error) {
 	var (
 		wg               sync.WaitGroup
 		tokenResp        *model.PeerTubeTokenResponse
 		err              error
 		pc               = httpclient.NewPeerTubeClient()
 		newApproveRecord model.ApprovedReelsBaseInfo
+		reelResponse     model.ReelResponse
 	)
 
 	totalReels := int64(0)
@@ -621,7 +678,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 	}
 
 	approvedReelStatusArgs := model.ApprovedReelsBaseInfo{
-		ReelID:          args.ReelID,
+		ReelID:          reelBaseInfo.ID,
 		ApprovingStatus: args.ApprovingStatus,
 		ApprovedBy:      userID,
 		CreatedAt:       time.Now(),
@@ -670,10 +727,11 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 			}
 		}
 
-		reelBaseInfo, err = reel.createReelBaseInfoRecord(ctx, reelBaseInfo, videoDetails.UUID)
+		reelResponse, err = reel.createReelBaseInfoRecord(ctx, reelBaseInfo, videoDetails.UUID)
 		if err != nil {
 			global.Logger.Error("failed to create reel base info", zap.Error(err))
 		}
+		reelBaseInfo = reelResponse.ReelBaseInfo
 
 		// Log the action
 		logs.LogService().CreateLog(ctx, model.Log{
@@ -704,7 +762,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		return nil, nil, err
 	}
 
-	return &reelBaseInfo, &newApproveRecord, nil
+	return &reelResponse, &newApproveRecord, nil
 }
 
 func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error) {

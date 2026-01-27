@@ -9755,13 +9755,9 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "media",
-                "status",
                 "title"
             ],
             "properties": {
-                "approved_status": {
-                    "$ref": "#/definitions/ecom_internal_model.ReelApprovingStatus"
-                },
                 "content": {
                     "type": "string"
                 },
@@ -9783,19 +9779,6 @@ const docTemplate = `{
                 },
                 "sound": {
                     "type": "string"
-                },
-                "status": {
-                    "enum": [
-                        "published",
-                        "draft",
-                        "private",
-                        "archived"
-                    ],
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/ecom_internal_model.ReelStatus"
-                        }
-                    ]
                 },
                 "tags": {
                     "type": "array",

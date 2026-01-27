@@ -309,18 +309,16 @@ type FileUpload struct {
 }
 
 type CreateReelForDashboardArgs struct {
-	Content        string               `json:"content" binding:"omitempty"`
-	Media          []string             `json:"media" binding:"required"`
-	Thumbnail      string               `json:"thumbnail" binding:"omitempty,url"`
-	Types          *PostTypes           `json:"type" binding:"omitempty"`
-	Sound          string               `json:"sound" binding:"omitempty,url"`
-	Title          string               `json:"title" binding:"required"`
-	Description    string               `json:"description" binding:"omitempty"`
-	Tags           []string             `json:"tags" binding:"omitempty,min=1,max=4"`
-	Status         ReelStatus           `bson:"status" binding:"required,oneof=published draft private archived"`
-	ApprovedStatus *ReelApprovingStatus `json:"approved_status" binding:"omitempty"`
-	ScheduledAt    *time.Time           `json:"scheduled_at" binding:"omitempty"`
-	IsAllowComment bool                 `json:"is_allow_comment" binding:"omitempty" default:"true"`
+	Content        string     `json:"content" binding:"omitempty"`
+	Media          []string   `json:"media" binding:"required"`
+	Thumbnail      string     `json:"thumbnail" binding:"omitempty,url"`
+	Types          *PostTypes `json:"type" binding:"omitempty"`
+	Sound          string     `json:"sound" binding:"omitempty,url"`
+	Title          string     `json:"title" binding:"required"`
+	Description    string     `json:"description" binding:"omitempty"`
+	Tags           []string   `json:"tags" binding:"omitempty,min=1,max=4"`
+	ScheduledAt    *time.Time `json:"scheduled_at" binding:"omitempty"`
+	IsAllowComment bool       `json:"is_allow_comment" binding:"omitempty" default:"true"`
 }
 
 type CreateReelArgs struct {

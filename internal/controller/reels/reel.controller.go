@@ -5,6 +5,7 @@ import (
 	"ecom/global"
 	"ecom/internal/model"
 	"ecom/internal/service/application"
+	"ecom/internal/service/application/types"
 	"ecom/internal/service/logs"
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/redis"
@@ -2489,31 +2490,19 @@ func (c *ReelController) ApprovingArticleStatusForDashboard(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /reels/dashboard/approving-status-types [get]
 func (c *ReelController) GetApprovingStatusTypes(ctx *gin.Context) {
-	statusTypes := []model.ApprovingStatusType{
-		{
-			Name: "Pending",
-			Slug: string(model.ReelApprovingStatusPending),
-		},
-		{
-			Name: "Approved",
-			Slug: string(model.ReelApprovingStatusApproved),
-		},
-		{
-			Name: "Rejected",
-			Slug: string(model.ReelApprovingStatusRejected),
-		},
-		{
-			Name: "Draft",
-			Slug: string(model.ReelApprovingStatusDraft),
-		},
-		{
-			Name: "Published",
-			Slug: string(model.Published),
-		},
-		{
-			Name: "Scheduled",
-			Slug: string(model.ReelApprovingStatusScheduled),
-		},
+	statusCode, statusList, err := application.StatusService().GetStatusList(ctx, &types.GetStatusParams{})
+	if err != nil {
+		global.Logger.Error("Failed to get status list from CMS", zap.Error(err))
+		response.ErrorResponse(ctx, statusCode, err.Error())
+		return
+	}
+
+	statusTypes := make([]model.ApprovingStatusType, len(statusList))
+	for i, status := range statusList {
+		statusTypes[i] = model.ApprovingStatusType{
+			Name: status.Name,
+			Slug: status.Slug,
+		}
 	}
 
 	response.SuccessResponse(ctx, http.StatusOK, statusTypes)

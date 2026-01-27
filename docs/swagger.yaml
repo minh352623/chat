@@ -367,8 +367,6 @@ definitions:
     type: object
   ecom_internal_model.CreateReelForDashboardArgs:
     properties:
-      approved_status:
-        $ref: '#/definitions/ecom_internal_model.ReelApprovingStatus'
       content:
         type: string
       description:
@@ -384,14 +382,6 @@ definitions:
         type: string
       sound:
         type: string
-      status:
-        allOf:
-        - $ref: '#/definitions/ecom_internal_model.ReelStatus'
-        enum:
-        - published
-        - draft
-        - private
-        - archived
       tags:
         items:
           type: string
@@ -406,7 +396,6 @@ definitions:
         $ref: '#/definitions/ecom_internal_model.PostTypes'
     required:
     - media
-    - status
     - title
     type: object
   ecom_internal_model.CreateReelImportItem:
