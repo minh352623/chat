@@ -11324,6 +11324,9 @@ const docTemplate = `{
                 "status": {
                     "$ref": "#/definitions/model.ReelScheduleStatus"
                 },
+                "type": {
+                    "$ref": "#/definitions/model.PostTypes"
+                },
                 "updated_at": {
                     "type": "string"
                 }

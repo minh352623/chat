@@ -51,6 +51,7 @@ const (
 type ReelSchedule struct {
 	ID          bson.ObjectID       `bson:"_id,omitempty" json:"id"`
 	ReelID      string              `bson:"reel_id" json:"reel_id"`
+	Type        PostTypes           `bson:"type" json:"type"`
 	ScheduledAt time.Time           `bson:"scheduled_at" json:"scheduled_at"`
 	Status      ReelScheduleStatus  `bson:"status" json:"status"`
 	CreatedAt   time.Time           `bson:"created_at" json:"created_at"`
