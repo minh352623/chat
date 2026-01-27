@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"ecom/global"
@@ -58,27 +59,49 @@ func (h *tokenImplHandler) RequestAccessToken(ctx context.Context, req *dtos.Log
 		return existingTokens, nil
 	}
 
-	// Generate new tokens only if no valid tokens exist
-	accessToken, expiresIn, err := h.generateAccessToken(userInfo)
-	if err != nil {
-		global.Logger.Error("Failed to generate access token", zap.Error(err))
-		return nil, errors.New("failed to generate token")
-	}
+	var (
+		accessToken  string
+		expiresIn    int64
+		refreshToken string
+		wg           sync.WaitGroup
+	)
 
-	refreshToken, err := h.generateRefreshToken(userInfo)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		accessToken, expiresIn, err = h.generateAccessToken(userInfo)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		refreshToken, err = h.generateRefreshToken(userInfo)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
 	if err != nil {
-		global.Logger.Error("Failed to generate refresh token", zap.Error(err))
 		return nil, errors.New("failed to generate token")
 	}
 
 	// Store refresh token and token mapping
-	if err := h.storeRefreshToken(ctx, userInfo.ID, refreshToken); err != nil {
-		global.Logger.Error("Failed to store refresh token", zap.Error(err))
-	}
-
-	if err := h.storeTokenMapping(ctx, userInfo.ID, accessToken, refreshToken); err != nil {
-		global.Logger.Error("Failed to store token mapping", zap.Error(err))
-	}
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		if err := h.storeRefreshToken(ctx, userInfo.ID, refreshToken); err != nil {
+			global.Logger.Error("Failed to store refresh token", zap.Error(err))
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		if err := h.storeTokenMapping(ctx, userInfo.ID, accessToken, refreshToken); err != nil {
+			global.Logger.Error("Failed to store token mapping", zap.Error(err))
+		}
+	}()
+	wg.Wait()
 
 	global.Logger.Info("User logged in successfully with new tokens", zap.String("userId", userInfo.ID), zap.String("username", userInfo.Username))
 

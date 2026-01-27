@@ -37,7 +37,7 @@ const (
 type IReelRepository interface {
 	CountWithFilter(ctx context.Context, filter bson.M) (int64, error)
 	CreateReelBaseInfo(ctx context.Context, reelInfo model.ReelBaseInfo) (model.ReelBaseInfo, error)
-	CreateReelBaseStats(ctx context.Context, stats model.ReelBaseStats) error
+	CreateReelBaseStats(ctx context.Context, stats model.ReelBaseStats) (model.ReelBaseStats, error)
 	UpdateReelBaseStats(ctx context.Context, stats model.ReelBaseStats) error
 	IncReelBaseStats(ctx context.Context, reelID string, inc bson.M) error
 	UpdateReelApprovingStatus(ctx context.Context, reelID string, status model.ReelApprovingStatus) error
@@ -247,20 +247,41 @@ func (reel *reelRepository) MarkCommentNotificationAsRead(ctx context.Context, c
 }
 
 func (reel *reelRepository) CreateReelBaseInfo(ctx context.Context, reelInfo model.ReelBaseInfo) (model.ReelBaseInfo, error) {
-	_, err := reel.db.Collection(reelCollection).InsertOne(ctx, reelInfo)
-	if err != nil {
+	opts := options.FindOneAndUpdate()
+	opts.SetReturnDocument(options.After)
+	opts.SetUpsert(true)
+
+	var updatedReel model.ReelBaseInfo
+	updateDoc := bson.M{"$set": reelInfo}
+	res := reel.db.Collection(reelCollection).FindOneAndUpdate(ctx, bson.M{"_id": reelInfo.ID}, updateDoc, opts)
+	if res.Err() != nil {
+		return model.ReelBaseInfo{}, res.Err()
+	}
+
+	if err := res.Decode(&updatedReel); err != nil {
 		return model.ReelBaseInfo{}, err
 	}
 
-	return reelInfo, nil
+	return updatedReel, nil
 }
 
-func (reel *reelRepository) CreateReelBaseStats(ctx context.Context, stats model.ReelBaseStats) error {
-	_, err := reel.db.Collection(reelStatsCollection).InsertOne(
-		ctx,
-		stats,
-	)
-	return err
+func (reel *reelRepository) CreateReelBaseStats(ctx context.Context, stats model.ReelBaseStats) (model.ReelBaseStats, error) {
+	opts := options.FindOneAndUpdate()
+	opts.SetReturnDocument(options.After)
+	opts.SetUpsert(true) // Create if doesn't exist
+
+	var updatedStats model.ReelBaseStats
+	updateDoc := bson.M{"$set": stats}
+	res := reel.db.Collection(reelStatsCollection).FindOneAndUpdate(ctx, bson.M{"_id": stats.ReelID}, updateDoc, opts)
+	if res.Err() != nil {
+		return model.ReelBaseStats{}, res.Err()
+	}
+
+	if err := res.Decode(&updatedStats); err != nil {
+		return model.ReelBaseStats{}, err
+	}
+
+	return updatedStats, nil
 }
 
 func (reel *reelRepository) UpdateReelBaseStats(ctx context.Context, stats model.ReelBaseStats) error {
@@ -575,6 +596,7 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 			NotificationStatus: model.NotificationSendStatusSent,
 			Media:              videoDetails.Media,
 			Thumbnail:          videoDetails.Thumbnail,
+			ScheduledAt:        videoDetails.ScheduledAt,
 		},
 		Likes:         reelStats.Likes,
 		TotalComments: reelStats.TotalComments,
@@ -1163,11 +1185,32 @@ func (reel *reelRepository) DeleteReel(ctx context.Context, reelResponse model.R
 }
 
 func (reel *reelRepository) CreateReelSchedule(ctx context.Context, schedule model.ReelSchedule) (model.ReelSchedule, error) {
-	_, err := reel.db.Collection(reelScheduleCollection).InsertOne(ctx, schedule)
-	if err != nil {
+	scheduleOpts := options.FindOneAndUpdate()
+	scheduleOpts.SetReturnDocument(options.After)
+	scheduleOpts.SetUpsert(true)
+
+	var updatedSchedule model.ReelSchedule
+	scheduleUpdateDoc := bson.M{"$set": schedule}
+	scheduleRes := reel.db.Collection(reelScheduleCollection).FindOneAndUpdate(ctx, bson.M{"reel_id": schedule.ReelID}, scheduleUpdateDoc, scheduleOpts)
+	if scheduleRes.Err() != nil {
+		return model.ReelSchedule{}, scheduleRes.Err()
+	}
+
+	if err := scheduleRes.Decode(&updatedSchedule); err != nil {
 		return model.ReelSchedule{}, err
 	}
-	return schedule, nil
+
+	_, err := reel.db.Collection(reelCollection).UpdateOne(
+		ctx,
+		bson.M{"_id": schedule.ReelID},
+		bson.M{"$set": bson.M{"scheduled_at": schedule.ScheduledAt}},
+	)
+	if err != nil {
+		global.Logger.Warn("Failed to update reel scheduled_at field",
+			zap.String("reel_id", schedule.ReelID),
+			zap.Error(err))
+	}
+	return updatedSchedule, nil
 }
 
 func (reel *reelRepository) UpdateReelSchedule(ctx context.Context, scheduleID bson.ObjectID, update bson.M) error {

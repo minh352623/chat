@@ -44,7 +44,6 @@ func (s *reelScheduleServiceImpl) CreateSchedule(ctx context.Context, userID str
 		return nil, fmt.Errorf("make sure reel is approved")
 	}
 	schedule := model.ReelSchedule{
-		ID:          bson.NewObjectID(),
 		ReelID:      args.ReelID,
 		ScheduledAt: args.ScheduledAt,
 		Status:      model.ReelScheduleStatusPending,
@@ -86,7 +85,6 @@ func (s *reelScheduleServiceImpl) CreateSchedulesBatch(ctx context.Context, user
 		}
 
 		schedule := model.ReelSchedule{
-			ID:          bson.NewObjectID(),
 			ReelID:      scheduleItem.ReelID,
 			ScheduledAt: scheduleItem.ScheduledAt,
 			Status:      model.ReelScheduleStatusPending,
@@ -147,7 +145,6 @@ func (s *reelScheduleServiceImpl) CreateReelImportsBatch(ctx context.Context, us
 		}
 
 		result, err := s.reelRepo.CreateReelSchedule(ctx, model.ReelSchedule{
-			ID:          bson.NewObjectID(),
 			ScheduledAt: importItem.ScheduledAt,
 			Status:      model.ReelScheduleStatusPendingImport,
 			CreatedAt:   time.Now(),
