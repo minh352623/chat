@@ -108,7 +108,7 @@ func (s *videoReportServiceImpl) ListReportReasons(ctx context.Context, params m
 
 // Video Reports Implementation
 
-func (s *videoReportServiceImpl) CreateVideoReport(ctx context.Context, userID string, args model.CreateVideoReportArgs) (*model.VideoReport, error) {
+func (s *videoReportServiceImpl) CreateVideoReport(ctx context.Context, userInfo *model.JwtPayloadKc, args model.CreateVideoReportArgs) (*model.VideoReport, error) {
 	// Validate that the video exists
 	_, err := s.reelRepo.FindOneByID(ctx, args.VideoID, &bson.M{})
 	if err != nil {
@@ -126,14 +126,32 @@ func (s *videoReportServiceImpl) CreateVideoReport(ctx context.Context, userID s
 		return nil, fmt.Errorf("report reason not found: %w", err)
 	}
 
+	userID := userInfo.Sub.String()
+
+	// Build reporter info from JWT payload
+	reporterName := userInfo.GivenName
+	if userInfo.FamilyName != "" {
+		if reporterName != "" {
+			reporterName += " " + userInfo.FamilyName
+		} else {
+			reporterName = userInfo.FamilyName
+		}
+	}
+
 	report := model.VideoReport{
 		VideoID:      args.VideoID,
 		ReasonID:     args.ReasonID,
 		UserReporter: userID,
-		Description:  args.Description,
-		Status:       model.ReportStatusPending,
-		CreatedAt:    time.Now(),
-		UpdatedAt:    time.Now(),
+		ReporterInfo: &model.ReporterInfo{
+			UserID:   userID,
+			Email:    userInfo.Email,
+			Name:     reporterName,
+			Username: userInfo.PreferredUsername,
+		},
+		Description: args.Description,
+		Status:      model.ReportStatusPending,
+		CreatedAt:   time.Now(),
+		UpdatedAt:   time.Now(),
 	}
 
 	created, err := s.videoReportRepo.CreateVideoReport(ctx, report)
@@ -147,9 +165,10 @@ func (s *videoReportServiceImpl) CreateVideoReport(ctx context.Context, userID s
 		Who:    userID,
 		Action: model.LogActionCreateVideoReport,
 		After: map[string]interface{}{
-			"video_id":  args.VideoID,
-			"reason_id": args.ReasonID,
-			"report_id": created.ID.Hex(),
+			"video_id":      args.VideoID,
+			"reason_id":     args.ReasonID,
+			"report_id":     created.ID.Hex(),
+			"reporter_info": created.ReporterInfo,
 		},
 	})
 
@@ -265,17 +284,17 @@ func (s *videoReportServiceImpl) GetVideoReportByID(ctx context.Context, reportI
 	return detail, nil
 }
 
-func (s *videoReportServiceImpl) GetReportsByVideoID(ctx context.Context, videoID string) (*model.VideoReportDetailWithVideoInfo, error) {
+func (s *videoReportServiceImpl) GetReportsByVideoID(ctx context.Context, videoID string, userID string) (*model.VideoReportDetailWithVideoInfo, error) {
 	reports, err := s.videoReportRepo.FindVideoReportsByVideoID(ctx, videoID)
 	if err != nil {
 		return nil, err
 	}
 
 	// Get video info once for all reports (same video)
-	var videoInfo *model.ReelBaseInfo
-	video, err := s.reelRepo.FindOneByID(ctx, videoID, &bson.M{})
+	var videoInfo *model.ReelResponse
+	videoResponse, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, videoID, &userID, "", nil)
 	if err == nil {
-		videoInfo = &video
+		videoInfo = videoResponse
 	}
 
 	var details []model.VideoReportDetail

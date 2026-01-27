@@ -16,12 +16,21 @@ type ReportReason struct {
 	UpdatedAt   time.Time     `bson:"updated_at" json:"updated_at"`
 }
 
+// ReporterInfo represents the reporter's information
+type ReporterInfo struct {
+	UserID   string `bson:"user_id" json:"user_id"`
+	Email    string `bson:"email" json:"email"`
+	Name     string `bson:"name" json:"name"`
+	Username string `bson:"username" json:"username"`
+}
+
 // VideoReport represents a report made by a user against a video
 type VideoReport struct {
 	ID           bson.ObjectID `bson:"_id,omitempty" json:"id"`
 	VideoID      string        `bson:"video_id" json:"video_id" binding:"required"`
 	ReasonID     string        `bson:"reason_id" json:"reason_id" binding:"required"`
 	UserReporter string        `bson:"user_reporter" json:"user_reporter" binding:"required"`
+	ReporterInfo *ReporterInfo `bson:"reporter_info,omitempty" json:"reporter_info,omitempty"`
 	Description  string        `bson:"description" json:"description"`
 	Status       ReportStatus  `bson:"status" json:"status"`
 	CreatedAt    time.Time     `bson:"created_at" json:"created_at"`
@@ -145,7 +154,7 @@ type VideoReportDetail struct {
 
 type VideoReportDetailWithVideoInfo struct {
 	Reports   []VideoReportDetail `json:"reports"`
-	VideoInfo *ReelBaseInfo       `json:"video_info,omitempty"`
+	VideoInfo *ReelResponse       `json:"video_info,omitempty"`
 }
 
 // MarkReportsReviewedArgs represents the arguments for marking video reports as reviewed

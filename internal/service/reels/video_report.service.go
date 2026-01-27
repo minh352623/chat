@@ -15,10 +15,10 @@ type (
 		ListReportReasons(ctx context.Context, params model.ReportReasonCursorParams) (*model.ReportReasonCursorResponse, error)
 
 		// Video Reports
-		CreateVideoReport(ctx context.Context, userID string, args model.CreateVideoReportArgs) (*model.VideoReport, error)
+		CreateVideoReport(ctx context.Context, userInfo *model.JwtPayloadKc, args model.CreateVideoReportArgs) (*model.VideoReport, error)
 		CreateVideoReportWithReasons(ctx context.Context, userID string, args model.CreateVideoReportWithReasonsArgs) (*model.CreateVideoReportWithReasonsResponse, error)
 		GetVideoReportByID(ctx context.Context, reportID string) (*model.VideoReportDetail, error)
-		GetReportsByVideoID(ctx context.Context, videoID string) (*model.VideoReportDetailWithVideoInfo, error)
+		GetReportsByVideoID(ctx context.Context, videoID string, userID string) (*model.VideoReportDetailWithVideoInfo, error)
 		GetReportedVideosGrouped(ctx context.Context, params model.ReportedVideosGroupPaginationParams) (*model.ReportedVideosGroupCursorResponse, error)
 		MarkReportsAsReviewed(ctx context.Context, args model.MarkReportsReviewedArgs, userID string) (*model.MarkReportsReviewedResponse, error)
 

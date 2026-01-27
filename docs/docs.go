@@ -12033,6 +12033,9 @@ const docTemplate = `{
                 "reason_id": {
                     "type": "string"
                 },
+                "reporter_info": {
+                    "$ref": "#/definitions/ecom_internal_model.ReporterInfo"
+                },
                 "status": {
                     "$ref": "#/definitions/model.ReportStatus"
                 },
@@ -12072,6 +12075,9 @@ const docTemplate = `{
                 },
                 "reporter": {
                     "$ref": "#/definitions/model.AuthorBaseInfoDto"
+                },
+                "reporter_info": {
+                    "$ref": "#/definitions/ecom_internal_model.ReporterInfo"
                 },
                 "status": {
                     "$ref": "#/definitions/model.ReportStatus"

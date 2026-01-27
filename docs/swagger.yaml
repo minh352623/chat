@@ -1907,6 +1907,8 @@ definitions:
         type: string
       reason_id:
         type: string
+      reporter_info:
+        $ref: '#/definitions/ecom_internal_model.ReporterInfo'
       status:
         $ref: '#/definitions/model.ReportStatus'
       updated_at:
