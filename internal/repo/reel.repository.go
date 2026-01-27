@@ -961,34 +961,13 @@ func convertToReelResponses(responses []*model.ReelResponse) []model.ReelRespons
 }
 
 func (reel *reelRepository) UserIsLikeVideo(ctx context.Context, id string, userMapping *model.PeerTubeUserMapping) (bool, error) {
-	var (
-		tokenResp *model.PeerTubeTokenResponse
-		err       error
-	)
 	cachedIsLiked := map[string]interface{}{}
-	pc := httpclient.NewPeerTubeClient()
-
-	if userMapping != nil {
-		tokenResp, err = pc.GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword, userMapping.UserID)
-		if err != nil {
-			return false, fmt.Errorf("failed to get user token: %w", err)
-		}
-
-		if err := reels.ReelCacheService().GetCachedIsLiked(ctx, id, userMapping.UserID, &cachedIsLiked); err == nil {
-			return cachedIsLiked["is_liked"].(bool), nil
-		}
+	if err := reels.ReelCacheService().GetCachedIsLiked(ctx, id, userMapping.UserID, &cachedIsLiked); err == nil {
+		return cachedIsLiked["is_liked"].(bool), nil
 	} else {
-		tokenResp, err = pc.GetAdminToken(ctx)
-		if err != nil {
-			return false, fmt.Errorf("failed to get server token: %w", err)
-		}
+		fmt.Println(err)
 	}
-
-	isLiked, err := pc.GetVideoRating(ctx, id, tokenResp.AccessToken)
-	if err == nil {
-		_ = reels.ReelCacheService().CachedIsLiked(ctx, id, isLiked, userMapping.UserID)
-	}
-	return isLiked, err
+	return false, nil
 }
 
 func (reel *reelRepository) DetailVideoFromPeerTubeByUUID(ctx context.Context, id string, userMapping *model.PeerTubeUserMapping) (*model.VideoDetailsResponse, error) {
