@@ -589,7 +589,7 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 			Content:            videoDetails.Content,
 			Tags:               videoDetails.Tags,
 			IsAllowComment:     allowedComment,
-			Type:               model.PostReelType,
+			Type:               videoDetails.Type,
 			Status:             videoDetails.Status,
 			CreatedAt:          videoDetails.CreatedAt,
 			UpdatedAt:          videoDetails.UpdatedAt,
