@@ -965,8 +965,10 @@ func (reel *reelHandlerServiceImpl) UnLikeReel(ctx context.Context, reelID strin
 	if err != nil {
 		return err
 	}
-	if err := reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"likes": -1}); err != nil {
+	if _, err := reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"likes": -1}); err != nil {
 		global.Logger.Error("failed to update reel stats", zap.String("reel_id", reelID), zap.Error(err))
+	} else {
+
 	}
 	if totalLikes >= 0 {
 		err = reels.ReelCacheService().CacheTotalLikes(ctx, totalLikes)
@@ -1019,7 +1021,7 @@ func (reel *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string,
 	if err != nil {
 		return err
 	}
-	if err := reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"likes": 1}); err != nil {
+	if _, err := reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"likes": 1}); err != nil {
 		global.Logger.Error("failed to update reel stats", zap.String("reel_id", reelID), zap.Error(err))
 	}
 	err = reels.ReelCacheService().CacheTotalLikes(ctx, totalLikes)
@@ -1715,7 +1717,7 @@ func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Cont
 		return nil, err
 	}
 
-	if err := reel.reelRepo.IncReelBaseStats(ctx, videoUUID, bson.M{"total_comments": 1}); err != nil {
+	if _, err := reel.reelRepo.IncReelBaseStats(ctx, videoUUID, bson.M{"total_comments": 1}); err != nil {
 		global.Logger.Error("failed to update reel stats", zap.String("reel_id", videoUUID), zap.Error(err))
 	}
 
@@ -1786,7 +1788,7 @@ func (reel *reelHandlerServiceImpl) DeleteReelComment(ctx context.Context, reelI
 		return err
 	}
 
-	if err := reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"total_comments": -1}); err != nil {
+	if _, err := reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"total_comments": -1}); err != nil {
 		global.Logger.Error("failed to update reel stats", zap.String("reel_id", reelID), zap.Error(err))
 	}
 

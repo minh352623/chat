@@ -39,7 +39,7 @@ type IReelRepository interface {
 	CreateReelBaseInfo(ctx context.Context, reelInfo model.ReelBaseInfo) (model.ReelBaseInfo, error)
 	CreateReelBaseStats(ctx context.Context, stats model.ReelBaseStats) (model.ReelBaseStats, error)
 	UpdateReelBaseStats(ctx context.Context, stats model.ReelBaseStats) error
-	IncReelBaseStats(ctx context.Context, reelID string, inc bson.M) error
+	IncReelBaseStats(ctx context.Context, reelID string, inc bson.M) (model.ReelBaseStats, error)
 	UpdateReelApprovingStatus(ctx context.Context, reelID string, status model.ReelApprovingStatus) error
 	NewApprovedReelRecord(ctx context.Context, args model.ApprovedReelsBaseInfo) (model.ApprovedReelsBaseInfo, error)
 	UpdateOneByID(ctx context.Context, reelArgs model.ReelBaseInfo) error
@@ -281,6 +281,16 @@ func (reel *reelRepository) CreateReelBaseStats(ctx context.Context, stats model
 		return model.ReelBaseStats{}, err
 	}
 
+	cacheKey := fmt.Sprintf("reel_stats:%s:%v", stats.ReelID, &bson.M{})
+	serializedData, marshalErr := json.Marshal(updatedStats)
+	if marshalErr != nil {
+		global.Logger.Error("Failed to serialize reel stats for caching", zap.String("reelID", stats.ReelID), zap.Error(marshalErr))
+	} else {
+		if cacheErr := reel.redisService.Set(ctx, cacheKey, string(serializedData), 0); cacheErr != nil {
+			global.Logger.Error("Failed to cache reel stats", zap.String("reelID", stats.ReelID), zap.Error(cacheErr))
+		}
+	}
+
 	return updatedStats, nil
 }
 
@@ -302,18 +312,33 @@ func (reel *reelRepository) UpdateReelBaseStats(ctx context.Context, stats model
 	return err
 }
 
-func (reel *reelRepository) IncReelBaseStats(ctx context.Context, reelID string, inc bson.M) error {
-	_, err := reel.db.Collection(reelStatsCollection).UpdateOne(
-		ctx,
-		bson.M{"_id": reelID},
-		bson.M{
-			"$inc": inc,
-		},
-		options.UpdateOne().SetUpsert(true),
-	)
+func (reel *reelRepository) IncReelBaseStats(ctx context.Context, reelID string, inc bson.M) (model.ReelBaseStats, error) {
+	opts := options.FindOneAndUpdate()
+	opts.SetReturnDocument(options.After)
+	opts.SetUpsert(true)
+
+	var updatedStats model.ReelBaseStats
+	updateDoc := bson.M{"$inc": inc}
+	res := reel.db.Collection(reelStatsCollection).FindOneAndUpdate(ctx, bson.M{"_id": reelID}, updateDoc, opts)
+	if res.Err() != nil {
+		return model.ReelBaseStats{}, res.Err()
+	}
+
+	if err := res.Decode(&updatedStats); err != nil {
+		return model.ReelBaseStats{}, err
+	}
+
 	cacheKey := fmt.Sprintf("reel_stats:%s:%v", reelID, &bson.M{})
-	redisService.RedisService().Del(ctx, cacheKey)
-	return err
+	serializedData, marshalErr := json.Marshal(updatedStats)
+	if marshalErr != nil {
+		global.Logger.Error("Failed to serialize reel stats for caching", zap.String("reelID", reelID), zap.Error(marshalErr))
+	} else {
+		if cacheErr := reel.redisService.Set(ctx, cacheKey, string(serializedData), 0); cacheErr != nil {
+			global.Logger.Error("Failed to cache reel stats", zap.String("reelID", reelID), zap.Error(cacheErr))
+		}
+	}
+
+	return updatedStats, nil
 }
 
 func (reel *reelRepository) CountUnreadComments(ctx context.Context, reelID string, userID *string, accountID int) (int64, int64, error) {
@@ -1088,7 +1113,7 @@ func (reel *reelRepository) StatsReelByID(ctx context.Context, reelID string, fi
 	if marshalErr != nil {
 		global.Logger.Error("Failed to serialize reel stats for caching", zap.String("reelID", reelID), zap.Error(marshalErr))
 	} else {
-		if cacheErr := reel.redisService.Set(ctx, cacheKey, string(serializedData), 60*time.Second); cacheErr != nil {
+		if cacheErr := reel.redisService.Set(ctx, cacheKey, string(serializedData), 0); cacheErr != nil {
 			global.Logger.Error("Failed to cache reel stats", zap.String("reelID", reelID), zap.Error(cacheErr))
 		}
 	}
