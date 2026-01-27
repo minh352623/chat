@@ -306,6 +306,28 @@ func (s *videoReportServiceImpl) GetReportedVideosGrouped(ctx context.Context, p
 	return s.videoReportRepo.GetReportedVideosGroupedWithCursor(ctx, params)
 }
 
+func (s *videoReportServiceImpl) MarkReportsAsReviewed(ctx context.Context, args model.MarkReportsReviewedArgs, userID string) (*model.MarkReportsReviewedResponse, error) {
+	response, err := s.videoReportRepo.UpdateMultipleReportsStatus(ctx, args.ReportIDs, model.ReportStatusReviewed)
+	if err != nil {
+		global.Logger.Error("Failed to mark reports as reviewed", zap.Error(err))
+		return nil, err
+	}
+
+	// Log the action
+	logs.LogService().CreateLog(ctx, model.Log{
+		Who:    userID,
+		Action: model.LogActionUpdateVideoReportStatus,
+		After: map[string]interface{}{
+			"report_ids": args.ReportIDs,
+			"status":     model.ReportStatusReviewed,
+			"success":    response.Success,
+			"failed":     response.Failed,
+		},
+	})
+
+	return response, nil
+}
+
 // Video Hidden Status Implementation
 
 func (s *videoReportServiceImpl) UpdateVideoHiddenStatus(ctx context.Context, videoID string, isHidden bool, userID string) error {
@@ -343,6 +365,35 @@ func (s *videoReportServiceImpl) UpdateMultipleVideosHiddenStatus(ctx context.Co
 	if err != nil {
 		global.Logger.Error("Failed to update multiple videos hidden status", zap.Error(err))
 		return nil, err
+	}
+
+	// Get successful video IDs
+	successfulVideoIDs := make([]string, 0)
+	for _, resp := range responses {
+		if resp.Success {
+			successfulVideoIDs = append(successfulVideoIDs, resp.VideoID)
+		}
+	}
+
+	// Update report status based on hidden status
+	// is_hidden: true -> resolved, is_hidden: false -> rejected
+	if len(successfulVideoIDs) > 0 {
+		var reportStatus model.ReportStatus
+		if args.IsHidden {
+			reportStatus = model.ReportStatusResolved
+		} else {
+			reportStatus = model.ReportStatusRejected
+		}
+
+		err = s.videoReportRepo.UpdateReportStatusByVideoIDs(ctx, successfulVideoIDs, reportStatus)
+		if err != nil {
+			global.Logger.Error("Failed to update report status for videos",
+				zap.Error(err),
+				zap.Strings("video_ids", successfulVideoIDs),
+				zap.String("status", string(reportStatus)),
+			)
+			// Don't return error, just log it - the main operation succeeded
+		}
 	}
 
 	// Log the action

@@ -43,6 +43,11 @@ type IVideoReportRepository interface {
 	// Video Hidden Status
 	UpdateVideoHiddenStatus(ctx context.Context, videoID string, isHidden bool) error
 	UpdateMultipleVideosHiddenStatus(ctx context.Context, videoIDs []string, isHidden bool) ([]model.UpdateVideoHiddenStatusResponse, error)
+
+	// Update Report Status
+	UpdateVideoReportStatus(ctx context.Context, reportID bson.ObjectID, status model.ReportStatus) error
+	UpdateMultipleReportsStatus(ctx context.Context, reportIDs []string, status model.ReportStatus) (*model.MarkReportsReviewedResponse, error)
+	UpdateReportStatusByVideoIDs(ctx context.Context, videoIDs []string, status model.ReportStatus) error
 }
 
 type videoReportRepository struct {
@@ -470,4 +475,80 @@ func (r *videoReportRepository) UpdateMultipleVideosHiddenStatus(ctx context.Con
 	}
 
 	return responses, nil
+}
+
+// UpdateVideoReportStatus updates the status of a single video report
+func (r *videoReportRepository) UpdateVideoReportStatus(ctx context.Context, reportID bson.ObjectID, status model.ReportStatus) error {
+	result, err := r.db.Collection(videoReportCollection).UpdateOne(
+		ctx,
+		bson.M{"_id": reportID},
+		bson.M{
+			"$set": bson.M{
+				"status":     status,
+				"updated_at": time.Now(),
+			},
+		},
+	)
+	if err != nil {
+		return err
+	}
+	if result.MatchedCount == 0 {
+		return mongo.ErrNoDocuments
+	}
+	return nil
+}
+
+// UpdateMultipleReportsStatus updates the status of multiple video reports
+func (r *videoReportRepository) UpdateMultipleReportsStatus(ctx context.Context, reportIDs []string, status model.ReportStatus) (*model.MarkReportsReviewedResponse, error) {
+	response := &model.MarkReportsReviewedResponse{
+		Results: make([]model.MarkReportsStatusResponse, 0, len(reportIDs)),
+		Success: 0,
+		Failed:  0,
+	}
+
+	for _, reportID := range reportIDs {
+		result := model.MarkReportsStatusResponse{
+			ReportID: reportID,
+			Status:   string(status),
+		}
+
+		objectID, err := bson.ObjectIDFromHex(reportID)
+		if err != nil {
+			result.Success = false
+			result.Error = "invalid report ID format"
+			response.Results = append(response.Results, result)
+			response.Failed++
+			continue
+		}
+
+		err = r.UpdateVideoReportStatus(ctx, objectID, status)
+		if err != nil {
+			result.Success = false
+			result.Error = err.Error()
+			response.Results = append(response.Results, result)
+			response.Failed++
+			continue
+		}
+
+		result.Success = true
+		response.Results = append(response.Results, result)
+		response.Success++
+	}
+
+	return response, nil
+}
+
+// UpdateReportStatusByVideoIDs updates the status of all reports for given video IDs
+func (r *videoReportRepository) UpdateReportStatusByVideoIDs(ctx context.Context, videoIDs []string, status model.ReportStatus) error {
+	_, err := r.db.Collection(videoReportCollection).UpdateMany(
+		ctx,
+		bson.M{"video_id": bson.M{"$in": videoIDs}},
+		bson.M{
+			"$set": bson.M{
+				"status":     status,
+				"updated_at": time.Now(),
+			},
+		},
+	)
+	return err
 }

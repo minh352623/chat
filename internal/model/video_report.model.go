@@ -147,3 +147,29 @@ type VideoReportDetailWithVideoInfo struct {
 	Reports   []VideoReportDetail `json:"reports"`
 	VideoInfo *ReelBaseInfo       `json:"video_info,omitempty"`
 }
+
+// MarkReportsReviewedArgs represents the arguments for marking video reports as reviewed
+type MarkReportsReviewedArgs struct {
+	ReportIDs []string `json:"report_ids" binding:"required,min=1"`
+}
+
+// MarkReportsStatusArgs represents the arguments for updating video report statuses
+type MarkReportsStatusArgs struct {
+	ReportIDs []string     `json:"report_ids" binding:"required,min=1"`
+	Status    ReportStatus `json:"status" binding:"required"`
+}
+
+// MarkReportsStatusResponse represents the response for updating video report statuses
+type MarkReportsStatusResponse struct {
+	ReportID string `json:"report_id"`
+	Success  bool   `json:"success"`
+	Error    string `json:"error,omitempty"`
+	Status   string `json:"status"`
+}
+
+// MarkReportsReviewedResponse represents the response for marking video reports as reviewed
+type MarkReportsReviewedResponse struct {
+	Results []MarkReportsStatusResponse `json:"results"`
+	Success int                         `json:"success"`
+	Failed  int                         `json:"failed"`
+}

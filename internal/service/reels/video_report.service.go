@@ -20,6 +20,7 @@ type (
 		GetVideoReportByID(ctx context.Context, reportID string) (*model.VideoReportDetail, error)
 		GetReportsByVideoID(ctx context.Context, videoID string) (*model.VideoReportDetailWithVideoInfo, error)
 		GetReportedVideosGrouped(ctx context.Context, params model.ReportedVideosGroupPaginationParams) (*model.ReportedVideosGroupCursorResponse, error)
+		MarkReportsAsReviewed(ctx context.Context, args model.MarkReportsReviewedArgs, userID string) (*model.MarkReportsReviewedResponse, error)
 
 		// Video Hidden Status
 		UpdateVideoHiddenStatus(ctx context.Context, videoID string, isHidden bool, userID string) error
