@@ -38,6 +38,54 @@ func NewReelController() *ReelController {
 	return &ReelController{}
 }
 
+// CreateArticleForUser CreateArticle godoc
+// @Summary Create a new article reel
+// @Description Create a new article reel with image media (creates pending record for approval)
+// @Tags Dashboard - Reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param api_key query string true "Api key"
+// @Param body body model.CreateArticleForUserArgs true "Create Article Reel For dashboard"
+// @Success 201 {object} model.ReelResponse
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/article [post]
+// @Security bearerToken
+func (c *ReelController) CreateArticleForUser(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	var reelArgs model.CreateArticleForUserArgs
+
+	if err := ctx.ShouldBindJSON(&reelArgs); err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	if reelArgs.Types != nil && *reelArgs.Types != model.PostArticleType {
+		response.ErrorResponse(ctx, response.BadRequest, "This endpoint only accepts article type reels")
+		return
+	}
+
+	newReel, err := reels.ReelDashboardHandlerService().CreateArticleForUser(ctx, *userInfo, reelArgs, apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusCreated, newReel)
+}
+
 // ListsForDashboard ListActivities godoc
 // @Summary List reels
 // @Description Cursor-based reels
@@ -2409,7 +2457,7 @@ func (c *ReelController) CreateArticleForDashboard(ctx *gin.Context) {
 		return
 	}
 
-	newReel, err := reels.ReelDashboardHandlerService().CreateArticleForDashboard(ctx, *userInfo, reelArgs, apiKey)
+	newReel, err := reels.ReelDashboardHandlerService().CreateArticle(ctx, *userInfo, reelArgs, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return

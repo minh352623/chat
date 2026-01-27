@@ -322,6 +322,11 @@ type CreateReelForDashboardArgs struct {
 	IsAllowComment bool       `json:"is_allow_comment" binding:"omitempty" default:"true"`
 }
 
+type CreateArticleForUserArgs struct {
+	CreateReelForDashboardArgs
+	Status ReelStatus `bson:"status" json:"status" binding:"oneof=published draft private archived"`
+}
+
 type CreateReelArgs struct {
 	Content        string               `json:"content" binding:"omitempty"`
 	Media          []FileUpload         `json:"media,omitempty"`
