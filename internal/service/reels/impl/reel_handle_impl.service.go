@@ -629,6 +629,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		ID:              bson.NewObjectID(),
 	}
 
+	reelBaseInfo.ApprovingStatus = args.ApprovingStatus
 	if args.ApprovingStatus == model.ReelApprovingStatusApproved {
 		importResp, err := peertube.PeerTubeService().ImportVideoByURL(ctx, *reelBaseInfo.Metadata, tokenResp.AccessToken)
 		if err != nil {
@@ -668,7 +669,6 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 				Type: "image",
 			}
 		}
-		reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusApproved
 
 		reelBaseInfo, err = reel.createReelBaseInfoRecord(ctx, reelBaseInfo, videoDetails.UUID)
 		if err != nil {
