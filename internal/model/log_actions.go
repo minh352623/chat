@@ -27,4 +27,5 @@ const (
 	LogActionCreateReportReason               LogActions = "create_report_reason"
 	LogActionUpdateReportReason               LogActions = "update_report_reason"
 	LogActionDeleteReportReason               LogActions = "delete_report_reason"
+	LogActionUpdateVideoReportStatus          LogActions = "update_video_report_status"
 )

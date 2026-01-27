@@ -84,6 +84,7 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		// Video Report Management - Reported Videos
 		sysDashboardRouter.GET("/reported-videos", reels.VideoReports.GetReportedVideosGrouped)
 		sysDashboardRouter.GET("/reported-videos/:id/reports", reels.VideoReports.GetReportsByVideoID)
+		sysDashboardRouter.PUT("/reports/reviewed", reels.VideoReports.MarkReportsAsReviewed)
 
 		// Video Hidden Status Management
 		sysDashboardRouter.PUT("/videos/:id/hidden", reels.VideoReports.UpdateVideoHiddenStatus)

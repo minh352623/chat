@@ -356,6 +356,41 @@ func (c *VideoReportController) GetReportedVideosGrouped(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusOK, videos)
 }
 
+// MarkReportsAsReviewed godoc
+// @Summary Mark video reports as reviewed
+// @Description Mark multiple video reports as reviewed by report IDs
+// @Tags Dashboard - Video Reports
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param body body model.MarkReportsReviewedArgs true "Mark Reports as Reviewed"
+// @Success 200 {object} response.ResponseData{data=model.MarkReportsReviewedResponse}
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/reports/reviewed [put]
+func (c *VideoReportController) MarkReportsAsReviewed(ctx *gin.Context) {
+	userInfo, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	var args model.MarkReportsReviewedArgs
+	if err := ctx.ShouldBindJSON(&args); err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	result, err := reels.VideoReportService().MarkReportsAsReviewed(ctx, args, userInfo.Sub.String())
+	if err != nil {
+		response.ErrorResponse(ctx, response.InternalServerError, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, result)
+}
+
 // GetReportsByVideoID godoc
 // @Summary Get reports for a specific video
 // @Description Get all reports for a specific video by video ID with video info
