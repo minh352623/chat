@@ -61,7 +61,7 @@ func NewReelDashboardHandlerServiceImpl(
 	}
 }
 
-func (reel *reelHandlerServiceImpl) CreateArticleForDashboard(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKey string) (*model.ReelResponse, error) {
+func (reel *reelHandlerServiceImpl) CreateArticleForUser(ctx context.Context, owner model.JwtPayloadKc, args model.CreateArticleForUserArgs, apiKey string) (*model.ReelResponse, error) {
 	var (
 		reelBaseInfo    model.ReelBaseInfo
 		wg              sync.WaitGroup
@@ -132,7 +132,152 @@ func (reel *reelHandlerServiceImpl) CreateArticleForDashboard(ctx context.Contex
 		Type:               model.PostArticleType,
 		Description:        args.Description,
 		Content:            args.Content,
-		Sound:              args.Sound,
+		Tags:               tags,
+		Status:             args.Status,
+		Participants:       []string{},
+		IsAllowComment:     args.IsAllowComment,
+		ScheduledAt:        args.ScheduledAt,
+		NotificationStatus: model.NotificationSendStatusSent,
+		IsInternalOwner:    &isInternalOwner,
+		ID:                 uuid.NewString(),
+		ApprovingStatus:    model.ReelApprovingStatusPending,
+	}
+
+	if len(args.Media) == 0 {
+		return nil, fmt.Errorf("media is required for article")
+	}
+
+	for _, mediaURL := range args.Media {
+		if !utils.IsImageURL(mediaURL) {
+			return nil, fmt.Errorf("article media must be image URLs, invalid URL: %s", mediaURL)
+		}
+	}
+
+	if args.Thumbnail != "" && !utils.IsImageURL(args.Thumbnail) {
+		return nil, fmt.Errorf("thumbnail must be an image URL")
+	}
+
+	if args.Sound != "" {
+		if !utils.ValidateBase64Size(args.Sound, applicationInfo.MaxFileSize) {
+			return nil, fmt.Errorf("sound size exceeds limit")
+		}
+
+		_, err := utils.ValidateBase64Audio(args.Sound)
+		if err != nil {
+			return nil, fmt.Errorf("invalid sound file: %w", err)
+		}
+	}
+
+	var mediaItems []model.Media
+	for _, mediaURL := range args.Media {
+		mediaItems = append(mediaItems, model.Media{
+			URL:  mediaURL,
+			Type: "image",
+		})
+	}
+	reelBaseInfo.Media = mediaItems
+
+	if args.Thumbnail != "" {
+		reelBaseInfo.Thumbnail = model.Media{
+			URL:  args.Thumbnail,
+			Type: "image",
+		}
+	}
+
+	if args.Sound != "" {
+		reelBaseInfo.Sound = model.Media{
+			URL:  args.Sound,
+			Type: "audio",
+		}
+	}
+
+	result, err := reel.createReelBaseInfoPendingRecord(ctx, reelBaseInfo)
+	if err != nil {
+		global.Logger.Error("failed to create pending article reel base info", zap.Error(err))
+		return nil, err
+	}
+
+	logs.LogService().CreateLog(ctx, model.Log{
+		Who:    userID,
+		Action: model.LogActionCreateReel,
+		After:  result,
+		Email:  owner.Email,
+	})
+
+	return &result, nil
+}
+
+func (reel *reelHandlerServiceImpl) CreateArticle(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKey string) (*model.ReelResponse, error) {
+	var (
+		reelBaseInfo    model.ReelBaseInfo
+		wg              sync.WaitGroup
+		applicationInfo *types.ApplicationDto
+		err             error
+		ownerMapping    *model.PeerTubeUserMapping
+	)
+
+	totalReels := int64(0)
+
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		_, applicationInfo, err = application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		err := reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		ownerMapping, err = reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, owner)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
+	if err != nil {
+		return nil, err
+	}
+
+	userID := ownerMapping.UserID
+
+	var tags []string
+	if len(args.Tags) > 0 {
+		tagMap := make(map[string]bool)
+		for _, tag := range args.Tags {
+			tag = strings.TrimSpace(tag)
+			if tag != "" {
+				tagLower := strings.ToLower(tag)
+				if !tagMap[tagLower] {
+					tagMap[tagLower] = true
+				}
+			}
+		}
+		tags = make([]string, 0, len(tagMap))
+		for tag := range tagMap {
+			tags = append(tags, tag)
+			if len(tags) >= 5 {
+				break
+			}
+		}
+	}
+	tags = append(tags, fmt.Sprintf("#%s", applicationInfo.Slug))
+	isInternalOwner := true
+	reelBaseInfo = model.ReelBaseInfo{
+		OwnerID:            userID,
+		CreatedAt:          time.Now(),
+		UpdatedAt:          time.Now(),
+		Title:              args.Title,
+		Type:               model.PostArticleType,
+		Description:        args.Description,
+		Content:            args.Content,
 		Tags:               tags,
 		Status:             model.Private,
 		Participants:       []string{},
@@ -158,6 +303,17 @@ func (reel *reelHandlerServiceImpl) CreateArticleForDashboard(ctx context.Contex
 		return nil, fmt.Errorf("thumbnail must be an image URL")
 	}
 
+	if args.Sound != "" {
+		if !utils.ValidateBase64Size(args.Sound, applicationInfo.MaxFileSize) {
+			return nil, fmt.Errorf("sound size exceeds limit")
+		}
+
+		_, err := utils.ValidateBase64Audio(args.Sound)
+		if err != nil {
+			return nil, fmt.Errorf("invalid sound file: %w", err)
+		}
+	}
+
 	var mediaItems []model.Media
 	for _, mediaURL := range args.Media {
 		mediaItems = append(mediaItems, model.Media{
@@ -171,6 +327,13 @@ func (reel *reelHandlerServiceImpl) CreateArticleForDashboard(ctx context.Contex
 		reelBaseInfo.Thumbnail = model.Media{
 			URL:  args.Thumbnail,
 			Type: "image",
+		}
+	}
+
+	if args.Sound != "" {
+		reelBaseInfo.Sound = model.Media{
+			URL:  args.Sound,
+			Type: "audio",
 		}
 	}
 
@@ -303,7 +466,6 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		Type:               model.PostReelType,
 		Description:        args.Description,
 		Content:            args.Content,
-		Sound:              args.Sound,
 		Tags:               tags,
 		Status:             model.Private,
 		Participants:       []string{},
@@ -865,6 +1027,45 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 		reelBaseInfo.Thumbnail.Type = reelBaseInfo.Media[0].Type
 	}
 
+	if reelBaseInfo.Sound.URL != "" {
+		contentType, err := utils.ValidateBase64Audio(reelBaseInfo.Sound.URL)
+		if err != nil {
+			return nil, nil, fmt.Errorf("invalid sound file: %w", err)
+		}
+
+		soundImageDto := model.ImageDto{
+			Key:    fmt.Sprintf("article_sound_%s_%s", strings.ReplaceAll(reelBaseInfo.Title, " ", "_"), strings.ReplaceAll(time.Now().String(), " ", "")),
+			Base64: reelBaseInfo.Sound.URL,
+		}
+
+		var fileExtension string
+		switch contentType {
+		case "audio/mpeg", "audio/mp3":
+			fileExtension = ".mp3"
+		case "audio/wav", "audio/wave", "audio/x-wav":
+			fileExtension = ".wav"
+		case "audio/ogg":
+			fileExtension = ".ogg"
+		case "audio/webm":
+			fileExtension = ".webm"
+		default:
+			fileExtension = ".mp3"
+		}
+
+		soundImageDto.Key += fileExtension
+
+		_, uploadResponse, err := r2.R2Service().UploadFileBase64(ctx, fmt.Sprintf("article-sounds-%s", strings.ReplaceAll(time.Now().String(), " ", "")), []model.ImageDto{soundImageDto})
+		if err != nil {
+			global.Logger.Error("Failed to upload article sound to R2", zap.Error(err))
+			return nil, nil, fmt.Errorf("failed to upload sound: %w", err)
+		}
+
+		if len(uploadResponse) > 0 {
+			reelBaseInfo.Sound.URL = uploadResponse[0].Url
+			reelBaseInfo.Sound.Type = "audio"
+		}
+	}
+
 	isInternalOwner := true
 	reelBaseInfo.ID = uuid.NewString()
 	reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusApproved
@@ -929,19 +1130,19 @@ func (reel *reelHandlerServiceImpl) UnLikeReel(ctx context.Context, reelID strin
 	totalLikes := int64(0)
 
 	err := reels.ReelCacheService().GetTotalLikes(ctx, &totalLikes)
-	userMapping, err := reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, userInfo)
+	//userMapping, err := reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, userInfo)
 
 	if err != nil {
 		return fmt.Errorf("failed to get PeerTube user: %w", err)
 	}
 
-	pc := httpclient.NewPeerTubeClient()
-	userName := strings.Split(userMapping.PeerTubeUsername, "@")[0]
-	tokenResp, err := pc.GetUserToken(ctx, userName, userMapping.PeerTubePassword, userInfo.Sub.String())
+	//pc := httpclient.NewPeerTubeClient()
+	//userName := strings.Split(userMapping.PeerTubeUsername, "@")[0]
+	//tokenResp, err := pc.GetUserToken(ctx, userName, userMapping.PeerTubePassword, userInfo.Sub.String())
 
-	if err != nil {
-		return fmt.Errorf("failed to get PeerTube token: %w", err)
-	}
+	//if err != nil {
+	//	return fmt.Errorf("failed to get PeerTube token: %w", err)
+	//}
 
 	//isLike, err := reel.reelRepo.UserIsLikeVideo(ctx, reelID, userMapping)
 	isLike := false
@@ -958,15 +1159,17 @@ func (reel *reelHandlerServiceImpl) UnLikeReel(ctx context.Context, reelID strin
 	//	return nil
 	//}
 
-	reels.ReelCacheService().CachedIsLiked(ctx, reelID, false, userID)
+	err = reels.ReelCacheService().CachedIsLiked(ctx, reelID, false, userID)
 
 	totalLikes -= 1
-	err = pc.RatingVideo(ctx, reelID, false, tokenResp.AccessToken)
-	if err != nil {
-		return err
-	}
-	if err := reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"likes": -1}); err != nil {
+	//err = pc.RatingVideo(ctx, reelID, false, tokenResp.AccessToken)
+	//if err != nil {
+	//	return err
+	//}
+	if _, err := reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"likes": -1}); err != nil {
 		global.Logger.Error("failed to update reel stats", zap.String("reel_id", reelID), zap.Error(err))
+	} else {
+
 	}
 	if totalLikes >= 0 {
 		err = reels.ReelCacheService().CacheTotalLikes(ctx, totalLikes)
@@ -988,19 +1191,19 @@ func (reel *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string,
 
 	err := reels.ReelCacheService().GetTotalLikes(ctx, &totalLikes)
 
-	userMapping, err := reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, userInfo)
+	//userMapping, err := reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, userInfo)
 
 	if err != nil {
 		return fmt.Errorf("failed to get PeerTube user: %w", err)
 	}
 
-	pc := httpclient.NewPeerTubeClient()
-	userName := strings.Split(userMapping.PeerTubeUsername, "@")[0]
-	tokenResp, err := pc.GetUserToken(ctx, userName, userMapping.PeerTubePassword, userInfo.Sub.String())
+	//pc := httpclient.NewPeerTubeClient()
+	//userName := strings.Split(userMapping.PeerTubeUsername, "@")[0]
+	//tokenResp, err := pc.GetUserToken(ctx, userName, userMapping.PeerTubePassword, userInfo.Sub.String())
 
-	if err != nil {
-		return fmt.Errorf("failed to get PeerTube token: %w", err)
-	}
+	//if err != nil {
+	//	return fmt.Errorf("failed to get PeerTube token: %w", err)
+	//}
 	//isLike, err := reel.reelRepo.UserIsLikeVideo(ctx, reelID, userMapping)
 	isLike := false
 	cachedIsLiked := map[string]interface{}{}
@@ -1012,14 +1215,14 @@ func (reel *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string,
 		return nil
 	}
 
-	reels.ReelCacheService().CachedIsLiked(ctx, reelID, true, userID)
+	err = reels.ReelCacheService().CachedIsLiked(ctx, reelID, true, userID)
 
 	totalLikes += 1
-	err = pc.RatingVideo(ctx, reelID, true, tokenResp.AccessToken)
-	if err != nil {
-		return err
-	}
-	if err := reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"likes": 1}); err != nil {
+	//err = pc.RatingVideo(ctx, reelID, true, tokenResp.AccessToken)
+	//if err != nil {
+	//	return err
+	//}
+	if _, err := reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"likes": 1}); err != nil {
 		global.Logger.Error("failed to update reel stats", zap.String("reel_id", reelID), zap.Error(err))
 	}
 	err = reels.ReelCacheService().CacheTotalLikes(ctx, totalLikes)
@@ -1119,7 +1322,6 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		Type:               model.PostReelType,
 		Description:        args.Description,
 		Content:            args.Content,
-		Sound:              args.Sound,
 		Tags:               tags,
 		Status:             args.Status,
 		Participants:       []string{},
@@ -1715,7 +1917,7 @@ func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Cont
 		return nil, err
 	}
 
-	if err := reel.reelRepo.IncReelBaseStats(ctx, videoUUID, bson.M{"total_comments": 1}); err != nil {
+	if _, err := reel.reelRepo.IncReelBaseStats(ctx, videoUUID, bson.M{"total_comments": 1}); err != nil {
 		global.Logger.Error("failed to update reel stats", zap.String("reel_id", videoUUID), zap.Error(err))
 	}
 
@@ -1786,7 +1988,7 @@ func (reel *reelHandlerServiceImpl) DeleteReelComment(ctx context.Context, reelI
 		return err
 	}
 
-	if err := reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"total_comments": -1}); err != nil {
+	if _, err := reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"total_comments": -1}); err != nil {
 		global.Logger.Error("failed to update reel stats", zap.String("reel_id", reelID), zap.Error(err))
 	}
 

@@ -6403,6 +6403,75 @@ const docTemplate = `{
                 }
             }
         },
+        "/reels/dashboard/reports/reviewed": {
+            "put": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Mark multiple video reports as reviewed by report IDs",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard - Video Reports"
+                ],
+                "summary": "Mark video reports as reviewed",
+                "parameters": [
+                    {
+                        "description": "Mark Reports as Reviewed",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.MarkReportsReviewedArgs"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.ResponseData"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/model.MarkReportsReviewedResponse"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/reels/dashboard/schedules": {
             "get": {
                 "security": [
@@ -9788,6 +9857,67 @@ const docTemplate = `{
                 }
             }
         },
+        "model.CreateArticleForUserArgs": {
+            "type": "object",
+            "required": [
+                "media",
+                "title"
+            ],
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "is_allow_comment": {
+                    "type": "boolean",
+                    "default": true
+                },
+                "media": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "scheduled_at": {
+                    "type": "string"
+                },
+                "sound": {
+                    "type": "string"
+                },
+                "status": {
+                    "enum": [
+                        "published",
+                        "draft",
+                        "private",
+                        "archived"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/model.ReelStatus"
+                        }
+                    ]
+                },
+                "tags": {
+                    "type": "array",
+                    "maxItems": 4,
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "thumbnail": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "type": {
+                    "$ref": "#/definitions/model.PostTypes"
+                }
+            }
+        },
         "model.CreateCommentRequest": {
             "type": "object",
             "required": [
@@ -10270,7 +10400,8 @@ const docTemplate = `{
                 "update_multiple_videos_hidden_status",
                 "create_report_reason",
                 "update_report_reason",
-                "delete_report_reason"
+                "delete_report_reason",
+                "update_video_report_status"
             ],
             "x-enum-varnames": [
                 "LogActionCreateReel",
@@ -10291,7 +10422,8 @@ const docTemplate = `{
                 "LogActionUpdateMultipleVideosHiddenStatus",
                 "LogActionCreateReportReason",
                 "LogActionUpdateReportReason",
-                "LogActionDeleteReportReason"
+                "LogActionDeleteReportReason",
+                "LogActionUpdateVideoReportStatus"
             ]
         },
         "model.MarkAllReelNotificationsReadRequest": {
@@ -10343,6 +10475,55 @@ const docTemplate = `{
                     "items": {
                         "type": "integer"
                     }
+                }
+            }
+        },
+        "model.MarkReportsReviewedArgs": {
+            "type": "object",
+            "required": [
+                "report_ids"
+            ],
+            "properties": {
+                "report_ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "model.MarkReportsReviewedResponse": {
+            "type": "object",
+            "properties": {
+                "failed": {
+                    "type": "integer"
+                },
+                "results": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.MarkReportsStatusResponse"
+                    }
+                },
+                "success": {
+                    "type": "integer"
+                }
+            }
+        },
+        "model.MarkReportsStatusResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string"
+                },
+                "report_id": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "success": {
+                    "type": "boolean"
                 }
             }
         },
@@ -11077,7 +11258,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "sound": {
-                    "type": "string"
+                    "$ref": "#/definitions/model.Media"
                 },
                 "status": {
                     "$ref": "#/definitions/model.ReelStatus"
@@ -11263,7 +11444,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "sound": {
-                    "type": "string"
+                    "$ref": "#/definitions/model.Media"
                 },
                 "status": {
                     "$ref": "#/definitions/model.ReelStatus"
@@ -11323,6 +11504,9 @@ const docTemplate = `{
                 },
                 "status": {
                     "$ref": "#/definitions/model.ReelScheduleStatus"
+                },
+                "type": {
+                    "$ref": "#/definitions/model.PostTypes"
                 },
                 "updated_at": {
                     "type": "string"

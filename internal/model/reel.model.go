@@ -51,6 +51,7 @@ const (
 type ReelSchedule struct {
 	ID          bson.ObjectID       `bson:"_id,omitempty" json:"id"`
 	ReelID      string              `bson:"reel_id" json:"reel_id"`
+	Type        PostTypes           `bson:"type" json:"type"`
 	ScheduledAt time.Time           `bson:"scheduled_at" json:"scheduled_at"`
 	Status      ReelScheduleStatus  `bson:"status" json:"status"`
 	CreatedAt   time.Time           `bson:"created_at" json:"created_at"`
@@ -313,12 +314,17 @@ type CreateReelForDashboardArgs struct {
 	Media          []string   `json:"media" binding:"required"`
 	Thumbnail      string     `json:"thumbnail" binding:"omitempty,url"`
 	Types          *PostTypes `json:"type" binding:"omitempty"`
-	Sound          string     `json:"sound" binding:"omitempty,url"`
+	Sound          string     `json:"sound" binding:"omitempty"`
 	Title          string     `json:"title" binding:"required"`
 	Description    string     `json:"description" binding:"omitempty"`
 	Tags           []string   `json:"tags" binding:"omitempty,min=1,max=4"`
 	ScheduledAt    *time.Time `json:"scheduled_at" binding:"omitempty"`
 	IsAllowComment bool       `json:"is_allow_comment" binding:"omitempty" default:"true"`
+}
+
+type CreateArticleForUserArgs struct {
+	CreateReelForDashboardArgs
+	Status ReelStatus `bson:"status" json:"status" binding:"oneof=published draft private archived"`
 }
 
 type CreateReelArgs struct {
@@ -396,7 +402,7 @@ type ReelBaseInfo struct {
 	Content            string                 `bson:"content" json:"content" binding:"omitempty"`
 	Media              []Media                `bson:"media,omitempty" json:"media,omitempty"`
 	Thumbnail          Media                  `bson:"thumbnail,omitempty" json:"thumbnail,omitempty"`
-	Sound              string                 `json:"sound,omitempty"`
+	Sound              Media                  `json:"sound,omitempty"`
 	Tags               []string               `json:"tags" bson:"tags"`
 	Status             ReelStatus             `bson:"status" json:"status"`
 	ApprovingStatus    ReelApprovingStatus    `bson:"approving_status" json:"approving_status"`

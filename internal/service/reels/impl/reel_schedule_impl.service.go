@@ -9,8 +9,12 @@ import (
 	"ecom/internal/repo"
 	"ecom/internal/service/logs"
 	"ecom/internal/service/peertube"
+	"ecom/internal/service/r2"
+	"ecom/internal/service/r2/dtos"
 	"ecom/internal/service/reels"
+	"ecom/internal/utils"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -45,6 +49,7 @@ func (s *reelScheduleServiceImpl) CreateSchedule(ctx context.Context, userID str
 	}
 	schedule := model.ReelSchedule{
 		ReelID:      args.ReelID,
+		Type:        reelBaseInfo.Type,
 		ScheduledAt: args.ScheduledAt,
 		Status:      model.ReelScheduleStatusPending,
 		CreatedAt:   time.Now(),
@@ -285,27 +290,41 @@ func (s *reelScheduleServiceImpl) processDueSchedules(ctx context.Context) error
 	importFilter := bson.M{
 		"status":       model.ReelScheduleStatusPendingImport,
 		"scheduled_at": bson.M{"$lte": time.Now()},
+		"type":         model.PostReelType,
 	}
 
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		schedules, err = s.reelRepo.FindReelSchedules(ctx, filter, options.Find().SetLimit(50))
+		schedules, err = s.reelRepo.FindReelSchedules(ctx, filter, options.Find().SetLimit(50)) // Record item as a pending reel in reels collection
 		if err != nil {
 			return
 		}
 	}()
 	go func() {
 		defer wg.Done()
-		importSchedules, err = s.reelRepo.FindReelSchedules(ctx, importFilter, options.Find().SetLimit(50))
+		importSchedules, err = s.reelRepo.FindReelSchedules(ctx, importFilter, options.Find().SetLimit(50)) // Just storage the metadata of import schedule in reel_schedules collection
 		if err != nil {
 			return
 		}
 	}()
 	wg.Wait()
 
+	// Upload media, files and publish to peerTube
 	for _, schedule := range schedules {
-		if err := s.publishReel(ctx, schedule); err != nil {
+		var err error
+		switch schedule.Type {
+		case model.PostArticleType:
+			err = s.publishArticle(ctx, schedule)
+			break
+		case model.PostReelType:
+			err = s.publishReel(ctx, schedule)
+			break
+		default:
+			break
+		}
+
+		if err != nil {
 			global.Logger.Error("Failed to publish reel from schedule", zap.String("schedule_id", schedule.ID.Hex()), zap.Error(err))
 			s.reelRepo.UpdateReelSchedule(ctx, schedule.ID, bson.M{
 				"status":     model.ReelScheduleStatusFailed,
@@ -320,6 +339,7 @@ func (s *reelScheduleServiceImpl) processDueSchedules(ctx context.Context) error
 		})
 	}
 
+	// Import media, files and published to peerTube and create reel record in reels collection
 	for _, importSchedule := range importSchedules {
 		userMapping, err := s.peertube.GetPeerTubeUserMapping(ctx, importSchedule.CreatedBy)
 		if err != nil {
@@ -364,6 +384,95 @@ func (s *reelScheduleServiceImpl) processDueSchedules(ctx context.Context) error
 			"status":     "published",
 			"updated_at": time.Now(),
 		})
+	}
+
+	return nil
+}
+
+func (s *reelScheduleServiceImpl) publishArticle(ctx context.Context, schedule model.ReelSchedule) error {
+	reelBaseInfo, err := s.reelRepo.FindOneByID(ctx, schedule.ReelID, &bson.M{"type": model.PostArticleType, "status": model.Private})
+	if err != nil {
+		global.Logger.Error("Failed to update PeerTube video privacy", zap.Error(err))
+	} else {
+		var imageDtos []dtos.R2UploadFromURLDto
+		for i, mediaURL := range reelBaseInfo.Media {
+			if !utils.IsImageURL(mediaURL.URL) {
+				global.Logger.Error("Invalid image URL in article media", zap.String("url", mediaURL.URL))
+				continue
+			}
+			imageDtos = append(imageDtos, dtos.R2UploadFromURLDto{
+				URL:  mediaURL.URL,
+				Name: fmt.Sprintf("article_%s_%d_%s", reelBaseInfo.Title, i, strings.ReplaceAll(time.Now().String(), " ", "")),
+			})
+		}
+
+		if len(imageDtos) > 0 {
+			_, uploadResponse, err := r2.R2Service().UploadFromURL(ctx, fmt.Sprintf("articles-%s", strings.ReplaceAll(time.Now().String(), " ", "")), imageDtos)
+			if err != nil {
+				global.Logger.Error("Failed to upload article images to R2", zap.Error(err))
+				return err
+			}
+
+			var updatedMedia []model.Media
+			for i, image := range uploadResponse {
+				updatedMedia = append(updatedMedia, model.Media{
+					URL:  image.Url,
+					Type: "image",
+				})
+				if i < len(reelBaseInfo.Media) {
+					reelBaseInfo.Media[i].URL = image.Url
+				}
+			}
+			reelBaseInfo.Media = updatedMedia
+		}
+
+		if reelBaseInfo.Thumbnail.URL != "" && utils.IsImageURL(reelBaseInfo.Thumbnail.URL) {
+			var thumbArgs []dtos.R2UploadFromURLDto
+			thumbArgs = append(thumbArgs, dtos.R2UploadFromURLDto{
+				URL:  reelBaseInfo.Thumbnail.URL,
+				Name: fmt.Sprintf("article_thumbnail_%s_%s", reelBaseInfo.Title, strings.ReplaceAll(time.Now().String(), " ", "")),
+			})
+			_, uploadThumbnailResponse, err := r2.R2Service().UploadFromURL(ctx, fmt.Sprintf("articles-%s", strings.ReplaceAll(time.Now().String(), " ", "")), thumbArgs)
+			if err != nil {
+				global.Logger.Error("Failed to upload article thumbnail to R2", zap.Error(err))
+				return err
+			}
+			if len(uploadThumbnailResponse) > 0 {
+				reelBaseInfo.Thumbnail.URL = uploadThumbnailResponse[0].Url
+				reelBaseInfo.Thumbnail.Type = "image"
+			}
+		} else {
+			reelBaseInfo.Thumbnail.URL = reelBaseInfo.Media[0].URL
+			reelBaseInfo.Thumbnail.Type = reelBaseInfo.Media[0].Type
+		}
+
+		reelBaseInfo.Status = model.Published
+		reelBaseInfo.UpdatedAt = time.Now()
+		reelBaseInfo.ScheduledAt = &schedule.ScheduledAt
+
+		err := s.reelRepo.UpdateReelByID(ctx, schedule.ReelID, reelBaseInfo)
+		if err != nil {
+			return fmt.Errorf("failed to update reel status to published: %w", err)
+		}
+
+		logEntry := model.Log{
+			Who:    schedule.CreatedBy,
+			Action: model.LogActionPublishReelFromSchedule,
+			Before: map[string]interface{}{
+				"reel_id":         schedule.ReelID,
+				"schedule_id":     schedule.ID.Hex(),
+				"previous_status": "draft",
+			},
+			After: map[string]interface{}{
+				"reel_id":      schedule.ReelID,
+				"schedule_id":  schedule.ID.Hex(),
+				"status":       "published",
+				"published_at": time.Now(),
+			},
+		}
+		if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+			global.Logger.Error("Failed to create log entry for publish reel from schedule", zap.Error(err))
+		}
 	}
 
 	return nil

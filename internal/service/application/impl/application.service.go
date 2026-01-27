@@ -111,7 +111,7 @@ func (c *applicationInfoImpl) GetApplicationByKey(ctx context.Context, key strin
 			Limit: nil,
 		},
 		Q: "",
-	}, false)
+	}, true)
 	if err != nil {
 		return codeResult, nil, err
 	}
