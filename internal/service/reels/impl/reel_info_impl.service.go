@@ -132,58 +132,16 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		switch cursorParams.ApprovingStatus {
-		case model.ReelApprovingStatusRejected, model.ReelApprovingStatusPending:
-			{
-				total, err := reel.reelRepo.CountPendingReels(ctx, filter)
-				if err != nil {
-					err = fmt.Errorf("failed to count reels: %w", err)
-					return
-				}
-				reelsResponse.Total = int(total)
-				break
-			}
-		case model.ReelApprovingStatusScheduled:
-			{
-				total, err := reel.reelRepo.CountReelSchedules(ctx, filter)
-				if err != nil {
-					err = fmt.Errorf("failed to count reels: %w", err)
-					return
-				}
-				reelsResponse.Total = int(total)
-				break
-			}
-		default:
-			{
-				total, err := reel.reelRepo.CountReels(ctx, filter)
-				if err != nil {
-					err = fmt.Errorf("failed to count reels: %w", err)
-					return
-				}
-				reelsResponse.Total = int(total)
-				break
-			}
+		total, err := reel.countReelsByApprovingStatus(ctx, cursorParams.ApprovingStatus, filter)
+		if err != nil {
+			err = fmt.Errorf("failed to count reels: %w", err)
+			return
 		}
+		reelsResponse.Total = int(total)
 	}()
 	go func() {
 		defer wg.Done()
-		switch cursorParams.ApprovingStatus {
-		case model.ReelApprovingStatusRejected, model.ReelApprovingStatusPending:
-			reels, err = reel.reelRepo.FindPendingReelsWithPagination(ctx, filter, opts)
-			break
-		case model.ReelApprovingStatusScheduled:
-			{
-				scheduledReels, err := reel.reelRepo.FindReelSchedules(ctx, filter, opts)
-				if err != nil {
-					return
-				}
-				reels = reel.reelsMapper.SchedulesToReelsBaseInfo(ctx, scheduledReels)
-				break
-			}
-		default:
-			reels, err = reel.reelRepo.FindReelsWithPagination(ctx, filter, opts)
-			break
-		}
+		reels, err = reel.findReelsByApprovingStatus(ctx, cursorParams.ApprovingStatus, filter, opts)
 	}()
 	wg.Wait()
 
@@ -192,6 +150,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	}
 
 	listReels := make([]model.ReelResponse, len(reels))
+	var validReels []model.ReelResponse
 
 	wg.Add(len(reels))
 	for idx, reelInfo := range reels {
@@ -205,7 +164,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 				listReels[idx].ReelBaseInfo = reelInfo
 				break
 			default:
-				reelResponse, err := reel.reelRepo.GetReelResponseFromDB(ctx, reelInfo.ID, &userID, apiKey, nil)
+				reelResponse, err := reel.reelRepo.GetReelStatsFromDB(ctx, reelInfo, &userID, apiKey, nil)
 				if err != nil {
 					fmt.Println(err, "ReelsPaginationForDashboard")
 					return
@@ -213,16 +172,13 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 				listReels[idx] = *reelResponse
 				break
 			}
+
+			if listReels[idx].ID != "" {
+				validReels = append(validReels, listReels[idx])
+			}
 		}(idx, reelInfo)
 	}
 	wg.Wait()
-
-	var validReels []model.ReelResponse
-	for _, reelInfo := range listReels {
-		if reelInfo.ID != "" {
-			validReels = append(validReels, reelInfo)
-		}
-	}
 
 	reelsResponse.Reels = validReels
 	reelsResponse.TotalPage = (reelsResponse.Total + *cursorParams.PageSize - 1) / *cursorParams.PageSize
@@ -1244,4 +1200,30 @@ func (reel *reelInfoServiceImpl) getPaginatedUserLikedReels(ctx context.Context,
 	}
 
 	return reelsResponse, nil
+}
+
+func (reel *reelInfoServiceImpl) countReelsByApprovingStatus(ctx context.Context, approvingStatus model.ReelApprovingStatus, filter bson.M) (int64, error) {
+	switch approvingStatus {
+	case model.ReelApprovingStatusRejected, model.ReelApprovingStatusPending:
+		return reel.reelRepo.CountPendingReels(ctx, filter)
+	case model.ReelApprovingStatusScheduled:
+		return reel.reelRepo.CountReelSchedules(ctx, filter)
+	default:
+		return reel.reelRepo.CountReels(ctx, filter)
+	}
+}
+
+func (reel *reelInfoServiceImpl) findReelsByApprovingStatus(ctx context.Context, approvingStatus model.ReelApprovingStatus, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error) {
+	switch approvingStatus {
+	case model.ReelApprovingStatusRejected, model.ReelApprovingStatusPending:
+		return reel.reelRepo.FindPendingReelsWithPagination(ctx, filter, opts)
+	case model.ReelApprovingStatusScheduled:
+		scheduledReels, err := reel.reelRepo.FindReelSchedules(ctx, filter, opts)
+		if err != nil {
+			return nil, err
+		}
+		return reel.reelsMapper.SchedulesToReelsBaseInfo(ctx, scheduledReels), nil
+	default:
+		return reel.reelRepo.FindReelsWithPagination(ctx, filter, opts)
+	}
 }
