@@ -130,7 +130,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	go func() {
 		defer wg.Done()
 		switch cursorParams.ApprovingStatus {
-		case model.ReelApprovingStatusPending:
+		case model.ReelApprovingStatusRejected, model.ReelApprovingStatusPending:
 			{
 				total, err := reel.reelRepo.CountPendingReels(ctx, filter)
 				if err != nil {
@@ -165,7 +165,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	go func() {
 		defer wg.Done()
 		switch cursorParams.ApprovingStatus {
-		case model.ReelApprovingStatusPending:
+		case model.ReelApprovingStatusRejected, model.ReelApprovingStatusPending:
 			reels, err = reel.reelRepo.FindPendingReelsWithPagination(ctx, filter, opts)
 			break
 		case model.ReelApprovingStatusScheduled:
@@ -195,7 +195,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 		go func(idx int, reelInfo model.ReelBaseInfo) {
 			defer wg.Done()
 			switch cursorParams.ApprovingStatus {
-			case model.ReelApprovingStatusPending:
+			case model.ReelApprovingStatusPending, model.ReelApprovingStatusRejected:
 				listReels[idx].ReelBaseInfo = reelInfo
 				break
 			case model.ReelApprovingStatusScheduled:

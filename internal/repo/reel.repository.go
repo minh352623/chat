@@ -818,6 +818,7 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 
 	if params.IsOwner != nil && *params.IsOwner == true {
 		additionalFilters["owner_id"] = *params.IsOwner
+	} else {
 		//additionalFilters["$and"] = []bson.M{
 		//	{"owner_id": bson.M{"ne": *params.IsOwner}},
 		//	{"status": model.Published},
