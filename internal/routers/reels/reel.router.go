@@ -16,6 +16,7 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		reelRouter.GET("/reacts", reels.Reels.GetUserLikedReels)
 		reelRouter.GET("/my-reels", reels.Reels.MyVideos)
 		reelRouter.POST("", reels.Reels.CreateReel)
+		reelRouter.POST("/article", reels.Reels.CreateArticleForUser)
 		reelRouter.POST("/:id/like", reels.Reels.LikeReel)
 		reelRouter.POST("/:id/unlike", reels.Reels.UnlikeReel)
 		reelRouter.GET("/:id", reels.Reels.GetReelByID)

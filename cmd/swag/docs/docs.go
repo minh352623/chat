@@ -9857,6 +9857,67 @@ const docTemplate = `{
                 }
             }
         },
+        "model.CreateArticleForUserArgs": {
+            "type": "object",
+            "required": [
+                "media",
+                "title"
+            ],
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "is_allow_comment": {
+                    "type": "boolean",
+                    "default": true
+                },
+                "media": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "scheduled_at": {
+                    "type": "string"
+                },
+                "sound": {
+                    "type": "string"
+                },
+                "status": {
+                    "enum": [
+                        "published",
+                        "draft",
+                        "private",
+                        "archived"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/model.ReelStatus"
+                        }
+                    ]
+                },
+                "tags": {
+                    "type": "array",
+                    "maxItems": 4,
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "thumbnail": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "type": {
+                    "$ref": "#/definitions/model.PostTypes"
+                }
+            }
+        },
         "model.CreateCommentRequest": {
             "type": "object",
             "required": [
@@ -11197,7 +11258,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "sound": {
-                    "type": "string"
+                    "$ref": "#/definitions/model.Media"
                 },
                 "status": {
                     "$ref": "#/definitions/model.ReelStatus"
@@ -11383,7 +11444,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "sound": {
-                    "type": "string"
+                    "$ref": "#/definitions/model.Media"
                 },
                 "status": {
                     "$ref": "#/definitions/model.ReelStatus"
