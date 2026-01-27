@@ -22,10 +22,22 @@ type applicationInfoImpl struct {
 	cmsClient httpclient.ICmsClient
 }
 
+type statusServiceImpl struct {
+	cmsClient httpclient.ICmsClient
+}
+
 func NewApplicationInfoImpl(
 	cmsClient httpclient.ICmsClient,
 ) application.IApplicationInfo {
 	return &applicationInfoImpl{
+		cmsClient: cmsClient,
+	}
+}
+
+func NewStatusServiceImpl(
+	cmsClient httpclient.ICmsClient,
+) application.IStatusService {
+	return &statusServiceImpl{
 		cmsClient: cmsClient,
 	}
 }
@@ -115,4 +127,74 @@ func (c *applicationInfoImpl) GetApplicationByKey(ctx context.Context, key strin
 	}
 
 	return http.StatusNotFound, nil, fmt.Errorf("application with key %s not found", key)
+}
+
+func (s *statusServiceImpl) GetStatusList(ctx context.Context, params *types.GetStatusParams) (int, []types.StatusDto, error) {
+	var filter map[string]interface{}
+	if params.Q != "" {
+		filter = map[string]interface{}{
+			"name": map[string]interface{}{
+				"$regex":   params.Q,
+				"$options": "i",
+			},
+		}
+	}
+
+	codeResult, statusItems, err := s.cmsClient.GetAllItems(ctx, &model.GetAllItemsParams{
+		Collection: consts.DashboardCollectionReelStatus,
+		Filter:     filter,
+		Search:     nil,
+	}, false)
+	if err != nil {
+		return codeResult, nil, err
+	}
+
+	statusDtos, err := utils.ConvertTo[[]types.StatusDto](statusItems)
+	if err != nil {
+		return codeResult, nil, err
+	}
+
+	total := len(statusDtos)
+
+	if params.Page == nil || params.Limit == nil {
+		return total, statusDtos, nil
+	}
+
+	start := int((*params.Page - 1) * *params.Limit)
+	if start >= total {
+		return total, []types.StatusDto{}, nil
+	}
+
+	end := start + int(*params.Limit)
+	if end > total {
+		end = total
+	}
+
+	paginatedStatus := statusDtos[start:end]
+
+	return total, paginatedStatus, nil
+}
+
+func (s *statusServiceImpl) GetStatusBySlug(ctx context.Context, slug string) (int, *types.StatusDto, error) {
+	codeResult, statusItems, err := s.cmsClient.GetAllItems(ctx, &model.GetAllItemsParams{
+		Collection: consts.DashboardCollectionReelStatus,
+		Filter: map[string]interface{}{
+			"slug": slug,
+		},
+		Search: nil,
+	}, false)
+	if err != nil {
+		return codeResult, nil, err
+	}
+
+	statusDtos, err := utils.ConvertTo[[]types.StatusDto](statusItems)
+	if err != nil {
+		return codeResult, nil, err
+	}
+
+	if len(statusDtos) == 0 {
+		return http.StatusNotFound, nil, fmt.Errorf("status with slug %s not found", slug)
+	}
+
+	return http.StatusOK, &statusDtos[0], nil
 }

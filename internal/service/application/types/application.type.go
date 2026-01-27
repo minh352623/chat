@@ -37,3 +37,14 @@ type PaginatedApplicationsResponse struct {
 	Applications []ApplicationDto `json:"applications"`
 	Pagination   PaginationMeta   `json:"pagination"`
 }
+
+type StatusDto struct {
+	Name   string `json:"name"`
+	Slug   string `json:"slug"`
+	Status string `json:"status"`
+}
+
+type GetStatusParams struct {
+	model.PaginationRequest
+	Q string `form:"q"`
+}

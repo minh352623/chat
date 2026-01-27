@@ -9903,13 +9903,9 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "media",
-                "status",
                 "title"
             ],
             "properties": {
-                "approved_status": {
-                    "$ref": "#/definitions/model.ReelApprovingStatus"
-                },
                 "content": {
                     "type": "string"
                 },
@@ -9931,19 +9927,6 @@ const docTemplate = `{
                 },
                 "sound": {
                     "type": "string"
-                },
-                "status": {
-                    "enum": [
-                        "published",
-                        "draft",
-                        "private",
-                        "archived"
-                    ],
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/model.ReelStatus"
-                        }
-                    ]
                 },
                 "tags": {
                     "type": "array",

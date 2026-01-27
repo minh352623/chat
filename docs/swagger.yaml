@@ -512,8 +512,6 @@ definitions:
     type: object
   model.CreateReelForDashboardArgs:
     properties:
-      approved_status:
-        $ref: '#/definitions/model.ReelApprovingStatus'
       content:
         type: string
       description:
@@ -529,14 +527,6 @@ definitions:
         type: string
       sound:
         type: string
-      status:
-        allOf:
-        - $ref: '#/definitions/model.ReelStatus'
-        enum:
-        - published
-        - draft
-        - private
-        - archived
       tags:
         items:
           type: string
@@ -551,7 +541,6 @@ definitions:
         $ref: '#/definitions/model.PostTypes'
     required:
     - media
-    - status
     - title
     type: object
   model.CreateReelImportItem:

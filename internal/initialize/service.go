@@ -89,6 +89,7 @@ func InitServiceInterface() {
 	reelsMapper := mapper.NewReelsMapper()
 
 	application.InitApplicationInfo(applicationImpl.NewApplicationInfoImpl(cmsClient))
+	application.InitStatusService(applicationImpl.NewStatusServiceImpl(cmsClient))
 
 	chat.InitChatInfo(impl.NewChatInfoImplService(chatRoomRepo, messageRepo, chatRoomUserRepo))
 	chat.InitChatHandle(impl.NewChatHandleImpl(messageRepo, chatRoomRepo))
