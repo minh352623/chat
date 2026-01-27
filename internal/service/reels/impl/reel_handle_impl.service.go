@@ -134,19 +134,14 @@ func (reel *reelHandlerServiceImpl) CreateArticleForDashboard(ctx context.Contex
 		Content:            args.Content,
 		Sound:              args.Sound,
 		Tags:               tags,
-		Status:             args.Status,
+		Status:             model.Private,
 		Participants:       []string{},
 		IsAllowComment:     args.IsAllowComment,
 		ScheduledAt:        args.ScheduledAt,
 		NotificationStatus: model.NotificationSendStatusSent,
 		IsInternalOwner:    &isInternalOwner,
 		ID:                 uuid.NewString(),
-	}
-
-	if args.ApprovedStatus != nil {
-		reelBaseInfo.ApprovingStatus = *args.ApprovedStatus
-	} else {
-		reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusPending
+		ApprovingStatus:    model.ReelApprovingStatusPending,
 	}
 
 	if len(args.Media) == 0 {
@@ -312,18 +307,13 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		Content:            args.Content,
 		Sound:              args.Sound,
 		Tags:               tags,
-		Status:             args.Status,
+		Status:             model.Private,
 		Participants:       []string{},
 		IsAllowComment:     args.IsAllowComment,
 		ScheduledAt:        args.ScheduledAt,
 		NotificationStatus: model.NotificationSendStatusSent,
 		IsInternalOwner:    &isInternalOwner,
-	}
-
-	if args.ApprovedStatus != nil {
-		reelBaseInfo.ApprovingStatus = *args.ApprovedStatus
-	} else {
-		reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusPending
+		ApprovingStatus:    model.ReelApprovingStatusPending,
 	}
 
 	ptStatus := model.PTUnlisted

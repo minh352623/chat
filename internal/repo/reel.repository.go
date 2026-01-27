@@ -558,11 +558,6 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 	}
 
 	allowedComment := videoDetails.IsAllowComment
-
-	//for _, playlist := range videoDetails.StreamingPlaylists {
-	//fmt.Println(playlist)
-	//}
-
 	reelResponse := &model.ReelResponse{
 		ReelBaseInfo: model.ReelBaseInfo{
 			ApprovingStatus:    videoDetails.ApprovingStatus,
@@ -587,60 +582,40 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 		Views:         reelStats.Views,
 		Liked:         isLike,
 	}
-
-	//if videoDetails.Privacy.ID == int(model.PTPublic) {
-	//	reelResponse.ApprovingStatus = model.ReelApprovingStatusApproved
-	//} else if videoDetails.Privacy.ID == int(model.PTUnlisted) {
-	//	reelResponse.ApprovingStatus = model.ReelApprovingStatusPending
-	//} else if videoDetails.Privacy.ID == int(model.PTInternal) {
-	//	reelResponse.Status = model.Draft
-	//} else if videoDetails.Privacy.ID == int(model.PTPrivate) {
-	//	reelResponse.ApprovingStatus = model.ReelApprovingStatusRejected
-	//}
-
 	reelResponse.TotalUnreadComments = totalUnreadComments
 	reelResponse.OldestUnreadComment = &oldestUnreadCommentID
-
 	//ownerMapping, err := peertube.PeerTubeService().FindUserMappingByAccountID(ctx, videoDetails.Account.ID)
 
-	if err != nil {
-		_ = reels.ReelCacheService().CacheReelResponse(ctx, reelID, reelResponse)
-		return reelResponse, nil
-	} else {
-		if videoDetails.OwnerID != "" {
-			var owner *vo.UserDto
-			if videoDetails.IsInternalOwner != nil && *videoDetails.IsInternalOwner {
-				internalOwner, err := reel.userRepo.FindByID(ctx, videoDetails.OwnerID)
-				if err == nil {
-					owner = &vo.UserDto{
-						ID:        uuid.MustParse(internalOwner.ID),
-						Email:     internalOwner.Email,
-						FirstName: internalOwner.FirstName,
-						LastName:  internalOwner.LastName,
-						CreatedAt: internalOwner.CreatedAt,
-						UpdatedAt: internalOwner.UpdatedAt,
-						Avatar:    internalOwner.Avatar,
-					}
-				}
-			} else {
-				if apiKey != "" {
-					owner, err = user.UserService().GetUserByID(ctx, videoDetails.OwnerID, apiKey)
+	if videoDetails.OwnerID != "" {
+		var owner *vo.UserDto
+		if videoDetails.IsInternalOwner != nil && *videoDetails.IsInternalOwner {
+			internalOwner, err := reel.userRepo.FindByID(ctx, videoDetails.OwnerID)
+			if err == nil {
+				owner = &vo.UserDto{
+					ID:        uuid.MustParse(internalOwner.ID),
+					Email:     internalOwner.Email,
+					FirstName: internalOwner.FirstName,
+					LastName:  internalOwner.LastName,
+					CreatedAt: internalOwner.CreatedAt,
+					UpdatedAt: internalOwner.UpdatedAt,
+					Avatar:    internalOwner.Avatar,
 				}
 			}
-			if owner != nil {
-				reelResponse.OwnerID = owner.ID.String()
-				reelResponse.Owner = &model.AuthorBaseInfoDto{
-					ID:        owner.ID,
-					Email:     owner.Email,
-					FirstName: owner.FirstName,
-					LastName:  owner.LastName,
-					Avatar:    owner.Avatar,
-				}
+		} else {
+			if apiKey != "" {
+				owner, err = user.UserService().GetUserByID(ctx, videoDetails.OwnerID, apiKey)
 			}
 		}
-		//if len(videoDetails.Account.Avatar) > 0 {
-		//	reelResponse.Owner.Avatar = videoDetails.Account.Avatar[0].FileURL
-		//}
+		if owner != nil {
+			reelResponse.OwnerID = owner.ID.String()
+			reelResponse.Owner = &model.AuthorBaseInfoDto{
+				ID:        owner.ID,
+				Email:     owner.Email,
+				FirstName: owner.FirstName,
+				LastName:  owner.LastName,
+				Avatar:    owner.Avatar,
+			}
+		}
 	}
 
 	_ = reels.ReelCacheService().CacheReelResponse(ctx, reelID, reelResponse)

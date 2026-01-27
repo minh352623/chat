@@ -36,6 +36,13 @@ func NewReelScheduleServiceImpl(reelRepo repo.IReelRepository, cronService cronj
 }
 
 func (s *reelScheduleServiceImpl) CreateSchedule(ctx context.Context, userID string, args model.CreateReelScheduleArgs) (*model.ReelSchedule, error) {
+	reelBaseInfo, err := s.reelRepo.GetReelResponseFromDB(ctx, args.ReelID, &userID, "", nil)
+	if err != nil {
+		return nil, err
+	}
+	if reelBaseInfo == nil || reelBaseInfo.ApprovingStatus != model.ReelApprovingStatusApproved {
+		return nil, fmt.Errorf("make sure reel is approved")
+	}
 	schedule := model.ReelSchedule{
 		ID:          bson.NewObjectID(),
 		ReelID:      args.ReelID,
@@ -61,6 +68,14 @@ func (s *reelScheduleServiceImpl) CreateSchedulesBatch(ctx context.Context, user
 	}
 
 	for _, scheduleItem := range args.Schedules {
+		reelBaseInfo, err := s.reelRepo.GetReelResponseFromDB(ctx, scheduleItem.ReelID, &userID, "", nil)
+		if err != nil {
+			return nil, err
+		}
+		if reelBaseInfo == nil || reelBaseInfo.ApprovingStatus != model.ReelApprovingStatusApproved {
+			return nil, fmt.Errorf("make sure reel is approved")
+		}
+
 		if scheduleItem.ScheduledAt.Before(time.Now()) {
 			response.Failed = append(response.Failed, model.BatchScheduleError{
 				ReelID:      scheduleItem.ReelID,
