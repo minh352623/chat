@@ -571,8 +571,7 @@ func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, re
 			}
 		case string(model.ReelApprovingStatusScheduled):
 			{
-				parseID, _ := bson.ObjectIDFromHex(reelID)
-				scheduledReel, err := reel.reelRepo.FindReelScheduleByID(ctx, parseID)
+				scheduledReel, err := reel.reelRepo.FindReelScheduleByReelID(ctx, reelID)
 				if err == nil {
 					reelBaseInfo := reel.reelsMapper.ScheduleToReelBaseInfo(ctx, scheduledReel)
 					reelResponse, err = reel.reelRepo.GetReelStatsFromDB(ctx, *reelBaseInfo, userID, apiKey, nil)

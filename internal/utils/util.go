@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"ecom/global"
 	"ecom/internal/model"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -386,4 +387,50 @@ func IsValidFileType(filename string, allowFile string) bool {
 		}
 	}
 	return false
+}
+
+func ValidateBase64Audio(base64Str string) (string, error) {
+	if len(base64Str) == 0 {
+		return "", nil
+	}
+
+	var data string
+	var contentType string
+
+	if strings.Contains(base64Str, ",") {
+		parts := strings.Split(base64Str, ",")
+		if len(parts) != 2 {
+			return "", fmt.Errorf("invalid base64 format")
+		}
+		header := parts[0]
+		data = parts[1]
+
+		if strings.HasPrefix(header, "data:") && strings.Contains(header, ";base64") {
+			contentType = header[5:strings.Index(header, ";base64")]
+		}
+	} else {
+		data = base64Str
+		contentType = "audio/mpeg"
+	}
+
+	validAudioTypes := map[string]string{
+		"audio/mpeg":  ".mp3",
+		"audio/wav":   ".wav",
+		"audio/wave":  ".wav",
+		"audio/x-wav": ".wav",
+		"audio/ogg":   ".ogg",
+		"audio/webm":  ".webm",
+		"audio/mp3":   ".mp3",
+	}
+
+	if _, isValid := validAudioTypes[contentType]; !isValid {
+		return "", fmt.Errorf("unsupported audio format: %s", contentType)
+	}
+
+	_, err := base64.StdEncoding.DecodeString(data)
+	if err != nil {
+		return "", fmt.Errorf("invalid base64 encoding: %w", err)
+	}
+
+	return contentType, nil
 }

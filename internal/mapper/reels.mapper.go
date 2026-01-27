@@ -4,6 +4,7 @@ import (
 	"context"
 	"ecom/internal/model"
 	"ecom/internal/service/reels"
+	"time"
 )
 
 type IReelsMapper interface {
@@ -19,6 +20,10 @@ func NewReelsMapper() IReelsMapper {
 
 func (reel *reelsMapper) ScheduleToReelBaseInfo(ctx context.Context, scheduledReel model.ReelSchedule) *model.ReelBaseInfo {
 	scheduleMetadata := scheduledReel.Metadata
+	approvingStatus := model.ReelApprovingStatusApproved
+	if scheduledReel.ScheduledAt.After(time.Now()) {
+		approvingStatus = model.ReelApprovingStatusScheduled
+	}
 	if scheduleMetadata != nil {
 		media := model.Media{
 			URL:  scheduleMetadata.Media,
@@ -40,7 +45,7 @@ func (reel *reelsMapper) ScheduleToReelBaseInfo(ctx context.Context, scheduledRe
 			Thumbnail:          thumbnail,
 			Tags:               scheduleMetadata.Tags,
 			Status:             scheduleMetadata.Status,
-			ApprovingStatus:    model.ReelApprovingStatusScheduled,
+			ApprovingStatus:    approvingStatus,
 			IsAllowComment:     scheduleMetadata.IsAllowComment,
 			CreatedAt:          scheduledReel.CreatedAt,
 			UpdatedAt:          scheduledReel.UpdatedAt,
@@ -52,6 +57,7 @@ func (reel *reelsMapper) ScheduleToReelBaseInfo(ctx context.Context, scheduledRe
 		if scheduledReel.ReelID != "" {
 			reelBaseInfo, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, scheduledReel.ReelID, &scheduledReel.CreatedBy, "", nil)
 			if err == nil {
+				reelBaseInfo.ReelBaseInfo.ApprovingStatus = approvingStatus
 				return &reelBaseInfo.ReelBaseInfo
 			}
 		}
