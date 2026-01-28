@@ -1477,7 +1477,9 @@ definitions:
   model.ReelMappedInfo:
     properties:
       category:
-        type: string
+        items:
+          type: string
+        type: array
       creator_id:
         type: string
       duration_ms:
@@ -5617,6 +5619,11 @@ paths:
       - description: Reel ID
         in: path
         name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
         required: true
         type: string
       produces:

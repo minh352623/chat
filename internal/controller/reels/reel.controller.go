@@ -2566,6 +2566,7 @@ func (c *ReelController) GetApprovingStatusTypes(ctx *gin.Context) {
 // @Produce json
 // @Security bearerToken
 // @Param id path string true "Reel ID"
+// @Param api_key query string true "Api key"
 // @Success 200 {object} response.ResponseData{data=model.ReelMappedInfo}
 // @Failure 400 {object} response.ResponseData
 // @Failure 404 {object} response.ResponseData
@@ -2578,25 +2579,19 @@ func (c *ReelController) GetReelMappedInfo(ctx *gin.Context) {
 		return
 	}
 
-	userInfo, exists := ctx.Get("user")
-	if !exists {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
 		response.ErrorResponse(ctx, response.Unauthorized, "User not found")
 		return
 	}
 
-	user, ok := userInfo.(model.JwtPayloadKc)
-	if !ok {
-		response.ErrorResponse(ctx, response.Unauthorized, "Invalid user format")
-		return
-	}
-
-	apiKey := ctx.GetHeader("api_key")
+	apiKey := ctx.Query("api_key")
 	if apiKey == "" {
 		response.ErrorResponse(ctx, response.InvalidRequest, "API key is required")
 		return
 	}
 
-	reel, err := reels.ReelInfoService().GetReelByID(ctx, reelID, user.Sub.String(), apiKey, user)
+	reel, err := reels.ReelInfoService().GetReelByID(ctx, reelID, userInfo.Sub.String(), apiKey, *userInfo)
 	if err != nil {
 		global.Logger.Error("Failed to get reel", zap.String("reel_id", reelID), zap.Error(err))
 		response.ErrorResponse(ctx, response.NotFound, "Reel not found")
@@ -2604,7 +2599,7 @@ func (c *ReelController) GetReelMappedInfo(ctx *gin.Context) {
 	}
 
 	reelsMapper := mapper.NewReelsMapper()
-	mappedInfo := reelsMapper.MapReelBaseInfoToMappedInfo(reel.ReelBaseInfo, reel.IsTrending)
+	mappedInfo := reelsMapper.MapReelBaseInfoToMappedInfo(*reel, reel.IsTrending)
 
 	response.SuccessResponse(ctx, http.StatusOK, mappedInfo)
 }
