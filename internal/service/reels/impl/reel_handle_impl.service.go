@@ -480,10 +480,6 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 
 	ptStatus := model.PTUnlisted
 
-	if reelBaseInfo.ApprovingStatus == model.ReelApprovingStatusApproved {
-		ptStatus = model.PTPublic
-	}
-
 	baseReq := model.PeerTubeBaseVideoUploadRequest{
 		Name:            reelBaseInfo.Title,
 		Description:     reelBaseInfo.Content,
