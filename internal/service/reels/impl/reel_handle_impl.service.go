@@ -9,6 +9,8 @@ import (
 	"ecom/internal/repo"
 	"ecom/internal/service/application"
 	"ecom/internal/service/application/types"
+	categories2 "ecom/internal/service/categories"
+	dtos2 "ecom/internal/service/categories/dtos"
 	"ecom/internal/service/logs"
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/r2"
@@ -808,11 +810,12 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		pc               = httpclient.NewPeerTubeClient()
 		newApproveRecord model.ApprovedReelsBaseInfo
 		reelResponse     model.ReelResponse
+		categories       []dtos2.Category
 	)
 
 	totalReels := int64(0)
 
-	wg.Add(2)
+	wg.Add(3)
 	go func() {
 		defer wg.Done()
 		tokenResp, err = pc.GetAdminToken(ctx)
@@ -827,6 +830,14 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 			return
 		}
 	}()
+	go func() {
+		defer wg.Done()
+		listCategories, err := categories2.CategoryInfo().GetAllCategoriesActive(ctx, &dtos2.CategoryPaginationParams{})
+		if err != nil {
+			return
+		}
+		categories = listCategories.Categories
+	}()
 	wg.Wait()
 
 	if err != nil {
@@ -837,6 +848,22 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 	if err != nil || reelBaseInfo.ID == "" {
 		fmt.Println(err, args.ReelID, reelBaseInfo.ApprovingStatus)
 		return nil, nil, fmt.Errorf("reel %s is already update %s", args.ReelID, reelBaseInfo.ApprovingStatus)
+	}
+
+	mappedCategories := make(map[string]bool)
+
+	for _, category := range categories {
+		if _, ok := mappedCategories[category.Slug]; !ok {
+			mappedCategories[category.Slug] = true
+		}
+	}
+
+	if len(args.Categories) > 0 {
+		for _, category := range args.Categories {
+			if _, ok := mappedCategories[category]; ok {
+				reelBaseInfo.Categories = append(reelBaseInfo.Categories, category)
+			}
+		}
 	}
 
 	approvedReelStatusArgs := model.ApprovedReelsBaseInfo{
@@ -933,11 +960,12 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 		err              error
 		newApproveRecord model.ApprovedReelsBaseInfo
 		reelBaseInfo     model.ReelBaseInfo
+		categories       []dtos2.Category
 	)
 
 	totalReels := int64(0)
 
-	wg.Add(2)
+	wg.Add(3)
 	go func() {
 		defer wg.Done()
 		err := reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
@@ -951,6 +979,14 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 		if err != nil {
 			return
 		}
+	}()
+	go func() {
+		defer wg.Done()
+		listCategories, err := categories2.CategoryInfo().GetAllCategoriesActive(ctx, &dtos2.CategoryPaginationParams{})
+		if err != nil {
+			return
+		}
+		categories = listCategories.Categories
 	}()
 	wg.Wait()
 
@@ -973,6 +1009,22 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 		CreatedAt:       time.Now(),
 		UpdatedAt:       time.Now(),
 		ID:              bson.NewObjectID(),
+	}
+
+	mappedCategories := make(map[string]bool)
+
+	for _, category := range categories {
+		if _, ok := mappedCategories[category.Slug]; !ok {
+			mappedCategories[category.Slug] = true
+		}
+	}
+
+	if len(args.Categories) > 0 {
+		for _, category := range args.Categories {
+			if _, ok := mappedCategories[category]; ok {
+				reelBaseInfo.Categories = append(reelBaseInfo.Categories, category)
+			}
+		}
 	}
 
 	var imageDtos []dtos.R2UploadFromURLDto

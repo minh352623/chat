@@ -3,6 +3,7 @@ package reels
 import (
 	"bytes"
 	"ecom/global"
+	"ecom/internal/mapper"
 	"ecom/internal/model"
 	"ecom/internal/service/application"
 	"ecom/internal/service/application/types"
@@ -1448,7 +1449,8 @@ func (c *ReelController) ApproveReels(ctx *gin.Context) {
 	var results []interface{}
 	for _, reelID := range approveArgs.ReelIDs {
 		approvedArgs := model.ApprovedReelStatusArgs{
-			ReelID:          reelID,
+			ReelID:          reelID.ReelID,
+			Categories:      reelID.Categories,
 			Reason:          approveArgs.Reason,
 			ApprovingStatus: model.ReelApprovingStatusApproved,
 		}
@@ -2554,4 +2556,55 @@ func (c *ReelController) GetApprovingStatusTypes(ctx *gin.Context) {
 	}
 
 	response.SuccessResponse(ctx, http.StatusOK, statusTypes)
+}
+
+// GetReelMappedInfo godoc
+// @Summary Get mapped reel information
+// @Description Map ReelBaseInfo to specific fields (creator_id, upload_time, duration_ms, category, tags, language, sound_id, thumbnail_url, is_trending)
+// @Tags Reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Reel ID"
+// @Success 200 {object} response.ResponseData{data=model.ReelMappedInfo}
+// @Failure 400 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/{id}/mapped-info [get]
+func (c *ReelController) GetReelMappedInfo(ctx *gin.Context) {
+	reelID := ctx.Param("id")
+	if reelID == "" {
+		response.ErrorResponse(ctx, response.InvalidRequest, "Reel ID is required")
+		return
+	}
+
+	userInfo, exists := ctx.Get("user")
+	if !exists {
+		response.ErrorResponse(ctx, response.Unauthorized, "User not found")
+		return
+	}
+
+	user, ok := userInfo.(model.JwtPayloadKc)
+	if !ok {
+		response.ErrorResponse(ctx, response.Unauthorized, "Invalid user format")
+		return
+	}
+
+	apiKey := ctx.GetHeader("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.InvalidRequest, "API key is required")
+		return
+	}
+
+	reel, err := reels.ReelInfoService().GetReelByID(ctx, reelID, user.Sub.String(), apiKey, user)
+	if err != nil {
+		global.Logger.Error("Failed to get reel", zap.String("reel_id", reelID), zap.Error(err))
+		response.ErrorResponse(ctx, response.NotFound, "Reel not found")
+		return
+	}
+
+	reelsMapper := mapper.NewReelsMapper()
+	mappedInfo := reelsMapper.MapReelBaseInfoToMappedInfo(reel.ReelBaseInfo, reel.IsTrending)
+
+	response.SuccessResponse(ctx, http.StatusOK, mappedInfo)
 }
