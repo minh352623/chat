@@ -146,8 +146,23 @@ definitions:
     type: object
   model.ApproveReelArgs:
     properties:
+      categories:
+        items:
+          type: string
+        type: array
       reason:
         type: string
+      reel_id:
+        type: string
+    required:
+    - reel_id
+    type: object
+  model.ApproveReelCategoriesArgs:
+    properties:
+      categories:
+        items:
+          type: string
+        type: array
       reel_id:
         type: string
     required:
@@ -159,7 +174,7 @@ definitions:
         type: string
       reel_ids:
         items:
-          type: string
+          $ref: '#/definitions/model.ApproveReelCategoriesArgs'
         minItems: 1
         type: array
     required:
@@ -169,6 +184,10 @@ definitions:
     properties:
       approving_status:
         $ref: '#/definitions/model.ReelApprovingStatus'
+      categories:
+        items:
+          type: string
+        type: array
       reason:
         type: string
       reel_id:
@@ -1355,6 +1374,10 @@ definitions:
     properties:
       approving_status:
         $ref: '#/definitions/model.ReelApprovingStatus'
+      categories:
+        items:
+          type: string
+        type: array
       content:
         type: string
       created_at:
@@ -1370,6 +1393,8 @@ definitions:
         type: boolean
       is_internal_owner:
         type: boolean
+      language:
+        type: string
       media:
         items:
           $ref: '#/definitions/model.Media'
@@ -1449,6 +1474,31 @@ definitions:
       video_uuid:
         type: string
     type: object
+  model.ReelMappedInfo:
+    properties:
+      category:
+        items:
+          type: string
+        type: array
+      creator_id:
+        type: string
+      duration_ms:
+        type: integer
+      is_trending:
+        type: boolean
+      language:
+        type: string
+      sound_id:
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      thumbnail_url:
+        type: string
+      upload_time:
+        type: integer
+    type: object
   model.ReelPaginationResponse:
     properties:
       page:
@@ -1468,6 +1518,10 @@ definitions:
     properties:
       approving_status:
         $ref: '#/definitions/model.ReelApprovingStatus'
+      categories:
+        items:
+          type: string
+        type: array
       content:
         type: string
       created_at:
@@ -1485,6 +1539,10 @@ definitions:
         type: boolean
       is_internal_owner:
         type: boolean
+      is_trending:
+        type: boolean
+      language:
+        type: string
       liked:
         type: boolean
       likes:
@@ -1778,6 +1836,17 @@ definitions:
           $ref: '#/definitions/model.ReportedVideoGroupResponse'
         type: array
     type: object
+  model.ReporterInfo:
+    properties:
+      email:
+        type: string
+      name:
+        type: string
+      user_id:
+        type: string
+      username:
+        type: string
+    type: object
   model.SearchHistoryCursorResponse:
     properties:
       cursor:
@@ -1948,6 +2017,8 @@ definitions:
         type: string
       reason_id:
         type: string
+      reporter_info:
+        $ref: '#/definitions/model.ReporterInfo'
       status:
         $ref: '#/definitions/model.ReportStatus'
       updated_at:
@@ -1975,6 +2046,8 @@ definitions:
         type: string
       reporter:
         $ref: '#/definitions/model.AuthorBaseInfoDto'
+      reporter_info:
+        $ref: '#/definitions/model.ReporterInfo'
       status:
         $ref: '#/definitions/model.ReportStatus'
       updated_at:
@@ -1995,7 +2068,7 @@ definitions:
           $ref: '#/definitions/model.VideoReportDetail'
         type: array
       video_info:
-        $ref: '#/definitions/model.ReelBaseInfo'
+        $ref: '#/definitions/model.ReelResponse'
     type: object
   response.ResponseData:
     properties:
@@ -5536,6 +5609,52 @@ paths:
       summary: Like a post
       tags:
       - User - Reels
+  /reels/{id}/mapped-info:
+    get:
+      consumes:
+      - application/json
+      description: Map ReelBaseInfo to specific fields (creator_id, upload_time, duration_ms,
+        category, tags, language, sound_id, thumbnail_url, is_trending)
+      parameters:
+      - description: Reel ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.ReelMappedInfo'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get mapped reel information
+      tags:
+      - Reels
   /reels/{id}/notify-views:
     post:
       consumes:

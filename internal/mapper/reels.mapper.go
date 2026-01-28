@@ -10,6 +10,7 @@ import (
 type IReelsMapper interface {
 	ScheduleToReelBaseInfo(ctx context.Context, scheduledReel model.ReelSchedule) *model.ReelBaseInfo
 	SchedulesToReelsBaseInfo(ctx context.Context, scheduledReels []model.ReelSchedule) []model.ReelBaseInfo
+	MapReelBaseInfoToMappedInfo(reel model.ReelResponse, isTrending bool) model.ReelMappedInfo
 }
 
 type reelsMapper struct{}
@@ -76,4 +77,32 @@ func (reel *reelsMapper) SchedulesToReelsBaseInfo(ctx context.Context, scheduled
 		}
 	}
 	return reelsBaseInfo
+}
+
+func (reel *reelsMapper) MapReelBaseInfoToMappedInfo(reelBaseInfo model.ReelResponse, isTrending bool) model.ReelMappedInfo {
+	var durationMs *int
+	if len(reelBaseInfo.Media) > 0 && reelBaseInfo.Media[0].Duration != nil {
+		durationMs = reelBaseInfo.Media[0].Duration
+	}
+
+	var thumbnailURL string
+	if reelBaseInfo.Thumbnail.URL != "" {
+		thumbnailURL = reelBaseInfo.Thumbnail.URL
+	}
+
+	if reelBaseInfo.Language == "" {
+		reelBaseInfo.Language = "vietnamese"
+	}
+
+	return model.ReelMappedInfo{
+		CreatorID:    reelBaseInfo.OwnerID,
+		UploadTime:   reelBaseInfo.CreatedAt.Unix(),
+		DurationMs:   durationMs,
+		Category:     reelBaseInfo.Categories,
+		Tags:         reelBaseInfo.Tags,
+		Language:     reelBaseInfo.Language,
+		SoundID:      reelBaseInfo.Sound.URL,
+		ThumbnailURL: thumbnailURL,
+		IsTrending:   isTrending,
+	}
 }

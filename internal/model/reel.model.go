@@ -236,12 +236,14 @@ const (
 type ApprovedReelStatusArgs struct {
 	ReelID          string              `json:"reel_id" binding:"required"`
 	Reason          *string             `json:"reason" binding:"omitempty"`
+	Categories      []string            `json:"categories" binding:"omitempty"`
 	ApprovingStatus ReelApprovingStatus `json:"approving_status" binding:"omitempty"`
 }
 
 type ApproveReelArgs struct {
-	ReelID string  `json:"reel_id" binding:"required"`
-	Reason *string `json:"reason" binding:"omitempty"`
+	ReelID     string   `json:"reel_id" binding:"required"`
+	Reason     *string  `json:"reason" binding:"omitempty"`
+	Categories []string `json:"categories" binding:"omitempty"`
 }
 
 type RejectReelArgs struct {
@@ -249,9 +251,14 @@ type RejectReelArgs struct {
 	Reason *string `json:"reason" binding:"omitempty"`
 }
 
+type ApproveReelCategoriesArgs struct {
+	ReelID     string   `json:"reel_id" binding:"required"`
+	Categories []string `json:"categories" binding:"omitempty"`
+}
+
 type ApproveReelsArgs struct {
-	ReelIDs []string `json:"reel_ids" binding:"required,min=1"`
-	Reason  *string  `json:"reason" binding:"omitempty"`
+	ReelIDs []ApproveReelCategoriesArgs `json:"reel_ids" binding:"required,min=1"`
+	Reason  *string                     `json:"reason" binding:"omitempty"`
 }
 
 type RejectReelsArgs struct {
@@ -351,6 +358,7 @@ type ReelResponse struct {
 	TotalComments       int                `json:"total_comments"`
 	OldestUnreadComment *int64             `json:"oldest_unread_comment" bson:"oldest_unread_comment" binding:"omitempty"`
 	Liked               bool               `json:"liked"`
+	IsTrending          bool               `bson:"is_trending" json:"is_trending" binding:"omitempty"`
 }
 
 type ReelPaginationParams struct {
@@ -400,6 +408,8 @@ type ReelBaseInfo struct {
 	Description        string                 `json:"description" bson:"description"`
 	OwnerID            string                 `bson:"owner_id" json:"owner_id"`
 	Content            string                 `bson:"content" json:"content" binding:"omitempty"`
+	Language           string                 `bson:"language" json:"language" binding:"omitempty"`
+	Categories         []string               `bson:"categories" json:"categories" binding:"omitempty"`
 	Media              []Media                `bson:"media,omitempty" json:"media,omitempty"`
 	Thumbnail          Media                  `bson:"thumbnail,omitempty" json:"thumbnail,omitempty"`
 	Sound              Media                  `bson:"sound,omitempty" json:"sound,omitempty"`
@@ -425,6 +435,7 @@ type ReelBaseStats struct {
 	Dislikes      int    `bson:"dislikes" json:"dislikes"`
 	Views         int    `bson:"views" json:"views"`
 	TotalComments int    `bson:"total_comments" json:"total_comments"`
+	IsTrending    bool   `bson:"is_trending" json:"is_trending" binding:"omitempty"`
 }
 
 type CreateReelComment struct {
@@ -492,4 +503,16 @@ type NotifyVideoViewRequest struct {
 type CachedVideoSession struct {
 	CurrentTime int64  `json:"currentTime"`
 	SessionID   string `json:"sessionId"`
+}
+
+type ReelMappedInfo struct {
+	CreatorID    string   `json:"creator_id"`
+	UploadTime   int64    `json:"upload_time"`
+	DurationMs   *int     `json:"duration_ms"`
+	Category     []string `json:"category"`
+	Tags         []string `json:"tags"`
+	Language     string   `json:"language"`
+	SoundID      string   `json:"sound_id"`
+	ThumbnailURL string   `json:"thumbnail_url"`
+	IsTrending   bool     `json:"is_trending"`
 }
