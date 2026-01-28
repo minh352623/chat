@@ -82,7 +82,8 @@ func (reel *reelsMapper) SchedulesToReelsBaseInfo(ctx context.Context, scheduled
 func (reel *reelsMapper) MapReelBaseInfoToMappedInfo(reelBaseInfo model.ReelResponse, isTrending bool) model.ReelMappedInfo {
 	var durationMs *int
 	if len(reelBaseInfo.Media) > 0 && reelBaseInfo.Media[0].Duration != nil {
-		durationMs = reelBaseInfo.Media[0].Duration
+		duration := *reelBaseInfo.Media[0].Duration * 1000
+		durationMs = &duration
 	}
 
 	var thumbnailURL string
