@@ -10,12 +10,14 @@ import (
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/reels"
 	"ecom/internal/service/user"
+	"ecom/internal/utils"
 	"ecom/pkg/pagination"
 	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -188,11 +190,12 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 
 func (reel *reelInfoServiceImpl) StatsOverview(ctx context.Context) (*model.StatsVideos, error) {
 	var (
-		totalLikes  int64
-		totalReels  int64
-		totalViews  int64
-		totalShares int64
-		wg          sync.WaitGroup
+		totalLikes    int64
+		totalReels    int64
+		totalViews    int64
+		totalShares   int64
+		totalComments int64
+		wg            sync.WaitGroup
 	)
 
 	wg.Add(3)
@@ -222,11 +225,772 @@ func (reel *reelInfoServiceImpl) StatsOverview(ctx context.Context) (*model.Stat
 	wg.Wait()
 
 	return &model.StatsVideos{
-		TotalLikes:  totalLikes,
-		TotalVideos: totalReels,
-		TotalViews:  totalViews,
-		TotalShares: totalShares,
+		TotalLikes:    totalLikes,
+		TotalVideos:   totalReels,
+		TotalViews:    totalViews,
+		TotalShares:   totalShares,
+		TotalComments: totalComments,
 	}, nil
+}
+
+func (reel *reelInfoServiceImpl) GetComprehensiveDashboardStats(ctx context.Context, req model.DashboardStatsRequest) (*model.DashboardStatsResponse, error) {
+	var (
+		stats model.ReelDashboardStats
+		wg    sync.WaitGroup
+		err   error
+	)
+
+	if req.Period == "" {
+		req.Period = "week"
+	}
+
+	if req.Limit == 0 {
+		req.Limit = 10
+	}
+
+	wg.Add(7)
+	go func() {
+		defer wg.Done()
+		stats.Overview = reel.calculateStatsOverview(ctx)
+	}()
+
+	go func() {
+		defer wg.Done()
+		engagementMetrics, err := reel.GetEngagementMetrics(ctx, req.Period)
+		if err != nil {
+			return
+		}
+		stats.EngagementMetrics = *engagementMetrics
+	}()
+
+	go func() {
+		defer wg.Done()
+		contentMetrics, err := reel.GetContentMetrics(ctx, req.Period)
+		if err != nil {
+			return
+		}
+		stats.ContentMetrics = *contentMetrics
+	}()
+
+	go func() {
+		defer wg.Done()
+		growthMetrics, err := reel.GetGrowthMetrics(ctx, req.Period)
+		if err != nil {
+			return
+		}
+		stats.GrowthMetrics = *growthMetrics
+	}()
+
+	go func() {
+		defer wg.Done()
+		trendingMetrics, err := reel.GetTrendingMetrics(ctx, req.Limit)
+		if err != nil {
+			return
+		}
+		stats.TrendingMetrics = *trendingMetrics
+	}()
+
+	go func() {
+		defer wg.Done()
+		userActivity, err := reel.GetUserActivityStats(ctx, req.Period)
+		if err != nil {
+			return
+		}
+		stats.UserActivity = *userActivity
+	}()
+
+	go func() {
+		defer wg.Done()
+		stats.TimeSeriesData, _ = reel.GetTimeSeriesData(ctx, req.Period)
+	}()
+
+	wg.Wait()
+
+	// Get top performers (can be done after main stats)
+	topPerformers, err := reel.GetTopPerformers(ctx, req.Limit)
+
+	if err != nil {
+		return nil, err
+	}
+
+	stats.TopPerformers = *topPerformers
+
+	return &model.DashboardStatsResponse{
+		Stats: stats,
+		Metadata: model.StatsMetadata{
+			GeneratedAt:  time.Now(),
+			DataPeriod:   req.Period,
+			TotalRecords: stats.Overview.TotalReels,
+			CacheExpiry:  time.Now().Add(15 * time.Minute),
+		},
+	}, nil
+}
+
+func (reel *reelInfoServiceImpl) GetEngagementMetrics(ctx context.Context, period string) (*model.EngagementMetrics, error) {
+	var (
+		totalReels    int64
+		totalViews    int64
+		totalLikes    int64
+		totalComments int64
+		totalShares   int64
+	)
+
+	// Get basic stats
+	basicStats, err := reel.StatsOverview(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	totalReels = basicStats.TotalVideos
+	totalViews = basicStats.TotalViews
+	totalLikes = basicStats.TotalLikes
+	totalShares = basicStats.TotalShares
+
+	// Get total comments from repository
+	totalComments, err = reel.reelRepo.GetTotalCommentsForAllReels(ctx)
+	if err != nil {
+		global.Logger.Warn("failed to get total comments", zap.Error(err))
+		totalComments = 0
+	}
+
+	// Calculate engagement metrics
+	metrics := &model.EngagementMetrics{
+		AverageLikesPerReel:    utils.CalculateAverage(totalLikes, totalReels),
+		AverageCommentsPerReel: utils.CalculateAverage(totalComments, totalReels),
+		AverageViewsPerReel:    utils.CalculateAverage(totalViews, totalReels),
+		LikeToViewRatio:        utils.CalculateRatio(totalLikes, totalViews),
+		CommentToViewRatio:     utils.CalculateRatio(totalComments, totalViews),
+		ShareToViewRatio:       utils.CalculateRatio(totalShares, totalViews),
+		BounceRate:             0.25, // Placeholder - would need analytics tracking
+		RetentionRate:          0.75, // Placeholder - would need user session tracking
+	}
+
+	return metrics, nil
+}
+
+func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period string) (*model.ContentMetrics, error) {
+	var (
+		totalVideos    int64
+		totalArticles  int64
+		totalScheduled int64
+		totalDraft     int64
+		totalPublished int64
+		totalRejected  int64
+		totalPending   int64
+		wg             sync.WaitGroup
+	)
+
+	startDate, endDate := utils.GetDateRangeForPeriod(period)
+
+	wg.Add(7)
+	go func() {
+		defer wg.Done()
+		//totalVideos, _ = reel.reelRepo.CountReelsByTypeAndStatus(ctx, string(model.PostReelType), "", startDate, endDate)
+		totalVideos, _ = reel.reelRepo.CountReelsByTypeAndStatus(ctx, "", "", startDate, endDate)
+	}()
+
+	go func() {
+		defer wg.Done()
+		totalArticles, _ = reel.reelRepo.CountReelsByTypeAndStatus(ctx, string(model.PostArticleType), "", startDate, endDate)
+	}()
+
+	go func() {
+		defer wg.Done()
+		totalScheduled, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.ReelScheduleStatusPending), startDate, endDate)
+	}()
+
+	go func() {
+		defer wg.Done()
+		totalDraft, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Draft), startDate, endDate)
+	}()
+
+	go func() {
+		defer wg.Done()
+		totalPublished, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Published), startDate, endDate)
+	}()
+
+	go func() {
+		defer wg.Done()
+		totalRejected, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Rejected), startDate, endDate)
+	}()
+
+	go func() {
+		defer wg.Done()
+		totalPending, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Pending), startDate, endDate)
+	}()
+
+	wg.Wait()
+
+	// Get most used tags
+	mostUsedTags, _ := reel.reelRepo.GetMostUsedTags(ctx, 10, startDate, endDate)
+
+	// Calculate average video duration
+	avgDuration, _ := reel.reelRepo.GetAverageVideoDuration(ctx, startDate, endDate)
+
+	return &model.ContentMetrics{
+		TotalVideos:          totalVideos,
+		TotalArticles:        totalArticles,
+		TotalScheduled:       totalScheduled,
+		TotalDraft:           totalDraft,
+		TotalPublished:       totalPublished,
+		TotalRejected:        totalRejected,
+		TotalPending:         totalPending,
+		AverageVideoDuration: avgDuration,
+		MostUsedTags:         mostUsedTags,
+	}, nil
+}
+
+func (reel *reelInfoServiceImpl) GetGrowthMetrics(ctx context.Context, period string) (*model.GrowthMetrics, error) {
+	var (
+		newReelsToday      int64
+		newReelsThisWeek   int64
+		newReelsThisMonth  int64
+		viewsGrowthRate    float64
+		likesGrowthRate    float64
+		commentsGrowthRate float64
+		usersGrowthRate    float64
+		weeklyGrowth       []model.GrowthDataPoint
+		monthlyGrowth      []model.GrowthDataPoint
+		wg                 sync.WaitGroup
+	)
+
+	today := time.Now()
+	weekStart := today.AddDate(0, 0, -7)
+	monthStart := today.AddDate(0, -1, 0)
+
+	wg.Add(7)
+	go func() {
+		defer wg.Done()
+		newReelsToday, _ = reel.reelRepo.CountReelsByDateRange(ctx, today, today.Add(24*time.Hour))
+	}()
+
+	go func() {
+		defer wg.Done()
+		newReelsThisWeek, _ = reel.reelRepo.CountReelsByDateRange(ctx, weekStart, today)
+	}()
+
+	go func() {
+		defer wg.Done()
+		newReelsThisMonth, _ = reel.reelRepo.CountReelsByDateRange(ctx, monthStart, today)
+	}()
+
+	go func() {
+		defer wg.Done()
+		viewsGrowthRate, _ = reel.calculateGrowthRate(ctx, "views", period)
+	}()
+
+	go func() {
+		defer wg.Done()
+		likesGrowthRate, _ = reel.calculateGrowthRate(ctx, "likes", period)
+	}()
+
+	go func() {
+		defer wg.Done()
+		commentsGrowthRate, _ = reel.calculateGrowthRate(ctx, "comments", period)
+	}()
+
+	go func() {
+		defer wg.Done()
+		usersGrowthRate, _ = reel.calculateGrowthRate(ctx, "users", period)
+	}()
+
+	wg.Wait()
+
+	// Get weekly and monthly growth data
+	weeklyGrowth, _ = reel.getGrowthDataPoints(ctx, "week", 12)
+	monthlyGrowth, _ = reel.getGrowthDataPoints(ctx, "month", 12)
+
+	return &model.GrowthMetrics{
+		NewReelsToday:      newReelsToday,
+		NewReelsThisWeek:   newReelsThisWeek,
+		NewReelsThisMonth:  newReelsThisMonth,
+		ViewsGrowthRate:    viewsGrowthRate,
+		LikesGrowthRate:    likesGrowthRate,
+		CommentsGrowthRate: commentsGrowthRate,
+		UsersGrowthRate:    usersGrowthRate,
+		WeeklyGrowth:       weeklyGrowth,
+		MonthlyGrowth:      monthlyGrowth,
+	}, nil
+}
+
+func (reel *reelInfoServiceImpl) GetTrendingMetrics(ctx context.Context, limit int) (*model.TrendingMetrics, error) {
+	var (
+		trendingReels []model.TrendingReel
+		viralReels    []model.TrendingReel
+		hotTopics     []string
+		trendingTags  []model.TagStats
+		wg            sync.WaitGroup
+	)
+
+	wg.Add(4)
+	go func() {
+		defer wg.Done()
+		trendingReels, _ = reel.getTrendingReels(ctx, limit)
+	}()
+
+	go func() {
+		defer wg.Done()
+		viralReels, _ = reel.getViralReels(ctx, limit)
+	}()
+
+	go func() {
+		defer wg.Done()
+		hotTopics, _ = reel.getHotTopics(ctx, limit)
+	}()
+
+	go func() {
+		defer wg.Done()
+		trendingTags, _ = reel.getTrendingTags(ctx, limit)
+	}()
+
+	wg.Wait()
+
+	return &model.TrendingMetrics{
+		TrendingReels: trendingReels,
+		ViralReels:    viralReels,
+		HotTopics:     hotTopics,
+		TrendingTags:  trendingTags,
+	}, nil
+}
+
+func (reel *reelInfoServiceImpl) GetUserActivityStats(ctx context.Context, period string) (*model.UserActivityStats, error) {
+	var (
+		dailyActiveUsers   int64
+		weeklyActiveUsers  int64
+		monthlyActiveUsers int64
+		newUsersToday      int64
+		newUsersThisWeek   int64
+		newUsersThisMonth  int64
+		topContributors    []model.UserStats
+		wg                 sync.WaitGroup
+	)
+
+	wg.Add(7)
+	go func() {
+		defer wg.Done()
+		dailyActiveUsers, _ = reel.reelRepo.GetActiveUsersCount(ctx, "day")
+	}()
+
+	go func() {
+		defer wg.Done()
+		weeklyActiveUsers, _ = reel.reelRepo.GetActiveUsersCount(ctx, "week")
+	}()
+
+	go func() {
+		defer wg.Done()
+		monthlyActiveUsers, _ = reel.reelRepo.GetActiveUsersCount(ctx, "month")
+	}()
+
+	go func() {
+		defer wg.Done()
+		newUsersToday, _ = reel.reelRepo.GetNewUsersCount(ctx, "day")
+	}()
+
+	go func() {
+		defer wg.Done()
+		newUsersThisWeek, _ = reel.reelRepo.GetNewUsersCount(ctx, "week")
+	}()
+
+	go func() {
+		defer wg.Done()
+		newUsersThisMonth, _ = reel.reelRepo.GetNewUsersCount(ctx, "month")
+	}()
+
+	go func() {
+		defer wg.Done()
+		topContributors, _ = reel.getTopContributors(ctx, 10)
+	}()
+
+	wg.Wait()
+
+	return &model.UserActivityStats{
+		DailyActiveUsers:   dailyActiveUsers,
+		WeeklyActiveUsers:  weeklyActiveUsers,
+		MonthlyActiveUsers: monthlyActiveUsers,
+		NewUsersToday:      newUsersToday,
+		NewUsersThisWeek:   newUsersThisWeek,
+		NewUsersThisMonth:  newUsersThisMonth,
+		TopContributors:    topContributors,
+	}, nil
+}
+
+func (reel *reelInfoServiceImpl) GetTopPerformers(ctx context.Context, limit int) (*model.TopPerformersStats, error) {
+	var (
+		topViewedReels    []model.ReelPerformance
+		topLikedReels     []model.ReelPerformance
+		topCommentedReels []model.ReelPerformance
+		topSharedReels    []model.ReelPerformance
+		wg                sync.WaitGroup
+	)
+
+	wg.Add(4)
+	go func() {
+		defer wg.Done()
+		topViewedReels, _ = reel.getTopReelsByMetric(ctx, "views", limit)
+	}()
+
+	go func() {
+		defer wg.Done()
+		topLikedReels, _ = reel.getTopReelsByMetric(ctx, "likes", limit)
+	}()
+
+	go func() {
+		defer wg.Done()
+		topCommentedReels, _ = reel.getTopReelsByMetric(ctx, "comments", limit)
+	}()
+
+	go func() {
+		defer wg.Done()
+		topSharedReels, _ = reel.getTopReelsByMetric(ctx, "shares", limit)
+	}()
+
+	wg.Wait()
+
+	return &model.TopPerformersStats{
+		TopViewedReels:    topViewedReels,
+		TopLikedReels:     topLikedReels,
+		TopCommentedReels: topCommentedReels,
+		TopSharedReels:    topSharedReels,
+	}, nil
+}
+
+func (reel *reelInfoServiceImpl) GetTimeSeriesData(ctx context.Context, period string) ([]model.TimeSeriesDataPoint, error) {
+	var dataPoints []model.TimeSeriesDataPoint
+	var startDate, endDate time.Time
+	var interval string
+
+	switch period {
+	case "day":
+		startDate = time.Now().AddDate(0, 0, -1)
+		endDate = time.Now()
+		interval = "hour"
+	case "week":
+		startDate = time.Now().AddDate(0, 0, -7)
+		endDate = time.Now()
+		interval = "day"
+	case "month":
+		startDate = time.Now().AddDate(0, -1, 0)
+		endDate = time.Now()
+		interval = "day"
+	default:
+		startDate = time.Now().AddDate(0, 0, -7)
+		endDate = time.Now()
+		interval = "day"
+	}
+
+	// Generate time series data points
+	dataPoints = reel.generateTimeSeriesData(ctx, startDate, endDate, interval)
+
+	return dataPoints, nil
+}
+
+// Helper methods for comprehensive stats
+func (reel *reelInfoServiceImpl) calculateStatsOverview(ctx context.Context) model.StatsOverview {
+	basicStats, err := reel.StatsOverview(ctx)
+	if err != nil {
+		global.Logger.Error("failed to get basic stats", zap.Error(err))
+		return model.StatsOverview{
+			LastUpdated: time.Now(),
+		}
+	}
+
+	activeUsers, _ := reel.reelRepo.GetActiveUsersCount(ctx, "day")
+	avgWatchTime, _ := reel.reelRepo.GetAverageWatchTime(ctx)
+	engagementRate := utils.CalculateEngagementRate(basicStats.TotalLikes, basicStats.TotalViews, basicStats.TotalComments)
+
+	return model.StatsOverview{
+		TotalReels:       basicStats.TotalVideos,
+		TotalViews:       basicStats.TotalViews,
+		TotalLikes:       basicStats.TotalLikes,
+		TotalComments:    basicStats.TotalComments,
+		TotalShares:      basicStats.TotalShares,
+		ActiveUsers:      activeUsers,
+		AverageWatchTime: avgWatchTime,
+		EngagementRate:   engagementRate,
+		LastUpdated:      time.Now(),
+	}
+}
+
+// Additional helper methods for comprehensive stats
+func (reel *reelInfoServiceImpl) calculateGrowthRate(ctx context.Context, metric, period string) (float64, error) {
+	startDate, endDate := utils.GetDateRangeForPeriod(period)
+
+	// Get current period data
+	currentValue, err := reel.getMetricValue(ctx, metric, startDate, endDate)
+	if err != nil {
+		return 0, err
+	}
+
+	// Get previous period data for comparison
+	prevStartDate := startDate.Add(endDate.Sub(startDate) * -1)
+	prevValue, err := reel.getMetricValue(ctx, metric, prevStartDate, startDate)
+	if err != nil {
+		return 0, err
+	}
+
+	return utils.CalculateGrowthRate(currentValue, prevValue), nil
+}
+
+func (reel *reelInfoServiceImpl) getMetricValue(ctx context.Context, metric string, startDate, endDate time.Time) (int64, error) {
+	switch metric {
+	case "views":
+		return reel.reelRepo.GetTotalViewsByDateRange(ctx, startDate, endDate)
+	case "likes":
+		return reel.reelRepo.GetTotalLikesByDateRange(ctx, startDate, endDate)
+	case "comments":
+		return reel.reelRepo.GetTotalCommentsByDateRange(ctx, startDate, endDate)
+	case "users":
+		return reel.reelRepo.GetActiveUsersCountByDateRange(ctx, startDate, endDate)
+	default:
+		return 0, fmt.Errorf("unsupported metric: %s", metric)
+	}
+}
+
+func (reel *reelInfoServiceImpl) getGrowthDataPoints(ctx context.Context, periodType string, limit int) ([]model.GrowthDataPoint, error) {
+	var dataPoints []model.GrowthDataPoint
+	var interval time.Duration
+
+	switch periodType {
+	case "week":
+		interval = 7 * 24 * time.Hour
+	case "month":
+		interval = 30 * 24 * time.Hour
+	default:
+		interval = 7 * 24 * time.Hour
+	}
+
+	now := time.Now()
+	for i := 0; i < limit; i++ {
+		endDate := now.Add(time.Duration(-i) * interval)
+		startDate := endDate.Add(-interval)
+
+		reels, _ := reel.reelRepo.CountReelsByDateRange(ctx, startDate, endDate)
+		views, _ := reel.reelRepo.GetTotalViewsByDateRange(ctx, startDate, endDate)
+		likes, _ := reel.reelRepo.GetTotalLikesByDateRange(ctx, startDate, endDate)
+
+		var growth float64
+		if i > 0 {
+			prevViews, _ := reel.reelRepo.GetTotalViewsByDateRange(ctx,
+				startDate.Add(-interval), startDate)
+			growth = utils.CalculateGrowthRate(views, prevViews)
+		}
+
+		dataPoints = append(dataPoints, model.GrowthDataPoint{
+			Period: fmt.Sprintf("%s %d", periodType, i),
+			Reels:  reels,
+			Views:  views,
+			Likes:  likes,
+			Growth: growth,
+		})
+	}
+
+	return dataPoints, nil
+}
+
+func (reel *reelInfoServiceImpl) getTrendingReels(ctx context.Context, limit int) ([]model.TrendingReel, error) {
+	// Get recent reels with high engagement
+	startDate := time.Now().AddDate(0, 0, -7) // Last 7 days
+	recentReels, err := reel.reelRepo.GetRecentReelsWithEngagement(ctx, startDate, limit*2)
+	if err != nil {
+		return nil, err
+	}
+
+	var trendingReels []model.TrendingReel
+	for _, reelData := range recentReels {
+		score := utils.CalculateTrendingScore(
+			reelData.Views, reelData.Likes, reelData.Comments,
+			reelData.Shares, reelData.CreatedAt,
+		)
+
+		trendingReels = append(trendingReels, model.TrendingReel{
+			ReelID:     reelData.ID,
+			Title:      reelData.Title,
+			Score:      score,
+			Views:      reelData.Views,
+			Likes:      reelData.Likes,
+			Comments:   reelData.Comments,
+			GrowthRate: reel.calculateReelGrowthRate(ctx, reelData.ID),
+			CreatedAt:  reelData.CreatedAt,
+		})
+	}
+
+	// Sort by trending score and limit
+	for i := 0; i < len(trendingReels)-1; i++ {
+		for j := 0; j < len(trendingReels)-i-1; j++ {
+			if trendingReels[j].Score < trendingReels[j+1].Score {
+				trendingReels[j], trendingReels[j+1] = trendingReels[j+1], trendingReels[j]
+			}
+		}
+	}
+
+	if len(trendingReels) > limit {
+		trendingReels = trendingReels[:limit]
+	}
+
+	return trendingReels, nil
+}
+
+func (reel *reelInfoServiceImpl) getViralReels(ctx context.Context, limit int) ([]model.TrendingReel, error) {
+	// Get reels with exceptional growth rates
+	trendingReels, err := reel.getTrendingReels(ctx, limit*3)
+	if err != nil {
+		return nil, err
+	}
+
+	var viralReels []model.TrendingReel
+	for _, trending := range trendingReels {
+		// Consider viral if growth rate > 100% and high engagement
+		if trending.GrowthRate > 100 && trending.Score > 1000 {
+			viralReels = append(viralReels, trending)
+		}
+	}
+
+	if len(viralReels) > limit {
+		viralReels = viralReels[:limit]
+	}
+
+	return viralReels, nil
+}
+
+func (reel *reelInfoServiceImpl) calculateReelGrowthRate(ctx context.Context, reelID string) float64 {
+	// Calculate growth rate based on recent views increase
+	now := time.Now()
+	recentViews, _ := reel.reelRepo.GetReelViewsByDateRange(ctx, reelID,
+		now.AddDate(0, 0, -1), now)
+	previousViews, _ := reel.reelRepo.GetReelViewsByDateRange(ctx, reelID,
+		now.AddDate(0, 0, -2), now.AddDate(0, 0, -1))
+
+	return utils.CalculateGrowthRate(recentViews, previousViews)
+}
+
+func (reel *reelInfoServiceImpl) getHotTopics(ctx context.Context, limit int) ([]string, error) {
+	// Get trending topics from tags and content analysis
+	trendingTags, err := reel.getTrendingTags(ctx, limit*2)
+	if err != nil {
+		return nil, err
+	}
+
+	var topics []string
+	for _, tag := range trendingTags {
+		topics = append(topics, tag.Tag)
+		if len(topics) >= limit {
+			break
+		}
+	}
+
+	return topics, nil
+}
+
+func (reel *reelInfoServiceImpl) getTrendingTags(ctx context.Context, limit int) ([]model.TagStats, error) {
+	startDate := time.Now().AddDate(0, 0, -7)
+	tags, err := reel.reelRepo.GetTrendingTags(ctx, startDate, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	var tagStats []model.TagStats
+	for _, tagData := range tags {
+		tagStats = append(tagStats, model.TagStats{
+			Tag:        tagData.Tag,
+			Count:      tagData.Count,
+			GrowthRate: tagData.GrowthRate,
+		})
+	}
+
+	return tagStats, nil
+}
+
+func (reel *reelInfoServiceImpl) getTopContributors(ctx context.Context, limit int) ([]model.UserStats, error) {
+	startDate := time.Now().AddDate(0, 0, -30) // Last 30 days
+	contributors, err := reel.reelRepo.GetTopContributors(ctx, startDate, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	var userStats []model.UserStats
+	for _, contributor := range contributors {
+		userStats = append(userStats, model.UserStats{
+			UserID:     contributor.UserID,
+			Username:   contributor.Username,
+			ReelsCount: contributor.ReelsCount,
+			TotalViews: contributor.TotalViews,
+			TotalLikes: contributor.TotalLikes,
+			Engagement: utils.CalculateEngagementRate(
+				contributor.TotalLikes, contributor.TotalViews, contributor.TotalComments),
+		})
+	}
+
+	return userStats, nil
+}
+
+func (reel *reelInfoServiceImpl) getTopReelsByMetric(ctx context.Context, metric string, limit int) ([]model.ReelPerformance, error) {
+	startDate := time.Now().AddDate(0, 0, -30) // Last 30 days
+	topReels, err := reel.reelRepo.GetTopReelsByMetric(ctx, metric, startDate, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	var performances []model.ReelPerformance
+	for _, reelData := range topReels {
+		score := utils.CalculatePerformanceScore(
+			reelData.Views, reelData.Likes, reelData.Comments, reelData.Shares,
+		)
+
+		performances = append(performances, model.ReelPerformance{
+			ReelID:    reelData.ID,
+			Title:     reelData.Title,
+			Views:     reelData.Views,
+			Likes:     reelData.Likes,
+			Comments:  reelData.Comments,
+			Shares:    reelData.Shares,
+			Score:     score,
+			OwnerID:   reelData.OwnerID,
+			CreatedAt: reelData.CreatedAt,
+		})
+	}
+
+	return performances, nil
+}
+
+func (reel *reelInfoServiceImpl) generateTimeSeriesData(ctx context.Context, startDate, endDate time.Time, interval string) []model.TimeSeriesDataPoint {
+	var dataPoints []model.TimeSeriesDataPoint
+
+	var timeStep time.Duration
+	switch interval {
+	case "hour":
+		timeStep = time.Hour
+	case "day":
+		timeStep = 24 * time.Hour
+	default:
+		timeStep = 24 * time.Hour
+	}
+
+	current := startDate
+	for current.Before(endDate) {
+		next := current.Add(timeStep)
+		if next.After(endDate) {
+			next = endDate
+		}
+
+		views, _ := reel.reelRepo.GetTotalViewsByDateRange(ctx, current, next)
+		likes, _ := reel.reelRepo.GetTotalLikesByDateRange(ctx, current, next)
+		comments, _ := reel.reelRepo.GetTotalCommentsByDateRange(ctx, current, next)
+		shares, _ := reel.reelRepo.GetTotalSharesByDateRange(ctx, current, next)
+		reels, _ := reel.reelRepo.CountReelsByDateRange(ctx, current, next)
+
+		dataPoints = append(dataPoints, model.TimeSeriesDataPoint{
+			Timestamp: current,
+			Views:     views,
+			Likes:     likes,
+			Comments:  comments,
+			Shares:    shares,
+			Reels:     reels,
+		})
+
+		current = next
+	}
+
+	return dataPoints
 }
 
 func (reel *reelInfoServiceImpl) GetReelCommentByID(ctx context.Context, reelID string, commentID int, apiKey string, userInfo *model.JwtPayloadKc, limit int, cursor *string) (model.ReelCommentRepliesResponse, error) {

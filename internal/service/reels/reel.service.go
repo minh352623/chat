@@ -14,6 +14,15 @@ type (
 		GetReelsWithCursorForDashboard(ctx context.Context, userID string, cursorParams model.ReelPaginationParams) (*model.ReelPaginationResponse, error)
 		GetReelByIDForDashboard(ctx context.Context, reelID string, userID *string, apiKey string, approvingStatus *string) (*model.ReelResponse, error)
 		StatsOverview(ctx context.Context) (*model.StatsVideos, error)
+		// Enhanced dashboard stats methods
+		GetComprehensiveDashboardStats(ctx context.Context, req model.DashboardStatsRequest) (*model.DashboardStatsResponse, error)
+		GetEngagementMetrics(ctx context.Context, period string) (*model.EngagementMetrics, error)
+		GetContentMetrics(ctx context.Context, period string) (*model.ContentMetrics, error)
+		GetGrowthMetrics(ctx context.Context, period string) (*model.GrowthMetrics, error)
+		GetTrendingMetrics(ctx context.Context, limit int) (*model.TrendingMetrics, error)
+		GetUserActivityStats(ctx context.Context, period string) (*model.UserActivityStats, error)
+		GetTopPerformers(ctx context.Context, limit int) (*model.TopPerformersStats, error)
+		GetTimeSeriesData(ctx context.Context, period string) ([]model.TimeSeriesDataPoint, error)
 	}
 
 	IReelDashboardHandlerService interface {
@@ -60,7 +69,7 @@ type (
 
 	IReelCacheService interface {
 		CacheTotalComments(ctx context.Context, reelID string, total int64) error
-		GetTotalComments(ctx context.Context, reelID string, total int64) error
+		GetTotalCommentsForReel(ctx context.Context, reelID string, total int64) error
 		GetCachedIsLiked(ctx context.Context, reelID string, userId string, result *map[string]interface{}) error
 		CachedIsLiked(ctx context.Context, reelID string, isLiked bool, userID string) error
 		SerializePostData(data interface{}) (string, error)

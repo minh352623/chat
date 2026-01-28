@@ -480,12 +480,296 @@ func (c *ReelController) NotifyVideoView(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Security bearerToken
-// @Param api_key query string true "Api key"
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /reels/stats/overview [get]
+// @Router /reels/dashboard/stats/overview [get]
 func (c *ReelController) StatsVideos(ctx *gin.Context) {
-	_, err := auth.BindUserInfo(ctx)
+	_, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	res, err := reels.ReelDashboardInfoService().StatsOverview(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
+// GetComprehensiveDashboardStats godoc
+// @Summary Get comprehensive dashboard statistics
+// @Description Get detailed analytics and statistics for the reel dashboard including engagement metrics, growth metrics, trending content, and user activity
+// @Tags Dashboard - Reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param period query string false "Time period for stats (day, week, month, quarter, year)" default(week)
+// @Param start_date query string false "Start date for custom date range (RFC3339 format)"
+// @Param end_date query string false "End date for custom date range (RFC3339 format)"
+// @Param metrics query []string false "Specific metrics to include"
+// @Param limit query int false "Limit for top performers lists" default(10)
+// @Success 200 {object} model.DashboardStatsResponse
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/stats/comprehensive [get]
+func (c *ReelController) GetComprehensiveDashboardStats(ctx *gin.Context) {
+	_, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	var req model.DashboardStatsRequest
+
+	// Parse query parameters
+	if period := ctx.Query("period"); period != "" {
+		req.Period = period
+	}
+
+	if startDateStr := ctx.Query("start_date"); startDateStr != "" {
+		if startDate, err := time.Parse(time.RFC3339, startDateStr); err == nil {
+			req.StartDate = &startDate
+		}
+	}
+
+	if endDateStr := ctx.Query("end_date"); endDateStr != "" {
+		if endDate, err := time.Parse(time.RFC3339, endDateStr); err == nil {
+			req.EndDate = &endDate
+		}
+	}
+
+	if metrics := ctx.QueryArray("metrics"); len(metrics) > 0 {
+		req.Metrics = metrics
+	}
+
+	if limitStr := ctx.Query("limit"); limitStr != "" {
+		if limit, err := strconv.Atoi(limitStr); err == nil && limit > 0 && limit <= 100 {
+			req.Limit = limit
+		}
+	}
+
+	res, err := reels.ReelDashboardInfoService().GetComprehensiveDashboardStats(ctx, req)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
+// GetEngagementMetrics godoc
+// @Summary Get engagement metrics
+// @Description Get detailed engagement metrics including averages, ratios, and user interaction statistics
+// @Tags Dashboard - Reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param period query string false "Time period (day, week, month, quarter, year)" default(week)
+// @Success 200 {object} model.EngagementMetrics
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/stats/engagement [get]
+func (c *ReelController) GetEngagementMetrics(ctx *gin.Context) {
+	_, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	period := ctx.DefaultQuery("period", "week")
+
+	res, err := reels.ReelDashboardInfoService().GetEngagementMetrics(ctx, period)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
+// GetContentMetrics godoc
+// @Summary Get content metrics
+// @Description Get content statistics including content types, status distribution, and tag analytics
+// @Tags Dashboard - Reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param period query string false "Time period (day, week, month, quarter, year)" default(week)
+// @Success 200 {object} model.ContentMetrics
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/stats/content [get]
+func (c *ReelController) GetContentMetrics(ctx *gin.Context) {
+	_, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	period := ctx.DefaultQuery("period", "week")
+
+	res, err := reels.ReelDashboardInfoService().GetContentMetrics(ctx, period)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
+// GetGrowthMetrics godoc
+// @Summary Get growth metrics
+// @Description Get growth analytics including new content trends, user growth, and engagement growth rates
+// @Tags Dashboard - Reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param period query string false "Time period (day, week, month, quarter, year)" default(week)
+// @Success 200 {object} model.GrowthMetrics
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/stats/growth [get]
+func (c *ReelController) GetGrowthMetrics(ctx *gin.Context) {
+	_, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	period := ctx.DefaultQuery("period", "week")
+
+	res, err := reels.ReelDashboardInfoService().GetGrowthMetrics(ctx, period)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
+// GetTrendingMetrics godoc
+// @Summary Get trending metrics
+// @Description Get trending content analysis including trending reels, viral content, and popular topics
+// @Tags Dashboard - Reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param limit query int false "Limit for trending items" default(10)
+// @Success 200 {object} model.TrendingMetrics
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/stats/trending [get]
+func (c *ReelController) GetTrendingMetrics(ctx *gin.Context) {
+	_, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	limitStr := ctx.DefaultQuery("limit", "10")
+	limit, err := strconv.Atoi(limitStr)
+	if err != nil || limit <= 0 || limit > 100 {
+		limit = 10
+	}
+
+	res, err := reels.ReelDashboardInfoService().GetTrendingMetrics(ctx, limit)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
+// GetUserActivityStats godoc
+// @Summary Get user activity statistics
+// @Description Get user activity metrics including active users, new users, and top contributors
+// @Tags Dashboard - Reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param period query string false "Time period (day, week, month, quarter, year)" default(week)
+// @Success 200 {object} model.UserActivityStats
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/stats/user-activity [get]
+func (c *ReelController) GetUserActivityStats(ctx *gin.Context) {
+	_, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	period := ctx.DefaultQuery("period", "week")
+
+	res, err := reels.ReelDashboardInfoService().GetUserActivityStats(ctx, period)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
+// GetTopPerformers godoc
+// @Summary Get top performing reels
+// @Description Get top performing reels across different metrics (views, likes, comments, shares)
+// @Tags Dashboard - Reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param limit query int false "Limit for top performers" default(10)
+// @Success 200 {object} model.TopPerformersStats
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/stats/top-performers [get]
+func (c *ReelController) GetTopPerformers(ctx *gin.Context) {
+	_, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	limitStr := ctx.DefaultQuery("limit", "10")
+	limit, err := strconv.Atoi(limitStr)
+	if err != nil || limit <= 0 || limit > 100 {
+		limit = 10
+	}
+
+	res, err := reels.ReelDashboardInfoService().GetTopPerformers(ctx, limit)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
+// GetTimeSeriesData godoc
+// @Summary Get time series data
+// @Description Get time series data for analytics charts and graphs
+// @Tags Dashboard - Reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param period query string false "Time period (day, week, month)" default(week)
+// @Success 200 {object} []model.TimeSeriesDataPoint
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/stats/timeseries [get]
+func (c *ReelController) GetTimeSeriesData(ctx *gin.Context) {
+	_, err := auth.BindInternalUser(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
@@ -497,7 +781,9 @@ func (c *ReelController) StatsVideos(ctx *gin.Context) {
 		return
 	}
 
-	res, err := reels.ReelDashboardInfoService().StatsOverview(ctx)
+	period := ctx.DefaultQuery("period", "week")
+
+	res, err := reels.ReelDashboardInfoService().GetTimeSeriesData(ctx, period)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return

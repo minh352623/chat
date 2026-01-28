@@ -410,6 +410,29 @@ definitions:
     - condition
     - value
     type: object
+  model.ContentMetrics:
+    properties:
+      average_video_duration:
+        type: number
+      most_used_tags:
+        items:
+          $ref: '#/definitions/model.TagStats'
+        type: array
+      total_articles:
+        type: integer
+      total_draft:
+        type: integer
+      total_pending:
+        type: integer
+      total_published:
+        type: integer
+      total_rejected:
+        type: integer
+      total_scheduled:
+        type: integer
+      total_videos:
+        type: integer
+    type: object
   model.CrawledVideo:
     properties:
       created_at:
@@ -767,6 +790,70 @@ definitions:
         type: integer
       video_id:
         type: string
+    type: object
+  model.DashboardStatsResponse:
+    properties:
+      metadata:
+        $ref: '#/definitions/model.StatsMetadata'
+      stats:
+        $ref: '#/definitions/model.ReelDashboardStats'
+    type: object
+  model.EngagementMetrics:
+    properties:
+      average_comments_per_reel:
+        type: number
+      average_likes_per_reel:
+        type: number
+      average_views_per_reel:
+        type: number
+      bounce_rate:
+        type: number
+      comment_to_view_ratio:
+        type: number
+      like_to_view_ratio:
+        type: number
+      retention_rate:
+        type: number
+      share_to_view_ratio:
+        type: number
+    type: object
+  model.GrowthDataPoint:
+    properties:
+      growth_rate:
+        type: number
+      likes:
+        type: integer
+      period:
+        type: string
+      reels:
+        type: integer
+      views:
+        type: integer
+    type: object
+  model.GrowthMetrics:
+    properties:
+      comments_growth_rate:
+        type: number
+      likes_growth_rate:
+        type: number
+      monthly_growth:
+        items:
+          $ref: '#/definitions/model.GrowthDataPoint'
+        type: array
+      new_reels_this_month:
+        type: integer
+      new_reels_this_week:
+        type: integer
+      new_reels_today:
+        type: integer
+      users_growth_rate:
+        type: number
+      views_growth_rate:
+        type: number
+      weekly_growth:
+        items:
+          $ref: '#/definitions/model.GrowthDataPoint'
+        type: array
     type: object
   model.KeywordRecommendation:
     properties:
@@ -1447,6 +1534,27 @@ definitions:
       total:
         type: integer
     type: object
+  model.ReelDashboardStats:
+    properties:
+      content_metrics:
+        $ref: '#/definitions/model.ContentMetrics'
+      engagement_metrics:
+        $ref: '#/definitions/model.EngagementMetrics'
+      growth_metrics:
+        $ref: '#/definitions/model.GrowthMetrics'
+      overview:
+        $ref: '#/definitions/model.StatsOverview'
+      time_series_data:
+        items:
+          $ref: '#/definitions/model.TimeSeriesDataPoint'
+        type: array
+      top_performers:
+        $ref: '#/definitions/model.TopPerformersStats'
+      trending_metrics:
+        $ref: '#/definitions/model.TrendingMetrics'
+      user_activity:
+        $ref: '#/definitions/model.UserActivityStats'
+    type: object
   model.ReelImportSchedule:
     properties:
       content:
@@ -1512,6 +1620,27 @@ definitions:
       total:
         type: integer
       total_page:
+        type: integer
+    type: object
+  model.ReelPerformance:
+    properties:
+      comments:
+        type: integer
+      created_at:
+        type: string
+      likes:
+        type: integer
+      owner_id:
+        type: string
+      performance_score:
+        type: number
+      reel_id:
+        type: string
+      shares:
+        type: integer
+      title:
+        type: string
+      views:
         type: integer
     type: object
   model.ReelResponse:
@@ -1893,6 +2022,119 @@ definitions:
     type: string
     x-enum-varnames:
     - ReelSearchHistoryType
+  model.StatsMetadata:
+    properties:
+      cache_expiry:
+        type: string
+      data_period:
+        type: string
+      generated_at:
+        type: string
+      total_records:
+        type: integer
+    type: object
+  model.StatsOverview:
+    properties:
+      active_users:
+        type: integer
+      average_watch_time:
+        type: number
+      engagement_rate:
+        type: number
+      last_updated:
+        type: string
+      total_comments:
+        type: integer
+      total_likes:
+        type: integer
+      total_reels:
+        type: integer
+      total_shares:
+        type: integer
+      total_views:
+        type: integer
+    type: object
+  model.TagStats:
+    properties:
+      count:
+        type: integer
+      growth_rate:
+        type: number
+      tag:
+        type: string
+    type: object
+  model.TimeSeriesDataPoint:
+    properties:
+      comments:
+        type: integer
+      likes:
+        type: integer
+      reels:
+        type: integer
+      shares:
+        type: integer
+      timestamp:
+        type: string
+      views:
+        type: integer
+    type: object
+  model.TopPerformersStats:
+    properties:
+      top_commented_reels:
+        items:
+          $ref: '#/definitions/model.ReelPerformance'
+        type: array
+      top_liked_reels:
+        items:
+          $ref: '#/definitions/model.ReelPerformance'
+        type: array
+      top_shared_reels:
+        items:
+          $ref: '#/definitions/model.ReelPerformance'
+        type: array
+      top_viewed_reels:
+        items:
+          $ref: '#/definitions/model.ReelPerformance'
+        type: array
+    type: object
+  model.TrendingMetrics:
+    properties:
+      hot_topics:
+        items:
+          type: string
+        type: array
+      trending_reels:
+        items:
+          $ref: '#/definitions/model.TrendingReel'
+        type: array
+      trending_tags:
+        items:
+          $ref: '#/definitions/model.TagStats'
+        type: array
+      viral_reels:
+        items:
+          $ref: '#/definitions/model.TrendingReel'
+        type: array
+    type: object
+  model.TrendingReel:
+    properties:
+      comments:
+        type: integer
+      created_at:
+        type: string
+      growth_rate:
+        type: number
+      likes:
+        type: integer
+      reel_id:
+        type: string
+      title:
+        type: string
+      trending_score:
+        type: number
+      views:
+        type: integer
+    type: object
   model.UpdateCommentRequest:
     properties:
       content:
@@ -1962,6 +2204,25 @@ definitions:
       video_id:
         type: string
     type: object
+  model.UserActivityStats:
+    properties:
+      daily_active_users:
+        type: integer
+      monthly_active_users:
+        type: integer
+      new_users_this_month:
+        type: integer
+      new_users_this_week:
+        type: integer
+      new_users_today:
+        type: integer
+      top_contributors:
+        items:
+          $ref: '#/definitions/model.UserStats'
+        type: array
+      weekly_active_users:
+        type: integer
+    type: object
   model.UserReactToPost:
     properties:
       avatar:
@@ -1989,6 +2250,21 @@ definitions:
         items:
           $ref: '#/definitions/model.UserReactToPost'
         type: array
+    type: object
+  model.UserStats:
+    properties:
+      engagement_score:
+        type: number
+      reels_count:
+        type: integer
+      total_likes:
+        type: integer
+      total_views:
+        type: integer
+      user_id:
+        type: string
+      username:
+        type: string
     type: object
   model.VideoMetadata:
     properties:
@@ -7318,6 +7594,336 @@ paths:
       summary: Create multiple reel imports with URLs
       tags:
       - Dashboard - Reel Schedules
+  /reels/dashboard/stats/comprehensive:
+    get:
+      consumes:
+      - application/json
+      description: Get detailed analytics and statistics for the reel dashboard including
+        engagement metrics, growth metrics, trending content, and user activity
+      parameters:
+      - default: week
+        description: Time period for stats (day, week, month, quarter, year)
+        in: query
+        name: period
+        type: string
+      - description: Start date for custom date range (RFC3339 format)
+        in: query
+        name: start_date
+        type: string
+      - description: End date for custom date range (RFC3339 format)
+        in: query
+        name: end_date
+        type: string
+      - collectionFormat: csv
+        description: Specific metrics to include
+        in: query
+        items:
+          type: string
+        name: metrics
+        type: array
+      - default: 10
+        description: Limit for top performers lists
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.DashboardStatsResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get comprehensive dashboard statistics
+      tags:
+      - Dashboard - Reels
+  /reels/dashboard/stats/content:
+    get:
+      consumes:
+      - application/json
+      description: Get content statistics including content types, status distribution,
+        and tag analytics
+      parameters:
+      - default: week
+        description: Time period (day, week, month, quarter, year)
+        in: query
+        name: period
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.ContentMetrics'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get content metrics
+      tags:
+      - Dashboard - Reels
+  /reels/dashboard/stats/engagement:
+    get:
+      consumes:
+      - application/json
+      description: Get detailed engagement metrics including averages, ratios, and
+        user interaction statistics
+      parameters:
+      - default: week
+        description: Time period (day, week, month, quarter, year)
+        in: query
+        name: period
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.EngagementMetrics'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get engagement metrics
+      tags:
+      - Dashboard - Reels
+  /reels/dashboard/stats/growth:
+    get:
+      consumes:
+      - application/json
+      description: Get growth analytics including new content trends, user growth,
+        and engagement growth rates
+      parameters:
+      - default: week
+        description: Time period (day, week, month, quarter, year)
+        in: query
+        name: period
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.GrowthMetrics'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get growth metrics
+      tags:
+      - Dashboard - Reels
+  /reels/dashboard/stats/overview:
+    get:
+      consumes:
+      - application/json
+      description: Cursor-based reels
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Detail reels
+      tags:
+      - Dashboard - Reels
+  /reels/dashboard/stats/timeseries:
+    get:
+      consumes:
+      - application/json
+      description: Get time series data for analytics charts and graphs
+      parameters:
+      - default: week
+        description: Time period (day, week, month)
+        in: query
+        name: period
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.TimeSeriesDataPoint'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get time series data
+      tags:
+      - Dashboard - Reels
+  /reels/dashboard/stats/top-performers:
+    get:
+      consumes:
+      - application/json
+      description: Get top performing reels across different metrics (views, likes,
+        comments, shares)
+      parameters:
+      - default: 10
+        description: Limit for top performers
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.TopPerformersStats'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get top performing reels
+      tags:
+      - Dashboard - Reels
+  /reels/dashboard/stats/trending:
+    get:
+      consumes:
+      - application/json
+      description: Get trending content analysis including trending reels, viral content,
+        and popular topics
+      parameters:
+      - default: 10
+        description: Limit for trending items
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.TrendingMetrics'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get trending metrics
+      tags:
+      - Dashboard - Reels
+  /reels/dashboard/stats/user-activity:
+    get:
+      consumes:
+      - application/json
+      description: Get user activity metrics including active users, new users, and
+        top contributors
+      parameters:
+      - default: week
+        description: Time period (day, week, month, quarter, year)
+        in: query
+        name: period
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.UserActivityStats'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get user activity statistics
+      tags:
+      - Dashboard - Reels
   /reels/dashboard/videos/{id}/hidden:
     put:
       consumes:
@@ -7794,33 +8400,6 @@ paths:
       summary: Report a video with multiple reasons
       tags:
       - User - Video Reports
-  /reels/stats/overview:
-    get:
-      consumes:
-      - application/json
-      description: Cursor-based reels
-      parameters:
-      - description: Api key
-        in: query
-        name: api_key
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-      security:
-      - bearerToken: []
-      summary: Detail reels
-      tags:
-      - Dashboard - Reels
   /search-history:
     delete:
       consumes:

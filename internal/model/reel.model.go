@@ -271,10 +271,209 @@ type UpdateReelsStatusArgs struct {
 }
 
 type StatsVideos struct {
-	TotalLikes  int64 `json:"total_likes" bson:"total_likes"`
-	TotalViews  int64 `json:"total_views" bson:"total_views"`
-	TotalVideos int64 `json:"total_videos" bson:"total_videos"`
-	TotalShares int64 `json:"total_shares" bson:"total_shares"`
+	TotalLikes    int64 `json:"total_likes" bson:"total_likes"`
+	TotalViews    int64 `json:"total_views" bson:"total_views"`
+	TotalVideos   int64 `json:"total_videos" bson:"total_videos"`
+	TotalShares   int64 `json:"total_shares" bson:"total_shares"`
+	TotalComments int64 `json:"total_comments" bson:"total_comments"`
+}
+
+// Enhanced dashboard stats models
+type ReelDashboardStats struct {
+	Overview          StatsOverview         `json:"overview"`
+	EngagementMetrics EngagementMetrics     `json:"engagement_metrics"`
+	ContentMetrics    ContentMetrics        `json:"content_metrics"`
+	GrowthMetrics     GrowthMetrics         `json:"growth_metrics"`
+	TrendingMetrics   TrendingMetrics       `json:"trending_metrics"`
+	UserActivity      UserActivityStats     `json:"user_activity"`
+	TimeSeriesData    []TimeSeriesDataPoint `json:"time_series_data"`
+	TopPerformers     TopPerformersStats    `json:"top_performers"`
+}
+
+type StatsOverview struct {
+	TotalReels       int64     `json:"total_reels"`
+	TotalViews       int64     `json:"total_views"`
+	TotalLikes       int64     `json:"total_likes"`
+	TotalComments    int64     `json:"total_comments"`
+	TotalShares      int64     `json:"total_shares"`
+	ActiveUsers      int64     `json:"active_users"`
+	AverageWatchTime float64   `json:"average_watch_time"`
+	EngagementRate   float64   `json:"engagement_rate"`
+	LastUpdated      time.Time `json:"last_updated"`
+}
+
+type EngagementMetrics struct {
+	AverageLikesPerReel    float64 `json:"average_likes_per_reel"`
+	AverageCommentsPerReel float64 `json:"average_comments_per_reel"`
+	AverageViewsPerReel    float64 `json:"average_views_per_reel"`
+	LikeToViewRatio        float64 `json:"like_to_view_ratio"`
+	CommentToViewRatio     float64 `json:"comment_to_view_ratio"`
+	ShareToViewRatio       float64 `json:"share_to_view_ratio"`
+	BounceRate             float64 `json:"bounce_rate"`
+	RetentionRate          float64 `json:"retention_rate"`
+}
+
+type ContentMetrics struct {
+	TotalVideos          int64      `json:"total_videos"`
+	TotalArticles        int64      `json:"total_articles"`
+	TotalScheduled       int64      `json:"total_scheduled"`
+	TotalDraft           int64      `json:"total_draft"`
+	TotalPublished       int64      `json:"total_published"`
+	TotalRejected        int64      `json:"total_rejected"`
+	TotalPending         int64      `json:"total_pending"`
+	AverageVideoDuration float64    `json:"average_video_duration"`
+	MostUsedTags         []TagStats `json:"most_used_tags"`
+}
+
+type GrowthMetrics struct {
+	NewReelsToday      int64             `json:"new_reels_today"`
+	NewReelsThisWeek   int64             `json:"new_reels_this_week"`
+	NewReelsThisMonth  int64             `json:"new_reels_this_month"`
+	ViewsGrowthRate    float64           `json:"views_growth_rate"`
+	LikesGrowthRate    float64           `json:"likes_growth_rate"`
+	CommentsGrowthRate float64           `json:"comments_growth_rate"`
+	UsersGrowthRate    float64           `json:"users_growth_rate"`
+	WeeklyGrowth       []GrowthDataPoint `json:"weekly_growth"`
+	MonthlyGrowth      []GrowthDataPoint `json:"monthly_growth"`
+}
+
+type TrendingMetrics struct {
+	TrendingReels []TrendingReel `json:"trending_reels"`
+	ViralReels    []TrendingReel `json:"viral_reels"`
+	HotTopics     []string       `json:"hot_topics"`
+	TrendingTags  []TagStats     `json:"trending_tags"`
+}
+
+type UserActivityStats struct {
+	DailyActiveUsers   int64       `json:"daily_active_users"`
+	WeeklyActiveUsers  int64       `json:"weekly_active_users"`
+	MonthlyActiveUsers int64       `json:"monthly_active_users"`
+	NewUsersToday      int64       `json:"new_users_today"`
+	NewUsersThisWeek   int64       `json:"new_users_this_week"`
+	NewUsersThisMonth  int64       `json:"new_users_this_month"`
+	TopContributors    []UserStats `json:"top_contributors"`
+}
+
+type TimeSeriesDataPoint struct {
+	Timestamp time.Time `json:"timestamp"`
+	Views     int64     `json:"views"`
+	Likes     int64     `json:"likes"`
+	Comments  int64     `json:"comments"`
+	Shares    int64     `json:"shares"`
+	Reels     int64     `json:"reels"`
+}
+
+type TopPerformersStats struct {
+	TopViewedReels    []ReelPerformance `json:"top_viewed_reels"`
+	TopLikedReels     []ReelPerformance `json:"top_liked_reels"`
+	TopCommentedReels []ReelPerformance `json:"top_commented_reels"`
+	TopSharedReels    []ReelPerformance `json:"top_shared_reels"`
+}
+
+type TrendingReel struct {
+	ReelID     string    `json:"reel_id"`
+	Title      string    `json:"title"`
+	Score      float64   `json:"trending_score"`
+	Views      int64     `json:"views"`
+	Likes      int64     `json:"likes"`
+	Comments   int64     `json:"comments"`
+	GrowthRate float64   `json:"growth_rate"`
+	CreatedAt  time.Time `json:"created_at"`
+}
+
+type TagStats struct {
+	Tag        string  `json:"tag"`
+	Count      int64   `json:"count"`
+	GrowthRate float64 `json:"growth_rate"`
+}
+
+type GrowthDataPoint struct {
+	Period string  `json:"period"`
+	Reels  int64   `json:"reels"`
+	Views  int64   `json:"views"`
+	Likes  int64   `json:"likes"`
+	Growth float64 `json:"growth_rate"`
+}
+
+type UserStats struct {
+	UserID     string  `json:"user_id"`
+	Username   string  `json:"username"`
+	ReelsCount int64   `json:"reels_count"`
+	TotalViews int64   `json:"total_views"`
+	TotalLikes int64   `json:"total_likes"`
+	Engagement float64 `json:"engagement_score"`
+}
+
+type ReelPerformance struct {
+	ReelID    string    `json:"reel_id"`
+	Title     string    `json:"title"`
+	Views     int64     `json:"views"`
+	Likes     int64     `json:"likes"`
+	Comments  int64     `json:"comments"`
+	Shares    int64     `json:"shares"`
+	Score     float64   `json:"performance_score"`
+	OwnerID   string    `json:"owner_id"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// Stats request/response models
+type DashboardStatsRequest struct {
+	Period    string     `json:"period" binding:"omitempty,oneof=day week month quarter year"` // day, week, month, quarter, year
+	StartDate *time.Time `json:"start_date" binding:"omitempty"`
+	EndDate   *time.Time `json:"end_date" binding:"omitempty"`
+	Metrics   []string   `json:"metrics" binding:"omitempty"` // specific metrics to include
+	Limit     int        `json:"limit" binding:"omitempty,min=1,max=100"`
+}
+
+type DashboardStatsResponse struct {
+	Stats    ReelDashboardStats `json:"stats"`
+	Metadata StatsMetadata      `json:"metadata"`
+}
+
+type StatsMetadata struct {
+	GeneratedAt  time.Time `json:"generated_at"`
+	DataPeriod   string    `json:"data_period"`
+	TotalRecords int64     `json:"total_records"`
+	CacheExpiry  time.Time `json:"cache_expiry"`
+}
+
+// Data models for repository methods
+type ReelEngagementData struct {
+	ID        string    `json:"id"`
+	Title     string    `json:"title"`
+	Views     int64     `json:"views"`
+	Likes     int64     `json:"likes"`
+	Comments  int64     `json:"comments"`
+	Shares    int64     `json:"shares"`
+	CreatedAt time.Time `json:"created_at"`
+	OwnerID   string    `json:"owner_id"`
+}
+
+type TagData struct {
+	Tag        string  `json:"tag"`
+	Count      int64   `json:"count"`
+	GrowthRate float64 `json:"growth_rate"`
+}
+
+type ContributorData struct {
+	UserID        string  `json:"user_id"`
+	Username      string  `json:"username"`
+	ReelsCount    int64   `json:"reels_count"`
+	TotalViews    int64   `json:"total_views"`
+	TotalLikes    int64   `json:"total_likes"`
+	TotalComments int64   `json:"total_comments"`
+	Engagement    float64 `json:"engagement_score"`
+}
+
+type ReelMetricData struct {
+	ID        string    `json:"id"`
+	Title     string    `json:"title"`
+	Views     int64     `json:"views"`
+	Likes     int64     `json:"likes"`
+	Comments  int64     `json:"comments"`
+	Shares    int64     `json:"shares"`
+	OwnerID   string    `json:"owner_id"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type ApprovedReelsBaseInfo struct {
