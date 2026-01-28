@@ -28,6 +28,7 @@ type r2ServiceImpl struct {
 	client *s3.Client
 	bucket string
 	public string
+	prefix string // {APP_ENV}/{APP_NAME}
 }
 
 func NewR2Service() r2.IR2Service {
@@ -47,11 +48,20 @@ func NewR2Service() r2.IR2Service {
 		o.BaseEndpoint = aws.String(global.Config.Service.R2.Url)
 	})
 
+	// Build prefix from APP_ENV and APP_NAME
+	prefix := fmt.Sprintf("%s/%s", global.Config.Server.Mode, global.Config.Server.Name)
+
 	return &r2ServiceImpl{
 		client: client,
 		bucket: global.Config.Service.R2.Bucket,
 		public: global.Config.Service.R2.Public,
+		prefix: prefix,
 	}
+}
+
+// buildKey constructs the full key path: {prefix}/{tag}/{fileName}
+func (r *r2ServiceImpl) buildKey(tag, fileName string) string {
+	return fmt.Sprintf("%s/%s/%s", r.prefix, tag, fileName)
 }
 
 func (s *r2ServiceImpl) UploadFromURL(ctx context.Context, tag string, data []dtos.R2UploadFromURLDto) (int, []dtos.UploadResponse, error) {
@@ -149,7 +159,7 @@ func (s *r2ServiceImpl) UploadFromURL(ctx context.Context, tag string, data []dt
 				fileName += ".webp"
 			}
 
-			key := fmt.Sprintf("%s/%s", tag, fileName)
+			key := s.buildKey(tag, fileName)
 
 			_, err = s.client.PutObject(ctx, &s3.PutObjectInput{
 				Bucket:      aws.String(s.bucket),
@@ -221,28 +231,29 @@ func (r *r2ServiceImpl) UploadFileBytes(ctx context.Context, tag string, dto []d
 	responses := make([]dtos.UploadResponse, 0, len(dto))
 
 	for _, item := range dto {
-		fileName := fmt.Sprintf("%s/%s", tag, item.Key)
-		if item.Key == "" {
-			fileName = fmt.Sprintf("%s/%s", tag, uuid.New().String())
+		keyName := item.Key
+		if keyName == "" {
+			keyName = uuid.New().String()
 		}
+		fullKey := r.buildKey(tag, keyName)
 
 		_, err := r.client.PutObject(ctx, &s3.PutObjectInput{
 			Bucket:      aws.String(r.bucket),
-			Key:         aws.String(fileName),
+			Key:         aws.String(fullKey),
 			Body:        bytes.NewReader(item.FileBytes),
 			ContentType: aws.String(item.ContentType),
 		})
 
 		if err != nil {
-			global.Logger.Error("Failed to upload to R2", zap.Error(err), zap.String("fileName", fileName))
+			global.Logger.Error("Failed to upload to R2", zap.Error(err), zap.String("key", fullKey))
 			return http.StatusInternalServerError, nil, err
 		}
 
 		responses = append(responses, dtos.UploadResponse{
-			Id:       fileName,
-			Key:      item.Key,
-			Url:      fmt.Sprintf("%s/%s", r.public, fileName),
-			FileName: fileName,
+			Id:       fullKey,
+			Key:      keyName,
+			Url:      fmt.Sprintf("%s/%s", r.public, fullKey),
+			FileName: fullKey,
 		})
 	}
 

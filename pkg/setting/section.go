@@ -86,6 +86,7 @@ type ServerSetting struct {
 	ReadTimeout  string `mapstructure:"read_timeout"`
 	WriteTimeout string `mapstructure:"write_timeout"`
 	Mode         string `mapstructure:"mode"`
+	Name         string `mapstructure:"name"`
 }
 
 type PostgresSetting struct {
