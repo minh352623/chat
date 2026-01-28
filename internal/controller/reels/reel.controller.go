@@ -612,12 +612,6 @@ func (c *ReelController) GetTimeSeriesData(ctx *gin.Context) {
 		return
 	}
 
-	apiKey := ctx.Query("api_key")
-	if apiKey == "" {
-		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
-		return
-	}
-
 	period := ctx.DefaultQuery("period", "week")
 
 	res, err := reels.ReelDashboardInfoService().GetTimeSeriesData(ctx, period)
