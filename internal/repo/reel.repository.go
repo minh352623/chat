@@ -1102,17 +1102,22 @@ func (reel *reelRepository) StatsReelByID(ctx context.Context, reelID string, fi
 		global.Logger.Warn("Failed to deserialize cached reel stats", zap.String("reelID", reelID), zap.Error(err))
 	}
 
-	reelBaseInfo := model.ReelBaseStats{}
-	err = reel.db.Collection(reelStatsCollection).FindOne(ctx, bson.M{"$and": []bson.M{
-		bson.M{"_id": reelID},
-		*filter,
-	}}).Decode(&reelBaseInfo)
+	opts := options.FindOneAndUpdate()
+	opts.SetReturnDocument(options.After)
+	opts.SetUpsert(true)
 
-	if err != nil {
-		return reelBaseInfo, err
+	var updatedStats model.ReelBaseStats
+	updateDoc := bson.M{"$set": updatedStats}
+	res := reel.db.Collection(reelStatsCollection).FindOneAndUpdate(ctx, bson.M{"_id": reelID}, updateDoc, opts)
+	if res.Err() != nil {
+		return model.ReelBaseStats{}, res.Err()
 	}
 
-	serializedData, marshalErr := json.Marshal(reelBaseInfo)
+	if err := res.Decode(&updatedStats); err != nil {
+		return model.ReelBaseStats{}, err
+	}
+
+	serializedData, marshalErr := json.Marshal(updatedStats)
 	if marshalErr != nil {
 		global.Logger.Error("Failed to serialize reel stats for caching", zap.String("reelID", reelID), zap.Error(marshalErr))
 	} else {
@@ -1121,7 +1126,7 @@ func (reel *reelRepository) StatsReelByID(ctx context.Context, reelID string, fi
 		}
 	}
 
-	return reelBaseInfo, err
+	return updatedStats, nil
 }
 
 func (reel *reelRepository) UpdateOneByID(ctx context.Context, reelArgs model.ReelBaseInfo) error {

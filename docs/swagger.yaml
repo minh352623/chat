@@ -5609,7 +5609,7 @@ paths:
       summary: Like a post
       tags:
       - User - Reels
-  /reels/{id}/mapped-info:
+  /reels/{id}/media:
     get:
       consumes:
       - application/json
@@ -5621,10 +5621,9 @@ paths:
         name: id
         required: true
         type: string
-      - description: Api key
+      - description: (Reel approving status)
         in: query
-        name: api_key
-        required: true
+        name: approving_status
         type: string
       produces:
       - application/json

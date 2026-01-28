@@ -293,7 +293,7 @@ func (s *videoReportServiceImpl) GetReportsByVideoID(ctx context.Context, videoI
 	// Get video info once for all reports (same video)
 	var videoInfo *model.ReelResponse
 	videoResponse, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, videoID, &userID, "", nil)
-	global.Logger.Info("GetReportsByVideoID", zap.Any("videoResponse", videoResponse), zap.Error(err))
+	fmt.Println(err)
 	if err == nil {
 		videoInfo = videoResponse
 	}

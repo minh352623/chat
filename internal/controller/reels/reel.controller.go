@@ -2566,12 +2566,12 @@ func (c *ReelController) GetApprovingStatusTypes(ctx *gin.Context) {
 // @Produce json
 // @Security bearerToken
 // @Param id path string true "Reel ID"
-// @Param api_key query string true "Api key"
+// @Param approving_status query string false "(Reel approving status)"
 // @Success 200 {object} response.ResponseData{data=model.ReelMappedInfo}
 // @Failure 400 {object} response.ResponseData
 // @Failure 404 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /reels/{id}/mapped-info [get]
+// @Router /reels/dashboard{id}/media [get]
 func (c *ReelController) GetReelMappedInfo(ctx *gin.Context) {
 	reelID := ctx.Param("id")
 	if reelID == "" {
@@ -2579,19 +2579,16 @@ func (c *ReelController) GetReelMappedInfo(ctx *gin.Context) {
 		return
 	}
 
-	userInfo, err := auth.BindUserInfo(ctx)
+	userInfo, err := auth.BindInternalUser(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.Unauthorized, "User not found")
 		return
 	}
 
-	apiKey := ctx.Query("api_key")
-	if apiKey == "" {
-		response.ErrorResponse(ctx, response.InvalidRequest, "API key is required")
-		return
-	}
+	approvingStatus := ctx.Query("approving_status")
+	userID := userInfo.Sub.String()
 
-	reel, err := reels.ReelInfoService().GetReelByID(ctx, reelID, userInfo.Sub.String(), apiKey, *userInfo)
+	reel, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, reelID, &userID, "", &approvingStatus)
 	if err != nil {
 		global.Logger.Error("Failed to get reel", zap.String("reel_id", reelID), zap.Error(err))
 		response.ErrorResponse(ctx, response.NotFound, "Reel not found")
