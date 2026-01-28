@@ -680,6 +680,10 @@ func (pc *PeerTubeClient) UpdateVideoMultipart(ctx context.Context, videoID stri
 		_ = writer.WriteField("commentsPolicy", strconv.Itoa(*updateReq.CommentsPolicy))
 	}
 
+	if updateReq.Privacy > 0 {
+		_ = writer.WriteField("privacy", strconv.Itoa(int(updateReq.Privacy)))
+	}
+
 	if updateReq.ThumbnailFile.StrBase64 != "" {
 		parts := strings.Split(updateReq.ThumbnailFile.StrBase64, ",")
 		encoded := updateReq.ThumbnailFile.StrBase64
