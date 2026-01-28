@@ -1200,10 +1200,6 @@ func (pc *PeerTubeClient) ImportVideoByURL(ctx context.Context, req model.PeerTu
 		req.Name = req.Name[:120]
 	}
 
-	if len(req.Name) > 120 {
-		req.Name = req.Name[:120]
-	}
-
 	req.Tags = []string{}
 
 	reqBody, err := json.Marshal(req)
