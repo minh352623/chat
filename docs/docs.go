@@ -4182,7 +4182,8 @@ const docTemplate = `{
                             "approved",
                             "rejected",
                             "draft",
-                            "scheduled"
+                            "scheduled",
+                            "published"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
@@ -4190,7 +4191,8 @@ const docTemplate = `{
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
                             "ReelApprovingStatusDraft",
-                            "ReelApprovingStatusScheduled"
+                            "ReelApprovingStatusScheduled",
+                            "ReelApprovingStatusPublished"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -4472,7 +4474,8 @@ const docTemplate = `{
                             "approved",
                             "rejected",
                             "draft",
-                            "scheduled"
+                            "scheduled",
+                            "published"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
@@ -4480,7 +4483,8 @@ const docTemplate = `{
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
                             "ReelApprovingStatusDraft",
-                            "ReelApprovingStatusScheduled"
+                            "ReelApprovingStatusScheduled",
+                            "ReelApprovingStatusPublished"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -5224,7 +5228,8 @@ const docTemplate = `{
                             "approved",
                             "rejected",
                             "draft",
-                            "scheduled"
+                            "scheduled",
+                            "published"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
@@ -5232,7 +5237,8 @@ const docTemplate = `{
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
                             "ReelApprovingStatusDraft",
-                            "ReelApprovingStatusScheduled"
+                            "ReelApprovingStatusScheduled",
+                            "ReelApprovingStatusPublished"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -6958,61 +6964,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/reels/dashboard/stats/engagement": {
-            "get": {
-                "security": [
-                    {
-                        "bearerToken": []
-                    }
-                ],
-                "description": "Get detailed engagement metrics including averages, ratios, and user interaction statistics",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Dashboard - Reels"
-                ],
-                "summary": "Get engagement metrics",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "default": "week",
-                        "description": "Time period (day, week, month, quarter, year)",
-                        "name": "period",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/model.EngagementMetrics"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    }
-                }
-            }
-        },
         "/reels/dashboard/stats/growth": {
             "get": {
                 "security": [
@@ -7137,61 +7088,6 @@ const docTemplate = `{
                             "items": {
                                 "$ref": "#/definitions/model.TimeSeriesDataPoint"
                             }
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    }
-                }
-            }
-        },
-        "/reels/dashboard/stats/top-performers": {
-            "get": {
-                "security": [
-                    {
-                        "bearerToken": []
-                    }
-                ],
-                "description": "Get top performing reels across different metrics (views, likes, comments, shares)",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Dashboard - Reels"
-                ],
-                "summary": "Get top performing reels",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "default": 10,
-                        "description": "Limit for top performers",
-                        "name": "limit",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/model.TopPerformersStats"
                         }
                     },
                     "400": {
@@ -7592,7 +7488,8 @@ const docTemplate = `{
                             "approved",
                             "rejected",
                             "draft",
-                            "scheduled"
+                            "scheduled",
+                            "published"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
@@ -7600,7 +7497,8 @@ const docTemplate = `{
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
                             "ReelApprovingStatusDraft",
-                            "ReelApprovingStatusScheduled"
+                            "ReelApprovingStatusScheduled",
+                            "ReelApprovingStatusPublished"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -7739,7 +7637,8 @@ const docTemplate = `{
                             "approved",
                             "rejected",
                             "draft",
-                            "scheduled"
+                            "scheduled",
+                            "published"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
@@ -7747,7 +7646,8 @@ const docTemplate = `{
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
                             "ReelApprovingStatusDraft",
-                            "ReelApprovingStatusScheduled"
+                            "ReelApprovingStatusScheduled",
+                            "ReelApprovingStatusPublished"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -10786,35 +10686,6 @@ const docTemplate = `{
                 }
             }
         },
-        "model.EngagementMetrics": {
-            "type": "object",
-            "properties": {
-                "average_comments_per_reel": {
-                    "type": "number"
-                },
-                "average_likes_per_reel": {
-                    "type": "number"
-                },
-                "average_views_per_reel": {
-                    "type": "number"
-                },
-                "bounce_rate": {
-                    "type": "number"
-                },
-                "comment_to_view_ratio": {
-                    "type": "number"
-                },
-                "like_to_view_ratio": {
-                    "type": "number"
-                },
-                "retention_rate": {
-                    "type": "number"
-                },
-                "share_to_view_ratio": {
-                    "type": "number"
-                }
-            }
-        },
         "model.GrowthDataPoint": {
             "type": "object",
             "properties": {
@@ -11748,14 +11619,16 @@ const docTemplate = `{
                 "approved",
                 "rejected",
                 "draft",
-                "scheduled"
+                "scheduled",
+                "published"
             ],
             "x-enum-varnames": [
                 "ReelApprovingStatusPending",
                 "ReelApprovingStatusApproved",
                 "ReelApprovingStatusRejected",
                 "ReelApprovingStatusDraft",
-                "ReelApprovingStatusScheduled"
+                "ReelApprovingStatusScheduled",
+                "ReelApprovingStatusPublished"
             ]
         },
         "model.ReelBaseInfo": {
@@ -11972,38 +11845,6 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "total_page": {
-                    "type": "integer"
-                }
-            }
-        },
-        "model.ReelPerformance": {
-            "type": "object",
-            "properties": {
-                "comments": {
-                    "type": "integer"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "likes": {
-                    "type": "integer"
-                },
-                "owner_id": {
-                    "type": "string"
-                },
-                "performance_score": {
-                    "type": "number"
-                },
-                "reel_id": {
-                    "type": "string"
-                },
-                "shares": {
-                    "type": "integer"
-                },
-                "title": {
-                    "type": "string"
-                },
-                "views": {
                     "type": "integer"
                 }
             }
@@ -12597,35 +12438,6 @@ const docTemplate = `{
                 },
                 "views": {
                     "type": "integer"
-                }
-            }
-        },
-        "model.TopPerformersStats": {
-            "type": "object",
-            "properties": {
-                "top_commented_reels": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.ReelPerformance"
-                    }
-                },
-                "top_liked_reels": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.ReelPerformance"
-                    }
-                },
-                "top_shared_reels": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.ReelPerformance"
-                    }
-                },
-                "top_viewed_reels": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.ReelPerformance"
-                    }
                 }
             }
         },

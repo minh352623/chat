@@ -1432,6 +1432,7 @@ definitions:
     - rejected
     - draft
     - scheduled
+    - published
     type: string
     x-enum-varnames:
     - ReelApprovingStatusPending
@@ -1439,6 +1440,7 @@ definitions:
     - ReelApprovingStatusRejected
     - ReelApprovingStatusDraft
     - ReelApprovingStatusScheduled
+    - ReelApprovingStatusPublished
   model.ReelBaseInfo:
     properties:
       approving_status:
@@ -5143,6 +5145,7 @@ paths:
         - rejected
         - draft
         - scheduled
+        - published
         in: query
         name: approving_status
         type: string
@@ -5152,6 +5155,7 @@ paths:
         - ReelApprovingStatusRejected
         - ReelApprovingStatusDraft
         - ReelApprovingStatusScheduled
+        - ReelApprovingStatusPublished
       - in: query
         name: cursor
         type: string
@@ -5844,6 +5848,7 @@ paths:
         - rejected
         - draft
         - scheduled
+        - published
         in: query
         name: approving_status
         type: string
@@ -5853,6 +5858,7 @@ paths:
         - ReelApprovingStatusRejected
         - ReelApprovingStatusDraft
         - ReelApprovingStatusScheduled
+        - ReelApprovingStatusPublished
       - default: 1
         in: query
         name: page
@@ -6341,6 +6347,7 @@ paths:
         - rejected
         - draft
         - scheduled
+        - published
         in: query
         name: approving_status
         type: string
@@ -6350,6 +6357,7 @@ paths:
         - ReelApprovingStatusRejected
         - ReelApprovingStatusDraft
         - ReelApprovingStatusScheduled
+        - ReelApprovingStatusPublished
       - in: query
         name: cursor
         type: string
@@ -7758,6 +7766,7 @@ paths:
         - rejected
         - draft
         - scheduled
+        - published
         in: query
         name: approving_status
         type: string
@@ -7767,6 +7776,7 @@ paths:
         - ReelApprovingStatusRejected
         - ReelApprovingStatusDraft
         - ReelApprovingStatusScheduled
+        - ReelApprovingStatusPublished
       - in: query
         name: cursor
         type: string
@@ -7863,6 +7873,7 @@ paths:
         - rejected
         - draft
         - scheduled
+        - published
         in: query
         name: approving_status
         type: string
@@ -7872,6 +7883,7 @@ paths:
         - ReelApprovingStatusRejected
         - ReelApprovingStatusDraft
         - ReelApprovingStatusScheduled
+        - ReelApprovingStatusPublished
       - in: query
         name: cursor
         type: string

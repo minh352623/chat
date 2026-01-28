@@ -4182,7 +4182,8 @@ const docTemplate = `{
                             "approved",
                             "rejected",
                             "draft",
-                            "scheduled"
+                            "scheduled",
+                            "published"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
@@ -4190,7 +4191,8 @@ const docTemplate = `{
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
                             "ReelApprovingStatusDraft",
-                            "ReelApprovingStatusScheduled"
+                            "ReelApprovingStatusScheduled",
+                            "ReelApprovingStatusPublished"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -4472,7 +4474,8 @@ const docTemplate = `{
                             "approved",
                             "rejected",
                             "draft",
-                            "scheduled"
+                            "scheduled",
+                            "published"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
@@ -4480,7 +4483,8 @@ const docTemplate = `{
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
                             "ReelApprovingStatusDraft",
-                            "ReelApprovingStatusScheduled"
+                            "ReelApprovingStatusScheduled",
+                            "ReelApprovingStatusPublished"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -5224,7 +5228,8 @@ const docTemplate = `{
                             "approved",
                             "rejected",
                             "draft",
-                            "scheduled"
+                            "scheduled",
+                            "published"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
@@ -5232,7 +5237,8 @@ const docTemplate = `{
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
                             "ReelApprovingStatusDraft",
-                            "ReelApprovingStatusScheduled"
+                            "ReelApprovingStatusScheduled",
+                            "ReelApprovingStatusPublished"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -7482,7 +7488,8 @@ const docTemplate = `{
                             "approved",
                             "rejected",
                             "draft",
-                            "scheduled"
+                            "scheduled",
+                            "published"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
@@ -7490,7 +7497,8 @@ const docTemplate = `{
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
                             "ReelApprovingStatusDraft",
-                            "ReelApprovingStatusScheduled"
+                            "ReelApprovingStatusScheduled",
+                            "ReelApprovingStatusPublished"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -7629,7 +7637,8 @@ const docTemplate = `{
                             "approved",
                             "rejected",
                             "draft",
-                            "scheduled"
+                            "scheduled",
+                            "published"
                         ],
                         "type": "string",
                         "x-enum-varnames": [
@@ -7637,7 +7646,8 @@ const docTemplate = `{
                             "ReelApprovingStatusApproved",
                             "ReelApprovingStatusRejected",
                             "ReelApprovingStatusDraft",
-                            "ReelApprovingStatusScheduled"
+                            "ReelApprovingStatusScheduled",
+                            "ReelApprovingStatusPublished"
                         ],
                         "name": "approving_status",
                         "in": "query"
@@ -11609,14 +11619,16 @@ const docTemplate = `{
                 "approved",
                 "rejected",
                 "draft",
-                "scheduled"
+                "scheduled",
+                "published"
             ],
             "x-enum-varnames": [
                 "ReelApprovingStatusPending",
                 "ReelApprovingStatusApproved",
                 "ReelApprovingStatusRejected",
                 "ReelApprovingStatusDraft",
-                "ReelApprovingStatusScheduled"
+                "ReelApprovingStatusScheduled",
+                "ReelApprovingStatusPublished"
             ]
         },
         "model.ReelBaseInfo": {
