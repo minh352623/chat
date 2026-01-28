@@ -478,7 +478,7 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		ApprovingStatus:    model.ReelApprovingStatusPending,
 	}
 
-	ptStatus := model.PTUnlisted
+	ptStatus := model.PTPrivate
 
 	baseReq := model.PeerTubeBaseVideoUploadRequest{
 		Name:            reelBaseInfo.Title,
@@ -504,7 +504,7 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		TargetURL: args.Media[0],
 		ChannelID: ownerMapping.PeerTubeChannelIDs[0],
 		Name:      baseReq.Name,
-		Privacy:   int(model.PTPublic),
+		Privacy:   int(model.PTPrivate),
 		NSFW:      false,
 		Tags:      tags,
 	}
