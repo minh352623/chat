@@ -791,25 +791,6 @@ definitions:
       video_id:
         type: string
     type: object
-  model.EngagementMetrics:
-    properties:
-      average_comments_per_reel:
-        type: number
-      average_likes_per_reel:
-        type: number
-      average_views_per_reel:
-        type: number
-      bounce_rate:
-        type: number
-      comment_to_view_ratio:
-        type: number
-      like_to_view_ratio:
-        type: number
-      retention_rate:
-        type: number
-      share_to_view_ratio:
-        type: number
-    type: object
   model.GrowthDataPoint:
     properties:
       growth_rate:
@@ -1451,6 +1432,7 @@ definitions:
     - rejected
     - draft
     - scheduled
+    - published
     type: string
     x-enum-varnames:
     - ReelApprovingStatusPending
@@ -1458,6 +1440,7 @@ definitions:
     - ReelApprovingStatusRejected
     - ReelApprovingStatusDraft
     - ReelApprovingStatusScheduled
+    - ReelApprovingStatusPublished
   model.ReelBaseInfo:
     properties:
       approving_status:
@@ -1600,27 +1583,6 @@ definitions:
       total:
         type: integer
       total_page:
-        type: integer
-    type: object
-  model.ReelPerformance:
-    properties:
-      comments:
-        type: integer
-      created_at:
-        type: string
-      likes:
-        type: integer
-      owner_id:
-        type: string
-      performance_score:
-        type: number
-      reel_id:
-        type: string
-      shares:
-        type: integer
-      title:
-        type: string
-      views:
         type: integer
     type: object
   model.ReelResponse:
@@ -2025,25 +1987,6 @@ definitions:
         type: string
       views:
         type: integer
-    type: object
-  model.TopPerformersStats:
-    properties:
-      top_commented_reels:
-        items:
-          $ref: '#/definitions/model.ReelPerformance'
-        type: array
-      top_liked_reels:
-        items:
-          $ref: '#/definitions/model.ReelPerformance'
-        type: array
-      top_shared_reels:
-        items:
-          $ref: '#/definitions/model.ReelPerformance'
-        type: array
-      top_viewed_reels:
-        items:
-          $ref: '#/definitions/model.ReelPerformance'
-        type: array
     type: object
   model.UpdateCommentRequest:
     properties:
@@ -5202,6 +5145,7 @@ paths:
         - rejected
         - draft
         - scheduled
+        - published
         in: query
         name: approving_status
         type: string
@@ -5211,6 +5155,7 @@ paths:
         - ReelApprovingStatusRejected
         - ReelApprovingStatusDraft
         - ReelApprovingStatusScheduled
+        - ReelApprovingStatusPublished
       - in: query
         name: cursor
         type: string
@@ -5903,6 +5848,7 @@ paths:
         - rejected
         - draft
         - scheduled
+        - published
         in: query
         name: approving_status
         type: string
@@ -5912,6 +5858,7 @@ paths:
         - ReelApprovingStatusRejected
         - ReelApprovingStatusDraft
         - ReelApprovingStatusScheduled
+        - ReelApprovingStatusPublished
       - default: 1
         in: query
         name: page
@@ -6400,6 +6347,7 @@ paths:
         - rejected
         - draft
         - scheduled
+        - published
         in: query
         name: approving_status
         type: string
@@ -6409,6 +6357,7 @@ paths:
         - ReelApprovingStatusRejected
         - ReelApprovingStatusDraft
         - ReelApprovingStatusScheduled
+        - ReelApprovingStatusPublished
       - in: query
         name: cursor
         type: string
@@ -7540,42 +7489,6 @@ paths:
       summary: Get content metrics
       tags:
       - Dashboard - Reels
-  /reels/dashboard/stats/engagement:
-    get:
-      consumes:
-      - application/json
-      description: Get detailed engagement metrics including averages, ratios, and
-        user interaction statistics
-      parameters:
-      - default: week
-        description: Time period (day, week, month, quarter, year)
-        in: query
-        name: period
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/model.EngagementMetrics'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-      security:
-      - bearerToken: []
-      summary: Get engagement metrics
-      tags:
-      - Dashboard - Reels
   /reels/dashboard/stats/growth:
     get:
       consumes:
@@ -7668,42 +7581,6 @@ paths:
       security:
       - bearerToken: []
       summary: Get time series data
-      tags:
-      - Dashboard - Reels
-  /reels/dashboard/stats/top-performers:
-    get:
-      consumes:
-      - application/json
-      description: Get top performing reels across different metrics (views, likes,
-        comments, shares)
-      parameters:
-      - default: 10
-        description: Limit for top performers
-        in: query
-        name: limit
-        type: integer
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/model.TopPerformersStats'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-      security:
-      - bearerToken: []
-      summary: Get top performing reels
       tags:
       - Dashboard - Reels
   /reels/dashboard/stats/user-activity:
@@ -7889,6 +7766,7 @@ paths:
         - rejected
         - draft
         - scheduled
+        - published
         in: query
         name: approving_status
         type: string
@@ -7898,6 +7776,7 @@ paths:
         - ReelApprovingStatusRejected
         - ReelApprovingStatusDraft
         - ReelApprovingStatusScheduled
+        - ReelApprovingStatusPublished
       - in: query
         name: cursor
         type: string
@@ -7994,6 +7873,7 @@ paths:
         - rejected
         - draft
         - scheduled
+        - published
         in: query
         name: approving_status
         type: string
@@ -8003,6 +7883,7 @@ paths:
         - ReelApprovingStatusRejected
         - ReelApprovingStatusDraft
         - ReelApprovingStatusScheduled
+        - ReelApprovingStatusPublished
       - in: query
         name: cursor
         type: string

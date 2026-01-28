@@ -15,6 +15,7 @@ const (
 	ReelApprovingStatusRejected  ReelApprovingStatus = "rejected"
 	ReelApprovingStatusDraft     ReelApprovingStatus = "draft"
 	ReelApprovingStatusScheduled ReelApprovingStatus = "scheduled"
+	ReelApprovingStatusPublished ReelApprovingStatus = "published"
 )
 
 type ApprovingStatusType struct {
