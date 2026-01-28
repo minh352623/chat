@@ -49,7 +49,20 @@ func (p *reelCacheServiceImpl) GetTotalReels(ctx context.Context, result *int64)
 	return nil
 }
 
-func (p *reelCacheServiceImpl) GetTotalComments(ctx context.Context, reelID string, total int64) error {
+func (p *reelCacheServiceImpl) GetTotalComments(ctx context.Context, result *int64) error {
+	cacheKey := p.GenerateCacheKey("", "total_comments")
+	cachedData, err := p.redisService.Get(ctx, cacheKey)
+	if err != nil {
+		return fmt.Errorf("failed to get cached total_comments reel: %w", err)
+	}
+
+	if err := p.DeserializeData(cachedData, result); err != nil {
+		return fmt.Errorf("failed to deserialize cached total_reels reel: %w", err)
+	}
+	return nil
+}
+
+func (p *reelCacheServiceImpl) GetTotalCommentsForReel(ctx context.Context, reelID string, total int64) error {
 	cacheKey := p.GenerateCacheKey(reelID, "total_comments")
 	cachedData, err := p.redisService.Get(ctx, cacheKey)
 	if err != nil {

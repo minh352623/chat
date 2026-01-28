@@ -28,4 +28,12 @@ const (
 	LogActionUpdateReportReason               LogActions = "update_report_reason"
 	LogActionDeleteReportReason               LogActions = "delete_report_reason"
 	LogActionUpdateVideoReportStatus          LogActions = "update_video_report_status"
+
+	// Reel interaction actions
+	LogActionLikeReel   LogActions = "like_reel"
+	LogActionUnlikeReel LogActions = "unlike_reel"
+
+	// Comment actions
+	LogActionCreateComment LogActions = "create_comment"
+	LogActionDeleteComment LogActions = "delete_comment"
 )

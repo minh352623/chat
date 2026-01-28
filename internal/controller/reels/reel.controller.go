@@ -480,12 +480,133 @@ func (c *ReelController) NotifyVideoView(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Security bearerToken
-// @Param api_key query string true "Api key"
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
-// @Router /reels/stats/overview [get]
+// @Router /reels/dashboard/stats/overview [get]
 func (c *ReelController) StatsVideos(ctx *gin.Context) {
-	_, err := auth.BindUserInfo(ctx)
+	_, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	res, err := reels.ReelDashboardInfoService().StatsOverview(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
+// GetContentMetrics godoc
+// @Summary Get content metrics
+// @Description Get content statistics including content types, status distribution, and tag analytics
+// @Tags Dashboard - Reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param period query string false "Time period (day, week, month, quarter, year)" default(week)
+// @Success 200 {object} model.ContentMetrics
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/stats/content [get]
+func (c *ReelController) GetContentMetrics(ctx *gin.Context) {
+	_, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	period := ctx.DefaultQuery("period", "week")
+
+	res, err := reels.ReelDashboardInfoService().GetContentMetrics(ctx, period)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
+// GetGrowthMetrics godoc
+// @Summary Get growth metrics
+// @Description Get growth analytics including new content trends, user growth, and engagement growth rates
+// @Tags Dashboard - Reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param period query string false "Time period (day, week, month, quarter, year)" default(week)
+// @Success 200 {object} model.GrowthMetrics
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/stats/growth [get]
+func (c *ReelController) GetGrowthMetrics(ctx *gin.Context) {
+	_, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	period := ctx.DefaultQuery("period", "week")
+
+	res, err := reels.ReelDashboardInfoService().GetGrowthMetrics(ctx, period)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
+// GetUserActivityStats godoc
+// @Summary Get user activity statistics
+// @Description Get user activity metrics including active users, new users, and top contributors
+// @Tags Dashboard - Reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param period query string false "Time period (day, week, month, quarter, year)" default(week)
+// @Success 200 {object} model.UserActivityStats
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/stats/user-activity [get]
+func (c *ReelController) GetUserActivityStats(ctx *gin.Context) {
+	_, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	period := ctx.DefaultQuery("period", "week")
+
+	res, err := reels.ReelDashboardInfoService().GetUserActivityStats(ctx, period)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
+// GetTimeSeriesData godoc
+// @Summary Get time series data
+// @Description Get time series data for analytics charts and graphs
+// @Tags Dashboard - Reels
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param period query string false "Time period (day, week, month)" default(week)
+// @Success 200 {object} []model.TimeSeriesDataPoint
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/dashboard/stats/timeseries [get]
+func (c *ReelController) GetTimeSeriesData(ctx *gin.Context) {
+	_, err := auth.BindInternalUser(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
@@ -497,7 +618,9 @@ func (c *ReelController) StatsVideos(ctx *gin.Context) {
 		return
 	}
 
-	res, err := reels.ReelDashboardInfoService().StatsOverview(ctx)
+	period := ctx.DefaultQuery("period", "week")
+
+	res, err := reels.ReelDashboardInfoService().GetTimeSeriesData(ctx, period)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -874,6 +997,19 @@ func (c *ReelController) CreateComment(ctx *gin.Context) {
 	commentResponse.CommenterID = userInfo.Sub.String()
 	redis.RedisService().Del(ctx, fmt.Sprintf("reels:%s:%s", reelId, "reel_response"))
 
+	logs.LogService().CreateLog(ctx, model.Log{
+		Who:    userInfo.Sub.String(),
+		Action: model.LogActionCreateComment,
+		After: map[string]interface{}{
+			"reel_id":     reelId,
+			"comment_id":  commentItem.ID,
+			"action":      "create_comment",
+			"content":     req.Content,
+			"reply_to_id": req.ReplyToCommentID,
+		},
+		Email: userInfo.Email,
+	})
+
 	response.SuccessResponse(ctx, http.StatusCreated, commentResponse)
 }
 
@@ -923,6 +1059,17 @@ func (c *ReelController) DeleteComment(ctx *gin.Context) {
 	}
 
 	redis.RedisService().Del(ctx, fmt.Sprintf("reels:%s:%s", reelID, "reel_response"))
+
+	logs.LogService().CreateLog(ctx, model.Log{
+		Who:    userInfo.Sub.String(),
+		Action: model.LogActionDeleteComment,
+		After: map[string]interface{}{
+			"reel_id":    reelID,
+			"comment_id": commentID,
+			"action":     "delete_comment",
+		},
+		Email: userInfo.Email,
+	})
 
 	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{"id": commentStrID})
 }

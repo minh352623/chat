@@ -77,6 +77,27 @@ type IReelRepository interface {
 	UpdatePendingReelStatusForDashboard(ctx context.Context, reelTmpID string, reelBaseInfo model.ReelBaseInfo) error
 	CreateReelBaseInfoPendingRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo) (model.ReelBaseInfo, error)
 	FindReelScheduleByReelID(ctx context.Context, reelID string) (model.ReelSchedule, error)
+
+	// Enhanced stats methods
+	GetTotalCommentsForAllReels(ctx context.Context) (int64, error)
+	CountReelsByTypeAndStatus(ctx context.Context, reelType string, status string, startDate, endDate time.Time) (int64, error)
+	CountReelsByStatus(ctx context.Context, status string, startDate, endDate time.Time) (int64, error)
+	GetMostUsedTags(ctx context.Context, limit int, startDate, endDate time.Time) ([]model.TagStats, error)
+	GetAverageVideoDuration(ctx context.Context, startDate, endDate time.Time) (float64, error)
+	CountReelsByDateRange(ctx context.Context, startDate, endDate time.Time) (int64, error)
+	GetActiveUsersCount(ctx context.Context, period string) (int64, error)
+	GetNewUsersCount(ctx context.Context, period string) (int64, error)
+	GetAverageWatchTime(ctx context.Context) (float64, error)
+	GetTotalViewsByDateRange(ctx context.Context, startDate, endDate time.Time) (int64, error)
+	GetTotalLikesByDateRange(ctx context.Context, startDate, endDate time.Time) (int64, error)
+	GetTotalCommentsByDateRange(ctx context.Context, startDate, endDate time.Time) (int64, error)
+	GetTotalSharesByDateRange(ctx context.Context, startDate, endDate time.Time) (int64, error)
+	GetActiveUsersCountByDateRange(ctx context.Context, startDate, endDate time.Time) (int64, error)
+	GetRecentReelsWithEngagement(ctx context.Context, startDate time.Time, limit int) ([]model.ReelEngagementData, error)
+	GetReelViewsByDateRange(ctx context.Context, reelID string, startDate, endDate time.Time) (int64, error)
+	GetTrendingTags(ctx context.Context, startDate time.Time, limit int) ([]model.TagData, error)
+	GetTopContributors(ctx context.Context, startDate time.Time, limit int) ([]model.ContributorData, error)
+	GetTopReelsByMetric(ctx context.Context, metric string, startDate time.Time, limit int) ([]model.ReelMetricData, error)
 }
 
 type reelRepository struct {
@@ -1322,4 +1343,535 @@ func (reel *reelRepository) CountReels(ctx context.Context, filter bson.M) (int6
 	}
 
 	return count, nil
+}
+
+// Enhanced stats methods implementation
+func (reel *reelRepository) GetTotalCommentsForAllReels(ctx context.Context) (int64, error) {
+	pipeline := []bson.M{
+		{"$group": bson.M{"_id": nil, "total": bson.M{"$sum": "$total_comments"}}},
+	}
+
+	cursor, err := reel.db.Collection(reelStatsCollection).Aggregate(ctx, pipeline)
+	if err != nil {
+		return 0, err
+	}
+	defer cursor.Close(ctx)
+
+	var result struct {
+		Total int64 `bson:"total"`
+	}
+	if cursor.Next(ctx) {
+		cursor.Decode(&result)
+	}
+
+	return result.Total, nil
+}
+
+func (reel *reelRepository) CountReelsByTypeAndStatus(ctx context.Context, reelType string, status string, startDate, endDate time.Time) (int64, error) {
+	filter := bson.M{
+		"created_at": bson.M{"$gte": startDate, "$lte": endDate},
+	}
+
+	if reelType != "" {
+		filter["type"] = reelType
+	}
+	if status != "" {
+		filter["status"] = status
+	}
+
+	return reel.db.Collection(reelCollection).CountDocuments(ctx, filter)
+}
+
+func (reel *reelRepository) CountReelsByStatus(ctx context.Context, status string, startDate, endDate time.Time) (int64, error) {
+	filter := bson.M{
+		"created_at": bson.M{"$gte": startDate, "$lte": endDate},
+	}
+
+	if status != "" {
+		switch status {
+		case string(model.ReelApprovingStatusPending):
+			filter["approving_status"] = model.ReelApprovingStatusPending
+			return reel.db.Collection(pendingReelCollection).CountDocuments(ctx, filter)
+		case string(model.ReelApprovingStatusScheduled):
+			filter["status"] = model.ReelScheduleStatusPending
+			return reel.db.Collection(reelScheduleCollection).CountDocuments(ctx, filter)
+		case string(model.Rejected):
+			filter["approving_status"] = model.Rejected
+			return reel.db.Collection(pendingReelCollection).CountDocuments(ctx, filter)
+		default:
+			break
+		}
+	}
+
+	return reel.db.Collection(reelCollection).CountDocuments(ctx, filter)
+}
+
+func (reel *reelRepository) GetMostUsedTags(ctx context.Context, limit int, startDate, endDate time.Time) ([]model.TagStats, error) {
+	pipeline := []bson.M{
+		{"$match": bson.M{"created_at": bson.M{"$gte": startDate, "$lte": endDate}}},
+		{"$unwind": "$tags"},
+		{"$group": bson.M{
+			"_id":   "$tags",
+			"count": bson.M{"$sum": 1},
+		}},
+		{"$sort": bson.M{"count": -1}},
+		{"$limit": int64(limit)},
+		{"$project": bson.M{
+			"tag":   "$_id",
+			"count": "$count",
+		}},
+	}
+
+	cursor, err := reel.db.Collection(reelCollection).Aggregate(ctx, pipeline)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	var tagStats []model.TagStats
+	for cursor.Next(ctx) {
+		var result struct {
+			Tag   string `bson:"tag"`
+			Count int64  `bson:"count"`
+		}
+		if err := cursor.Decode(&result); err != nil {
+			continue
+		}
+		tagStats = append(tagStats, model.TagStats{
+			Tag:        result.Tag,
+			Count:      result.Count,
+			GrowthRate: 0, // Calculate growth rate if needed
+		})
+	}
+
+	return tagStats, nil
+}
+
+func (reel *reelRepository) GetAverageVideoDuration(ctx context.Context, startDate, endDate time.Time) (float64, error) {
+	pipeline := []bson.M{
+		{"$match": bson.M{
+			"created_at": bson.M{"$gte": startDate, "$lte": endDate},
+			"type":       model.PostReelType,
+		}},
+		{"$unwind": "$media"},
+		{"$match": bson.M{"media.type": "video"}},
+		{"$group": bson.M{
+			"_id":         nil,
+			"avgDuration": bson.M{"$avg": "$media.duration"},
+		}},
+	}
+
+	cursor, err := reel.db.Collection(reelCollection).Aggregate(ctx, pipeline)
+	if err != nil {
+		return 0, err
+	}
+	defer cursor.Close(ctx)
+
+	var result struct {
+		AvgDuration *float64 `bson:"avgDuration"`
+	}
+	if cursor.Next(ctx) {
+		cursor.Decode(&result)
+	}
+
+	if result.AvgDuration == nil {
+		return 0, nil
+	}
+
+	return *result.AvgDuration, nil
+}
+
+func (reel *reelRepository) CountReelsByDateRange(ctx context.Context, startDate, endDate time.Time) (int64, error) {
+	filter := bson.M{
+		"created_at": bson.M{"$gte": startDate, "$lte": endDate},
+	}
+
+	return reel.db.Collection(reelCollection).CountDocuments(ctx, filter)
+}
+
+func (reel *reelRepository) GetActiveUsersCount(ctx context.Context, period string) (int64, error) {
+	var startDate time.Time
+	now := time.Now()
+
+	switch period {
+	case "day":
+		startDate = now.Truncate(24 * time.Hour)
+	case "week":
+		startDate = now.AddDate(0, 0, -7)
+	case "month":
+		startDate = now.AddDate(0, -1, 0)
+	default:
+		startDate = now.AddDate(0, 0, -7)
+	}
+
+	pipeline := []bson.M{
+		{"$match": bson.M{"created_at": bson.M{"$gte": startDate}}},
+		{"$group": bson.M{"_id": "$owner_id"}},
+		{"$count": "active_users"},
+	}
+
+	cursor, err := reel.db.Collection(reelCollection).Aggregate(ctx, pipeline)
+	if err != nil {
+		return 0, err
+	}
+	defer cursor.Close(ctx)
+
+	var result struct {
+		ActiveUsers int64 `bson:"active_users"`
+	}
+	if cursor.Next(ctx) {
+		cursor.Decode(&result)
+	}
+
+	return result.ActiveUsers, nil
+}
+
+func (reel *reelRepository) GetNewUsersCount(ctx context.Context, period string) (int64, error) {
+	// This would typically query a users collection
+	// For now, return a placeholder implementation
+	return 0, nil
+}
+
+func (reel *reelRepository) GetAverageWatchTime(ctx context.Context) (float64, error) {
+	// This would typically come from analytics data
+	// For now, return a placeholder value
+	return 120.0, nil // 2 minutes average
+}
+
+func (reel *reelRepository) GetTotalViewsByDateRange(ctx context.Context, startDate, endDate time.Time) (int64, error) {
+	pipeline := []bson.M{
+		{"$match": bson.M{"created_at": bson.M{"$gte": startDate, "$lte": endDate}}},
+		{"$group": bson.M{
+			"_id":   nil,
+			"total": bson.M{"$sum": "$views"},
+		}},
+	}
+
+	cursor, err := reel.db.Collection(reelStatsCollection).Aggregate(ctx, pipeline)
+	if err != nil {
+		return 0, err
+	}
+	defer cursor.Close(ctx)
+
+	var result struct {
+		Total int64 `bson:"total"`
+	}
+	if cursor.Next(ctx) {
+		cursor.Decode(&result)
+	}
+
+	return result.Total, nil
+}
+
+func (reel *reelRepository) GetTotalLikesByDateRange(ctx context.Context, startDate, endDate time.Time) (int64, error) {
+	pipeline := []bson.M{
+		{
+			"$match": bson.M{
+				"action": bson.M{"$in": []string{"like_reel", "unlike_reel"}},
+				"created_at": bson.M{
+					"$gte": startDate,
+					"$lte": endDate,
+				},
+			},
+		},
+		{
+			"$group": bson.M{
+				"_id": bson.M{
+					"who":     "$who",
+					"reel_id": "$after.reel_id",
+				},
+				"latest_action": bson.M{"$last": "$action"},
+				"created_at":    bson.M{"$last": "$created_at"},
+			},
+		},
+		{
+			"$match": bson.M{
+				"latest_action": "like_reel",
+			},
+		},
+		{
+			"$group": bson.M{
+				"_id":   nil,
+				"total": bson.M{"$sum": 1},
+			},
+		},
+	}
+
+	cursor, err := reel.db.Collection("logs").Aggregate(ctx, pipeline)
+	if err != nil {
+		return 0, err
+	}
+	defer cursor.Close(ctx)
+
+	var result struct {
+		Total int64 `bson:"total"`
+	}
+	if cursor.Next(ctx) {
+		cursor.Decode(&result)
+	}
+
+	return result.Total, nil
+}
+
+func (reel *reelRepository) GetTotalCommentsByDateRange(ctx context.Context, startDate, endDate time.Time) (int64, error) {
+	pipeline := []bson.M{
+		{
+			"$match": bson.M{
+				"action": bson.M{"$in": []string{"create_comment", "delete_comment"}},
+				"created_at": bson.M{
+					"$gte": startDate,
+					"$lte": endDate,
+				},
+			},
+		},
+		{
+			"$group": bson.M{
+				"_id": bson.M{
+					"who":        "$who",
+					"reel_id":    "$after.reel_id",
+					"comment_id": "$after.comment_id",
+				},
+				"latest_action": bson.M{"$last": "$action"},
+				"created_at":    bson.M{"$last": "$created_at"},
+			},
+		},
+		{
+			"$match": bson.M{
+				"latest_action": "create_comment",
+			},
+		},
+		{
+			"$group": bson.M{
+				"_id":   nil,
+				"total": bson.M{"$sum": 1},
+			},
+		},
+	}
+
+	cursor, err := reel.db.Collection("logs").Aggregate(ctx, pipeline)
+	if err != nil {
+		return 0, err
+	}
+	defer cursor.Close(ctx)
+
+	var result struct {
+		Total int64 `bson:"total"`
+	}
+	if cursor.Next(ctx) {
+		cursor.Decode(&result)
+	}
+
+	return result.Total, nil
+}
+
+func (reel *reelRepository) GetTotalSharesByDateRange(ctx context.Context, startDate, endDate time.Time) (int64, error) {
+	return 0, nil
+}
+
+func (reel *reelRepository) GetActiveUsersCountByDateRange(ctx context.Context, startDate, endDate time.Time) (int64, error) {
+	pipeline := []bson.M{
+		{"$match": bson.M{"created_at": bson.M{"$gte": startDate, "$lte": endDate}}},
+		{"$group": bson.M{"_id": "$owner_id"}},
+		{"$count": "active_users"},
+	}
+
+	cursor, err := reel.db.Collection(reelCollection).Aggregate(ctx, pipeline)
+	if err != nil {
+		return 0, err
+	}
+	defer cursor.Close(ctx)
+
+	var result struct {
+		ActiveUsers int64 `bson:"active_users"`
+	}
+	if cursor.Next(ctx) {
+		cursor.Decode(&result)
+	}
+
+	return result.ActiveUsers, nil
+}
+
+func (reel *reelRepository) GetRecentReelsWithEngagement(ctx context.Context, startDate time.Time, limit int) ([]model.ReelEngagementData, error) {
+	pipeline := []bson.M{
+		{"$match": bson.M{"created_at": bson.M{"$gte": startDate}}},
+		{"$sort": bson.M{"created_at": -1}},
+		{"$limit": int64(limit)},
+		{"$lookup": bson.M{
+			"from":         reelStatsCollection,
+			"localField":   "_id",
+			"foreignField": "_id",
+			"as":           "stats",
+		}},
+		{"$unwind": "$stats"},
+		{"$project": bson.M{
+			"id":         "$_id",
+			"title":      "$title",
+			"views":      "$stats.views",
+			"likes":      "$stats.likes",
+			"comments":   "$stats.total_comments",
+			"shares":     bson.M{"$ifNull": []interface{}{"$stats.shares", 0}},
+			"created_at": "$created_at",
+			"owner_id":   "$owner_id",
+		}},
+	}
+
+	cursor, err := reel.db.Collection(reelCollection).Aggregate(ctx, pipeline)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	var reels []model.ReelEngagementData
+	for cursor.Next(ctx) {
+		var reel model.ReelEngagementData
+		if err := cursor.Decode(&reel); err != nil {
+			continue
+		}
+		reels = append(reels, reel)
+	}
+
+	return reels, nil
+}
+
+func (reel *reelRepository) GetReelViewsByDateRange(ctx context.Context, reelID string, startDate, endDate time.Time) (int64, error) {
+	filter := bson.M{"_id": reelID}
+	var stats model.ReelBaseStats
+	err := reel.db.Collection(reelStatsCollection).FindOne(ctx, filter).Decode(&stats)
+	if err != nil {
+		return 0, nil
+	}
+	return int64(stats.Views), nil
+}
+
+func (reel *reelRepository) GetTrendingTags(ctx context.Context, startDate time.Time, limit int) ([]model.TagData, error) {
+	pipeline := []bson.M{
+		{"$match": bson.M{"created_at": bson.M{"$gte": startDate}}},
+		{"$unwind": "$tags"},
+		{"$group": bson.M{
+			"_id":   "$tags",
+			"count": bson.M{"$sum": 1},
+		}},
+		{"$sort": bson.M{"count": -1}},
+		{"$limit": int64(limit)},
+		{"$project": bson.M{
+			"tag":        "$_id",
+			"count":      "$count",
+			"growthRate": 0, // Calculate growth rate if needed
+		}},
+	}
+
+	cursor, err := reel.db.Collection(reelCollection).Aggregate(ctx, pipeline)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	var tags []model.TagData
+	for cursor.Next(ctx) {
+		var tag model.TagData
+		if err := cursor.Decode(&tag); err != nil {
+			continue
+		}
+		tags = append(tags, tag)
+	}
+
+	return tags, nil
+}
+
+func (reel *reelRepository) GetTopContributors(ctx context.Context, startDate time.Time, limit int) ([]model.ContributorData, error) {
+	pipeline := []bson.M{
+		{"$match": bson.M{"created_at": bson.M{"$gte": startDate}}},
+		{"$group": bson.M{
+			"_id":            "$owner_id",
+			"reels_count":    bson.M{"$sum": 1},
+			"total_views":    bson.M{"$sum": "$views"},
+			"total_likes":    bson.M{"$sum": "$likes"},
+			"total_comments": bson.M{"$sum": "$total_comments"},
+		}},
+		{"$sort": bson.M{"total_views": -1}},
+		{"$limit": int64(limit)},
+		{"$lookup": bson.M{
+			"from":         "users",
+			"localField":   "_id",
+			"foreignField": "_id",
+			"as":           "user",
+		}},
+		{"$unwind": "$user"},
+		{"$project": bson.M{
+			"user_id":        "$_id",
+			"username":       "$user.username",
+			"reels_count":    "$reels_count",
+			"total_views":    "$total_views",
+			"total_likes":    "$total_likes",
+			"total_comments": "$total_comments",
+			"engagement":     bson.M{"$multiply": []interface{}{bson.M{"$divide": []interface{}{"$total_likes", "$total_views"}}, 100}},
+		}},
+	}
+
+	cursor, err := reel.db.Collection(reelCollection).Aggregate(ctx, pipeline)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	var contributors []model.ContributorData
+	for cursor.Next(ctx) {
+		var contributor model.ContributorData
+		if err := cursor.Decode(&contributor); err != nil {
+			continue
+		}
+		contributors = append(contributors, contributor)
+	}
+
+	return contributors, nil
+}
+
+func (reel *reelRepository) GetTopReelsByMetric(ctx context.Context, metric string, startDate time.Time, limit int) ([]model.ReelMetricData, error) {
+	sortField := metric
+	switch metric {
+	case "views", "likes", "comments", "shares":
+		// These are valid metrics
+	default:
+		sortField = "views"
+	}
+
+	pipeline := []bson.M{
+		{"$match": bson.M{"created_at": bson.M{"$gte": startDate}}},
+		{"$lookup": bson.M{
+			"from":         reelStatsCollection,
+			"localField":   "_id",
+			"foreignField": "_id",
+			"as":           "stats",
+		}},
+		{"$unwind": "$stats"},
+		{"$sort": bson.M{fmt.Sprintf("stats.%s", sortField): -1}},
+		{"$limit": int64(limit)},
+		{"$project": bson.M{
+			"id":         "$_id",
+			"title":      "$title",
+			"views":      "$stats.views",
+			"likes":      "$stats.likes",
+			"comments":   "$stats.total_comments",
+			"shares":     bson.M{"$ifNull": []interface{}{"$stats.shares", 0}},
+			"owner_id":   "$owner_id",
+			"created_at": "$created_at",
+		}},
+	}
+
+	cursor, err := reel.db.Collection(reelCollection).Aggregate(ctx, pipeline)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	var reels []model.ReelMetricData
+	for cursor.Next(ctx) {
+		var reel model.ReelMetricData
+		if err := cursor.Decode(&reel); err != nil {
+			continue
+		}
+		reels = append(reels, reel)
+	}
+
+	return reels, nil
 }

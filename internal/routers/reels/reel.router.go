@@ -36,10 +36,14 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		reelPublishedRouter.GET("/:id/comments", reels.Reels.ListCommentsByReelID)
 	}
 
-	reelStatsRouter := Router.Group("reels/stats")
-	reelStatsRouter.Use(middlewares.JwtAuthMiddleware())
+	reelStatsRouter := Router.Group("reels/dashboard/stats")
+	reelStatsRouter.Use(middlewares.JWTAuth())
 	{
 		reelStatsRouter.GET("/overview", reels.Reels.StatsVideos)
+		reelStatsRouter.GET("/content", reels.Reels.GetContentMetrics)
+		reelStatsRouter.GET("/growth", reels.Reels.GetGrowthMetrics)
+		reelStatsRouter.GET("/timeseries", reels.Reels.GetTimeSeriesData)
+		//reelStatsRouter.GET("/user-activity", reels.Reels.GetUserActivityStats)
 	}
 
 	reelCommentsRouter := Router.Group("reels/comments")

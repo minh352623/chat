@@ -6903,6 +6903,263 @@ const docTemplate = `{
                 }
             }
         },
+        "/reels/dashboard/stats/content": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get content statistics including content types, status distribution, and tag analytics",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard - Reels"
+                ],
+                "summary": "Get content metrics",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "week",
+                        "description": "Time period (day, week, month, quarter, year)",
+                        "name": "period",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.ContentMetrics"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/reels/dashboard/stats/growth": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get growth analytics including new content trends, user growth, and engagement growth rates",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard - Reels"
+                ],
+                "summary": "Get growth metrics",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "week",
+                        "description": "Time period (day, week, month, quarter, year)",
+                        "name": "period",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.GrowthMetrics"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/reels/dashboard/stats/overview": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Cursor-based reels",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard - Reels"
+                ],
+                "summary": "Detail reels",
+                "responses": {
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/reels/dashboard/stats/timeseries": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get time series data for analytics charts and graphs",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard - Reels"
+                ],
+                "summary": "Get time series data",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "week",
+                        "description": "Time period (day, week, month)",
+                        "name": "period",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/model.TimeSeriesDataPoint"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
+        "/reels/dashboard/stats/user-activity": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get user activity metrics including active users, new users, and top contributors",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard - Reels"
+                ],
+                "summary": "Get user activity statistics",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "default": "week",
+                        "description": "Time period (day, week, month, quarter, year)",
+                        "name": "period",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.UserActivityStats"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/reels/dashboard/videos/hidden-batch": {
             "put": {
                 "security": [
@@ -7701,49 +7958,6 @@ const docTemplate = `{
                     },
                     "404": {
                         "description": "Not Found",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    }
-                }
-            }
-        },
-        "/reels/stats/overview": {
-            "get": {
-                "security": [
-                    {
-                        "bearerToken": []
-                    }
-                ],
-                "description": "Cursor-based reels",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Dashboard - Reels"
-                ],
-                "summary": "Detail reels",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Api key",
-                        "name": "api_key",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "400": {
-                        "description": "Bad Request",
                         "schema": {
                             "$ref": "#/definitions/response.ResponseData"
                         }
@@ -9889,6 +10103,41 @@ const docTemplate = `{
                 }
             }
         },
+        "model.ContentMetrics": {
+            "type": "object",
+            "properties": {
+                "average_video_duration": {
+                    "type": "number"
+                },
+                "most_used_tags": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.TagStats"
+                    }
+                },
+                "total_articles": {
+                    "type": "integer"
+                },
+                "total_draft": {
+                    "type": "integer"
+                },
+                "total_pending": {
+                    "type": "integer"
+                },
+                "total_published": {
+                    "type": "integer"
+                },
+                "total_rejected": {
+                    "type": "integer"
+                },
+                "total_scheduled": {
+                    "type": "integer"
+                },
+                "total_videos": {
+                    "type": "integer"
+                }
+            }
+        },
         "model.CrawledVideo": {
             "type": "object",
             "properties": {
@@ -10427,6 +10676,64 @@ const docTemplate = `{
                 }
             }
         },
+        "model.GrowthDataPoint": {
+            "type": "object",
+            "properties": {
+                "growth_rate": {
+                    "type": "number"
+                },
+                "likes": {
+                    "type": "integer"
+                },
+                "period": {
+                    "type": "string"
+                },
+                "reels": {
+                    "type": "integer"
+                },
+                "views": {
+                    "type": "integer"
+                }
+            }
+        },
+        "model.GrowthMetrics": {
+            "type": "object",
+            "properties": {
+                "comments_growth_rate": {
+                    "type": "number"
+                },
+                "likes_growth_rate": {
+                    "type": "number"
+                },
+                "monthly_growth": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.GrowthDataPoint"
+                    }
+                },
+                "new_reels_this_month": {
+                    "type": "integer"
+                },
+                "new_reels_this_week": {
+                    "type": "integer"
+                },
+                "new_reels_today": {
+                    "type": "integer"
+                },
+                "users_growth_rate": {
+                    "type": "number"
+                },
+                "views_growth_rate": {
+                    "type": "number"
+                },
+                "weekly_growth": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.GrowthDataPoint"
+                    }
+                }
+            }
+        },
         "model.KeywordRecommendation": {
             "type": "object",
             "properties": {
@@ -10503,7 +10810,11 @@ const docTemplate = `{
                 "create_report_reason",
                 "update_report_reason",
                 "delete_report_reason",
-                "update_video_report_status"
+                "update_video_report_status",
+                "like_reel",
+                "unlike_reel",
+                "create_comment",
+                "delete_comment"
             ],
             "x-enum-varnames": [
                 "LogActionCreateReel",
@@ -10525,7 +10836,11 @@ const docTemplate = `{
                 "LogActionCreateReportReason",
                 "LogActionUpdateReportReason",
                 "LogActionDeleteReportReason",
-                "LogActionUpdateVideoReportStatus"
+                "LogActionUpdateVideoReportStatus",
+                "LogActionLikeReel",
+                "LogActionUnlikeReel",
+                "LogActionCreateComment",
+                "LogActionDeleteComment"
             ]
         },
         "model.MarkAllReelNotificationsReadRequest": {
@@ -12077,6 +12392,43 @@ const docTemplate = `{
                 "ReelSearchHistoryType"
             ]
         },
+        "model.TagStats": {
+            "type": "object",
+            "properties": {
+                "count": {
+                    "type": "integer"
+                },
+                "growth_rate": {
+                    "type": "number"
+                },
+                "tag": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.TimeSeriesDataPoint": {
+            "type": "object",
+            "properties": {
+                "comments": {
+                    "type": "integer"
+                },
+                "likes": {
+                    "type": "integer"
+                },
+                "reels": {
+                    "type": "integer"
+                },
+                "shares": {
+                    "type": "integer"
+                },
+                "timestamp": {
+                    "type": "string"
+                },
+                "views": {
+                    "type": "integer"
+                }
+            }
+        },
         "model.UpdateCommentRequest": {
             "type": "object",
             "required": [
@@ -12183,6 +12535,35 @@ const docTemplate = `{
                 }
             }
         },
+        "model.UserActivityStats": {
+            "type": "object",
+            "properties": {
+                "daily_active_users": {
+                    "type": "integer"
+                },
+                "monthly_active_users": {
+                    "type": "integer"
+                },
+                "new_users_this_month": {
+                    "type": "integer"
+                },
+                "new_users_this_week": {
+                    "type": "integer"
+                },
+                "new_users_today": {
+                    "type": "integer"
+                },
+                "top_contributors": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.UserStats"
+                    }
+                },
+                "weekly_active_users": {
+                    "type": "integer"
+                }
+            }
+        },
         "model.UserReactToPost": {
             "type": "object",
             "properties": {
@@ -12223,6 +12604,29 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/model.UserReactToPost"
                     }
+                }
+            }
+        },
+        "model.UserStats": {
+            "type": "object",
+            "properties": {
+                "engagement_score": {
+                    "type": "number"
+                },
+                "reels_count": {
+                    "type": "integer"
+                },
+                "total_likes": {
+                    "type": "integer"
+                },
+                "total_views": {
+                    "type": "integer"
+                },
+                "user_id": {
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string"
                 }
             }
         },
