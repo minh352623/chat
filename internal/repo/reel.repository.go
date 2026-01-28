@@ -1388,12 +1388,16 @@ func (reel *reelRepository) CountReelsByStatus(ctx context.Context, status strin
 	}
 
 	if status != "" {
-		filter["status"] = status
 		switch status {
 		case string(model.ReelApprovingStatusPending):
+			filter["approving_status"] = model.ReelApprovingStatusPending
 			return reel.db.Collection(pendingReelCollection).CountDocuments(ctx, filter)
 		case string(model.ReelApprovingStatusScheduled):
-			return reel.db.Collection(reelScheduleCollection).CountDocuments(ctx, bson.M{"status": model.ReelScheduleStatusPending})
+			filter["status"] = model.ReelScheduleStatusPending
+			return reel.db.Collection(reelScheduleCollection).CountDocuments(ctx, filter)
+		case string(model.Rejected):
+			filter["approving_status"] = model.Rejected
+			return reel.db.Collection(pendingReelCollection).CountDocuments(ctx, filter)
 		default:
 			break
 		}
@@ -1561,14 +1565,39 @@ func (reel *reelRepository) GetTotalViewsByDateRange(ctx context.Context, startD
 
 func (reel *reelRepository) GetTotalLikesByDateRange(ctx context.Context, startDate, endDate time.Time) (int64, error) {
 	pipeline := []bson.M{
-		{"$match": bson.M{"created_at": bson.M{"$gte": startDate, "$lte": endDate}}},
-		{"$group": bson.M{
-			"_id":   nil,
-			"total": bson.M{"$sum": "$likes"},
-		}},
+		{
+			"$match": bson.M{
+				"action": bson.M{"$in": []string{"like_reel", "unlike_reel"}},
+				"created_at": bson.M{
+					"$gte": startDate,
+					"$lte": endDate,
+				},
+			},
+		},
+		{
+			"$group": bson.M{
+				"_id": bson.M{
+					"who":     "$who",
+					"reel_id": "$after.reel_id",
+				},
+				"latest_action": bson.M{"$last": "$action"},
+				"created_at":    bson.M{"$last": "$created_at"},
+			},
+		},
+		{
+			"$match": bson.M{
+				"latest_action": "like_reel",
+			},
+		},
+		{
+			"$group": bson.M{
+				"_id":   nil,
+				"total": bson.M{"$sum": 1},
+			},
+		},
 	}
 
-	cursor, err := reel.db.Collection(reelStatsCollection).Aggregate(ctx, pipeline)
+	cursor, err := reel.db.Collection("logs").Aggregate(ctx, pipeline)
 	if err != nil {
 		return 0, err
 	}
@@ -1586,14 +1615,40 @@ func (reel *reelRepository) GetTotalLikesByDateRange(ctx context.Context, startD
 
 func (reel *reelRepository) GetTotalCommentsByDateRange(ctx context.Context, startDate, endDate time.Time) (int64, error) {
 	pipeline := []bson.M{
-		{"$match": bson.M{"created_at": bson.M{"$gte": startDate, "$lte": endDate}}},
-		{"$group": bson.M{
-			"_id":   nil,
-			"total": bson.M{"$sum": "$total_comments"},
-		}},
+		{
+			"$match": bson.M{
+				"action": bson.M{"$in": []string{"create_comment", "delete_comment"}},
+				"created_at": bson.M{
+					"$gte": startDate,
+					"$lte": endDate,
+				},
+			},
+		},
+		{
+			"$group": bson.M{
+				"_id": bson.M{
+					"who":        "$who",
+					"reel_id":    "$after.reel_id",
+					"comment_id": "$after.comment_id",
+				},
+				"latest_action": bson.M{"$last": "$action"},
+				"created_at":    bson.M{"$last": "$created_at"},
+			},
+		},
+		{
+			"$match": bson.M{
+				"latest_action": "create_comment",
+			},
+		},
+		{
+			"$group": bson.M{
+				"_id":   nil,
+				"total": bson.M{"$sum": 1},
+			},
+		},
 	}
 
-	cursor, err := reel.db.Collection(reelStatsCollection).Aggregate(ctx, pipeline)
+	cursor, err := reel.db.Collection("logs").Aggregate(ctx, pipeline)
 	if err != nil {
 		return 0, err
 	}
@@ -1610,8 +1665,6 @@ func (reel *reelRepository) GetTotalCommentsByDateRange(ctx context.Context, sta
 }
 
 func (reel *reelRepository) GetTotalSharesByDateRange(ctx context.Context, startDate, endDate time.Time) (int64, error) {
-	// Shares tracking would need to be implemented
-	// For now, return a placeholder
 	return 0, nil
 }
 

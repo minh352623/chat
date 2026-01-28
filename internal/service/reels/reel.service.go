@@ -15,13 +15,9 @@ type (
 		GetReelByIDForDashboard(ctx context.Context, reelID string, userID *string, apiKey string, approvingStatus *string) (*model.ReelResponse, error)
 		StatsOverview(ctx context.Context) (*model.StatsVideos, error)
 		// Enhanced dashboard stats methods
-		GetComprehensiveDashboardStats(ctx context.Context, req model.DashboardStatsRequest) (*model.DashboardStatsResponse, error)
-		GetEngagementMetrics(ctx context.Context, period string) (*model.EngagementMetrics, error)
 		GetContentMetrics(ctx context.Context, period string) (*model.ContentMetrics, error)
 		GetGrowthMetrics(ctx context.Context, period string) (*model.GrowthMetrics, error)
-		GetTrendingMetrics(ctx context.Context, limit int) (*model.TrendingMetrics, error)
 		GetUserActivityStats(ctx context.Context, period string) (*model.UserActivityStats, error)
-		GetTopPerformers(ctx context.Context, limit int) (*model.TopPerformersStats, error)
 		GetTimeSeriesData(ctx context.Context, period string) ([]model.TimeSeriesDataPoint, error)
 	}
 

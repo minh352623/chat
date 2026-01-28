@@ -233,141 +233,6 @@ func (reel *reelInfoServiceImpl) StatsOverview(ctx context.Context) (*model.Stat
 	}, nil
 }
 
-func (reel *reelInfoServiceImpl) GetComprehensiveDashboardStats(ctx context.Context, req model.DashboardStatsRequest) (*model.DashboardStatsResponse, error) {
-	var (
-		stats model.ReelDashboardStats
-		wg    sync.WaitGroup
-		err   error
-	)
-
-	if req.Period == "" {
-		req.Period = "week"
-	}
-
-	if req.Limit == 0 {
-		req.Limit = 10
-	}
-
-	wg.Add(7)
-	go func() {
-		defer wg.Done()
-		stats.Overview = reel.calculateStatsOverview(ctx)
-	}()
-
-	go func() {
-		defer wg.Done()
-		engagementMetrics, err := reel.GetEngagementMetrics(ctx, req.Period)
-		if err != nil {
-			return
-		}
-		stats.EngagementMetrics = *engagementMetrics
-	}()
-
-	go func() {
-		defer wg.Done()
-		contentMetrics, err := reel.GetContentMetrics(ctx, req.Period)
-		if err != nil {
-			return
-		}
-		stats.ContentMetrics = *contentMetrics
-	}()
-
-	go func() {
-		defer wg.Done()
-		growthMetrics, err := reel.GetGrowthMetrics(ctx, req.Period)
-		if err != nil {
-			return
-		}
-		stats.GrowthMetrics = *growthMetrics
-	}()
-
-	go func() {
-		defer wg.Done()
-		trendingMetrics, err := reel.GetTrendingMetrics(ctx, req.Limit)
-		if err != nil {
-			return
-		}
-		stats.TrendingMetrics = *trendingMetrics
-	}()
-
-	go func() {
-		defer wg.Done()
-		userActivity, err := reel.GetUserActivityStats(ctx, req.Period)
-		if err != nil {
-			return
-		}
-		stats.UserActivity = *userActivity
-	}()
-
-	go func() {
-		defer wg.Done()
-		stats.TimeSeriesData, _ = reel.GetTimeSeriesData(ctx, req.Period)
-	}()
-
-	wg.Wait()
-
-	// Get top performers (can be done after main stats)
-	topPerformers, err := reel.GetTopPerformers(ctx, req.Limit)
-
-	if err != nil {
-		return nil, err
-	}
-
-	stats.TopPerformers = *topPerformers
-
-	return &model.DashboardStatsResponse{
-		Stats: stats,
-		Metadata: model.StatsMetadata{
-			GeneratedAt:  time.Now(),
-			DataPeriod:   req.Period,
-			TotalRecords: stats.Overview.TotalReels,
-			CacheExpiry:  time.Now().Add(15 * time.Minute),
-		},
-	}, nil
-}
-
-func (reel *reelInfoServiceImpl) GetEngagementMetrics(ctx context.Context, period string) (*model.EngagementMetrics, error) {
-	var (
-		totalReels    int64
-		totalViews    int64
-		totalLikes    int64
-		totalComments int64
-		totalShares   int64
-	)
-
-	// Get basic stats
-	basicStats, err := reel.StatsOverview(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	totalReels = basicStats.TotalVideos
-	totalViews = basicStats.TotalViews
-	totalLikes = basicStats.TotalLikes
-	totalShares = basicStats.TotalShares
-
-	// Get total comments from repository
-	totalComments, err = reel.reelRepo.GetTotalCommentsForAllReels(ctx)
-	if err != nil {
-		global.Logger.Warn("failed to get total comments", zap.Error(err))
-		totalComments = 0
-	}
-
-	// Calculate engagement metrics
-	metrics := &model.EngagementMetrics{
-		AverageLikesPerReel:    utils.CalculateAverage(totalLikes, totalReels),
-		AverageCommentsPerReel: utils.CalculateAverage(totalComments, totalReels),
-		AverageViewsPerReel:    utils.CalculateAverage(totalViews, totalReels),
-		LikeToViewRatio:        utils.CalculateRatio(totalLikes, totalViews),
-		CommentToViewRatio:     utils.CalculateRatio(totalComments, totalViews),
-		ShareToViewRatio:       utils.CalculateRatio(totalShares, totalViews),
-		BounceRate:             0.25, // Placeholder - would need analytics tracking
-		RetentionRate:          0.75, // Placeholder - would need user session tracking
-	}
-
-	return metrics, nil
-}
-
 func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period string) (*model.ContentMetrics, error) {
 	var (
 		totalVideos    int64
@@ -385,8 +250,7 @@ func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period s
 	wg.Add(7)
 	go func() {
 		defer wg.Done()
-		//totalVideos, _ = reel.reelRepo.CountReelsByTypeAndStatus(ctx, string(model.PostReelType), "", startDate, endDate)
-		totalVideos, _ = reel.reelRepo.CountReelsByTypeAndStatus(ctx, "", "", startDate, endDate)
+		totalVideos, _ = reel.reelRepo.CountReelsByTypeAndStatus(ctx, string(model.PostReelType), "", startDate, endDate)
 	}()
 
 	go func() {
@@ -513,46 +377,6 @@ func (reel *reelInfoServiceImpl) GetGrowthMetrics(ctx context.Context, period st
 	}, nil
 }
 
-func (reel *reelInfoServiceImpl) GetTrendingMetrics(ctx context.Context, limit int) (*model.TrendingMetrics, error) {
-	var (
-		trendingReels []model.TrendingReel
-		viralReels    []model.TrendingReel
-		hotTopics     []string
-		trendingTags  []model.TagStats
-		wg            sync.WaitGroup
-	)
-
-	wg.Add(4)
-	go func() {
-		defer wg.Done()
-		trendingReels, _ = reel.getTrendingReels(ctx, limit)
-	}()
-
-	go func() {
-		defer wg.Done()
-		viralReels, _ = reel.getViralReels(ctx, limit)
-	}()
-
-	go func() {
-		defer wg.Done()
-		hotTopics, _ = reel.getHotTopics(ctx, limit)
-	}()
-
-	go func() {
-		defer wg.Done()
-		trendingTags, _ = reel.getTrendingTags(ctx, limit)
-	}()
-
-	wg.Wait()
-
-	return &model.TrendingMetrics{
-		TrendingReels: trendingReels,
-		ViralReels:    viralReels,
-		HotTopics:     hotTopics,
-		TrendingTags:  trendingTags,
-	}, nil
-}
-
 func (reel *reelInfoServiceImpl) GetUserActivityStats(ctx context.Context, period string) (*model.UserActivityStats, error) {
 	var (
 		dailyActiveUsers   int64
@@ -613,47 +437,6 @@ func (reel *reelInfoServiceImpl) GetUserActivityStats(ctx context.Context, perio
 		TopContributors:    topContributors,
 	}, nil
 }
-
-func (reel *reelInfoServiceImpl) GetTopPerformers(ctx context.Context, limit int) (*model.TopPerformersStats, error) {
-	var (
-		topViewedReels    []model.ReelPerformance
-		topLikedReels     []model.ReelPerformance
-		topCommentedReels []model.ReelPerformance
-		topSharedReels    []model.ReelPerformance
-		wg                sync.WaitGroup
-	)
-
-	wg.Add(4)
-	go func() {
-		defer wg.Done()
-		topViewedReels, _ = reel.getTopReelsByMetric(ctx, "views", limit)
-	}()
-
-	go func() {
-		defer wg.Done()
-		topLikedReels, _ = reel.getTopReelsByMetric(ctx, "likes", limit)
-	}()
-
-	go func() {
-		defer wg.Done()
-		topCommentedReels, _ = reel.getTopReelsByMetric(ctx, "comments", limit)
-	}()
-
-	go func() {
-		defer wg.Done()
-		topSharedReels, _ = reel.getTopReelsByMetric(ctx, "shares", limit)
-	}()
-
-	wg.Wait()
-
-	return &model.TopPerformersStats{
-		TopViewedReels:    topViewedReels,
-		TopLikedReels:     topLikedReels,
-		TopCommentedReels: topCommentedReels,
-		TopSharedReels:    topSharedReels,
-	}, nil
-}
-
 func (reel *reelInfoServiceImpl) GetTimeSeriesData(ctx context.Context, period string) ([]model.TimeSeriesDataPoint, error) {
 	var dataPoints []model.TimeSeriesDataPoint
 	var startDate, endDate time.Time

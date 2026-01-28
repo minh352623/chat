@@ -6903,90 +6903,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/reels/dashboard/stats/comprehensive": {
-            "get": {
-                "security": [
-                    {
-                        "bearerToken": []
-                    }
-                ],
-                "description": "Get detailed analytics and statistics for the reel dashboard including engagement metrics, growth metrics, trending content, and user activity",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Dashboard - Reels"
-                ],
-                "summary": "Get comprehensive dashboard statistics",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "default": "week",
-                        "description": "Time period for stats (day, week, month, quarter, year)",
-                        "name": "period",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Start date for custom date range (RFC3339 format)",
-                        "name": "start_date",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "End date for custom date range (RFC3339 format)",
-                        "name": "end_date",
-                        "in": "query"
-                    },
-                    {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "collectionFormat": "csv",
-                        "description": "Specific metrics to include",
-                        "name": "metrics",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "default": 10,
-                        "description": "Limit for top performers lists",
-                        "name": "limit",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/model.DashboardStatsResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    }
-                }
-            }
-        },
         "/reels/dashboard/stats/content": {
             "get": {
                 "security": [
@@ -7019,61 +6935,6 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/model.ContentMetrics"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    }
-                }
-            }
-        },
-        "/reels/dashboard/stats/engagement": {
-            "get": {
-                "security": [
-                    {
-                        "bearerToken": []
-                    }
-                ],
-                "description": "Get detailed engagement metrics including averages, ratios, and user interaction statistics",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Dashboard - Reels"
-                ],
-                "summary": "Get engagement metrics",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "default": "week",
-                        "description": "Time period (day, week, month, quarter, year)",
-                        "name": "period",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/model.EngagementMetrics"
                         }
                     },
                     "400": {
@@ -7221,116 +7082,6 @@ const docTemplate = `{
                             "items": {
                                 "$ref": "#/definitions/model.TimeSeriesDataPoint"
                             }
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    }
-                }
-            }
-        },
-        "/reels/dashboard/stats/top-performers": {
-            "get": {
-                "security": [
-                    {
-                        "bearerToken": []
-                    }
-                ],
-                "description": "Get top performing reels across different metrics (views, likes, comments, shares)",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Dashboard - Reels"
-                ],
-                "summary": "Get top performing reels",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "default": 10,
-                        "description": "Limit for top performers",
-                        "name": "limit",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/model.TopPerformersStats"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
-                        }
-                    }
-                }
-            }
-        },
-        "/reels/dashboard/stats/trending": {
-            "get": {
-                "security": [
-                    {
-                        "bearerToken": []
-                    }
-                ],
-                "description": "Get trending content analysis including trending reels, viral content, and popular topics",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Dashboard - Reels"
-                ],
-                "summary": "Get trending metrics",
-                "parameters": [
-                    {
-                        "type": "integer",
-                        "default": 10,
-                        "description": "Limit for trending items",
-                        "name": "limit",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/model.TrendingMetrics"
                         }
                     },
                     "400": {
@@ -10925,46 +10676,6 @@ const docTemplate = `{
                 }
             }
         },
-        "model.DashboardStatsResponse": {
-            "type": "object",
-            "properties": {
-                "metadata": {
-                    "$ref": "#/definitions/model.StatsMetadata"
-                },
-                "stats": {
-                    "$ref": "#/definitions/model.ReelDashboardStats"
-                }
-            }
-        },
-        "model.EngagementMetrics": {
-            "type": "object",
-            "properties": {
-                "average_comments_per_reel": {
-                    "type": "number"
-                },
-                "average_likes_per_reel": {
-                    "type": "number"
-                },
-                "average_views_per_reel": {
-                    "type": "number"
-                },
-                "bounce_rate": {
-                    "type": "number"
-                },
-                "comment_to_view_ratio": {
-                    "type": "number"
-                },
-                "like_to_view_ratio": {
-                    "type": "number"
-                },
-                "retention_rate": {
-                    "type": "number"
-                },
-                "share_to_view_ratio": {
-                    "type": "number"
-                }
-            }
-        },
         "model.GrowthDataPoint": {
             "type": "object",
             "properties": {
@@ -11099,7 +10810,11 @@ const docTemplate = `{
                 "create_report_reason",
                 "update_report_reason",
                 "delete_report_reason",
-                "update_video_report_status"
+                "update_video_report_status",
+                "like_reel",
+                "unlike_reel",
+                "create_comment",
+                "delete_comment"
             ],
             "x-enum-varnames": [
                 "LogActionCreateReel",
@@ -11121,7 +10836,11 @@ const docTemplate = `{
                 "LogActionCreateReportReason",
                 "LogActionUpdateReportReason",
                 "LogActionDeleteReportReason",
-                "LogActionUpdateVideoReportStatus"
+                "LogActionUpdateVideoReportStatus",
+                "LogActionLikeReel",
+                "LogActionUnlikeReel",
+                "LogActionCreateComment",
+                "LogActionDeleteComment"
             ]
         },
         "model.MarkAllReelNotificationsReadRequest": {
@@ -12016,38 +11735,6 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ReelDashboardStats": {
-            "type": "object",
-            "properties": {
-                "content_metrics": {
-                    "$ref": "#/definitions/model.ContentMetrics"
-                },
-                "engagement_metrics": {
-                    "$ref": "#/definitions/model.EngagementMetrics"
-                },
-                "growth_metrics": {
-                    "$ref": "#/definitions/model.GrowthMetrics"
-                },
-                "overview": {
-                    "$ref": "#/definitions/model.StatsOverview"
-                },
-                "time_series_data": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.TimeSeriesDataPoint"
-                    }
-                },
-                "top_performers": {
-                    "$ref": "#/definitions/model.TopPerformersStats"
-                },
-                "trending_metrics": {
-                    "$ref": "#/definitions/model.TrendingMetrics"
-                },
-                "user_activity": {
-                    "$ref": "#/definitions/model.UserActivityStats"
-                }
-            }
-        },
         "model.ReelImportSchedule": {
             "type": "object",
             "properties": {
@@ -12146,38 +11833,6 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "total_page": {
-                    "type": "integer"
-                }
-            }
-        },
-        "model.ReelPerformance": {
-            "type": "object",
-            "properties": {
-                "comments": {
-                    "type": "integer"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "likes": {
-                    "type": "integer"
-                },
-                "owner_id": {
-                    "type": "string"
-                },
-                "performance_score": {
-                    "type": "number"
-                },
-                "reel_id": {
-                    "type": "string"
-                },
-                "shares": {
-                    "type": "integer"
-                },
-                "title": {
-                    "type": "string"
-                },
-                "views": {
                     "type": "integer"
                 }
             }
@@ -12737,55 +12392,6 @@ const docTemplate = `{
                 "ReelSearchHistoryType"
             ]
         },
-        "model.StatsMetadata": {
-            "type": "object",
-            "properties": {
-                "cache_expiry": {
-                    "type": "string"
-                },
-                "data_period": {
-                    "type": "string"
-                },
-                "generated_at": {
-                    "type": "string"
-                },
-                "total_records": {
-                    "type": "integer"
-                }
-            }
-        },
-        "model.StatsOverview": {
-            "type": "object",
-            "properties": {
-                "active_users": {
-                    "type": "integer"
-                },
-                "average_watch_time": {
-                    "type": "number"
-                },
-                "engagement_rate": {
-                    "type": "number"
-                },
-                "last_updated": {
-                    "type": "string"
-                },
-                "total_comments": {
-                    "type": "integer"
-                },
-                "total_likes": {
-                    "type": "integer"
-                },
-                "total_reels": {
-                    "type": "integer"
-                },
-                "total_shares": {
-                    "type": "integer"
-                },
-                "total_views": {
-                    "type": "integer"
-                }
-            }
-        },
         "model.TagStats": {
             "type": "object",
             "properties": {
@@ -12817,93 +12423,6 @@ const docTemplate = `{
                 },
                 "timestamp": {
                     "type": "string"
-                },
-                "views": {
-                    "type": "integer"
-                }
-            }
-        },
-        "model.TopPerformersStats": {
-            "type": "object",
-            "properties": {
-                "top_commented_reels": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.ReelPerformance"
-                    }
-                },
-                "top_liked_reels": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.ReelPerformance"
-                    }
-                },
-                "top_shared_reels": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.ReelPerformance"
-                    }
-                },
-                "top_viewed_reels": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.ReelPerformance"
-                    }
-                }
-            }
-        },
-        "model.TrendingMetrics": {
-            "type": "object",
-            "properties": {
-                "hot_topics": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "trending_reels": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.TrendingReel"
-                    }
-                },
-                "trending_tags": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.TagStats"
-                    }
-                },
-                "viral_reels": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/model.TrendingReel"
-                    }
-                }
-            }
-        },
-        "model.TrendingReel": {
-            "type": "object",
-            "properties": {
-                "comments": {
-                    "type": "integer"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "growth_rate": {
-                    "type": "number"
-                },
-                "likes": {
-                    "type": "integer"
-                },
-                "reel_id": {
-                    "type": "string"
-                },
-                "title": {
-                    "type": "string"
-                },
-                "trending_score": {
-                    "type": "number"
                 },
                 "views": {
                     "type": "integer"
