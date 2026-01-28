@@ -5609,52 +5609,6 @@ paths:
       summary: Like a post
       tags:
       - User - Reels
-  /reels/{id}/mapped-info:
-    get:
-      consumes:
-      - application/json
-      description: Map ReelBaseInfo to specific fields (creator_id, upload_time, duration_ms,
-        category, tags, language, sound_id, thumbnail_url, is_trending)
-      parameters:
-      - description: Reel ID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: Api key
-        in: query
-        name: api_key
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/response.ResponseData'
-            - properties:
-                data:
-                  $ref: '#/definitions/model.ReelMappedInfo'
-              type: object
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-      security:
-      - bearerToken: []
-      summary: Get mapped reel information
-      tags:
-      - Reels
   /reels/{id}/notify-views:
     post:
       consumes:
@@ -7454,6 +7408,51 @@ paths:
       summary: Update hidden status for multiple videos
       tags:
       - Dashboard - Video Reports
+  /reels/dashboard{id}/media:
+    get:
+      consumes:
+      - application/json
+      description: Map ReelBaseInfo to specific fields (creator_id, upload_time, duration_ms,
+        category, tags, language, sound_id, thumbnail_url, is_trending)
+      parameters:
+      - description: Reel ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: (Reel approving status)
+        in: query
+        name: approving_status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.ReelMappedInfo'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get mapped reel information
+      tags:
+      - Reels
   /reels/my-reels:
     get:
       consumes:

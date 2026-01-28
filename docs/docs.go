@@ -8307,7 +8307,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/reels/{id}/mapped-info": {
+        "/reels/{id}/media": {
             "get": {
                 "security": [
                     {
@@ -8335,10 +8335,9 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Api key",
-                        "name": "api_key",
-                        "in": "query",
-                        "required": true
+                        "description": "(Reel approving status)",
+                        "name": "approving_status",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -11466,7 +11465,10 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "category": {
-                    "type": "string"
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "creator_id": {
                     "type": "string"
