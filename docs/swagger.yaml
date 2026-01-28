@@ -5619,6 +5619,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:

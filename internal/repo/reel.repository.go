@@ -614,6 +614,7 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 			Description:        videoDetails.Description,
 			Content:            videoDetails.Content,
 			Tags:               videoDetails.Tags,
+			Categories:         videoDetails.Categories,
 			IsAllowComment:     allowedComment,
 			Type:               videoDetails.Type,
 			Status:             videoDetails.Status,

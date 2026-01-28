@@ -509,7 +509,7 @@ type ReelMappedInfo struct {
 	CreatorID    string   `json:"creator_id"`
 	UploadTime   int64    `json:"upload_time"`
 	DurationMs   *int     `json:"duration_ms"`
-	Category     string   `json:"category"`
+	Category     []string `json:"category"`
 	Tags         []string `json:"tags"`
 	Language     string   `json:"language"`
 	SoundID      string   `json:"sound_id"`
