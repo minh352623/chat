@@ -7392,11 +7392,6 @@ const docTemplate = `{
         },
         "/reels/dashboard{id}/media": {
             "get": {
-                "security": [
-                    {
-                        "bearerToken": []
-                    }
-                ],
                 "description": "Map ReelBaseInfo to specific fields (creator_id, upload_time, duration_ms, category, tags, language, sound_id, thumbnail_url, is_trending)",
                 "consumes": [
                     "application/json"

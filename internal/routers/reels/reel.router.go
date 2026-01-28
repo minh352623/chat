@@ -62,10 +62,14 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		reelReportsRouter.POST("/reports/batch", reels.VideoReports.CreateVideoReportWithReasons)
 	}
 
+	sysPublicDashboardRouter := Router.Group("reels/dashboard")
+	{
+		sysPublicDashboardRouter.GET("/:id/media", reels.Reels.GetReelMappedInfo)
+	}
+
 	sysDashboardRouter := Router.Group("reels/dashboard")
 	sysDashboardRouter.Use(middlewares.JWTAuth())
 	{
-		sysDashboardRouter.GET("/:id/media", reels.Reels.GetReelMappedInfo)
 		sysDashboardRouter.GET("/:id", reels.Reels.ReelsByID)
 		sysDashboardRouter.GET("/by-ids", reels.Reels.ReelsByIDs)
 		sysDashboardRouter.GET("/approving-status-types", reels.Reels.GetApprovingStatusTypes)

@@ -2705,7 +2705,6 @@ func (c *ReelController) GetApprovingStatusTypes(ctx *gin.Context) {
 // @Tags Reels
 // @Accept json
 // @Produce json
-// @Security bearerToken
 // @Param id path string true "Reel ID"
 // @Param approving_status query string false "(Reel approving status)"
 // @Success 200 {object} response.ResponseData{data=model.ReelMappedInfo}
@@ -2720,16 +2719,9 @@ func (c *ReelController) GetReelMappedInfo(ctx *gin.Context) {
 		return
 	}
 
-	userInfo, err := auth.BindInternalUser(ctx)
-	if err != nil {
-		response.ErrorResponse(ctx, response.Unauthorized, "User not found")
-		return
-	}
-
 	approvingStatus := ctx.Query("approving_status")
-	userID := userInfo.Sub.String()
 
-	reel, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, reelID, &userID, "", &approvingStatus)
+	reel, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, reelID, nil, "", &approvingStatus)
 	if err != nil {
 		global.Logger.Error("Failed to get reel", zap.String("reel_id", reelID), zap.Error(err))
 		response.ErrorResponse(ctx, response.NotFound, "Reel not found")
