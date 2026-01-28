@@ -20,6 +20,7 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		reelRouter.POST("/:id/like", reels.Reels.LikeReel)
 		reelRouter.POST("/:id/unlike", reels.Reels.UnlikeReel)
 		reelRouter.GET("/:id", reels.Reels.GetReelByID)
+		reelRouter.GET("/:id/mapped-info", reels.Reels.GetReelMappedInfo)
 		reelRouter.POST("/:id/comments", reels.Reels.CreateComment)
 		reelRouter.POST("/:id/notify-views", reels.Reels.NotifyVideoView)
 		reelRouter.PUT("/:id", reels.Reels.UpdateReel)

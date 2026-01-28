@@ -8307,6 +8307,73 @@ const docTemplate = `{
                 }
             }
         },
+        "/reels/{id}/mapped-info": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Map ReelBaseInfo to specific fields (creator_id, upload_time, duration_ms, category, tags, language, sound_id, thumbnail_url, is_trending)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Reels"
+                ],
+                "summary": "Get mapped reel information",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Reel ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/response.ResponseData"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/model.ReelMappedInfo"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/reels/{id}/notify-views": {
             "post": {
                 "security": [
@@ -9418,8 +9485,31 @@ const docTemplate = `{
                 "reel_id"
             ],
             "properties": {
+                "categories": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "reason": {
                     "type": "string"
+                },
+                "reel_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.ApproveReelCategoriesArgs": {
+            "type": "object",
+            "required": [
+                "reel_id"
+            ],
+            "properties": {
+                "categories": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "reel_id": {
                     "type": "string"
@@ -9439,7 +9529,7 @@ const docTemplate = `{
                     "type": "array",
                     "minItems": 1,
                     "items": {
-                        "type": "string"
+                        "$ref": "#/definitions/model.ApproveReelCategoriesArgs"
                     }
                 }
             }
@@ -9452,6 +9542,12 @@ const docTemplate = `{
             "properties": {
                 "approving_status": {
                     "$ref": "#/definitions/model.ReelApprovingStatus"
+                },
+                "categories": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "reason": {
                     "type": "string"
@@ -11208,6 +11304,12 @@ const docTemplate = `{
                 "approving_status": {
                     "$ref": "#/definitions/model.ReelApprovingStatus"
                 },
+                "categories": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "content": {
                     "type": "string"
                 },
@@ -11229,6 +11331,9 @@ const docTemplate = `{
                 },
                 "is_internal_owner": {
                     "type": "boolean"
+                },
+                "language": {
+                    "type": "string"
                 },
                 "media": {
                     "type": "array",
@@ -11350,6 +11455,41 @@ const docTemplate = `{
                 }
             }
         },
+        "model.ReelMappedInfo": {
+            "type": "object",
+            "properties": {
+                "category": {
+                    "type": "string"
+                },
+                "creator_id": {
+                    "type": "string"
+                },
+                "duration_ms": {
+                    "type": "integer"
+                },
+                "is_trending": {
+                    "type": "boolean"
+                },
+                "language": {
+                    "type": "string"
+                },
+                "sound_id": {
+                    "type": "string"
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "thumbnail_url": {
+                    "type": "string"
+                },
+                "upload_time": {
+                    "type": "integer"
+                }
+            }
+        },
         "model.ReelPaginationResponse": {
             "type": "object",
             "properties": {
@@ -11379,6 +11519,12 @@ const docTemplate = `{
                 "approving_status": {
                     "$ref": "#/definitions/model.ReelApprovingStatus"
                 },
+                "categories": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "content": {
                     "type": "string"
                 },
@@ -11403,6 +11549,12 @@ const docTemplate = `{
                 },
                 "is_internal_owner": {
                     "type": "boolean"
+                },
+                "is_trending": {
+                    "type": "boolean"
+                },
+                "language": {
+                    "type": "string"
                 },
                 "liked": {
                     "type": "boolean"
@@ -11829,6 +11981,23 @@ const docTemplate = `{
                 }
             }
         },
+        "model.ReporterInfo": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
         "model.SearchHistoryCursorResponse": {
             "type": "object",
             "properties": {
@@ -12095,7 +12264,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "reporter_info": {
-                    "$ref": "#/definitions/ecom_internal_model.ReporterInfo"
+                    "$ref": "#/definitions/model.ReporterInfo"
                 },
                 "status": {
                     "$ref": "#/definitions/model.ReportStatus"
@@ -12138,7 +12307,7 @@ const docTemplate = `{
                     "$ref": "#/definitions/model.AuthorBaseInfoDto"
                 },
                 "reporter_info": {
-                    "$ref": "#/definitions/ecom_internal_model.ReporterInfo"
+                    "$ref": "#/definitions/model.ReporterInfo"
                 },
                 "status": {
                     "$ref": "#/definitions/model.ReportStatus"
@@ -12164,7 +12333,7 @@ const docTemplate = `{
                     }
                 },
                 "video_info": {
-                    "$ref": "#/definitions/model.ReelBaseInfo"
+                    "$ref": "#/definitions/model.ReelResponse"
                 }
             }
         },

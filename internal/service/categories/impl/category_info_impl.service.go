@@ -50,6 +50,14 @@ func (a *categoryInfoImpl) GetAllCategoriesActive(ctx context.Context, params *d
 
 	total := len(categoryDtos)
 
+	if params.Page == nil {
+		defaultPage := int64(1)
+		params.Page = &defaultPage
+	}
+	if params.Limit == nil {
+		defaultPage := int64(50)
+		params.Limit = &defaultPage
+	}
 	start := int((*params.Page - 1) * *params.Limit)
 	if start >= total {
 		return &dtos.CategoryPaginationResponse{}, nil
