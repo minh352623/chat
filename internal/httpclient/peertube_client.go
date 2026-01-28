@@ -1196,6 +1196,16 @@ func (pc *PeerTubeClient) GetUserRatings(ctx context.Context, username, rating s
 func (pc *PeerTubeClient) ImportVideoByURL(ctx context.Context, req model.PeerTubeImportRequest, token string) (*model.PeerTubeImportResponse, error) {
 	endpoint := "/api/v1/videos/imports"
 
+	if len(req.Name) > 120 {
+		req.Name = req.Name[:120]
+	}
+
+	if len(req.Name) > 120 {
+		req.Name = req.Name[:120]
+	}
+
+	req.Tags = []string{}
+
 	reqBody, err := json.Marshal(req)
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal import request: %w", err)
