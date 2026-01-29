@@ -98,4 +98,5 @@ peertube:
   base_url: ${PEERTUBE_BASE_URL}
   username: ${PEERTUBE_ADMIN_USERNAME}
   password: ${PEERTUBE_ADMIN_PASSWORD}
-
+crawler:
+  base_url: ${CRAWLER_BASE_URL}

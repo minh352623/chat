@@ -23,7 +23,7 @@ type CrawlerService struct {
 // NewCrawlerService creates a new crawler service instance
 func NewCrawlerService() *CrawlerService {
 	return &CrawlerService{
-		baseURL: "https://fkkocwssg00ss4kowgk4s8go.blocktrend.xyz",
+		baseURL: global.Config.Crawler.BaseURL,
 		httpClient: &http.Client{
 			Timeout: 30 * time.Second,
 		},
