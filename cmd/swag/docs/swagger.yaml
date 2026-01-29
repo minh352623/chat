@@ -5863,6 +5863,12 @@ paths:
         - ReelApprovingStatusDraft
         - ReelApprovingStatusScheduled
         - ReelApprovingStatusPublished
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: keywords
+        type: array
       - default: 1
         in: query
         name: page

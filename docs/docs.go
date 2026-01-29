@@ -4490,6 +4490,15 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "keywords",
+                        "in": "query"
+                    },
+                    {
                         "type": "integer",
                         "default": 1,
                         "name": "page",
@@ -12791,6 +12800,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "date_updated": {
+                    "type": "string"
+                },
+                "default_media": {
                     "type": "string"
                 },
                 "id": {

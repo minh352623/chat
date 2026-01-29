@@ -2223,6 +2223,8 @@ definitions:
         type: string
       date_updated:
         type: string
+      default_media:
+        type: string
       id:
         type: integer
       is_get_all_reels:
@@ -5861,6 +5863,12 @@ paths:
         - ReelApprovingStatusDraft
         - ReelApprovingStatusScheduled
         - ReelApprovingStatusPublished
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: keywords
+        type: array
       - default: 1
         in: query
         name: page
