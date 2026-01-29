@@ -120,7 +120,7 @@ func (h *userImplHandler) Register(ctx context.Context, req *dtos.RegisterDTO) (
 		Sub:        uuid.MustParse(userArgs.ID),
 	}
 
-	_, err = peertube.PeerTubeService().GetOrCreatePeerTubeUser(ctx, peertubeUserReq)
+	_, err = peertube.PeerTubeService().GetOrCreatePeerTubeUserForDashboard(ctx, peertubeUserReq, 0)
 	if err != nil {
 		global.Logger.Error("Failed to create PeerTube userArgs", zap.Error(err))
 	} else {

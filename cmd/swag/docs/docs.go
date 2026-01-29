@@ -11184,6 +11184,9 @@ const docTemplate = `{
                 },
                 "targetUrl": {
                     "type": "string"
+                },
+                "waitTranscoding": {
+                    "type": "boolean"
                 }
             }
         },
@@ -12788,6 +12791,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "date_updated": {
+                    "type": "string"
+                },
+                "default_media": {
                     "type": "string"
                 },
                 "id": {

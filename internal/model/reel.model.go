@@ -126,12 +126,13 @@ type BatchImportError struct {
 }
 
 type PeerTubeImportRequest struct {
-	TargetURL string   `bson:"targetUrl" json:"targetUrl" binding:"required,url"`
-	ChannelID int      `bson:"channelId" json:"channelId" binding:"required"`
-	Name      string   `bson:"name" json:"name" binding:"required"`
-	Tags      []string `bson:"tags" json:"tags" binding:"required"`
-	Privacy   int      `bson:"privacy" json:"privacy" binding:"required"`
-	NSFW      bool     `bson:"nsfw" json:"nsfw"`
+	TargetURL       string   `bson:"targetUrl" json:"targetUrl" binding:"required,url"`
+	ChannelID       int      `bson:"channelId" json:"channelId" binding:"required"`
+	Name            string   `bson:"name" json:"name" binding:"required"`
+	Tags            []string `bson:"tags" json:"tags" binding:"required"`
+	Privacy         int      `bson:"privacy" json:"privacy" binding:"required"`
+	NSFW            bool     `bson:"nsfw" json:"nsfw"`
+	WaitTranscoding bool     `bson:"waitTranscoding" json:"waitTranscoding"`
 }
 
 type PeerTubeImportResponse struct {

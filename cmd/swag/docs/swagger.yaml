@@ -1135,6 +1135,8 @@ definitions:
         type: array
       targetUrl:
         type: string
+      waitTranscoding:
+        type: boolean
     required:
     - channelId
     - name
@@ -2220,6 +2222,8 @@ definitions:
       date_created:
         type: string
       date_updated:
+        type: string
+      default_media:
         type: string
       id:
         type: integer

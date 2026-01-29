@@ -164,6 +164,111 @@ func (s *peerTubeService) GetOrCreatePeerTubeUser(ctx context.Context, userInfo 
 	return mapping, nil
 }
 
+func (s *peerTubeService) GetOrCreatePeerTubeUserForDashboard(ctx context.Context, userInfo model.JwtPayloadKc, role int) (*model.PeerTubeUserMapping, error) {
+	var (
+		username     string
+		userReq      model.PeerTubeUserAccount
+		peerTubeUser *model.PeerTubeUserByUserIDResponse
+		err          error
+	)
+	existingMapping, err := s.peerTubeUserRepo.FindByUserID(ctx, userInfo.Sub.String())
+	userReq.Role = role
+
+	if err == nil && existingMapping != nil {
+		pc := httpclient.NewPeerTubeClient()
+		candidates := make([]string, 0, 3)
+		if existingMapping.PeerTubeUsername != "" {
+			if strings.Contains(existingMapping.PeerTubeUsername, "@") {
+				candidates = append(candidates, strings.Split(existingMapping.PeerTubeUsername, "@")[0])
+			} else {
+				candidates = append(candidates, existingMapping.PeerTubeUsername)
+			}
+		}
+		candidates = append(candidates, utils.GenUsernameFromSsoID(existingMapping.UserID))
+
+		fixedUsername := ""
+		for _, cand := range candidates {
+			if cand == "" {
+				continue
+			}
+			if _, tokenErr := pc.RequestUserToken(ctx, cand, existingMapping.PeerTubePassword); tokenErr == nil {
+				fixedUsername = cand
+				break
+			}
+		}
+		if strings.Contains(fixedUsername, "@") {
+			fixedUsername = strings.Split(fixedUsername, "@")[0]
+		}
+
+		if fixedUsername != "" && fixedUsername != existingMapping.PeerTubeUsername {
+			existingMapping.PeerTubeUsername = fixedUsername
+			existingMapping.UpdatedAt = time.Now()
+			if err := s.peerTubeUserRepo.Update(ctx, existingMapping); err != nil {
+				return nil, fmt.Errorf("failed to update PeerTube user mapping: %w", err)
+			}
+			cachedKey := s.peerTubeUserRepo.GenerateMappedUserCacheKey(userInfo.Sub.String(), "mapped_user")
+			_ = redis.RedisService().Set(ctx, cachedKey, existingMapping, 0)
+		}
+
+		if fixedUsername == "" {
+			return nil, fmt.Errorf("failed to validate peertube username for user_id %s", existingMapping.UserID)
+		}
+
+		return existingMapping, nil
+	}
+
+	password, err := generateSecurePassword(16)
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate password: %w", err)
+	}
+
+	username = strings.Split(userInfo.Email, "@")[0]
+	userReq = model.PeerTubeUserAccount{
+		Username:    username,
+		Email:       userInfo.Email,
+		Password:    password,
+		DisplayName: fmt.Sprintf("%s %s", userInfo.FamilyName, userInfo.GivenName),
+		Role:        role,
+	}
+
+	peerTubeUser, err = s.peerTubeClient.CreateUserAccountByAdmin(ctx, userReq, role)
+	if err != nil {
+		username = utils.GenUsernameFromSsoID(userInfo.Sub.String())
+		userReq.Username = username
+		userReq.Email = fmt.Sprintf("%s%s", global.Config.Server.Mode, userInfo.Email)
+		peerTubeUser, err = s.peerTubeClient.CreateUserAccountByAdmin(ctx, userReq, role)
+		fmt.Printf("Retry create with new username %s", userReq.Username)
+		if err != nil {
+			return nil, fmt.Errorf("failed to create PeerTube %s after retry: %w", userReq.Username, err)
+		}
+	}
+
+	channelIDs := make([]int, len(peerTubeUser.VideoChannels))
+	for i, channel := range peerTubeUser.VideoChannels {
+		channelIDs[i] = channel.ID
+	}
+
+	mapping := &model.PeerTubeUserMapping{
+		CreatedAt:          time.Now(),
+		UpdatedAt:          time.Now(),
+		UserID:             userInfo.Sub.String(),
+		AccountID:          peerTubeUser.Account.ID,
+		PeerTubeUsername:   username,
+		PeerTubeUserID:     peerTubeUser.Account.UserID,
+		PeerTubePassword:   password,
+		PeerTubeChannelIDs: channelIDs,
+	}
+
+	if err := s.peerTubeUserRepo.Create(ctx, mapping); err != nil {
+		return nil, fmt.Errorf("failed to save PeerTube user mapping: %w", err)
+	}
+
+	cachedKey := s.peerTubeUserRepo.GenerateMappedUserCacheKey(userInfo.Sub.String(), "mapped_user")
+	_ = redis.RedisService().Set(ctx, cachedKey, mapping, 0)
+
+	return mapping, nil
+}
+
 func (s *peerTubeService) GetPeerTubeUserMappingForAdmin(ctx context.Context, userID string, userInfo ...model.JwtPayloadKc) (*model.PeerTubeUserMapping, error) {
 	mapping, err := s.peerTubeUserRepo.FindByUserID(ctx, userID)
 	if err != nil {

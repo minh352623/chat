@@ -280,6 +280,48 @@ func (pc *PeerTubeClient) CreateUserAccount(ctx context.Context, userReq model.P
 	return response, nil
 }
 
+func (pc *PeerTubeClient) CreateUserAccountByAdmin(ctx context.Context, userReq model.PeerTubeUserAccount, role int) (*model.PeerTubeUserByUserIDResponse, error) {
+	adminToken, err := pc.GetAdminToken(ctx)
+	if err != nil {
+		return nil, err
+	}
+	userReq.Role = role
+	req, err := pc.NewRequest("POST", "/api/v1/users", userReq)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", adminToken.AccessToken))
+
+	resp, err := pc.httpClient.Do(req.WithContext(ctx))
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusNoContent {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusNoContent {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("PeerTube API error (%d): %s", resp.StatusCode, string(body))
+	}
+
+	result, err := pc.GetUserByUsername(ctx, userReq.Username)
+
+	if err != nil {
+		return nil, err
+	}
+
+	response, err := pc.GetUserByUserID(ctx, result.UserID)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return response, nil
+}
+
 func (pc *PeerTubeClient) GetOAuthClient(ctx context.Context) (*model.PeerTubeOAuthClientResponse, error) {
 	req, err := pc.NewRequest("GET", "/api/v1/oauth-clients/local", nil)
 	if err != nil {

@@ -75,6 +75,7 @@ type PeerTubeUserAccount struct {
 	Email       string `json:"email"`
 	Password    string `json:"password,omitempty"`
 	DisplayName string `json:"displayName"`
+	Role        int    `json:"role" binding:"omitempty"`
 }
 
 type AccountAvatar struct {
