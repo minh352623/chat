@@ -88,6 +88,16 @@ func (a *applicationInfoImpl) GetApplicationsWithPagination(ctx context.Context,
 
 	total := len(applicationDtos)
 
+	if params.Page == nil {
+		defaultPage := int64(1)
+		params.Page = &defaultPage
+	}
+
+	if params.Limit == nil {
+		defaultLimit := int64(1000)
+		params.Limit = &defaultLimit
+	}
+
 	start := int((*params.Page - 1) * *params.Limit)
 	if start >= total {
 		return total, []types.ApplicationDto{}, nil
