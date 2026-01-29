@@ -17,6 +17,7 @@ type ApplicationDto struct {
 	DateCreated   time.Time  `json:"date_created"`
 	DateUpdated   *time.Time `json:"date_updated"`
 	MaxFileSize   int        `json:"max_file_size"`
+	DefaultMedia  *string    `json:"default_media" binding:"omitempty"`
 }
 
 type GetAcademicYearWithPaginationParams struct {
