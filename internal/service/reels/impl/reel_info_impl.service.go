@@ -164,6 +164,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 				break
 			case model.ReelApprovingStatusScheduled:
 				listReels[idx].ReelBaseInfo = reelInfo
+				listReels[idx].ApprovingStatus = model.ReelApprovingStatusScheduled
 				break
 			default:
 				reelResponse, err := reel.reelRepo.GetReelStatsFromDB(ctx, reelInfo, &userID, apiKey, nil)
@@ -176,6 +177,9 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 			}
 
 			if listReels[idx].ID != "" {
+				if listReels[idx].Status == model.Published && listReels[idx].ApprovingStatus == model.ReelApprovingStatusApproved {
+					listReels[idx].ApprovingStatus = model.ReelApprovingStatusPublished
+				}
 				validReels = append(validReels, listReels[idx])
 			}
 		}(idx, reelInfo)
@@ -1112,9 +1116,7 @@ func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, re
 					if err != nil {
 						return nil, err
 					}
-					return reelResponse, nil
 				}
-				return nil, err
 			}
 		case string(model.ReelApprovingStatusScheduled):
 			{
@@ -1127,12 +1129,16 @@ func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, re
 					}
 					return reelResponse, nil
 				}
-				return nil, err
 			}
 		default:
 			break
 		}
 	}
+
+	if reelResponse != nil {
+		return reelResponse, nil
+	}
+
 	reelResponse, err = reel.reelRepo.GetReelResponseFromDB(ctx, reelID, userID, apiKey, nil)
 	if err != nil {
 		return nil, err
@@ -1758,26 +1764,60 @@ func (reel *reelInfoServiceImpl) countReelsByApprovingStatus(ctx context.Context
 		filter["status"] = model.Published
 		filter["approving_status"] = model.ReelApprovingStatusApproved
 		return reel.reelRepo.CountReels(ctx, filter)
+	case model.ReelApprovingStatusApproved:
+		filter["status"] = model.Private
+		filter["approving_status"] = model.ReelApprovingStatusApproved
+		return reel.reelRepo.CountReels(ctx, filter)
 	default:
 		return reel.reelRepo.CountReels(ctx, filter)
 	}
 }
 
 func (reel *reelInfoServiceImpl) findReelsByApprovingStatus(ctx context.Context, approvingStatus model.ReelApprovingStatus, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error) {
+	var (
+		listReels []model.ReelBaseInfo
+	)
 	switch approvingStatus {
 	case model.ReelApprovingStatusRejected, model.ReelApprovingStatusPending:
-		return reel.reelRepo.FindPendingReelsWithPagination(ctx, filter, opts)
+		res, err := reel.reelRepo.FindPendingReelsWithPagination(ctx, filter, opts)
+		if err != nil {
+			return nil, err
+		}
+		listReels = append(listReels, res...)
+		break
 	case model.ReelApprovingStatusScheduled:
 		scheduledReels, err := reel.reelRepo.FindReelSchedules(ctx, filter, opts)
 		if err != nil {
 			return nil, err
 		}
-		return reel.reelsMapper.SchedulesToReelsBaseInfo(ctx, scheduledReels), nil
+		res := reel.reelsMapper.SchedulesToReelsBaseInfo(ctx, scheduledReels)
+		listReels = append(listReels, res...)
+		break
 	case model.ReelApprovingStatusPublished:
 		filter["status"] = model.Published
 		filter["approving_status"] = model.ReelApprovingStatusApproved
-		return reel.reelRepo.FindReelsWithPagination(ctx, filter, opts)
+		res, err := reel.reelRepo.FindReelsWithPagination(ctx, filter, opts)
+		if err != nil {
+			return nil, err
+		}
+		listReels = append(listReels, res...)
+		break
+	case model.ReelApprovingStatusApproved:
+		filter["status"] = model.Private
+		filter["approving_status"] = model.ReelApprovingStatusApproved
+		res, err := reel.reelRepo.FindReelsWithPagination(ctx, filter, opts)
+		if err != nil {
+			return nil, err
+		}
+		listReels = append(listReels, res...)
+		break
 	default:
-		return reel.reelRepo.FindReelsWithPagination(ctx, filter, opts)
+		res, err := reel.reelRepo.FindReelsWithPagination(ctx, filter, opts)
+		if err != nil {
+			return nil, err
+		}
+		listReels = append(listReels, res...)
 	}
+
+	return listReels, nil
 }

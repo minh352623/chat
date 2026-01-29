@@ -1135,6 +1135,8 @@ definitions:
         type: array
       targetUrl:
         type: string
+      waitTranscoding:
+        type: boolean
     required:
     - channelId
     - name

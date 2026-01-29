@@ -11173,6 +11173,9 @@
                 },
                 "targetUrl": {
                     "type": "string"
+                },
+                "waitTranscoding": {
+                    "type": "boolean"
                 }
             }
         },

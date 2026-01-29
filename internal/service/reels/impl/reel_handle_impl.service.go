@@ -501,12 +501,13 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 	}
 
 	importReq := model.PeerTubeImportRequest{
-		TargetURL: args.Media[0],
-		ChannelID: ownerMapping.PeerTubeChannelIDs[0],
-		Name:      baseReq.Name,
-		Privacy:   int(model.PTPrivate),
-		NSFW:      false,
-		Tags:      tags,
+		TargetURL:       args.Media[0],
+		ChannelID:       ownerMapping.PeerTubeChannelIDs[0],
+		Name:            baseReq.Name,
+		Privacy:         int(model.PTPrivate),
+		NSFW:            false,
+		Tags:            tags,
+		WaitTranscoding: true,
 	}
 
 	//switch baseReq.Privacy {
@@ -910,13 +911,13 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 				URL:  fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.ThumbnailPath),
 				Type: "image",
 			}
-		}
 
-		reelResponse, err = reel.createReelBaseInfoRecord(ctx, reelBaseInfo, videoDetails.UUID)
-		if err != nil {
-			global.Logger.Error("failed to create reel base info", zap.Error(err))
+			reelResponse, err = reel.createReelBaseInfoRecord(ctx, reelBaseInfo, videoDetails.UUID)
+			if err != nil {
+				global.Logger.Error("failed to create reel base info", zap.Error(err))
+			}
+			reelBaseInfo = reelResponse.ReelBaseInfo
 		}
-		reelBaseInfo = reelResponse.ReelBaseInfo
 
 		// Log the action
 		logs.LogService().CreateLog(ctx, model.Log{

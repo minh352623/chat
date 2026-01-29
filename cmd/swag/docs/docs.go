@@ -11184,6 +11184,9 @@ const docTemplate = `{
                 },
                 "targetUrl": {
                     "type": "string"
+                },
+                "waitTranscoding": {
+                    "type": "boolean"
                 }
             }
         },

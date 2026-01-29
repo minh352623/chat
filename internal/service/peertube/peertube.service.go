@@ -19,6 +19,7 @@ type IPeerTubeService interface {
 	DeleteVideoFromPeerTube(ctx context.Context, reelID string) error
 	ImportVideoByURL(ctx context.Context, req model.PeerTubeImportRequest, token string) (*model.PeerTubeImportResponse, error)
 	WaitForVideoReady(ctx context.Context, videoUUID, token string) (*model.VideoDetailsResponse, error)
+	GetOrCreatePeerTubeUserForDashboard(ctx context.Context, userInfo model.JwtPayloadKc, role int) (*model.PeerTubeUserMapping, error)
 }
 
 var (
