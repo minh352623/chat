@@ -9737,12 +9737,6 @@ const docTemplate = `{
                 "reel_id"
             ],
             "properties": {
-                "categories": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
                 "reason": {
                     "type": "string"
                 },
@@ -10247,6 +10241,12 @@ const docTemplate = `{
                 "title"
             ],
             "properties": {
+                "categories": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "content": {
                     "type": "string"
                 },
@@ -10258,6 +10258,12 @@ const docTemplate = `{
                     "default": true
                 },
                 "media": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "platforms": {
                     "type": "array",
                     "items": {
                         "type": "string"
@@ -10419,6 +10425,12 @@ const docTemplate = `{
                 "title"
             ],
             "properties": {
+                "categories": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "content": {
                     "type": "string"
                 },

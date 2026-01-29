@@ -146,10 +146,6 @@ definitions:
     type: object
   model.ApproveReelArgs:
     properties:
-      categories:
-        items:
-          type: string
-        type: array
       reason:
         type: string
       reel_id:
@@ -481,6 +477,10 @@ definitions:
     type: object
   model.CreateArticleForUserArgs:
     properties:
+      categories:
+        items:
+          type: string
+        type: array
       content:
         type: string
       description:
@@ -489,6 +489,10 @@ definitions:
         default: true
         type: boolean
       media:
+        items:
+          type: string
+        type: array
+      platforms:
         items:
           type: string
         type: array
@@ -595,6 +599,10 @@ definitions:
     type: object
   model.CreateReelForDashboardArgs:
     properties:
+      categories:
+        items:
+          type: string
+        type: array
       content:
         type: string
       description:

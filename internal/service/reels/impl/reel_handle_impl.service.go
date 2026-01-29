@@ -363,6 +363,7 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		applicationInfos []*types.ApplicationDto
 		err              error
 		ownerMapping     *model.PeerTubeUserMapping
+		categories       []dtos2.Category
 	)
 
 	totalReels := int64(0)
@@ -390,7 +391,7 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		}(key)
 	}
 
-	wg.Add(3)
+	wg.Add(4)
 	go func() {
 		defer wg.Done()
 		var validApps []*types.ApplicationDto
@@ -418,6 +419,14 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		if err != nil {
 			return
 		}
+	}()
+	go func() {
+		defer wg.Done()
+		res, _ := categories2.CategoryInfo().GetAllCategoriesActive(ctx, &dtos2.CategoryPaginationParams{})
+		if err != nil {
+			return
+		}
+		categories = res.Categories
 	}()
 	go func() {
 		defer wg.Done()
@@ -454,19 +463,42 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 			}
 		}
 	}
+	var platforms []string
+	var listCategories []string
+
+	mappedCategories := make(map[string]string)
+	mappedApplication := make(map[string]string)
 	for _, appInfo := range applicationInfos {
-		if _, ok := tagMap[appInfo.ApiKey]; !ok {
-			if appInfo.Slug != "" {
-				tags = append(tags, fmt.Sprintf("#%s", appInfo.Slug))
+		if _, ok := tagMap[strings.ToLower(appInfo.Slug)]; !ok {
+			mappedApplication[strings.ToLower(appInfo.Slug)] = appInfo.Slug
+		}
+	}
+
+	for _, categoryInfo := range categories {
+		if _, ok := tagMap[strings.ToLower(categoryInfo.Slug)]; !ok {
+			mappedCategories[strings.ToLower(categoryInfo.Slug)] = categoryInfo.Slug
+		}
+	}
+
+	if len(args.Categories) > 0 {
+		for _, categorySlug := range args.Categories {
+			if _, ok := mappedCategories[strings.ToLower(categorySlug)]; ok {
+				listCategories = append(listCategories, strings.ToLower(categorySlug))
 			}
+		}
+	}
+	if len(applicationInfos) > 0 {
+		for _, applicationInfo := range applicationInfos {
+			platforms = append(platforms, strings.ToLower(applicationInfo.ApiKey))
 		}
 	}
 	isInternalOwner := true
 	reelBaseInfo = model.ReelBaseInfo{
 		ID:                 uuid.NewString(),
 		OwnerID:            userID,
-		Platforms:          apiKeys,
+		Platforms:          platforms,
 		CreatedAt:          time.Now(),
+		Categories:         listCategories,
 		UpdatedAt:          time.Now(),
 		Title:              args.Title,
 		Type:               model.PostReelType,
@@ -756,34 +788,17 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		err              error
 		newApproveRecord model.ApprovedReelsBaseInfo
 		reelResponse     model.ReelResponse
-		categories       []dtos2.Category
-		applicationInfo  []types.ApplicationDto
 	)
 
 	totalReels := int64(0)
 
-	wg.Add(3)
-	go func() {
-		defer wg.Done()
-		_, applicationInfo, err = application.ApplicationInfo().GetApplicationInfo(ctx, &types.GetAcademicYearWithPaginationParams{})
-		if err != nil {
-			return
-		}
-	}()
+	wg.Add(1)
 	go func() {
 		defer wg.Done()
 		err := reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
 		if err != nil {
 			return
 		}
-	}()
-	go func() {
-		defer wg.Done()
-		listCategories, err := categories2.CategoryInfo().GetAllCategoriesActive(ctx, &dtos2.CategoryPaginationParams{})
-		if err != nil {
-			return
-		}
-		categories = listCategories.Categories
 	}()
 	wg.Wait()
 
@@ -796,22 +811,6 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		return nil, nil, fmt.Errorf("reel %s is already update %s", args.ReelID, reelBaseInfo.ApprovingStatus)
 	}
 
-	mappedCategories := make(map[string]bool)
-
-	for _, category := range categories {
-		if _, ok := mappedCategories[category.Slug]; !ok {
-			mappedCategories[category.Slug] = true
-		}
-	}
-
-	if len(args.Categories) > 0 {
-		for _, category := range args.Categories {
-			if _, ok := mappedCategories[category]; ok {
-				reelBaseInfo.Categories = append(reelBaseInfo.Categories, category)
-			}
-		}
-	}
-
 	approvedReelStatusArgs := model.ApprovedReelsBaseInfo{
 		ReelID:          reelBaseInfo.ID,
 		ApprovingStatus: args.ApprovingStatus,
@@ -822,11 +821,9 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 	}
 
 	reelBaseInfo.ApprovingStatus = args.ApprovingStatus
-	apiKeys := getAPIFromReelTags(applicationInfo, reelBaseInfo.Tags)
 	isInternalOwner := true
 	approvedReelStatusArgs.ReelID = reelBaseInfo.ID
 	reelBaseInfo.IsInternalOwner = &isInternalOwner
-	reelBaseInfo.Platforms = apiKeys
 
 	wg.Add(2)
 	go func() {
