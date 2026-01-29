@@ -508,65 +508,12 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		TargetURL:       args.Media[0],
 		ChannelID:       ownerMapping.PeerTubeChannelIDs[0],
 		Name:            baseReq.Name,
-		Privacy:         int(model.PTPrivate),
+		Privacy:         int(model.PTPublic),
 		NSFW:            false,
 		Tags:            tags,
 		WaitTranscoding: true,
 	}
 
-	//switch baseReq.Privacy {
-	//case model.PTPublic:
-	//	tokenResp, err := httpclient.NewPeerTubeClient().GetUserToken(ctx, ownerMapping.PeerTubeUsername, ownerMapping.PeerTubePassword, owner.Sub.String())
-	//	if err != nil {
-	//		return nil, err
-	//	}
-	//	importResp, err := peertube.PeerTubeService().ImportVideoByURL(ctx, importReq, tokenResp.AccessToken)
-	//	if err != nil {
-	//		global.Logger.Error("Failed to import video", zap.Error(err))
-	//		return nil, err
-	//	}
-	//
-	//	videoDetails, err := peertube.PeerTubeService().WaitForVideoReady(ctx, importResp.Video.UUID, tokenResp.AccessToken)
-	//
-	//	if err != nil {
-	//		return nil, fmt.Errorf("failed to wait for video ready in CreateReelFromImport: %w", err)
-	//	}
-	//
-	//	totalReels += 1
-	//	result, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, videoDetails.UUID, &userID, apiKeys[0], ownerMapping)
-	//	if err != nil {
-	//		return nil, err
-	//	}
-	//	err = reels.ReelCacheService().CacheTotalReels(ctx, totalReels)
-	//	if err != nil {
-	//		return nil, err
-	//	}
-	//	result.ReelBaseInfo.OwnerID = userID
-	//	result.ReelBaseInfo.Thumbnail = result.Thumbnail
-	//	result.ReelBaseInfo.Title = result.Title
-	//	result.ReelBaseInfo.Description = result.Description
-	//	result.ReelBaseInfo.PeerTubeVideoUUID = &videoDetails.UUID
-	//	result.ReelBaseInfo.ID = videoDetails.UUID
-	//	result.ReelBaseInfo.Media = result.Media
-	//	result.IsInternalOwner = &isInternalOwner
-	//
-	//	_, err = reel.createReelBaseInfoRecord(ctx, result.ReelBaseInfo, videoDetails.UUID)
-	//	if err != nil {
-	//		global.Logger.Error("failed to create reel base info", zap.Error(err))
-	//		//return nil, err
-	//	}
-	//
-	//	logs.LogService().CreateLog(ctx, model.Log{
-	//		Who:    userID,
-	//		Action: model.LogActionCreateReel,
-	//		After:  result,
-	//		Email:  owner.Email,
-	//	})
-	//
-	//	return result, nil
-	//default:
-	//
-	//}
 	reelBaseInfo.Media = append(reelBaseInfo.Media, model.Media{
 		Type: "video",
 		URL:  args.Media[0],
@@ -806,9 +753,7 @@ func (reel *reelHandlerServiceImpl) MigratePeerTubeVideosToMongo(ctx context.Con
 func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelResponse, *model.ApprovedReelsBaseInfo, error) {
 	var (
 		wg               sync.WaitGroup
-		tokenResp        *model.PeerTubeTokenResponse
 		err              error
-		pc               = httpclient.NewPeerTubeClient()
 		newApproveRecord model.ApprovedReelsBaseInfo
 		reelResponse     model.ReelResponse
 		categories       []dtos2.Category
@@ -817,14 +762,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 
 	totalReels := int64(0)
 
-	wg.Add(4)
-	go func() {
-		defer wg.Done()
-		tokenResp, err = pc.GetAdminToken(ctx)
-		if err != nil {
-			return
-		}
-	}()
+	wg.Add(3)
 	go func() {
 		defer wg.Done()
 		_, applicationInfo, err = application.ApplicationInfo().GetApplicationInfo(ctx, &types.GetAcademicYearWithPaginationParams{})
@@ -853,7 +791,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		return nil, nil, err
 	}
 
-	reelBaseInfo, err := reel.reelRepo.FindOnePendingByID(ctx, args.ReelID, &bson.M{"approving_status": model.ReelApprovingStatusPending})
+	reelBaseInfo, err := reel.reelRepo.FindOnePendingByID(ctx, args.ReelID, &bson.M{"approving_status": model.ReelApprovingStatusPending, "status": model.Private})
 	if err != nil || reelBaseInfo.ID == "" {
 		return nil, nil, fmt.Errorf("reel %s is already update %s", args.ReelID, reelBaseInfo.ApprovingStatus)
 	}
@@ -884,61 +822,11 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 	}
 
 	reelBaseInfo.ApprovingStatus = args.ApprovingStatus
-	if args.ApprovingStatus == model.ReelApprovingStatusApproved {
-		apiKeys := getAPIFromReelTags(applicationInfo, reelBaseInfo.Tags)
-		importResp, err := peertube.PeerTubeService().ImportVideoByURL(ctx, *reelBaseInfo.Metadata, tokenResp.AccessToken)
-		if err != nil {
-			global.Logger.Error("Failed to import video", zap.Error(err))
-			return nil, nil, err
-		}
-
-		videoDetails, err := peertube.PeerTubeService().WaitForVideoReady(ctx, importResp.Video.UUID, tokenResp.AccessToken)
-
-		if err != nil {
-			return nil, nil, fmt.Errorf("failed to wait for video ready in ApprovingReelStatusForDashboard: %w", err)
-		}
-
-		totalReels += 1
-		err = reels.ReelCacheService().CacheTotalReels(ctx, totalReels)
-		if err != nil {
-			return nil, nil, err
-		}
-
-		isInternalOwner := true
-		approvedReelStatusArgs.ReelID = reelBaseInfo.ID
-		reelBaseInfo.IsInternalOwner = &isInternalOwner
-		reelBaseInfo.Platforms = apiKeys
-		downloadURL := ""
-		if videoDetails != nil && len(videoDetails.StreamingPlaylists) > 0 && len(videoDetails.StreamingPlaylists[0].Files) > 0 {
-			downloadURL = videoDetails.StreamingPlaylists[0].Files[0].FileDownloadURL
-			reelBaseInfo.Media = []model.Media{
-				{
-					URL:         videoDetails.PlaylistURL,
-					Type:        "video",
-					Duration:    &videoDetails.Duration,
-					Poster:      fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.PreviewPath),
-					DownloadURL: fmt.Sprintf("%s", downloadURL),
-				},
-			}
-			reelBaseInfo.Thumbnail = model.Media{
-				URL:  fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.ThumbnailPath),
-				Type: "image",
-			}
-
-			reelResponse, err = reel.createReelBaseInfoRecord(ctx, reelBaseInfo, videoDetails.UUID)
-			if err != nil {
-				global.Logger.Error("failed to create reel base info", zap.Error(err))
-			}
-			reelBaseInfo = reelResponse.ReelBaseInfo
-		}
-
-		// Log the action
-		logs.LogService().CreateLog(ctx, model.Log{
-			Who:    userID,
-			Action: model.LogActionCreateReel,
-			After:  reelBaseInfo,
-		})
-	}
+	apiKeys := getAPIFromReelTags(applicationInfo, reelBaseInfo.Tags)
+	isInternalOwner := true
+	approvedReelStatusArgs.ReelID = reelBaseInfo.ID
+	reelBaseInfo.IsInternalOwner = &isInternalOwner
+	reelBaseInfo.Platforms = apiKeys
 
 	wg.Add(2)
 	go func() {
@@ -962,6 +850,88 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 	}
 
 	return &reelResponse, &newApproveRecord, nil
+}
+
+func (reel *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Context, reelID string) error {
+	var (
+		wg           sync.WaitGroup
+		tokenResp    *model.PeerTubeTokenResponse
+		err          error
+		pc           = httpclient.NewPeerTubeClient()
+		reelResponse model.ReelResponse
+	)
+
+	totalReels := int64(0)
+
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		tokenResp, err = pc.GetAdminToken(ctx)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		err := reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
+	if err != nil {
+		return err
+	}
+
+	reelBaseInfo, err := reel.reelRepo.FindOnePendingByID(ctx, reelID, &bson.M{"approving_status": model.ReelApprovingStatusApproved, "status": model.Private})
+	if err != nil || reelBaseInfo.ID == "" {
+		return fmt.Errorf("reel %s is already update %s", reelID, reelBaseInfo.ApprovingStatus)
+	}
+
+	importResp, err := peertube.PeerTubeService().ImportVideoByURL(ctx, *reelBaseInfo.Metadata, tokenResp.AccessToken)
+	if err != nil {
+		global.Logger.Error("Failed to import video", zap.Error(err))
+		return err
+	}
+
+	videoDetails, err := peertube.PeerTubeService().WaitForVideoReady(ctx, importResp.Video.UUID, tokenResp.AccessToken)
+
+	if err != nil {
+		return fmt.Errorf("failed to wait for video ready in ApprovingReelStatusForDashboard: %w", err)
+	}
+
+	downloadURL := ""
+	if videoDetails != nil && len(videoDetails.StreamingPlaylists) > 0 && len(videoDetails.StreamingPlaylists[0].Files) > 0 {
+		downloadURL = videoDetails.StreamingPlaylists[0].Files[0].FileDownloadURL
+		reelBaseInfo.Media = []model.Media{
+			{
+				URL:         videoDetails.PlaylistURL,
+				Type:        "video",
+				Duration:    &videoDetails.Duration,
+				Poster:      fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.PreviewPath),
+				DownloadURL: fmt.Sprintf("%s", downloadURL),
+			},
+		}
+		reelBaseInfo.Thumbnail = model.Media{
+			URL:  fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.ThumbnailPath),
+			Type: "image",
+		}
+
+		reelBaseInfo.ID = videoDetails.UUID
+		reelBaseInfo.Status = model.Published
+		reelResponse, err = reel.createReelBaseInfoRecord(ctx, reelBaseInfo, videoDetails.UUID)
+		if err != nil {
+			global.Logger.Error("failed to create reel base info", zap.Error(err))
+		}
+		err = reel.reelRepo.UpdatePendingReelStatusForDashboard(ctx, reelID, reelBaseInfo)
+		if err != nil {
+			return err
+		}
+		reelBaseInfo = reelResponse.ReelBaseInfo
+	}
+
+	return nil
 }
 
 func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error) {

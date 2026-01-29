@@ -61,6 +61,7 @@ type (
 		MarkCommentNotificationAsRead(ctx context.Context, commentIDs []int, userID string) error
 		MarkAllReelNotificationsAsRead(ctx context.Context, reelID string, userID string) (int64, error)
 		MigratePeerTubeVideosToMongo(ctx context.Context, apiKey string) (int, int, error)
+		PublishedReelForDashboard(ctx context.Context, reelID string) error
 	}
 
 	IReelCacheService interface {
