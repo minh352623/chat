@@ -434,12 +434,12 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 	userID := owner.Sub.String()
 
 	var tags []string
+	tagMap := make(map[string]bool)
 	if len(args.Tags) > 0 {
-		tagMap := make(map[string]bool)
-		for _, tag := range args.Tags {
-			tag = strings.TrimSpace(tag)
-			if tag != "" {
-				tagLower := strings.ToLower(tag)
+		for _, tagInfo := range args.Tags {
+			tagInfo = strings.TrimSpace(tagInfo)
+			if tagInfo != "" {
+				tagLower := strings.ToLower(tagInfo)
 				if !tagMap[tagLower] {
 					tagMap[tagLower] = true
 				}
@@ -454,8 +454,10 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		}
 	}
 	for _, appInfo := range applicationInfos {
-		if appInfo != nil && appInfo.Slug != "" {
-			tags = append(tags, fmt.Sprintf("#%s", appInfo.Slug))
+		if _, ok := tagMap[appInfo.ApiKey]; !ok {
+			if appInfo != nil && appInfo.Slug != "" {
+				tags = append(tags, fmt.Sprintf("#%s", appInfo.Slug))
+			}
 		}
 	}
 	isInternalOwner := true
@@ -958,11 +960,14 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 		newApproveRecord model.ApprovedReelsBaseInfo
 		reelBaseInfo     model.ReelBaseInfo
 		categories       []dtos2.Category
+		applicationInfo  []types.ApplicationDto
+		userMapping      *model.PeerTubeUserMapping
+		userToken        *model.PeerTubeTokenResponse
 	)
 
 	totalReels := int64(0)
 
-	wg.Add(3)
+	wg.Add(6)
 	go func() {
 		defer wg.Done()
 		err := reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
@@ -984,6 +989,27 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 			return
 		}
 		categories = listCategories.Categories
+	}()
+	go func() {
+		defer wg.Done()
+		_, applicationInfo, err = application.ApplicationInfo().GetApplicationsWithPagination(ctx, &types.GetAcademicYearWithPaginationParams{})
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		userMapping, err = peertube.PeerTubeService().GetPeerTubeUserMappingForAdmin(ctx, userID)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		userToken, err = httpclient.NewPeerTubeClient().GetAdminToken(ctx)
+		if err != nil {
+			return
+		}
 	}()
 	wg.Wait()
 
@@ -1024,7 +1050,31 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 		}
 	}
 
-	var imageDtos []dtos.R2UploadFromURLDto
+	var (
+		imageDtos       []dtos.R2UploadFromURLDto
+		defaultURLMedia string
+	)
+
+	mappedApiKey := make(map[string]types.ApplicationDto)
+	for _, appInfo := range applicationInfo {
+		if _, ok := mappedApiKey[appInfo.ApiKey]; !ok {
+			mappedApiKey[appInfo.ApiKey] = appInfo
+		}
+	}
+
+	for _, tag := range reelBaseInfo.Tags {
+		if _, appInfo := mappedApiKey[strings.ReplaceAll(tag, "#", "")]; appInfo {
+			if mappedApiKey[strings.ReplaceAll(tag, "#", "")].DefaultMedia != nil {
+				defaultURLMedia = fmt.Sprintf("%s/assets/%s", global.Config.Directus.Url, *mappedApiKey[strings.ReplaceAll(tag, "#", "")].DefaultMedia)
+			}
+		}
+	}
+
+	if defaultURLMedia == "" {
+		return nil, nil, fmt.Errorf("default url media is not set on setting dashboard")
+	}
+	isUploadMediaOnPeertube := false
+
 	for i, mediaURL := range reelBaseInfo.Media {
 		if !utils.IsImageURL(mediaURL.URL) {
 			global.Logger.Error("Invalid image URL in article media", zap.String("url", mediaURL.URL))
@@ -1034,6 +1084,27 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 			URL:  mediaURL.URL,
 			Name: fmt.Sprintf("article_%s_%d_%s", reelBaseInfo.Title, i, strings.ReplaceAll(time.Now().String(), " ", "")),
 		})
+		if !isUploadMediaOnPeertube {
+			importReq := model.PeerTubeImportRequest{
+				TargetURL: defaultURLMedia,
+				ChannelID: userMapping.PeerTubeChannelIDs[0],
+				Name:      reelBaseInfo.Title,
+				Privacy:   int(model.PTPublic),
+				NSFW:      false,
+			}
+
+			importResp, err := peertube.PeerTubeService().ImportVideoByURL(ctx, importReq, userToken.AccessToken)
+			if err != nil {
+				global.Logger.Error("Failed to import video", zap.Error(err),
+					zap.String("schedule_id", reelBaseInfo.ID),
+					zap.String("user_id", reelBaseInfo.OwnerID),
+				)
+				continue
+			}
+			reelBaseInfo.ID = importResp.Video.UUID
+			reelBaseInfo.PeerTubeVideoUUID = &importResp.Video.UUID
+			isUploadMediaOnPeertube = true
+		}
 	}
 
 	if len(imageDtos) > 0 {
@@ -1116,7 +1187,6 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 	}
 
 	isInternalOwner := true
-	reelBaseInfo.ID = uuid.NewString()
 	reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusApproved
 	reelBaseInfo.IsInternalOwner = &isInternalOwner
 
