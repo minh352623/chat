@@ -126,6 +126,19 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 		}
 	}
 
+	if len(cursorParams.Categories) > 0 {
+		var lowerCaseCategories []string
+		for _, categoryInfo := range cursorParams.Categories {
+			categoryInfo = strings.ToLower(strings.TrimSpace(categoryInfo))
+			if categoryInfo != "" {
+				lowerCaseCategories = append(lowerCaseCategories, fmt.Sprintf("%s", categoryInfo))
+			}
+		}
+		if len(lowerCaseCategories) > 0 {
+			filter["categories"] = bson.M{"$in": lowerCaseCategories}
+		}
+	}
+
 	if cursorParams.Status != "" {
 		filter["status"] = cursorParams.Status
 	}
