@@ -1108,7 +1108,7 @@ func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, re
 	)
 	if status != nil {
 		switch *status {
-		case string(model.Pending):
+		case string(model.Pending), string(model.Rejected):
 			{
 				reelBaseInfo, err := reel.reelRepo.FindOnePendingByID(ctx, reelID, &bson.M{})
 				if err == nil {
