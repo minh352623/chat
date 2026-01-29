@@ -18,6 +18,7 @@ type Config struct {
 	Directus        DirectusSetting       `mapstructure:"directus"`
 	PeerTube        PeerTubeSetting       `mapstructure:"peertube"`
 	BasicAuth       BasicAuthSetting      `mapstructure:"basic_auth"`
+	Crawler         CrawlerSetting        `mapstructure:"crawler"`
 }
 
 type R2Setting struct {
@@ -38,6 +39,10 @@ type PeerTubeSetting struct {
 	BaseURL  string `mapstructure:"base_url"`
 	Username string `mapstructure:"username"`
 	Password string `mapstructure:"password"`
+}
+
+type CrawlerSetting struct {
+	BaseURL string `mapstructure:"base_url"`
 }
 
 type DirectusSetting struct {
