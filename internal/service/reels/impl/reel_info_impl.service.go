@@ -84,8 +84,46 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 		}
 	}
 
+	if len(cursorParams.Keywords) > 0 {
+		var keywordFilters []bson.M
+		for _, keyword := range cursorParams.Keywords {
+			keyword = strings.TrimSpace(keyword)
+			if keyword != "" {
+				keywordFilters = append(keywordFilters, bson.M{
+					"$or": []bson.M{
+						{"title": bson.M{"$regex": keyword, "$options": "i"}},
+						{"description": bson.M{"$regex": keyword, "$options": "i"}},
+						{"content": bson.M{"$regex": keyword, "$options": "i"}},
+					},
+				})
+			}
+		}
+
+		if len(keywordFilters) > 0 {
+			if _, exists := filter["$or"]; exists {
+				filter["$and"] = []bson.M{
+					{"$or": filter["$or"]},
+					{"$or": keywordFilters},
+				}
+				delete(filter, "$or")
+			} else {
+				filter["$or"] = keywordFilters
+			}
+		}
+	}
+
 	if len(cursorParams.Tags) > 0 {
-		filter["tags"] = bson.M{"$in": cursorParams.Tags}
+		var lowerCaseTags []string
+		for _, tagInfo := range cursorParams.Tags {
+			tagInfo = strings.ToLower(strings.TrimSpace(tagInfo))
+			if tagInfo != "" {
+				lowerCaseTags = append(lowerCaseTags, fmt.Sprintf("#%s", tagInfo))
+				lowerCaseTags = append(lowerCaseTags, fmt.Sprintf("%s", tagInfo))
+			}
+		}
+		if len(lowerCaseTags) > 0 {
+			filter["tags"] = bson.M{"$in": lowerCaseTags}
+		}
 	}
 
 	if cursorParams.Status != "" {

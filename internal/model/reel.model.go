@@ -566,6 +566,7 @@ type ReelPaginationParams struct {
 	Page            *int                `form:"page" json:"page" binding:"omitempty" default:"1"`
 	PageSize        *int                `form:"page_size" json:"page_size" binding:"omitempty" default:"10"`
 	Tags            []string            `form:"tags" json:"tags" binding:"omitempty"`
+	Keywords        []string            `form:"keywords" json:"keywords" binding:"omitempty"`
 	ApprovingStatus ReelApprovingStatus `form:"approving_status" json:"approving_status,omitempty"`
 	Status          ReelStatus          `form:"status" json:"status,omitempty"`
 	Sort            *string             `form:"sort" json:"sort,omitempty"`

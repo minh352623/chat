@@ -845,7 +845,6 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 
 	reelBaseInfo, err := reel.reelRepo.FindOnePendingByID(ctx, args.ReelID, &bson.M{"approving_status": model.ReelApprovingStatusPending})
 	if err != nil || reelBaseInfo.ID == "" {
-		fmt.Println(err, args.ReelID, reelBaseInfo.ApprovingStatus)
 		return nil, nil, fmt.Errorf("reel %s is already update %s", args.ReelID, reelBaseInfo.ApprovingStatus)
 	}
 
