@@ -328,7 +328,6 @@ func (s *peerTubeService) WaitForVideoReady(ctx context.Context, videoUUID, toke
 		}
 
 		if details.State.ID == 1 && details.PlaylistURL != "" {
-			details.PlaylistURL = strings.ReplaceAll(details.PlaylistURL, "/private", "")
 			return details, nil
 		}
 
