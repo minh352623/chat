@@ -114,19 +114,6 @@ func (c *ReelController) ListsForDashboard(ctx *gin.Context) {
 
 	userID := userInfo.Sub.String()
 	var res *model.ReelPaginationResponse
-
-	if cursorParams.ApprovingStatus != "" {
-		switch cursorParams.ApprovingStatus {
-		case model.ReelApprovingStatusPending:
-		case model.ReelApprovingStatusApproved:
-		case model.ReelApprovingStatusRejected:
-		case model.ReelApprovingStatusScheduled:
-			break
-		default:
-			cursorParams.Status = model.Published
-			break
-		}
-	}
 	res, err = reels.ReelDashboardInfoService().GetReelsWithCursorForDashboard(ctx, userID, cursorParams)
 
 	if err != nil {
