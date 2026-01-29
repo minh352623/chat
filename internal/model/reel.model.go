@@ -613,6 +613,7 @@ type ReelBaseInfo struct {
 	Content            string                 `bson:"content" json:"content" binding:"omitempty"`
 	Language           string                 `bson:"language" json:"language" binding:"omitempty"`
 	Categories         []string               `bson:"categories" json:"categories" binding:"omitempty"`
+	Platforms          []string               `bson:"platforms" json:"platforms" binding:"omitempty"`
 	Media              []Media                `bson:"media,omitempty" json:"media,omitempty"`
 	Thumbnail          Media                  `bson:"thumbnail,omitempty" json:"thumbnail,omitempty"`
 	Sound              Media                  `bson:"sound,omitempty" json:"sound,omitempty"`

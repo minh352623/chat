@@ -4495,6 +4495,15 @@ const docTemplate = `{
                             "type": "string"
                         },
                         "collectionFormat": "csv",
+                        "name": "categories",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
                         "name": "keywords",
                         "in": "query"
                     },
@@ -11699,6 +11708,12 @@ const docTemplate = `{
                 "peer_tube_video_uuid": {
                     "type": "string"
                 },
+                "platforms": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "scheduled_at": {
                     "type": "string"
                 },
@@ -11934,6 +11949,12 @@ const docTemplate = `{
                 },
                 "peer_tube_video_uuid": {
                     "type": "string"
+                },
+                "platforms": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "scheduled_at": {
                     "type": "string"

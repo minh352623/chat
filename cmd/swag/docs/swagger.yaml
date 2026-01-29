@@ -1484,6 +1484,10 @@ definitions:
         type: array
       peer_tube_video_uuid:
         type: string
+      platforms:
+        items:
+          type: string
+        type: array
       scheduled_at:
         type: string
       sound:
@@ -1640,6 +1644,10 @@ definitions:
         type: array
       peer_tube_video_uuid:
         type: string
+      platforms:
+        items:
+          type: string
+        type: array
       scheduled_at:
         type: string
       sound:
@@ -5863,6 +5871,12 @@ paths:
         - ReelApprovingStatusDraft
         - ReelApprovingStatusScheduled
         - ReelApprovingStatusPublished
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: categories
+        type: array
       - collectionFormat: csv
         in: query
         items:
