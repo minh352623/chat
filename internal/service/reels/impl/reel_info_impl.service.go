@@ -1869,7 +1869,7 @@ func (reel *reelInfoServiceImpl) findReelsByApprovingStatus(ctx context.Context,
 	case model.ReelApprovingStatusApproved:
 		filter["status"] = model.Private
 		filter["approving_status"] = model.ReelApprovingStatusApproved
-		res, err := reel.reelRepo.FindReelsWithPagination(ctx, filter, opts)
+		res, err := reel.reelRepo.FindPendingReelsWithPagination(ctx, filter, opts)
 		if err != nil {
 			return nil, err
 		}

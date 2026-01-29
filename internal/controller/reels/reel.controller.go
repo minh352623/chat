@@ -1705,7 +1705,7 @@ func (c *ReelController) RejectReels(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /reels/dashboard/publish-batch [post]
 func (c *ReelController) PublishReelsStatus(ctx *gin.Context) {
-	userInfo, err := auth.BindInternalUser(ctx)
+	_, err := auth.BindInternalUser(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
@@ -1720,7 +1720,7 @@ func (c *ReelController) PublishReelsStatus(ctx *gin.Context) {
 
 	var results []interface{}
 	for _, reelID := range updateArgs.ReelIDs {
-		err := reels.ReelHandlerService().UpdateReelsStatus(ctx, *userInfo, []string{reelID}, model.Published)
+		err := reels.ReelHandlerService().PublishedReelForDashboard(ctx, reelID)
 		if err != nil {
 			results = append(results, map[string]interface{}{
 				"reel_id": reelID,
