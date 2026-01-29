@@ -812,14 +812,22 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		newApproveRecord model.ApprovedReelsBaseInfo
 		reelResponse     model.ReelResponse
 		categories       []dtos2.Category
+		applicationInfo  []types.ApplicationDto
 	)
 
 	totalReels := int64(0)
 
-	wg.Add(3)
+	wg.Add(4)
 	go func() {
 		defer wg.Done()
 		tokenResp, err = pc.GetAdminToken(ctx)
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		_, applicationInfo, err = application.ApplicationInfo().GetApplicationInfo(ctx, &types.GetAcademicYearWithPaginationParams{})
 		if err != nil {
 			return
 		}
@@ -877,6 +885,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 
 	reelBaseInfo.ApprovingStatus = args.ApprovingStatus
 	if args.ApprovingStatus == model.ReelApprovingStatusApproved {
+		apiKeys := getAPIFromReelTags(applicationInfo, reelBaseInfo.Tags)
 		importResp, err := peertube.PeerTubeService().ImportVideoByURL(ctx, *reelBaseInfo.Metadata, tokenResp.AccessToken)
 		if err != nil {
 			global.Logger.Error("Failed to import video", zap.Error(err))
@@ -898,6 +907,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		isInternalOwner := true
 		approvedReelStatusArgs.ReelID = reelBaseInfo.ID
 		reelBaseInfo.IsInternalOwner = &isInternalOwner
+		reelBaseInfo.Platforms = apiKeys
 		downloadURL := ""
 		if videoDetails != nil && len(videoDetails.StreamingPlaylists) > 0 && len(videoDetails.StreamingPlaylists[0].Files) > 0 {
 			downloadURL = videoDetails.StreamingPlaylists[0].Files[0].FileDownloadURL
@@ -1127,6 +1137,9 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 		}
 		reelBaseInfo.Media = updatedMedia
 	}
+
+	apiKeys := getAPIFromReelTags(applicationInfo, reelBaseInfo.Tags)
+	reelBaseInfo.Platforms = apiKeys
 
 	if reelBaseInfo.Thumbnail.URL != "" && utils.IsImageURL(reelBaseInfo.Thumbnail.URL) {
 		var thumbArgs []dtos.R2UploadFromURLDto
@@ -1808,8 +1821,9 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 	return reelResponse, nil
 }
 
-func getAPIFromReelTags(apps []types.ApplicationDto, tags []string) *string {
+func getAPIFromReelTags(apps []types.ApplicationDto, tags []string) []string {
 	mappedApplication := make(map[string]bool, len(apps))
+	var apiKeys []string
 	for _, appInfo := range apps {
 		appApiKey := fmt.Sprintf("#%s", appInfo.ApiKey)
 		if _, ok := mappedApplication[appApiKey]; !ok {
@@ -1819,10 +1833,10 @@ func getAPIFromReelTags(apps []types.ApplicationDto, tags []string) *string {
 	for _, reelTag := range tags {
 		if _, ok := mappedApplication[reelTag]; ok {
 			correctlyApiKey := strings.ReplaceAll(reelTag, "#", "")
-			return &correctlyApiKey
+			apiKeys = append(apiKeys, correctlyApiKey)
 		}
 	}
-	return nil
+	return apiKeys
 }
 
 func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error) {
