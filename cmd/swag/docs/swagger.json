@@ -9726,12 +9726,6 @@
                 "reel_id"
             ],
             "properties": {
-                "categories": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
                 "reason": {
                     "type": "string"
                 },
@@ -10236,6 +10230,12 @@
                 "title"
             ],
             "properties": {
+                "categories": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "content": {
                     "type": "string"
                 },
@@ -10247,6 +10247,12 @@
                     "default": true
                 },
                 "media": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "platforms": {
                     "type": "array",
                     "items": {
                         "type": "string"
@@ -10408,6 +10414,12 @@
                 "title"
             ],
             "properties": {
+                "categories": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "content": {
                     "type": "string"
                 },

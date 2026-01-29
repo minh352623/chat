@@ -243,9 +243,8 @@ type ApprovedReelStatusArgs struct {
 }
 
 type ApproveReelArgs struct {
-	ReelID     string   `json:"reel_id" binding:"required"`
-	Reason     *string  `json:"reason" binding:"omitempty"`
-	Categories []string `json:"categories" binding:"omitempty"`
+	ReelID string  `json:"reel_id" binding:"required"`
+	Reason *string `json:"reason" binding:"omitempty"`
 }
 
 type RejectReelArgs struct {
@@ -528,11 +527,14 @@ type CreateReelForDashboardArgs struct {
 	Tags           []string   `json:"tags" binding:"omitempty,min=1,max=4"`
 	ScheduledAt    *time.Time `json:"scheduled_at" binding:"omitempty"`
 	IsAllowComment bool       `json:"is_allow_comment" binding:"omitempty" default:"true"`
+	Categories     []string   `form:"categories" json:"categories" binding:"omitempty"`
 }
 
 type CreateArticleForUserArgs struct {
 	CreateReelForDashboardArgs
-	Status ReelStatus `bson:"status" json:"status" binding:"oneof=published draft private archived"`
+	Status     ReelStatus `bson:"status" json:"status" binding:"oneof=published draft private archived"`
+	Categories []string   `form:"categories" json:"categories" binding:"omitempty"`
+	Platforms  []string   `form:"platforms" json:"platforms" binding:"omitempty"`
 }
 
 type CreateReelArgs struct {
