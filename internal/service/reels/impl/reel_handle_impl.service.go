@@ -505,13 +505,12 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 	}
 
 	importReq := model.PeerTubeImportRequest{
-		TargetURL:       args.Media[0],
-		ChannelID:       ownerMapping.PeerTubeChannelIDs[0],
-		Name:            baseReq.Name,
-		Privacy:         int(model.PTPrivate),
-		NSFW:            false,
-		Tags:            tags,
-		WaitTranscoding: true,
+		TargetURL: args.Media[0],
+		ChannelID: ownerMapping.PeerTubeChannelIDs[0],
+		Name:      baseReq.Name,
+		Privacy:   int(model.PTPrivate),
+		NSFW:      false,
+		Tags:      tags,
 	}
 
 	//switch baseReq.Privacy {
