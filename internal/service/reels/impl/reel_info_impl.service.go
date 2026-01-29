@@ -1876,7 +1876,7 @@ func (reel *reelInfoServiceImpl) findReelsByApprovingStatus(ctx context.Context,
 		listReels = append(listReels, res...)
 		break
 	default:
-		res, err := reel.reelRepo.FindReelsWithPagination(ctx, filter, opts)
+		res, err := reel.reelRepo.FindPendingReelsWithPagination(ctx, filter, opts)
 		if err != nil {
 			return nil, err
 		}
