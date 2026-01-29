@@ -278,6 +278,7 @@ func (reel *reelHandlerServiceImpl) CreateArticle(ctx context.Context, owner mod
 		UpdatedAt:          time.Now(),
 		Title:              args.Title,
 		Type:               model.PostArticleType,
+		Platforms:          []string{apiKey},
 		Description:        args.Description,
 		Content:            args.Content,
 		Tags:               tags,
@@ -455,7 +456,7 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 	}
 	for _, appInfo := range applicationInfos {
 		if _, ok := tagMap[appInfo.ApiKey]; !ok {
-			if appInfo != nil && appInfo.Slug != "" {
+			if appInfo.Slug != "" {
 				tags = append(tags, fmt.Sprintf("#%s", appInfo.Slug))
 			}
 		}
@@ -464,6 +465,7 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 	reelBaseInfo = model.ReelBaseInfo{
 		ID:                 uuid.NewString(),
 		OwnerID:            userID,
+		Platforms:          apiKeys,
 		CreatedAt:          time.Now(),
 		UpdatedAt:          time.Now(),
 		Title:              args.Title,
