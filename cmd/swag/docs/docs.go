@@ -12793,6 +12793,9 @@ const docTemplate = `{
                 "date_updated": {
                     "type": "string"
                 },
+                "default_media": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "integer"
                 },
