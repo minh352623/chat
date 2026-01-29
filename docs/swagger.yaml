@@ -1484,6 +1484,10 @@ definitions:
         type: array
       peer_tube_video_uuid:
         type: string
+      platforms:
+        items:
+          type: string
+        type: array
       scheduled_at:
         type: string
       sound:
@@ -1640,6 +1644,10 @@ definitions:
         type: array
       peer_tube_video_uuid:
         type: string
+      platforms:
+        items:
+          type: string
+        type: array
       scheduled_at:
         type: string
       sound:
@@ -5867,6 +5875,12 @@ paths:
         in: query
         items:
           type: string
+        name: categories
+        type: array
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
         name: keywords
         type: array
       - default: 1
@@ -5880,6 +5894,12 @@ paths:
       - in: query
         name: platform
         type: string
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: platforms
+        type: array
       - in: query
         name: search
         type: string

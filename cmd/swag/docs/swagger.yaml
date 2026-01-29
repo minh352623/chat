@@ -5894,6 +5894,12 @@ paths:
       - in: query
         name: platform
         type: string
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: platforms
+        type: array
       - in: query
         name: search
         type: string

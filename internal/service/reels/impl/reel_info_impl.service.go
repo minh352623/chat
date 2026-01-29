@@ -139,6 +139,19 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 		}
 	}
 
+	if len(cursorParams.Platforms) > 0 {
+		var lowerCasePlatforms []string
+		for _, platformInfo := range cursorParams.Platforms {
+			platformInfo = strings.ToLower(strings.TrimSpace(platformInfo))
+			if platformInfo != "" {
+				lowerCasePlatforms = append(lowerCasePlatforms, fmt.Sprintf("%s", platformInfo))
+			}
+		}
+		if len(lowerCasePlatforms) > 0 {
+			filter["platforms"] = bson.M{"$in": lowerCasePlatforms}
+		}
+	}
+
 	if cursorParams.Status != "" {
 		filter["status"] = cursorParams.Status
 	}
