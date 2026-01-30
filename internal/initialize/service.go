@@ -53,6 +53,8 @@ import (
 
 	"ecom/internal/service/categories"
 	categoryImpl "ecom/internal/service/categories/impl"
+	"ecom/internal/service/playlists"
+	playlistImpl "ecom/internal/service/playlists/impl"
 )
 
 func InitServiceInterface() {
@@ -87,6 +89,7 @@ func InitServiceInterface() {
 	newSearchHistoryRepo := repo.NewSearchHistoryRepository(db)
 
 	reelsMapper := mapper.NewReelsMapper()
+	playlistMapper := mapper.NewPlaylistMapper()
 
 	application.InitApplicationInfo(applicationImpl.NewApplicationInfoImpl(cmsClient))
 	application.InitStatusService(applicationImpl.NewStatusServiceImpl(cmsClient))
@@ -149,4 +152,8 @@ func InitServiceInterface() {
 	crawler.InitCrawlerService(crawlerImpl.NewCrawlerService())
 
 	categories.InitCategoryInfo(categoryImpl.NewCategoryInfoImpl(cmsClient))
+
+	// Initialize playlist service
+	playlistRepo := repo.NewPlaylistRepository(db)
+	playlists.InitPlaylistService(playlistImpl.NewPlaylistImplService(playlistRepo, user.UserService(), playlistMapper))
 }

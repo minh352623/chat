@@ -11,6 +11,7 @@ import (
 	"ecom/internal/routers/logs"
 	"ecom/internal/routers/messages"
 	"ecom/internal/routers/notification"
+	"ecom/internal/routers/playlists"
 	"ecom/internal/routers/post"
 	"ecom/internal/routers/recommendation"
 	"ecom/internal/routers/reels"
@@ -31,6 +32,7 @@ type RouterGroup struct {
 	NotificationRouterGroup   notification.NotificationRouterGroup
 	SettingRouterGroup        setting.SettingRouterGroup
 	ReelRouterGroup           reels.ReelRouterGroup
+	PlaylistRouterGroup       playlists.PlaylistRouterGroup
 	SearchRouterGroup         search.SearchRouterGroup
 	RecommendationRouterGroup recommendation.RecommendationRouterGroup
 	CrawlerRouterGroup        crawler.CrawlerRouterGroup

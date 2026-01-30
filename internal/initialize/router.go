@@ -41,6 +41,7 @@ func InitRouter() *gin.Engine {
 	notificationRouter := routers.RouterGroupApp.NotificationRouterGroup
 	settingRouter := routers.RouterGroupApp.SettingRouterGroup
 	reelRouter := routers.RouterGroupApp.ReelRouterGroup
+	playlistRouter := routers.RouterGroupApp.PlaylistRouterGroup
 	searchRouter := routers.RouterGroupApp.SearchRouterGroup
 	recommendationRouter := routers.RouterGroupApp.RecommendationRouterGroup
 	crawlerRouter := routers.RouterGroupApp.CrawlerRouterGroup
@@ -64,6 +65,7 @@ func InitRouter() *gin.Engine {
 		notificationRouter.InitNotificationRouter(MainGroup)
 		settingRouter.InitSettingRouter(MainGroup)
 		reelRouter.InitReelRouter(MainGroup)
+		playlistRouter.InitPlaylistRouter(MainGroup)
 		searchRouter.InitSearchHistoryRoutes(MainGroup)
 		recommendationRouter.InitRecommendationRoutes(MainGroup)
 		crawlerRouter.InitCrawlerRouter(MainGroup)
