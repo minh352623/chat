@@ -144,6 +144,15 @@ definitions:
       username:
         type: string
     type: object
+  model.AddVideoToPlaylistArgs:
+    properties:
+      position:
+        type: integer
+      video_id:
+        type: string
+    required:
+    - video_id
+    type: object
   model.ApproveReelArgs:
     properties:
       reason:
@@ -211,6 +220,24 @@ definitions:
       last_name:
         type: string
     type: object
+  model.BatchAddVideosToPlaylistsArgs:
+    properties:
+      playlist_ids:
+        items:
+          type: string
+        maxItems: 50
+        minItems: 1
+        type: array
+      video_ids:
+        items:
+          type: string
+        maxItems: 50
+        minItems: 1
+        type: array
+    required:
+    - playlist_ids
+    - video_ids
+    type: object
   model.BatchImportError:
     properties:
       error:
@@ -219,6 +246,17 @@ definitions:
         type: string
       title:
         type: string
+    type: object
+  model.BatchRemoveVideosFromPlaylistArgs:
+    properties:
+      video_ids:
+        items:
+          type: string
+        maxItems: 50
+        minItems: 1
+        type: array
+    required:
+    - video_ids
     type: object
   model.BatchScheduleError:
     properties:
@@ -548,6 +586,24 @@ definitions:
       post_id:
         type: string
     type: object
+  model.CreatePlaylistArgs:
+    properties:
+      description:
+        maxLength: 500
+        type: string
+      name:
+        maxLength: 100
+        minLength: 1
+        type: string
+      thumbnail:
+        type: string
+      video_ids:
+        items:
+          type: string
+        type: array
+    required:
+    - name
+    type: object
   model.CreatePostRequest:
     properties:
       conditions:
@@ -798,6 +854,25 @@ definitions:
         type: integer
       video_id:
         type: string
+    type: object
+  model.DashboardPlaylistStats:
+    properties:
+      active_playlists:
+        type: integer
+      playlists_created_today:
+        type: integer
+      private_playlists:
+        type: integer
+      public_playlists:
+        type: integer
+      total_likes:
+        type: integer
+      total_playlists:
+        type: integer
+      total_videos:
+        type: integer
+      total_views:
+        type: integer
     type: object
   model.GrowthDataPoint:
     properties:
@@ -1152,6 +1227,181 @@ definitions:
     - tags
     - targetUrl
     type: object
+  model.PlaylistCursorResponse:
+    properties:
+      has_next:
+        type: boolean
+      limit:
+        type: integer
+      next_cursor:
+        type: string
+      playlists:
+        items:
+          $ref: '#/definitions/model.PlaylistResponse'
+        type: array
+      total:
+        type: integer
+    type: object
+  model.PlaylistPaginationResponse:
+    properties:
+      page:
+        type: integer
+      page_size:
+        type: integer
+      playlists:
+        items:
+          $ref: '#/definitions/model.PlaylistResponse'
+        type: array
+      total:
+        type: integer
+      total_pages:
+        type: integer
+    type: object
+  model.PlaylistResponse:
+    properties:
+      created_at:
+        type: string
+      created_by:
+        type: string
+      creator:
+        $ref: '#/definitions/model.AuthorBaseInfoDto'
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        $ref: '#/definitions/model.PlaylistStatus'
+      tags:
+        items:
+          type: string
+        type: array
+      thumbnail:
+        type: string
+      total_likes:
+        type: integer
+      total_views:
+        type: integer
+      updated_at:
+        type: string
+      updated_by:
+        type: string
+      video_count:
+        type: integer
+      videos:
+        items:
+          $ref: '#/definitions/model.PlaylistVideo'
+        type: array
+      visibility:
+        $ref: '#/definitions/model.PlaylistVisibility'
+    type: object
+  model.PlaylistStats:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      last_liked_at:
+        type: string
+      last_viewed_at:
+        type: string
+      playlist_id:
+        type: string
+      total_likes:
+        type: integer
+      total_views:
+        type: integer
+      updated_at:
+        type: string
+      video_count:
+        type: integer
+    type: object
+  model.PlaylistStatus:
+    enum:
+    - active
+    - inactive
+    - deleted
+    - private
+    - public
+    type: string
+    x-enum-varnames:
+    - PlaylistStatusActive
+    - PlaylistStatusInactive
+    - PlaylistStatusDeleted
+    - PlaylistStatusPrivate
+    - PlaylistStatusPublic
+  model.PlaylistVideo:
+    properties:
+      added_at:
+        type: string
+      added_by:
+        type: string
+      id:
+        type: string
+      playlist_id:
+        type: string
+      position:
+        type: integer
+      video_duration:
+        type: integer
+      video_id:
+        type: string
+      video_thumbnail:
+        type: string
+      video_title:
+        type: string
+    required:
+    - video_id
+    type: object
+  model.PlaylistVideoResponse:
+    properties:
+      added_at:
+        type: string
+      added_by:
+        type: string
+      id:
+        type: string
+      playlist_id:
+        type: string
+      position:
+        type: integer
+      video:
+        $ref: '#/definitions/model.ReelResponse'
+      video_duration:
+        type: integer
+      video_id:
+        type: string
+      video_thumbnail:
+        type: string
+      video_title:
+        type: string
+    type: object
+  model.PlaylistVideosPaginationResponse:
+    properties:
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total:
+        type: integer
+      total_pages:
+        type: integer
+      videos:
+        items:
+          $ref: '#/definitions/model.PlaylistVideoResponse'
+        type: array
+    type: object
+  model.PlaylistVisibility:
+    enum:
+    - public
+    - private
+    - unlisted
+    type: string
+    x-enum-varnames:
+    - PlaylistVisibilityPublic
+    - PlaylistVisibilityPrivate
+    - PlaylistVisibilityUnlisted
   model.PostListResponse:
     properties:
       has_next:
@@ -1788,6 +2038,17 @@ definitions:
     required:
     - reel_ids
     type: object
+  model.ReorderPlaylistVideosArgs:
+    properties:
+      video_positions:
+        items:
+          $ref: '#/definitions/model.UpdateVideoPositionArgs'
+        maxItems: 50
+        minItems: 1
+        type: array
+    required:
+    - video_positions
+    type: object
   model.RepliedComment:
     properties:
       comment_left:
@@ -2013,6 +2274,22 @@ definitions:
     required:
     - content
     type: object
+  model.UpdatePlaylistArgs:
+    properties:
+      description:
+        maxLength: 500
+        type: string
+      name:
+        maxLength: 100
+        minLength: 1
+        type: string
+      thumbnail:
+        type: string
+      video_ids:
+        items:
+          type: string
+        type: array
+    type: object
   model.UpdatePostRequest:
     properties:
       content:
@@ -2074,6 +2351,17 @@ definitions:
         type: boolean
       video_id:
         type: string
+    type: object
+  model.UpdateVideoPositionArgs:
+    properties:
+      position:
+        minimum: 0
+        type: integer
+      video_id:
+        type: string
+    required:
+    - position
+    - video_id
     type: object
   model.UserActivityStats:
     properties:
@@ -4354,6 +4642,764 @@ paths:
       summary: Get application by API key
       tags:
       - Platform - Applications
+  /playlists:
+    get:
+      description: Get playlists with cursor-based pagination for regular users
+      parameters:
+      - description: Cursor for pagination
+        in: query
+        name: cursor
+        type: string
+      - default: 20
+        description: Limit per page
+        in: query
+        name: limit
+        type: integer
+      - description: Playlist status
+        in: query
+        name: status
+        type: string
+      - description: Playlist visibility
+        in: query
+        name: visibility
+        type: string
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Sort field
+        in: query
+        name: sort
+        type: string
+      - collectionFormat: csv
+        description: Tags filter
+        in: query
+        items:
+          type: string
+        name: tags
+        type: array
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PlaylistCursorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Get playlists with cursor pagination (Users)
+      tags:
+      - playlists
+  /playlists/{id}:
+    get:
+      description: Get a playlist by its ID
+      parameters:
+      - description: Playlist ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PlaylistResponse'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Get playlist by ID
+      tags:
+      - playlists
+  /playlists/{id}/videos:
+    get:
+      description: Get all videos in a playlist
+      parameters:
+      - description: Playlist ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Page size
+        in: query
+        name: page_size
+        type: integer
+      - default: 1
+        description: Sort order (1 for ASC, -1 for DESC)
+        in: query
+        name: sort
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PlaylistVideosPaginationResponse'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Get playlist videos
+      tags:
+      - playlists
+  /playlists/dashboard:
+    get:
+      description: Get playlists with pagination for dashboard users
+      parameters:
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Page size
+        in: query
+        name: page_size
+        type: integer
+      - description: Playlist status
+        in: query
+        name: status
+        type: string
+      - description: Playlist visibility
+        in: query
+        name: visibility
+        type: string
+      - description: Creator user ID
+        in: query
+        name: created_by
+        type: string
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Sort field
+        in: query
+        name: sort
+        type: string
+      - collectionFormat: csv
+        description: Tags filter
+        in: query
+        items:
+          type: string
+        name: tags
+        type: array
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PlaylistPaginationResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - bearerToken: []
+      summary: Get playlists with pagination (Dashboard)
+      tags:
+      - playlists
+    post:
+      consumes:
+      - application/json
+      description: Create a new playlist with the provided details
+      parameters:
+      - description: Playlist data
+        in: body
+        name: playlist
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreatePlaylistArgs'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.PlaylistResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - bearerToken: []
+      summary: Create a new playlist
+      tags:
+      - playlists
+  /playlists/dashboard/{id}:
+    delete:
+      description: Soft delete a playlist
+      parameters:
+      - description: Playlist ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - bearerToken: []
+      summary: Delete playlist
+      tags:
+      - playlists
+    put:
+      consumes:
+      - application/json
+      description: Update playlist details
+      parameters:
+      - description: Playlist ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Playlist update data
+        in: body
+        name: playlist
+        required: true
+        schema:
+          $ref: '#/definitions/model.UpdatePlaylistArgs'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PlaylistResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - bearerToken: []
+      summary: Update playlist
+      tags:
+      - playlists
+  /playlists/dashboard/{id}/stats:
+    get:
+      description: Get statistics for a specific playlist
+      parameters:
+      - description: Playlist ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PlaylistStats'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - bearerToken: []
+      summary: Get playlist statistics
+      tags:
+      - playlists
+  /playlists/dashboard/{id}/videos:
+    post:
+      consumes:
+      - application/json
+      description: Add a video to a playlist
+      parameters:
+      - description: Playlist ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Video data
+        in: body
+        name: video
+        required: true
+        schema:
+          $ref: '#/definitions/model.AddVideoToPlaylistArgs'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.PlaylistVideoResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - bearerToken: []
+      summary: Add video to playlist
+      tags:
+      - playlists
+  /playlists/dashboard/{id}/videos/{videoId}:
+    delete:
+      description: Remove a video from a playlist
+      parameters:
+      - description: Playlist ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Video ID
+        in: path
+        name: videoId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - bearerToken: []
+      summary: Remove video from playlist
+      tags:
+      - playlists
+  /playlists/dashboard/{id}/videos/{videoId}/position:
+    put:
+      consumes:
+      - application/json
+      description: Update the position of a video in a playlist
+      parameters:
+      - description: Playlist ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Video ID
+        in: path
+        name: videoId
+        required: true
+        type: string
+      - description: Position data
+        in: body
+        name: position
+        required: true
+        schema:
+          $ref: '#/definitions/model.UpdateVideoPositionArgs'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - bearerToken: []
+      summary: Update video position in playlist
+      tags:
+      - playlists
+  /playlists/dashboard/{id}/videos/batch:
+    delete:
+      consumes:
+      - application/json
+      description: Remove multiple videos from a playlist
+      parameters:
+      - description: Playlist ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Video IDs
+        in: body
+        name: videos
+        required: true
+        schema:
+          $ref: '#/definitions/model.BatchRemoveVideosFromPlaylistArgs'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - bearerToken: []
+      summary: Batch remove videos from playlist
+      tags:
+      - playlists
+  /playlists/dashboard/{id}/videos/reorder:
+    put:
+      consumes:
+      - application/json
+      description: Reorder videos in a playlist
+      parameters:
+      - description: Playlist ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Video positions
+        in: body
+        name: positions
+        required: true
+        schema:
+          $ref: '#/definitions/model.ReorderPlaylistVideosArgs'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - bearerToken: []
+      summary: Reorder playlist videos
+      tags:
+      - playlists
+  /playlists/dashboard/my:
+    get:
+      description: Get playlists created by the authenticated user
+      parameters:
+      - description: Cursor for pagination
+        in: query
+        name: cursor
+        type: string
+      - default: 20
+        description: Limit per page
+        in: query
+        name: limit
+        type: integer
+      - description: Playlist status
+        in: query
+        name: status
+        type: string
+      - description: Playlist visibility
+        in: query
+        name: visibility
+        type: string
+      - description: Search term
+        in: query
+        name: search
+        type: string
+      - description: Sort field
+        in: query
+        name: sort
+        type: string
+      - collectionFormat: csv
+        description: Tags filter
+        in: query
+        items:
+          type: string
+        name: tags
+        type: array
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PlaylistCursorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - bearerToken: []
+      summary: Get my playlists
+      tags:
+      - playlists
+  /playlists/dashboard/stats:
+    get:
+      description: Get playlist statistics for dashboard
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.DashboardPlaylistStats'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - bearerToken: []
+      summary: Get dashboard playlist statistics
+      tags:
+      - playlists
+  /playlists/dashboard/video/{playlistVideoId}:
+    get:
+      description: Get detailed reel information using playlist video ID (no API key
+        required for dashboard)
+      parameters:
+      - description: Playlist Video ID
+        in: path
+        name: playlistVideoId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.ReelResponse'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - bearerToken: []
+      summary: Get reel detail by playlist video ID
+      tags:
+      - playlists
+  /playlists/dashboard/videos/batch:
+    post:
+      consumes:
+      - application/json
+      description: Add multiple videos to a playlist
+      parameters:
+      - description: Playlist ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Video IDs
+        in: body
+        name: videos
+        required: true
+        schema:
+          $ref: '#/definitions/model.BatchAddVideosToPlaylistsArgs'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            items:
+              $ref: '#/definitions/model.PlaylistVideoResponse'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - bearerToken: []
+      summary: Batch add videos to playlist
+      tags:
+      - playlists
   /posts:
     get:
       consumes:
