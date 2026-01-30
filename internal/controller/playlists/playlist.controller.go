@@ -28,7 +28,7 @@ type PlaylistController struct{}
 // @Failure 400 {object} map[string]interface{}
 // @Failure 401 {object} map[string]interface{}
 // @Failure 500 {object} map[string]interface{}
-// @Router /playlists [post]
+// @Router /playlists/dashboard [post]
 func (c *PlaylistController) CreatePlaylist(ctx *gin.Context) {
 	userInfo, err := auth.BindInternalUser(ctx)
 	if err != nil {
@@ -93,7 +93,7 @@ func (c *PlaylistController) GetPlaylistByID(ctx *gin.Context) {
 // @Failure 401 {object} map[string]interface{}
 // @Failure 404 {object} map[string]interface{}
 // @Failure 500 {object} map[string]interface{}
-// @Router /playlists/{id} [put]
+// @Router /playlists/dashboard/{id} [put]
 func (c *PlaylistController) UpdatePlaylist(ctx *gin.Context) {
 	userInfo, err := auth.BindInternalUser(ctx)
 	if err != nil {
@@ -132,7 +132,7 @@ func (c *PlaylistController) UpdatePlaylist(ctx *gin.Context) {
 // @Failure 401 {object} map[string]interface{}
 // @Failure 404 {object} map[string]interface{}
 // @Failure 500 {object} map[string]interface{}
-// @Router /playlists/{id} [delete]
+// @Router /playlists/dashboard/{id} [delete]
 func (c *PlaylistController) DeletePlaylist(ctx *gin.Context) {
 	playlistID := ctx.Param("id")
 
@@ -318,7 +318,7 @@ func (c *PlaylistController) GetPlaylistsWithCursor(ctx *gin.Context) {
 // @Success 200 {object} model.PlaylistCursorResponse
 // @Failure 401 {object} map[string]interface{}
 // @Failure 500 {object} map[string]interface{}
-// @Router /playlists/my [get]
+// @Router /playlists/dashboard/my [get]
 func (c *PlaylistController) GetMyPlaylists(ctx *gin.Context) {
 	var params model.PlaylistCursorParams
 
@@ -384,7 +384,7 @@ func (c *PlaylistController) GetMyPlaylists(ctx *gin.Context) {
 // @Failure 404 {object} map[string]interface{}
 // @Failure 409 {object} map[string]interface{}
 // @Failure 500 {object} map[string]interface{}
-// @Router /playlists/{id}/videos [post]
+// @Router /playlists/dashboard/{id}/videos [post]
 func (c *PlaylistController) AddVideoToPlaylist(ctx *gin.Context) {
 	userInfo, err := auth.BindInternalUser(ctx)
 	if err != nil {
@@ -428,7 +428,7 @@ func (c *PlaylistController) AddVideoToPlaylist(ctx *gin.Context) {
 // @Failure 401 {object} map[string]interface{}
 // @Failure 404 {object} map[string]interface{}
 // @Failure 500 {object} map[string]interface{}
-// @Router /playlists/{id}/videos/{videoId} [delete]
+// @Router /playlists/dashboard/{id}/videos/{videoId} [delete]
 func (c *PlaylistController) RemoveVideoFromPlaylist(ctx *gin.Context) {
 	playlistID := ctx.Param("id")
 	videoID := ctx.Param("videoId")
@@ -471,7 +471,7 @@ func (c *PlaylistController) RemoveVideoFromPlaylist(ctx *gin.Context) {
 // @Failure 401 {object} map[string]interface{}
 // @Failure 404 {object} map[string]interface{}
 // @Failure 500 {object} map[string]interface{}
-// @Router /playlists/{id}/videos/{videoId}/position [put]
+// @Router /playlists/dashboard/{id}/videos/{videoId}/position [put]
 func (c *PlaylistController) UpdateVideoPosition(ctx *gin.Context) {
 	playlistID := ctx.Param("id")
 	videoID := ctx.Param("videoId")
@@ -574,7 +574,7 @@ func (c *PlaylistController) GetPlaylistVideos(ctx *gin.Context) {
 // @Failure 401 {object} map[string]interface{}
 // @Failure 404 {object} map[string]interface{}
 // @Failure 500 {object} map[string]interface{}
-// @Router /playlists/videos/batch [post]
+// @Router /playlists/dashboard/videos/batch [post]
 func (c *PlaylistController) BatchAddVideosToPlaylist(ctx *gin.Context) {
 	var args model.BatchAddVideosToPlaylistsArgs
 	if err := ctx.ShouldBindJSON(&args); err != nil {
@@ -625,7 +625,7 @@ func (c *PlaylistController) BatchAddVideosToPlaylist(ctx *gin.Context) {
 // @Failure 401 {object} map[string]interface{}
 // @Failure 404 {object} map[string]interface{}
 // @Failure 500 {object} map[string]interface{}
-// @Router /playlists/{id}/videos/batch [delete]
+// @Router /playlists/dashboard/{id}/videos/batch [delete]
 func (c *PlaylistController) BatchRemoveVideosFromPlaylist(ctx *gin.Context) {
 	playlistID := ctx.Param("id")
 
@@ -668,7 +668,7 @@ func (c *PlaylistController) BatchRemoveVideosFromPlaylist(ctx *gin.Context) {
 // @Failure 401 {object} map[string]interface{}
 // @Failure 404 {object} map[string]interface{}
 // @Failure 500 {object} map[string]interface{}
-// @Router /playlists/{id}/videos/reorder [put]
+// @Router /playlists/dashboard/{id}/videos/reorder [put]
 func (c *PlaylistController) ReorderPlaylistVideos(ctx *gin.Context) {
 	playlistID := ctx.Param("id")
 

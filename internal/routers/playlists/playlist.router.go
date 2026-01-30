@@ -19,7 +19,7 @@ func (pr *PlaylistRouter) InitPlaylistRouter(Router *gin.RouterGroup) {
 	}
 
 	// Protected routes - require JWT authentication
-	protectedPlaylistRouter := Router.Group("playlists")
+	protectedPlaylistRouter := Router.Group("playlists/dashboard")
 	protectedPlaylistRouter.Use(middlewares.JWTAuth())
 	{
 		protectedPlaylistRouter.POST("", playlists.Playlist.CreatePlaylist)
