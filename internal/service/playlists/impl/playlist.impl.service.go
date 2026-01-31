@@ -490,6 +490,59 @@ func (s *playlistImplService) GetPlaylistVideos(ctx context.Context, playlistID 
 	}, nil
 }
 
+// GetPlaylistVideosDetail returns playlist info with full playlist videos
+func (s *playlistImplService) GetPlaylistVideosDetail(ctx context.Context, playlistID string, userID string) (*model.PlaylistWithVideos, error) {
+	playlist, err := s.playlistRepo.GetPlaylistByID(ctx, playlistID)
+	if err != nil {
+		return nil, err
+	}
+
+	if playlist.Status == model.PlaylistStatusDeleted {
+		return nil, mongo.ErrNoDocuments
+	}
+
+	var userIDPtr *string
+	if userID != "" {
+		userIDPtr = &userID
+	}
+	if !s.canAccessPlaylist(&playlist, userIDPtr) {
+		return nil, mongo.ErrNoDocuments
+	}
+
+	opts := options.Find().SetSort(bson.M{"position": 1})
+	videos, err := s.playlistRepo.GetPlaylistVideos(ctx, playlistID, opts)
+	if err != nil {
+		return nil, err
+	}
+
+	videoResponses := make([]model.PlaylistVideoResponse, 0, len(videos))
+	for _, video := range videos {
+		response, err := s.playlistMapper.BuildPlaylistVideoResponse(ctx, video, "")
+		if err != nil {
+			continue
+		}
+
+		reelDetail, err := s.GetReelDetailForDashboard(ctx, video.VideoID)
+		if err == nil {
+			response.Video = reelDetail
+		}
+
+		videoResponses = append(videoResponses, *response)
+	}
+
+	var stats *model.PlaylistStats
+	statsData, err := s.playlistRepo.GetPlaylistStats(ctx, playlistID)
+	if err == nil {
+		stats = &statsData
+	}
+
+	return &model.PlaylistWithVideos{
+		Playlist: playlist,
+		Videos:   videoResponses,
+		Stats:    stats,
+	}, nil
+}
+
 func (s *playlistImplService) BatchAddVideosToNewPlaylist(ctx context.Context, playlistID string, userID string, listReels []model.ReelResponse) ([]model.PlaylistVideoResponse, error) {
 	var (
 		wg           sync.WaitGroup
