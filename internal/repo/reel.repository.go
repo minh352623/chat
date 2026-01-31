@@ -622,6 +622,7 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 	wg.Wait()
 
 	if err != nil {
+		global.Logger.Error("failed to get video details from PeerTube", zap.Error(err))
 		return nil, fmt.Errorf("failed to get video details from PeerTube: %w", err)
 	}
 
