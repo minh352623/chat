@@ -42,7 +42,6 @@ func (s *playlistImplService) CreatePlaylist(ctx context.Context, userID string,
 		CreatedBy:   userID,
 		Status:      model.PlaylistStatusActive,
 		Visibility:  model.PlaylistVisibilityPublic,
-		Thumbnail:   args.Thumbnail,
 	}
 
 	var (
@@ -78,6 +77,39 @@ func (s *playlistImplService) CreatePlaylist(ctx context.Context, userID string,
 	createdPlaylist, err := s.playlistRepo.CreatePlaylist(ctx, playlist)
 	if err != nil {
 		return nil, err
+	}
+
+	// Upload thumbnail to R2 if provided as base64
+	if args.Thumbnail != "" && strings.HasPrefix(args.Thumbnail, "data:image/") {
+		thumbnailKey := fmt.Sprintf("playlist-thumbnail-%s-%d", createdPlaylist.ID.Hex(), time.Now().Unix())
+
+		fileExtension := ".jpg"
+		if strings.Contains(args.Thumbnail, "image/png") {
+			fileExtension = ".png"
+		} else if strings.Contains(args.Thumbnail, "image/webp") {
+			fileExtension = ".webp"
+		}
+
+		thumbnailKey += fileExtension
+
+		imageDto := model.ImageDto{
+			Key:    thumbnailKey,
+			Base64: args.Thumbnail,
+		}
+
+		_, uploadResponses, err := r2.R2Service().UploadFileBase64(ctx, fmt.Sprintf("playlist-thumbnails-%s", createdPlaylist.ID.Hex()), []model.ImageDto{imageDto})
+		if err != nil {
+			// Don't fail the whole operation, just log the error
+			// Playlist is already created
+		} else if len(uploadResponses) > 0 {
+			// Update playlist with thumbnail URL
+			_ = s.playlistRepo.UpdatePlaylist(ctx, createdPlaylist.ID.Hex(), bson.M{"thumbnail": uploadResponses[0].Url})
+			createdPlaylist.Thumbnail = uploadResponses[0].Url
+		}
+	} else if args.Thumbnail != "" {
+		// If thumbnail is already a URL, use it directly
+		_ = s.playlistRepo.UpdatePlaylist(ctx, createdPlaylist.ID.Hex(), bson.M{"thumbnail": args.Thumbnail})
+		createdPlaylist.Thumbnail = args.Thumbnail
 	}
 
 	_, err = s.BatchAddVideosToNewPlaylist(ctx, createdPlaylist.ID.Hex(), userID, listReels)
@@ -731,7 +763,7 @@ func (s *playlistImplService) ValidateVideoForPlaylist(ctx context.Context, vide
 	if err != nil {
 		return nil, err
 	}
-	if isExists.ApprovingStatus != model.ReelApprovingStatusApproved || isExists.Status != model.Published || isExists.Type != model.PostReelType {
+	if isExists.ApprovingStatus != model.ReelApprovingStatusApproved || isExists.Status != model.Published {
 		return nil, fmt.Errorf("reel is not available to add into a playlist")
 	}
 
