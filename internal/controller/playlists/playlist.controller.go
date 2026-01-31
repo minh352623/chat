@@ -1,6 +1,7 @@
 package playlists
 
 import (
+	"ecom/global"
 	"ecom/internal/model"
 	"ecom/internal/service/playlists"
 	"ecom/internal/utils/auth"
@@ -10,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 var Playlist = new(PlaylistController)
@@ -624,18 +626,41 @@ func (c *PlaylistController) BatchAddVideosToPlaylist(ctx *gin.Context) {
 
 	var (
 		wg sync.WaitGroup
+		mu sync.Mutex
 	)
-	playlistResponse := make(map[string][]model.PlaylistVideoResponse)
+	playlistResponse := make(map[string]model.BatchAddVideosResult)
+	global.Logger.Info("BatchAddVideosToPlaylist request", zap.Any("playlistIDs", args.PlaylistIDs), zap.Any("videoIDs", args.VideoIDs))
 
 	for _, playlistID := range args.PlaylistIDs {
 		wg.Add(1)
-		go func(vid string) {
+		go func(pid string) {
 			defer wg.Done()
-			videos, err := playlists.PlaylistService().BatchAddVideosToPlaylist(ctx, playlistID, userID, model.BatchAddVideosToPlaylistArgs{
+			videos, err := playlists.PlaylistService().BatchAddVideosToPlaylist(ctx, pid, userID, model.BatchAddVideosToPlaylistArgs{
 				VideoIDs: args.VideoIDs,
 			})
-			if err == nil {
-				playlistResponse[playlistID] = videos
+
+			mu.Lock()
+			defer mu.Unlock()
+
+			if err != nil {
+				global.Logger.Error("BatchAddVideosToPlaylist error", zap.String("playlistID", pid), zap.Error(err))
+				errMsg := "Failed to add videos"
+				if err.Error() == "mongo: no documents in result" {
+					errMsg = "Playlist not found or permission denied"
+				}
+				playlistResponse[pid] = model.BatchAddVideosResult{
+					Videos:  []model.PlaylistVideoResponse{},
+					Success: false,
+					Error:   errMsg,
+				}
+			} else {
+				if videos == nil {
+					videos = []model.PlaylistVideoResponse{}
+				}
+				playlistResponse[pid] = model.BatchAddVideosResult{
+					Videos:  videos,
+					Success: true,
+				}
 			}
 		}(playlistID)
 	}
