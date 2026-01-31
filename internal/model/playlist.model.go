@@ -212,6 +212,14 @@ type BatchAddVideosToPlaylistsArgs struct {
 type BatchAddVideosToPlaylistArgs struct {
 	VideoIDs []string `json:"video_ids" binding:"required,min=1,max=50"`
 }
+
+// BatchAddVideosResult represents the result for each playlist in batch operation
+type BatchAddVideosResult struct {
+	Videos  []PlaylistVideoResponse `json:"videos"`
+	Success bool                    `json:"success"`
+	Error   string                  `json:"error,omitempty"`
+}
+
 type BatchRemoveVideosFromPlaylistArgs struct {
 	VideoIDs []string `json:"video_ids" binding:"required,min=1,max=50"`
 }

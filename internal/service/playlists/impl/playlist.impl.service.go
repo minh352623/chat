@@ -585,40 +585,57 @@ func (s *playlistImplService) BatchAddVideosToNewPlaylist(ctx context.Context, p
 func (s *playlistImplService) BatchAddVideosToPlaylist(ctx context.Context, playlistID string, userID string, args model.BatchAddVideosToPlaylistArgs) ([]model.PlaylistVideoResponse, error) {
 	var (
 		wg           sync.WaitGroup
+		mu           sync.Mutex
 		listReels    []model.ReelResponse
 		playlistInfo model.Playlist
-		err          error
+		playlistErr  error
 	)
 
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		playlistInfo, err = s.playlistRepo.GetPlaylistByID(ctx, playlistID)
+		info, err := s.playlistRepo.GetPlaylistByID(ctx, playlistID)
 		if err != nil {
+			playlistErr = err
 			return
 		}
+		playlistInfo = info
 	}()
 	go func() {
 		defer wg.Done()
 		for _, videoID := range args.VideoIDs {
 			reelResponse, err := s.ValidateVideoForPlaylist(ctx, videoID)
 			if err == nil {
+				mu.Lock()
 				listReels = append(listReels, *reelResponse)
+				mu.Unlock()
 			}
 		}
 	}()
 	wg.Wait()
 
+	// Check for playlist fetch error
+	if playlistErr != nil {
+		return nil, playlistErr
+	}
+
+	// Check ownership
 	if playlistInfo.CreatedBy != userID {
 		return nil, mongo.ErrNoDocuments
 	}
+
+	// If no valid videos found, return empty slice
+	if len(listReels) == 0 {
+		return []model.PlaylistVideoResponse{}, nil
+	}
+
 	addedVideos, err := s.playlistRepo.BatchAddVideosToPlaylist(ctx, playlistID, listReels, userID)
 	if err != nil {
 		return nil, err
 	}
 
-	// Build response
-	var responses []model.PlaylistVideoResponse
+	// Build response - initialize with empty slice
+	responses := make([]model.PlaylistVideoResponse, 0, len(addedVideos))
 	for _, video := range addedVideos {
 		response, err := s.playlistMapper.BuildPlaylistVideoResponse(ctx, video, "")
 		if err != nil {
@@ -791,9 +808,9 @@ func (s *playlistImplService) buildPlaylistFilterForCursor(params model.Playlist
 		filter["visibility"] = model.PlaylistVisibilityPublic
 	}
 
-	//if params.CreatedBy != nil {
-	//	filter["created_by"] = *params.CreatedBy
-	//}
+	if userID != nil {
+		filter["created_by"] = *userID
+	}
 
 	if params.Search != nil && *params.Search != "" {
 		filter["$or"] = []bson.M{
