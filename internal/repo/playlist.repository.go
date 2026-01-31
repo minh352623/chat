@@ -84,29 +84,45 @@ func (r *playlistRepository) GetPlaylistByID(ctx context.Context, playlistID str
 		return model.Playlist{}, err
 	}
 
-	var (
-		playlist      model.Playlist
-		wg            sync.WaitGroup
-		playlistStats model.PlaylistStats
-	)
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
-		err = r.db.Collection(playlistCollection).FindOne(ctx, bson.M{"_id": objectID}).Decode(&playlist)
-	}()
-	go func() {
-		defer wg.Done()
-		err = r.db.Collection(playlistStatsCollection).FindOne(ctx, bson.M{"playlist_id": objectID}).Decode(&playlistStats)
-	}()
-	wg.Wait()
-
-	if err != nil {
-		return model.Playlist{}, err
+	type playlistResult struct {
+		playlist model.Playlist
+		err      error
 	}
 
-	playlist.VideoCount = int(playlistStats.VideoCount)
-	playlist.TotalViews = playlistStats.TotalViews
-	playlist.TotalLikes = playlistStats.TotalLikes
+	type statsResult struct {
+		stats model.PlaylistStats
+	}
+
+	playlistCh := make(chan playlistResult, 1)
+	statsCh := make(chan statsResult, 1)
+
+	// Fetch playlist
+	go func() {
+		var playlist model.Playlist
+		err := r.db.Collection(playlistCollection).FindOne(ctx, bson.M{"_id": objectID}).Decode(&playlist)
+		playlistCh <- playlistResult{playlist: playlist, err: err}
+	}()
+
+	// Fetch stats (may not exist for new playlists)
+	go func() {
+		var stats model.PlaylistStats
+		_ = r.db.Collection(playlistStatsCollection).FindOne(ctx, bson.M{"playlist_id": objectID}).Decode(&stats)
+		statsCh <- statsResult{stats: stats}
+	}()
+
+	// Wait for results
+	playlistRes := <-playlistCh
+	statsRes := <-statsCh
+
+	if playlistRes.err != nil {
+		return model.Playlist{}, playlistRes.err
+	}
+
+	// Apply stats if found (otherwise keep default values)
+	playlist := playlistRes.playlist
+	playlist.VideoCount = int(statsRes.stats.VideoCount)
+	playlist.TotalViews = statsRes.stats.TotalViews
+	playlist.TotalLikes = statsRes.stats.TotalLikes
 
 	return playlist, nil
 }
