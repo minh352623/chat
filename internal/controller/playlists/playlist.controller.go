@@ -64,7 +64,7 @@ func (c *PlaylistController) CreatePlaylist(ctx *gin.Context) {
 func (c *PlaylistController) GetPlaylistByID(ctx *gin.Context) {
 	playlistID := ctx.Param("id")
 
-	userID := ctx.GetString("user_id")
+	userID := ctx.GetString("userID")
 	var userIDPtr *string
 	if userID != "" {
 		userIDPtr = &userID
@@ -136,7 +136,7 @@ func (c *PlaylistController) UpdatePlaylist(ctx *gin.Context) {
 func (c *PlaylistController) DeletePlaylist(ctx *gin.Context) {
 	playlistID := ctx.Param("id")
 
-	userID := ctx.GetString("user_id")
+	userID := ctx.GetString("userID")
 	if userID == "" {
 		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
 		return
@@ -214,7 +214,7 @@ func (c *PlaylistController) GetPlaylistsWithPagination(ctx *gin.Context) {
 		params.Tags = tags
 	}
 
-	userID := ctx.GetString("user_id")
+	userID := ctx.GetString("userID")
 	var userIDPtr *string
 	if userID != "" {
 		userIDPtr = &userID
@@ -285,7 +285,7 @@ func (c *PlaylistController) GetPlaylistsWithCursor(ctx *gin.Context) {
 		params.Tags = tags
 	}
 
-	userID := ctx.GetString("user_id")
+	userID := ctx.GetString("userID")
 	var userIDPtr *string
 	if userID != "" {
 		userIDPtr = &userID
@@ -354,7 +354,7 @@ func (c *PlaylistController) GetMyPlaylists(ctx *gin.Context) {
 		params.Tags = tags
 	}
 
-	userID := ctx.GetString("user_id")
+	userID := ctx.GetString("userID")
 	if userID == "" {
 		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
 		return
@@ -433,7 +433,7 @@ func (c *PlaylistController) RemoveVideoFromPlaylist(ctx *gin.Context) {
 	playlistID := ctx.Param("id")
 	videoID := ctx.Param("videoId")
 
-	userID := ctx.GetString("user_id")
+	userID := ctx.GetString("userID")
 	if userID == "" {
 		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
 		return
@@ -484,7 +484,7 @@ func (c *PlaylistController) UpdateVideoPosition(ctx *gin.Context) {
 
 	args.VideoID = videoID
 
-	userID := ctx.GetString("user_id")
+	userID := ctx.GetString("userID")
 	if userID == "" {
 		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
 		return
@@ -539,7 +539,7 @@ func (c *PlaylistController) GetPlaylistVideos(ctx *gin.Context) {
 		}
 	}
 
-	userID := ctx.GetString("user_id")
+	userID := ctx.GetString("userID")
 	var userIDPtr *string
 	if userID != "" {
 		userIDPtr = &userID
@@ -635,7 +635,7 @@ func (c *PlaylistController) BatchRemoveVideosFromPlaylist(ctx *gin.Context) {
 		return
 	}
 
-	userID := ctx.GetString("user_id")
+	userID := ctx.GetString("userID")
 	if userID == "" {
 		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
 		return
@@ -678,7 +678,7 @@ func (c *PlaylistController) ReorderPlaylistVideos(ctx *gin.Context) {
 		return
 	}
 
-	userID := ctx.GetString("user_id")
+	userID := ctx.GetString("userID")
 	if userID == "" {
 		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
 		return
@@ -736,7 +736,7 @@ func (c *PlaylistController) GetReelDetailByPlaylistVideoID(ctx *gin.Context) {
 // @Failure 500 {object} map[string]interface{}
 // @Router /playlists/dashboard/stats [get]
 func (c *PlaylistController) GetDashboardStats(ctx *gin.Context) {
-	userID := ctx.GetString("user_id")
+	userID := ctx.GetString("userID")
 	if userID == "" {
 		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
 		return
@@ -765,7 +765,7 @@ func (c *PlaylistController) GetDashboardStats(ctx *gin.Context) {
 func (c *PlaylistController) GetPlaylistStats(ctx *gin.Context) {
 	playlistID := ctx.Param("id")
 
-	userID := ctx.GetString("user_id")
+	userID := ctx.GetString("userID")
 	if userID == "" {
 		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
 		return
