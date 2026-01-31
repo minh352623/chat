@@ -44,5 +44,6 @@ func (pr *PlaylistRouter) InitPlaylistRouter(Router *gin.RouterGroup) {
 		dashboardPlaylistRouter.GET("/stats", playlists.Playlist.GetDashboardStats)
 		dashboardPlaylistRouter.GET("/:id/stats", playlists.Playlist.GetPlaylistStats)
 		dashboardPlaylistRouter.GET("/video/:playlistVideoId", playlists.Playlist.GetReelDetailByPlaylistVideoID)
+		dashboardPlaylistRouter.GET("/:id/videos/detail", playlists.Playlist.GetPlaylistVideosDetail)
 	}
 }

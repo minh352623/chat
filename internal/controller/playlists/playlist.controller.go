@@ -95,11 +95,12 @@ func (c *PlaylistController) GetPlaylistByID(ctx *gin.Context) {
 // @Failure 500 {object} map[string]interface{}
 // @Router /playlists/dashboard/{id} [put]
 func (c *PlaylistController) UpdatePlaylist(ctx *gin.Context) {
-	userInfo, err := auth.BindInternalUser(ctx)
-	if err != nil {
+	userID := ctx.GetString("userID")
+	if userID == "" {
 		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
 		return
 	}
+
 	playlistID := ctx.Param("id")
 
 	var args model.UpdatePlaylistArgs
@@ -108,7 +109,6 @@ func (c *PlaylistController) UpdatePlaylist(ctx *gin.Context) {
 		return
 	}
 
-	userID := userInfo.Sub.String()
 	playlist, err := playlists.PlaylistService().UpdatePlaylist(ctx, playlistID, userID, args)
 	if err != nil {
 		if err.Error() == "mongo: no documents in result" {
@@ -548,6 +548,39 @@ func (c *PlaylistController) GetPlaylistVideos(ctx *gin.Context) {
 	apiKey := ctx.GetHeader("X-API-Key")
 
 	resp, err := playlists.PlaylistService().GetPlaylistVideos(ctx, playlistID, params, userIDPtr, apiKey)
+	if err != nil {
+		if err.Error() == "mongo: no documents in result" {
+			response.ErrorResponse(ctx, response.NotFound, "Playlist not found or access denied")
+			return
+		}
+		response.ErrorResponse(ctx, response.InternalServerError, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, resp)
+}
+
+// GetPlaylistVideosDetail godoc
+// @Summary Get playlist videos detail
+// @Description Get playlist info with full playlist videos for dashboard
+// @Tags playlists
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Playlist ID"
+// @Success 200 {object} model.PlaylistWithVideos
+// @Failure 401 {object} map[string]interface{}
+// @Failure 404 {object} map[string]interface{}
+// @Failure 500 {object} map[string]interface{}
+// @Router /playlists/dashboard/{id}/videos/detail [get]
+func (c *PlaylistController) GetPlaylistVideosDetail(ctx *gin.Context) {
+	userInfo, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
+		return
+	}
+
+	playlistID := ctx.Param("id")
+	resp, err := playlists.PlaylistService().GetPlaylistVideosDetail(ctx, playlistID, userInfo.Sub.String())
 	if err != nil {
 		if err.Error() == "mongo: no documents in result" {
 			response.ErrorResponse(ctx, response.NotFound, "Playlist not found or access denied")

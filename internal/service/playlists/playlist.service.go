@@ -23,6 +23,7 @@ type (
 		RemoveVideoFromPlaylist(ctx context.Context, playlistID string, userID string, args model.RemoveVideoFromPlaylistArgs) error
 		UpdateVideoPosition(ctx context.Context, playlistID string, userID string, args model.UpdateVideoPositionArgs) error
 		GetPlaylistVideos(ctx context.Context, playlistID string, params model.PlaylistVideosPaginationParams, userID *string, apiKey string) (*model.PlaylistVideosPaginationResponse, error)
+		GetPlaylistVideosDetail(ctx context.Context, playlistID string, userID string) (*model.PlaylistWithVideos, error)
 
 		// Batch operations
 		BatchAddVideosToPlaylist(ctx context.Context, playlistID string, userID string, args model.BatchAddVideosToPlaylistArgs) ([]model.PlaylistVideoResponse, error)

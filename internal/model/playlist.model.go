@@ -152,7 +152,7 @@ type PlaylistCursorResponse struct {
 
 type PlaylistVideosPaginationParams struct {
 	Page     *int `form:"page" json:"page" binding:"omitempty" default:"1"`
-	PageSize *int `form:"page_size" json:"page_size" binding:"omitempty" default="20"`
+	PageSize *int `form:"page_size" json:"page_size" binding:"omitempty" default:"20"`
 	Sort     *int `form:"sort" json:"sort,omitempty"` // 1 for ASC, -1 for DESC
 }
 
@@ -182,10 +182,10 @@ type UpdatePlaylistStatsArgs struct {
 }
 
 type PlaylistWithVideos struct {
-	Playlist Playlist           `json:"playlist"`
-	Videos   []PlaylistVideo    `json:"videos"`
-	Stats    *PlaylistStats     `json:"stats,omitempty"`
-	Creator  *AuthorBaseInfoDto `json:"creator,omitempty"`
+	Playlist Playlist                `json:"playlist"`
+	Videos   []PlaylistVideoResponse `json:"videos"`
+	Stats    *PlaylistStats          `json:"stats,omitempty"`
+	Creator  *AuthorBaseInfoDto      `json:"creator,omitempty"`
 }
 
 type DashboardPlaylistStats struct {
