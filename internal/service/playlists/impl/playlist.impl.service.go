@@ -2,6 +2,7 @@ package impl
 
 import (
 	"context"
+	"ecom/global"
 	"ecom/internal/mapper"
 	"ecom/internal/model"
 	"ecom/internal/repo"
@@ -18,6 +19,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.uber.org/zap"
 )
 
 type playlistImplService struct {
@@ -70,12 +72,14 @@ func (s *playlistImplService) CreatePlaylist(ctx context.Context, userID string,
 	wg.Wait()
 
 	if validateErr != nil {
+		global.Logger.Error("failed to validate video for playlist", zap.Error(validateErr))
 		return nil, validateErr
 	}
 
 	playlist.VideoCount = len(listReels)
 	createdPlaylist, err := s.playlistRepo.CreatePlaylist(ctx, playlist)
 	if err != nil {
+		global.Logger.Error("failed to create playlist", zap.Error(err))
 		return nil, err
 	}
 
@@ -114,6 +118,7 @@ func (s *playlistImplService) CreatePlaylist(ctx context.Context, userID string,
 
 	_, err = s.BatchAddVideosToNewPlaylist(ctx, createdPlaylist.ID.Hex(), userID, listReels)
 	if err != nil {
+		global.Logger.Error("failed to batch add videos to new playlist", zap.Error(err))
 		s.DeletePlaylist(ctx, createdPlaylist.ID.Hex(), userID)
 		return nil, err
 	}
@@ -557,6 +562,8 @@ func (s *playlistImplService) GetPlaylistVideosDetail(ctx context.Context, playl
 		reelDetail, err := s.GetReelDetailForDashboard(ctx, video.VideoID)
 		if err == nil {
 			response.Video = reelDetail
+		} else {
+			global.Logger.Error("failed to get reel detail for dashboard", zap.Error(err))
 		}
 
 		videoResponses = append(videoResponses, *response)
@@ -581,12 +588,13 @@ func (s *playlistImplService) BatchAddVideosToNewPlaylist(ctx context.Context, p
 		playlistInfo model.Playlist
 		err          error
 	)
-
+	global.Logger.Info("BatchAddVideosToNewPlaylist request", zap.Any("playlistID", playlistID), zap.Any("userID", userID), zap.Any("listReels", listReels))
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
 		playlistInfo, err = s.playlistRepo.GetPlaylistByID(ctx, playlistID)
 		if err != nil {
+			global.Logger.Error("failed to get playlist by id", zap.Error(err))
 			return
 		}
 	}()
@@ -628,6 +636,7 @@ func (s *playlistImplService) BatchAddVideosToPlaylist(ctx context.Context, play
 		defer wg.Done()
 		info, err := s.playlistRepo.GetPlaylistByID(ctx, playlistID)
 		if err != nil {
+			global.Logger.Error("failed to get playlist by id", zap.Error(err))
 			playlistErr = err
 			return
 		}
@@ -641,6 +650,8 @@ func (s *playlistImplService) BatchAddVideosToPlaylist(ctx context.Context, play
 				mu.Lock()
 				listReels = append(listReels, *reelResponse)
 				mu.Unlock()
+			} else {
+				global.Logger.Error("failed to validate video for playlist", zap.Error(err))
 			}
 		}
 	}()
@@ -648,6 +659,7 @@ func (s *playlistImplService) BatchAddVideosToPlaylist(ctx context.Context, play
 
 	// Check for playlist fetch error
 	if playlistErr != nil {
+		global.Logger.Error("failed to get playlist by id", zap.Error(playlistErr))
 		return nil, playlistErr
 	}
 
@@ -784,7 +796,7 @@ func (s *playlistImplService) GetReelDetailForDashboard(ctx context.Context, vid
 	}
 
 	// Validate that the reel is available
-	if reelDetail.ApprovingStatus != model.ReelApprovingStatusApproved || reelDetail.Status != model.Published || reelDetail.Type != model.PostReelType {
+	if reelDetail.ApprovingStatus != model.ReelApprovingStatusApproved || reelDetail.Status != model.Published {
 		return nil, fmt.Errorf("reel is not available")
 	}
 
