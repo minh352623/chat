@@ -154,6 +154,9 @@ func (s *statusServiceImpl) GetStatusList(ctx context.Context, params *types.Get
 		Collection: consts.DashboardCollectionReelStatus,
 		Filter:     filter,
 		Search:     nil,
+		Params: map[string][]string{
+			"sort": {"position"},
+		},
 	}, false)
 	if err != nil {
 		return codeResult, nil, err

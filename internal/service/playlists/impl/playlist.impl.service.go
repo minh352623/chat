@@ -606,7 +606,6 @@ func (s *playlistImplService) GetPlaylistVideos(ctx context.Context, playlistID 
 
 // GetPlaylistVideosDetail returns playlist info with full playlist videos
 func (s *playlistImplService) GetPlaylistVideosDetail(ctx context.Context, playlistID string, userID string) (*model.PlaylistWithVideos, error) {
-	fmt.Println(playlistID, userID)
 	playlist, err := s.playlistRepo.GetPlaylistByID(ctx, playlistID)
 	if err != nil {
 		return nil, err
