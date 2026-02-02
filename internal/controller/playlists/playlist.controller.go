@@ -59,6 +59,7 @@ func (c *PlaylistController) CreatePlaylist(ctx *gin.Context) {
 // @Tags playlists
 // @Produce json
 // @Param id path string true "Playlist ID"
+// @Param api_key query string true "Api key"
 // @Success 200 {object} model.PlaylistResponse
 // @Failure 404 {object} map[string]interface{}
 // @Failure 500 {object} map[string]interface{}
@@ -255,6 +256,7 @@ func (c *PlaylistController) GetPlaylistsWithPagination(ctx *gin.Context) {
 // @Param visibility query string false "Playlist visibility"
 // @Param search query string false "Search term"
 // @Param sort query string false "Sort field"
+// @Param api_key query string true "Api key"
 // @Param tags query []string false "Tags filter"
 // @Success 200 {object} model.PlaylistCursorResponse
 // @Failure 500 {object} map[string]interface{}
@@ -861,4 +863,35 @@ func (c *PlaylistController) GetPlaylistStats(ctx *gin.Context) {
 	}
 
 	response.SuccessResponse(ctx, http.StatusOK, stats)
+}
+
+// MergePlatforms godoc
+// @Summary Get playlist by ID
+// @Description Get a playlist by its ID
+// @Tags playlists
+// @Produce json
+// @Security bearerToken
+// @Param id path string true "Playlist ID"
+// @Param api_key query string true "Api key"
+// @Success 200 {object} model.PlaylistResponse
+// @Failure 404 {object} map[string]interface{}
+// @Failure 500 {object} map[string]interface{}
+// @Router /playlists/{id}/merge-platforms [POST]
+func (c *PlaylistController) MergePlatforms(ctx *gin.Context) {
+	userInfo, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	playlistID := ctx.Param("id")
+
+	playlistsData, err := playlists.PlaylistService().MergePlaylists(ctx, userInfo.Sub.String(), playlistID)
+
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, playlistsData)
 }

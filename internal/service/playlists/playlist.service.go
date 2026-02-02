@@ -41,6 +41,8 @@ type (
 		ValidateVideoForPlaylist(ctx context.Context, videoID string) (*model.ReelResponse, error)
 		GetPlaylistVideoByID(ctx context.Context, playlistVideoID string) (*model.PlaylistVideo, error)
 		GetReelDetailForDashboard(ctx context.Context, videoID string) (*model.ReelResponse, error)
+
+		MergePlaylists(ctx context.Context, userID string, playlistID string) (*model.PlaylistWithVideos, error)
 	}
 )
 

@@ -6,6 +6,8 @@ import (
 	"ecom/internal/mapper"
 	"ecom/internal/model"
 	"ecom/internal/repo"
+	"ecom/internal/service/application"
+	"ecom/internal/service/application/types"
 	"ecom/internal/service/playlists"
 	"ecom/internal/service/r2"
 	"ecom/internal/service/reels"
@@ -34,6 +36,74 @@ func NewPlaylistImplService(playlistRepo repo.IPlaylistRepository, userService u
 		userService:    userService,
 		playlistMapper: playlistMapper,
 	}
+}
+
+func (s *playlistImplService) MergePlaylists(ctx context.Context, userID string, playlistID string) (*model.PlaylistWithVideos, error) {
+	var (
+		wg           sync.WaitGroup
+		appsInfo     []types.ApplicationDto
+		playlistData *model.PlaylistWithVideos
+		err          error
+	)
+
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		_, appsInfo, err = application.ApplicationInfo().GetApplicationInfo(ctx, &types.GetAcademicYearWithPaginationParams{})
+		if err != nil {
+			return
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		playlistData, err = playlists.PlaylistService().GetPlaylistVideosDetail(ctx, playlistID, userID)
+		if err != nil {
+			return
+		}
+	}()
+	wg.Wait()
+
+	if err != nil {
+		return nil, err
+	}
+
+	var (
+		platforms      []string
+		mergePlatforms []string
+		reelIds        []string
+	)
+
+	for _, videoData := range playlistData.Videos {
+		reelIds = append(reelIds, videoData.VideoID)
+		if videoData.Video.Platforms != nil && len(videoData.Video.Platforms) > 0 {
+			platforms = append(platforms, videoData.Video.Platforms...)
+		}
+	}
+
+	if len(platforms) > 0 {
+		mergePlatforms = reels.ReelHandlerService().GetApiKeyFromReelTags(appsInfo, platforms)
+	}
+
+	mappedAppsInfo := make(map[string]string)
+
+	for _, appInfo := range appsInfo {
+		if _, ok := mappedAppsInfo[appInfo.Slug]; !ok {
+			mappedAppsInfo[appInfo.Slug] = appInfo.Slug
+		}
+	}
+
+	if len(mergePlatforms) > 0 {
+		err = reels.ReelDashboardHandlerService().MergeReelPlatformsByIDs(ctx, reelIds, mergePlatforms)
+		if err != nil {
+			return nil, err
+		}
+
+		for idx, _ := range playlistData.Videos {
+			playlistData.Videos[idx].Video.Platforms = mergePlatforms
+		}
+	}
+
+	return playlistData, nil
 }
 
 // CreatePlaylist creates a new playlist
@@ -133,7 +203,7 @@ func (s *playlistImplService) GetPlaylistByID(ctx context.Context, playlistID st
 		return nil, mongo.ErrNoDocuments
 	}
 
-	return s.playlistMapper.BuildPlaylistResponse(ctx, playlist, "", apiKey, s.userService)
+	return s.playlistMapper.BuildPlaylistResponse(ctx, playlist, *userID, apiKey, s.userService)
 }
 
 // UpdatePlaylist updates a playlist
@@ -229,6 +299,13 @@ func (s *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID str
 	err = s.playlistRepo.UpdatePlaylist(ctx, playlistID, update)
 	if err != nil {
 		return nil, err
+	}
+
+	if args.IsMergedPlatforms != nil && *args.IsMergedPlatforms {
+		_, err = s.MergePlaylists(ctx, userID, playlistID)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	updatedPlaylist, err := s.playlistRepo.GetPlaylistByID(ctx, playlistID)
@@ -348,7 +425,7 @@ func (s *playlistImplService) GetPlaylistsWithCursor(ctx context.Context, params
 	// Build response
 	playlistResponses := []model.PlaylistResponse{}
 	for _, playlist := range playlistsData {
-		response, err := s.playlistMapper.BuildPlaylistResponse(ctx, playlist, "", apiKey, s.userService)
+		response, err := s.playlistMapper.BuildPlaylistResponse(ctx, playlist, *userID, apiKey, s.userService)
 		if err != nil {
 			continue
 		}
@@ -379,9 +456,6 @@ func (s *playlistImplService) GetPlaylistsWithCursor(ctx context.Context, params
 
 // GetMyPlaylists gets playlists created by the user
 func (s *playlistImplService) GetMyPlaylists(ctx context.Context, userID string, params model.PlaylistCursorParams) (*model.PlaylistCursorResponse, error) {
-	//if params.CreatedBy == nil {
-	//	params.CreatedBy = &userID
-	//}
 	return s.GetPlaylistsWithCursor(ctx, params, &userID, "")
 }
 
@@ -791,7 +865,6 @@ func (s *playlistImplService) GetReelDetailForDashboard(ctx context.Context, vid
 		return nil, err
 	}
 
-	// Validate that the reel is available
 	if reelDetail.ApprovingStatus != model.ReelApprovingStatusApproved || reelDetail.Status != model.Published {
 		return nil, fmt.Errorf("reel is not available")
 	}

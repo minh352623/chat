@@ -2341,6 +2341,8 @@ definitions:
       description:
         maxLength: 500
         type: string
+      is_merged_platforms:
+        type: boolean
       name:
         maxLength: 100
         minLength: 1
@@ -4733,6 +4735,11 @@ paths:
         in: query
         name: sort
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       - collectionFormat: csv
         description: Tags filter
         in: query
@@ -4764,6 +4771,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -4781,6 +4793,42 @@ paths:
           schema:
             additionalProperties: true
             type: object
+      summary: Get playlist by ID
+      tags:
+      - playlists
+  /playlists/{id}/merge-platforms:
+    post:
+      description: Get a playlist by its ID
+      parameters:
+      - description: Playlist ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PlaylistResponse'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - bearerToken: []
       summary: Get playlist by ID
       tags:
       - playlists

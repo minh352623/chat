@@ -1105,7 +1105,7 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 		reelBaseInfo.Media = updatedMedia
 	}
 
-	apiKeys := getAPIFromReelTags(applicationInfo, reelBaseInfo.Tags)
+	apiKeys := reel.GetApiKeyFromReelTags(applicationInfo, reelBaseInfo.Tags)
 	reelBaseInfo.Platforms = apiKeys
 
 	if reelBaseInfo.Thumbnail.URL != "" && utils.IsImageURL(reelBaseInfo.Thumbnail.URL) {
@@ -1788,24 +1788,6 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 	return reelResponse, nil
 }
 
-func getAPIFromReelTags(apps []types.ApplicationDto, tags []string) []string {
-	mappedApplication := make(map[string]bool, len(apps))
-	var apiKeys []string
-	for _, appInfo := range apps {
-		appApiKey := fmt.Sprintf("#%s", appInfo.ApiKey)
-		if _, ok := mappedApplication[appApiKey]; !ok {
-			mappedApplication[appApiKey] = true
-		}
-	}
-	for _, reelTag := range tags {
-		if _, ok := mappedApplication[reelTag]; ok {
-			correctlyApiKey := strings.ReplaceAll(reelTag, "#", "")
-			apiKeys = append(apiKeys, correctlyApiKey)
-		}
-	}
-	return apiKeys
-}
-
 func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error) {
 	var (
 		wg               sync.WaitGroup
@@ -1895,6 +1877,28 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 	reelBaseInfo.ApprovingStatus = args.ApprovingStatus
 
 	return &reelBaseInfo, &newApproveRecord, nil
+}
+
+func (reel *reelHandlerServiceImpl) GetApiKeyFromReelTags(apps []types.ApplicationDto, tags []string) []string {
+	mappedApplication := make(map[string]bool, len(apps))
+	mappedApiKeys := make(map[string]bool)
+	var apiKeys []string
+	for _, appInfo := range apps {
+		if _, ok := mappedApplication[appInfo.ApiKey]; !ok {
+			mappedApplication[appInfo.ApiKey] = true
+		}
+	}
+	for _, reelTag := range tags {
+		correctlyApiKey := strings.ReplaceAll(reelTag, "#", "")
+		if _, isAdded := mappedApiKeys[correctlyApiKey]; !isAdded {
+			if _, ok := mappedApplication[correctlyApiKey]; ok {
+				apiKeys = append(apiKeys, correctlyApiKey)
+			}
+			mappedApiKeys[correctlyApiKey] = true
+		}
+	}
+
+	return apiKeys
 }
 
 func (reel *reelHandlerServiceImpl) ApprovingReelStatusWithNotify(ctx context.Context, userID string, args model.ApprovedReelStatusArgs, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelBaseInfo, error) {
@@ -2079,4 +2083,9 @@ func (reel *reelHandlerServiceImpl) DeleteReelComment(ctx context.Context, reelI
 	}
 
 	return nil
+}
+
+func (reel *reelHandlerServiceImpl) MergeReelPlatformsByIDs(ctx context.Context, reelIDs []string, platforms []string) error {
+	err := reel.reelRepo.UpdateReelPlatformsByIDs(ctx, reelIDs, platforms)
+	return err
 }

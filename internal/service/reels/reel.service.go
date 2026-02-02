@@ -3,6 +3,7 @@ package reels
 import (
 	"context"
 	"ecom/internal/model"
+	types2 "ecom/internal/service/application/types"
 	"ecom/internal/service/notification/types"
 	"ecom/internal/vo"
 
@@ -27,6 +28,7 @@ type (
 		CreateArticle(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKey string) (*model.ReelResponse, error)
 		CreateArticleForUser(ctx context.Context, owner model.JwtPayloadKc, args model.CreateArticleForUserArgs, apiKey string) (*model.ReelResponse, error)
 		ApprovingArticleStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error)
+		MergeReelPlatformsByIDs(ctx context.Context, reelIDs []string, platforms []string) error
 	}
 
 	IReelInfoService interface {
@@ -62,6 +64,7 @@ type (
 		MarkAllReelNotificationsAsRead(ctx context.Context, reelID string, userID string) (int64, error)
 		MigratePeerTubeVideosToMongo(ctx context.Context, apiKey string) (int, int, error)
 		PublishedReelForDashboard(ctx context.Context, reelID string) error
+		GetApiKeyFromReelTags(apps []types2.ApplicationDto, tags []string) []string
 	}
 
 	IReelCacheService interface {
