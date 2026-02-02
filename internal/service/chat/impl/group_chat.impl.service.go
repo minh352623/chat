@@ -1,0 +1,368 @@
+package impl
+
+import (
+	"context"
+	"ecom/global"
+	"ecom/internal/model"
+	"ecom/internal/repo"
+	"ecom/internal/service/chat"
+	"ecom/internal/vo"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"go.uber.org/zap"
+)
+
+type groupChatServiceImpl struct {
+	roomRepo      repo.IChatRoomRepository
+	roomUserRepo  repo.IChatRoomUserRepository
+	inviteRepo    repo.IChatRoomInviteRepository
+	baseInviteURL string
+}
+
+func NewGroupChatServiceImpl(
+	roomRepo repo.IChatRoomRepository,
+	roomUserRepo repo.IChatRoomUserRepository,
+	inviteRepo repo.IChatRoomInviteRepository,
+	baseInviteURL string,
+) chat.IGroupChatService {
+	return &groupChatServiceImpl{
+		roomRepo:      roomRepo,
+		roomUserRepo:  roomUserRepo,
+		inviteRepo:    inviteRepo,
+		baseInviteURL: baseInviteURL,
+	}
+}
+
+// Room management
+
+func (s *groupChatServiceImpl) CreateGroupRoom(ctx context.Context, req vo.CreateGroupRoomReq) (*model.ChatRoom, error) {
+	room := &model.ChatRoom{
+		ID:                uuid.New().String(),
+		Name:              req.Name,
+		Logo:              req.Logo,
+		ApiKey:            req.ApiKey,
+		OwnerID:           req.OwnerID,
+		RoomType:          model.RoomTypeGroup,
+		JoinMode:          req.JoinMode,
+		MessagePermission: req.MessagePermission,
+		Participants:      []string{req.OwnerID},
+		CreatedAt:         time.Now(),
+		UpdatedAt:         time.Now(),
+	}
+
+	createdRoom, err := s.roomRepo.CreateGroupRoom(room)
+	if err != nil {
+		global.Logger.Error("Failed to create group room", zap.Error(err))
+		return nil, err
+	}
+
+	// Create owner as member with Owner role
+	err = s.roomUserRepo.CreateChatRoomUserWithRole(
+		createdRoom.ID,
+		req.OwnerID,
+		req.ApiKey,
+		model.RoleOwner,
+		model.StatusActive,
+	)
+	if err != nil {
+		global.Logger.Error("Failed to create owner membership", zap.Error(err))
+		return nil, err
+	}
+
+	return createdRoom, nil
+}
+
+func (s *groupChatServiceImpl) GetGroupRoom(ctx context.Context, roomID string) (*model.ChatRoom, error) {
+	room, err := s.roomRepo.GetChatRoomByID(roomID)
+	if err != nil {
+		return nil, err
+	}
+	if room.RoomType != model.RoomTypeGroup {
+		return nil, errors.New("room is not a group room")
+	}
+	return room, nil
+}
+
+func (s *groupChatServiceImpl) UpdateRoomSettings(ctx context.Context, roomID string, userID string, joinMode int, messagePermission int) error {
+	room, err := s.roomRepo.GetChatRoomByID(roomID)
+	if err != nil {
+		return err
+	}
+
+	if room.OwnerID != userID {
+		return errors.New("only room owner can update settings")
+	}
+
+	return s.roomRepo.UpdateRoomSettings(roomID, joinMode, messagePermission)
+}
+
+func (s *groupChatServiceImpl) GetMyGroupRooms(ctx context.Context, userID string, apiKey string) ([]*model.ChatRoom, error) {
+	return s.roomRepo.GetRoomsByOwner(userID, apiKey)
+}
+
+// Invite management
+
+func (s *groupChatServiceImpl) GenerateInviteLink(ctx context.Context, roomID string, userID string, maxUses int, expiresInDays int) (*model.ChatRoomInvite, string, error) {
+	room, err := s.roomRepo.GetChatRoomByID(roomID)
+	if err != nil {
+		return nil, "", err
+	}
+
+	// Only owner or admin can generate invite links
+	role, err := s.roomUserRepo.GetMemberRole(roomID, userID)
+	if err != nil {
+		return nil, "", errors.New("user is not a member of this room")
+	}
+	if role != model.RoleOwner && role != model.RoleAdmin {
+		return nil, "", errors.New("only owner or admin can generate invite links")
+	}
+
+	var expiresAt *time.Time
+	if expiresInDays > 0 {
+		t := time.Now().AddDate(0, 0, expiresInDays)
+		expiresAt = &t
+	}
+
+	invite := &model.ChatRoomInvite{
+		RoomID:    roomID,
+		CreatedBy: userID,
+		MaxUses:   maxUses,
+		ExpiresAt: expiresAt,
+	}
+
+	createdInvite, err := s.inviteRepo.Create(invite)
+	if err != nil {
+		return nil, "", err
+	}
+
+	inviteLink := fmt.Sprintf("%s/join/%s", s.baseInviteURL, createdInvite.InviteCode)
+
+	global.Logger.Info("Generated invite link",
+		zap.String("room_id", roomID),
+		zap.String("invite_code", createdInvite.InviteCode),
+		zap.String("room_name", room.Name),
+	)
+
+	return createdInvite, inviteLink, nil
+}
+
+func (s *groupChatServiceImpl) GetInvitesByRoom(ctx context.Context, roomID string, userID string) ([]*model.ChatRoomInvite, error) {
+	// Check if user is owner or admin
+	role, err := s.roomUserRepo.GetMemberRole(roomID, userID)
+	if err != nil {
+		return nil, errors.New("user is not a member of this room")
+	}
+	if role != model.RoleOwner && role != model.RoleAdmin {
+		return nil, errors.New("only owner or admin can view invite links")
+	}
+
+	return s.inviteRepo.GetByRoomID(roomID)
+}
+
+func (s *groupChatServiceImpl) DisableInvite(ctx context.Context, inviteCode string, userID string) error {
+	invite, err := s.inviteRepo.GetByCode(inviteCode)
+	if err != nil {
+		return err
+	}
+
+	// Check if user is owner or admin of the room
+	role, err := s.roomUserRepo.GetMemberRole(invite.RoomID, userID)
+	if err != nil {
+		return errors.New("user is not a member of this room")
+	}
+	if role != model.RoleOwner && role != model.RoleAdmin {
+		return errors.New("only owner or admin can disable invite links")
+	}
+
+	return s.inviteRepo.Disable(inviteCode)
+}
+
+// Join flow
+
+func (s *groupChatServiceImpl) JoinByInviteCode(ctx context.Context, inviteCode string, userID string, apiKey string) (*model.ChatRoom, string, error) {
+	invite, err := s.inviteRepo.GetByCode(inviteCode)
+	if err != nil {
+		return nil, "", fmt.Errorf("invalid or expired invite code: %w", err)
+	}
+
+	room, err := s.roomRepo.GetChatRoomByID(invite.RoomID)
+	if err != nil {
+		return nil, "", err
+	}
+
+	// Check if user is already a member
+	existingMember, _ := s.roomUserRepo.GetChatRoomUserByRoomIDAndUserID(invite.RoomID, userID, apiKey)
+	if existingMember != nil {
+		if existingMember.Status == model.StatusActive {
+			return room, "already_joined", nil
+		}
+		if existingMember.Status == model.StatusPending {
+			return room, "pending", nil
+		}
+		// If kicked or left, allow rejoin
+	}
+
+	// Increment invite usage
+	if err := s.inviteRepo.IncrementUsedCount(inviteCode); err != nil {
+		global.Logger.Error("Failed to increment invite usage", zap.Error(err))
+	}
+
+	// Determine join status based on room settings
+	var status int
+	var statusStr string
+
+	if room.JoinMode == model.JoinModeAuto {
+		status = model.StatusActive
+		statusStr = "joined"
+		// Add to participants
+		if err := s.roomRepo.AddParticipant(room.ID, userID); err != nil {
+			global.Logger.Error("Failed to add participant", zap.Error(err))
+		}
+	} else {
+		status = model.StatusPending
+		statusStr = "pending"
+	}
+
+	// Create or update member record
+	if existingMember != nil {
+		err = s.roomUserRepo.UpdateMemberStatus(invite.RoomID, userID, status)
+	} else {
+		err = s.roomUserRepo.CreateChatRoomUserWithRole(
+			invite.RoomID,
+			userID,
+			apiKey,
+			model.RoleMember,
+			status,
+		)
+	}
+
+	if err != nil {
+		return nil, "", err
+	}
+
+	return room, statusStr, nil
+}
+
+// Member management
+
+func (s *groupChatServiceImpl) GetPendingMembers(ctx context.Context, roomID string, userID string) ([]*model.ChatRoomUser, error) {
+	room, err := s.roomRepo.GetChatRoomByID(roomID)
+	if err != nil {
+		return nil, err
+	}
+
+	if room.OwnerID != userID {
+		return nil, errors.New("only room owner can view pending members")
+	}
+
+	return s.roomUserRepo.GetPendingMembers(roomID)
+}
+
+func (s *groupChatServiceImpl) ApproveMember(ctx context.Context, roomID string, ownerID string, memberID string) error {
+	room, err := s.roomRepo.GetChatRoomByID(roomID)
+	if err != nil {
+		return err
+	}
+
+	if room.OwnerID != ownerID {
+		return errors.New("only room owner can approve members")
+	}
+
+	// Check member status
+	status, err := s.roomUserRepo.GetMemberStatus(roomID, memberID)
+	if err != nil {
+		return errors.New("member not found")
+	}
+	if status != model.StatusPending {
+		return errors.New("member is not pending approval")
+	}
+
+	// Update status to Active
+	if err := s.roomUserRepo.UpdateMemberStatus(roomID, memberID, model.StatusActive); err != nil {
+		return err
+	}
+
+	// Add to participants
+	return s.roomRepo.AddParticipant(roomID, memberID)
+}
+
+func (s *groupChatServiceImpl) RejectMember(ctx context.Context, roomID string, ownerID string, memberID string) error {
+	room, err := s.roomRepo.GetChatRoomByID(roomID)
+	if err != nil {
+		return err
+	}
+
+	if room.OwnerID != ownerID {
+		return errors.New("only room owner can reject members")
+	}
+
+	// Delete the pending member record
+	return s.roomUserRepo.DeleteMember(roomID, memberID)
+}
+
+func (s *groupChatServiceImpl) KickMember(ctx context.Context, roomID string, ownerID string, memberID string) error {
+	room, err := s.roomRepo.GetChatRoomByID(roomID)
+	if err != nil {
+		return err
+	}
+
+	if room.OwnerID != ownerID {
+		return errors.New("only room owner can kick members")
+	}
+
+	if memberID == ownerID {
+		return errors.New("owner cannot kick themselves")
+	}
+
+	// Update status to Kicked
+	if err := s.roomUserRepo.UpdateMemberStatus(roomID, memberID, model.StatusKicked); err != nil {
+		return err
+	}
+
+	// Remove from participants
+	return s.roomRepo.RemoveParticipant(roomID, memberID)
+}
+
+func (s *groupChatServiceImpl) LeaveRoom(ctx context.Context, roomID string, userID string) error {
+	room, err := s.roomRepo.GetChatRoomByID(roomID)
+	if err != nil {
+		return err
+	}
+
+	if room.OwnerID == userID {
+		return errors.New("owner cannot leave the room, transfer ownership first or delete the room")
+	}
+
+	// Update status to Left
+	if err := s.roomUserRepo.UpdateMemberStatus(roomID, userID, model.StatusLeft); err != nil {
+		return err
+	}
+
+	// Remove from participants
+	return s.roomRepo.RemoveParticipant(roomID, userID)
+}
+
+// Permission check
+
+func (s *groupChatServiceImpl) CanUserSendMessage(ctx context.Context, roomID string, userID string) (bool, error) {
+	room, err := s.roomRepo.GetChatRoomByID(roomID)
+	if err != nil {
+		return false, err
+	}
+
+	// Check if user is active member
+	status, err := s.roomUserRepo.GetMemberStatus(roomID, userID)
+	if err != nil || status != model.StatusActive {
+		return false, errors.New("user is not an active member of this room")
+	}
+
+	// Check message permission
+	if room.MessagePermission == model.MessagePermissionOwnerOnly {
+		return room.OwnerID == userID, nil
+	}
+
+	return true, nil
+}
