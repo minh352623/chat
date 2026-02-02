@@ -60,6 +60,13 @@ func (c *chatHandleImpl) SendMessage(ctx context.Context, data vo.SendMessageReq
 		return errors.New("user not in room chat")
 	}
 
+	// Check message permission for group rooms
+	if roomChat.RoomType == model.RoomTypeGroup && roomChat.MessagePermission == model.MessagePermissionOwnerOnly {
+		if roomChat.OwnerID != data.UserID {
+			return errors.New("only room owner can send messages in this group")
+		}
+	}
+
 	subject := fmt.Sprintf("chat.room.%s", data.RoomChatID)
 	// errSend := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
 	// 	"channel": "user:" + data.UserID,

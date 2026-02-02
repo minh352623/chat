@@ -126,3 +126,63 @@ type GetOrCreateChatRoomReq struct {
 	Logo         string   `json:"logo" binding:"omitempty"`
 	ApiKey       string   `json:"api_key" binding:"omitempty"`
 }
+
+// Group Chat VOs
+
+type CreateGroupRoomReq struct {
+	Name              string `json:"name" binding:"required"`
+	Logo              string `json:"logo" binding:"omitempty"`
+	ApiKey            string `json:"api_key" binding:"omitempty"`
+	JoinMode          int    `json:"join_mode" binding:"omitempty"`          // 0=Auto, 1=Approval
+	MessagePermission int    `json:"message_permission" binding:"omitempty"` // 0=All, 1=OwnerOnly
+	OwnerID           string `json:"owner_id" binding:"omitempty" swaggerignore:"true"`
+}
+
+type CreateGroupRoomRes struct {
+	Room       *model.ChatRoom `json:"room"`
+	InviteLink string          `json:"invite_link"`
+	InviteCode string          `json:"invite_code"`
+}
+
+type UpdateRoomSettingsReq struct {
+	JoinMode          int `json:"join_mode" binding:"omitempty"`
+	MessagePermission int `json:"message_permission" binding:"omitempty"`
+}
+
+type GenerateInviteLinkReq struct {
+	MaxUses       int `json:"max_uses" binding:"omitempty"`        // 0 = unlimited
+	ExpiresInDays int `json:"expires_in_days" binding:"omitempty"` // 0 = never expire
+}
+
+type GenerateInviteLinkRes struct {
+	InviteCode string                `json:"invite_code"`
+	InviteLink string                `json:"invite_link"`
+	Invite     *model.ChatRoomInvite `json:"invite"`
+}
+
+type JoinByInviteCodeRes struct {
+	Room    *model.ChatRoom `json:"room"`
+	Status  string          `json:"status"` // "joined" or "pending"
+	Message string          `json:"message"`
+}
+
+type GroupRoomMemberRes struct {
+	UserID   string    `json:"user_id"`
+	Role     int       `json:"role"`
+	Status   int       `json:"status"`
+	JoinedAt time.Time `json:"joined_at"`
+	Name     string    `json:"name,omitempty"`
+	Avatar   string    `json:"avatar,omitempty"`
+}
+
+type ApproveMemberReq struct {
+	MemberID string `json:"member_id" binding:"required"`
+}
+
+type GetGroupRoomRes struct {
+	Room         *model.ChatRoom       `json:"room"`
+	Members      []*GroupRoomMemberRes `json:"members"`
+	PendingCount int                   `json:"pending_count"`
+	IsOwner      bool                  `json:"is_owner"`
+	UserRole     int                   `json:"user_role"`
+}

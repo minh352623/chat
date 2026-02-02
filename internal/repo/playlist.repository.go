@@ -9,6 +9,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"golang.org/x/sync/errgroup"
 )
 
 const (
@@ -84,44 +85,30 @@ func (r *playlistRepository) GetPlaylistByID(ctx context.Context, playlistID str
 		return model.Playlist{}, err
 	}
 
-	type playlistResult struct {
+	var (
 		playlist model.Playlist
-		err      error
-	}
+		stats    model.PlaylistStats
+	)
 
-	type statsResult struct {
-		stats model.PlaylistStats
-	}
-
-	playlistCh := make(chan playlistResult, 1)
-	statsCh := make(chan statsResult, 1)
+	g, ctx := errgroup.WithContext(ctx)
 
 	// Fetch playlist
-	go func() {
-		var playlist model.Playlist
-		err := r.db.Collection(playlistCollection).FindOne(ctx, bson.M{"_id": objectID}).Decode(&playlist)
-		playlistCh <- playlistResult{playlist: playlist, err: err}
-	}()
+	g.Go(func() error {
+		return r.db.Collection(playlistCollection).FindOne(ctx, bson.M{"_id": objectID}).Decode(&playlist)
+	})
 
 	// Fetch stats (may not exist for new playlists)
-	go func() {
-		var stats model.PlaylistStats
-		_ = r.db.Collection(playlistStatsCollection).FindOne(ctx, bson.M{"playlist_id": objectID}).Decode(&stats)
-		statsCh <- statsResult{stats: stats}
-	}()
+	g.Go(func() error {
+		return r.db.Collection(playlistStatsCollection).FindOne(ctx, bson.M{"playlist_id": objectID}).Decode(&stats)
+	})
 
-	// Wait for results
-	playlistRes := <-playlistCh
-	statsRes := <-statsCh
-
-	if playlistRes.err != nil {
-		return model.Playlist{}, playlistRes.err
+	if err := g.Wait(); err != nil {
+		return model.Playlist{}, err
 	}
 
-	// Apply stats if found (otherwise keep default values)
-	playlist := playlistRes.playlist
-	playlist.TotalViews = statsRes.stats.TotalViews
-	playlist.TotalLikes = statsRes.stats.TotalLikes
+	// Apply stats
+	playlist.TotalViews = stats.TotalViews
+	playlist.TotalLikes = stats.TotalLikes
 
 	return playlist, nil
 }

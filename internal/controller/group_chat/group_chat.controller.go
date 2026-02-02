@@ -1,0 +1,444 @@
+package groupchat
+
+import (
+	"ecom/internal/model"
+	"ecom/internal/service/chat"
+	"ecom/internal/utils/auth"
+	"ecom/internal/vo"
+	"ecom/pkg/response"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+)
+
+var GroupChat = new(GroupChatController)
+
+type GroupChatController struct{}
+
+// @Summary Create a new group chat room
+// @Description Create a new group chat room with the current user as owner
+// @Tags Group Chat
+// @Accept json
+// @Produce json
+// @Param body body vo.CreateGroupRoomReq true "Create group room request"
+// @Success 201 {object} vo.CreateGroupRoomRes
+// @Router /api/chat/groups [post]
+// @Security bearerToken
+func (c *GroupChatController) CreateGroupRoom(ctx *gin.Context) {
+	var req vo.CreateGroupRoomReq
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	req.OwnerID = userInfo.Sub.String()
+
+	room, err := chat.GroupChatService().CreateGroupRoom(ctx, req)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	// Generate initial invite link
+	invite, inviteLink, err := chat.GroupChatService().GenerateInviteLink(ctx, room.ID, req.OwnerID, 0, 0)
+	if err != nil {
+		// Room created but failed to generate invite - still return success
+		response.SuccessResponse(ctx, http.StatusCreated, vo.CreateGroupRoomRes{
+			Room:       room,
+			InviteLink: "",
+			InviteCode: "",
+		})
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusCreated, vo.CreateGroupRoomRes{
+		Room:       room,
+		InviteLink: inviteLink,
+		InviteCode: invite.InviteCode,
+	})
+}
+
+// @Summary Get group room details
+// @Description Get detailed information about a group chat room
+// @Tags Group Chat
+// @Accept json
+// @Produce json
+// @Param id path string true "Room ID"
+// @Success 200 {object} vo.GetGroupRoomRes
+// @Router /api/chat/groups/{id} [get]
+// @Security bearerToken
+func (c *GroupChatController) GetGroupRoom(ctx *gin.Context) {
+	roomID := ctx.Param("id")
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	userID := userInfo.Sub.String()
+
+	room, err := chat.GroupChatService().GetGroupRoom(ctx, roomID)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusNotFound, err.Error())
+		return
+	}
+
+	// Check if user can send messages (permission check)
+	canSend, _ := chat.GroupChatService().CanUserSendMessage(ctx, roomID, userID)
+
+	// Get pending count for owner
+	var pendingCount int
+	if room.OwnerID == userID {
+		pending, _ := chat.GroupChatService().GetPendingMembers(ctx, roomID, userID)
+		pendingCount = len(pending)
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, vo.GetGroupRoomRes{
+		Room:         room,
+		PendingCount: pendingCount,
+		IsOwner:      room.OwnerID == userID,
+		UserRole: func() int {
+			if room.OwnerID == userID {
+				return model.RoleOwner
+			}
+			if canSend {
+				return model.RoleMember
+			}
+			return -1
+		}(),
+	})
+}
+
+// @Summary Update group room settings
+// @Description Update join mode and message permission settings
+// @Tags Group Chat
+// @Accept json
+// @Produce json
+// @Param id path string true "Room ID"
+// @Param body body vo.UpdateRoomSettingsReq true "Settings to update"
+// @Success 200 {object} map[string]string
+// @Router /api/chat/groups/{id}/settings [put]
+// @Security bearerToken
+func (c *GroupChatController) UpdateRoomSettings(ctx *gin.Context) {
+	roomID := ctx.Param("id")
+	var req vo.UpdateRoomSettingsReq
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	err = chat.GroupChatService().UpdateRoomSettings(ctx, roomID, userInfo.Sub.String(), req.JoinMode, req.MessagePermission)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusForbidden, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, map[string]string{"message": "Settings updated"})
+}
+
+// @Summary Generate invite link
+// @Description Generate a new invite link for the group room
+// @Tags Group Chat
+// @Accept json
+// @Produce json
+// @Param id path string true "Room ID"
+// @Param body body vo.GenerateInviteLinkReq true "Invite options"
+// @Success 201 {object} vo.GenerateInviteLinkRes
+// @Router /api/chat/groups/{id}/invite [post]
+// @Security bearerToken
+func (c *GroupChatController) GenerateInviteLink(ctx *gin.Context) {
+	roomID := ctx.Param("id")
+	var req vo.GenerateInviteLinkReq
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	invite, inviteLink, err := chat.GroupChatService().GenerateInviteLink(ctx, roomID, userInfo.Sub.String(), req.MaxUses, req.ExpiresInDays)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusForbidden, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusCreated, vo.GenerateInviteLinkRes{
+		InviteCode: invite.InviteCode,
+		InviteLink: inviteLink,
+		Invite:     invite,
+	})
+}
+
+// @Summary Get room invite links
+// @Description Get all invite links for the group room
+// @Tags Group Chat
+// @Accept json
+// @Produce json
+// @Param id path string true "Room ID"
+// @Success 200 {array} model.ChatRoomInvite
+// @Router /api/chat/groups/{id}/invites [get]
+// @Security bearerToken
+func (c *GroupChatController) GetRoomInvites(ctx *gin.Context) {
+	roomID := ctx.Param("id")
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	invites, err := chat.GroupChatService().GetInvitesByRoom(ctx, roomID, userInfo.Sub.String())
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusForbidden, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, invites)
+}
+
+// @Summary Disable invite link
+// @Description Disable an invite link
+// @Tags Group Chat
+// @Accept json
+// @Produce json
+// @Param code path string true "Invite code"
+// @Success 200 {object} map[string]string
+// @Router /api/chat/invites/{code} [delete]
+// @Security bearerToken
+func (c *GroupChatController) DisableInvite(ctx *gin.Context) {
+	code := ctx.Param("code")
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	err = chat.GroupChatService().DisableInvite(ctx, code, userInfo.Sub.String())
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusForbidden, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, map[string]string{"message": "Invite disabled"})
+}
+
+// @Summary Join group by invite code
+// @Description Join a group chat room using an invite code
+// @Tags Group Chat
+// @Accept json
+// @Produce json
+// @Param code path string true "Invite code"
+// @Param api_key query string false "API key"
+// @Success 200 {object} vo.JoinByInviteCodeRes
+// @Router /api/chat/join/{code} [post]
+// @Security bearerToken
+func (c *GroupChatController) JoinByInviteCode(ctx *gin.Context) {
+	code := ctx.Param("code")
+	apiKey := ctx.Query("api_key")
+
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	room, status, err := chat.GroupChatService().JoinByInviteCode(ctx, code, userInfo.Sub.String(), apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	var message string
+	switch status {
+	case "joined":
+		message = "Đã tham gia nhóm thành công"
+	case "pending":
+		message = "Yêu cầu tham gia đã được gửi, đang chờ phê duyệt"
+	case "already_joined":
+		message = "Bạn đã là thành viên của nhóm này"
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, vo.JoinByInviteCodeRes{
+		Room:    room,
+		Status:  status,
+		Message: message,
+	})
+}
+
+// @Summary Get pending members
+// @Description Get list of members waiting for approval
+// @Tags Group Chat
+// @Accept json
+// @Produce json
+// @Param id path string true "Room ID"
+// @Success 200 {array} model.ChatRoomUser
+// @Router /api/chat/groups/{id}/pending [get]
+// @Security bearerToken
+func (c *GroupChatController) GetPendingMembers(ctx *gin.Context) {
+	roomID := ctx.Param("id")
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	members, err := chat.GroupChatService().GetPendingMembers(ctx, roomID, userInfo.Sub.String())
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusForbidden, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, members)
+}
+
+// @Summary Approve member
+// @Description Approve a pending member to join the group
+// @Tags Group Chat
+// @Accept json
+// @Produce json
+// @Param id path string true "Room ID"
+// @Param user_id path string true "User ID to approve"
+// @Success 200 {object} map[string]string
+// @Router /api/chat/groups/{id}/approve/{user_id} [post]
+// @Security bearerToken
+func (c *GroupChatController) ApproveMember(ctx *gin.Context) {
+	roomID := ctx.Param("id")
+	memberID := ctx.Param("user_id")
+
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	err = chat.GroupChatService().ApproveMember(ctx, roomID, userInfo.Sub.String(), memberID)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusForbidden, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, map[string]string{"message": "Member approved"})
+}
+
+// @Summary Reject member
+// @Description Reject a pending member request
+// @Tags Group Chat
+// @Accept json
+// @Produce json
+// @Param id path string true "Room ID"
+// @Param user_id path string true "User ID to reject"
+// @Success 200 {object} map[string]string
+// @Router /api/chat/groups/{id}/reject/{user_id} [post]
+// @Security bearerToken
+func (c *GroupChatController) RejectMember(ctx *gin.Context) {
+	roomID := ctx.Param("id")
+	memberID := ctx.Param("user_id")
+
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	err = chat.GroupChatService().RejectMember(ctx, roomID, userInfo.Sub.String(), memberID)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusForbidden, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, map[string]string{"message": "Member rejected"})
+}
+
+// @Summary Kick member
+// @Description Remove a member from the group
+// @Tags Group Chat
+// @Accept json
+// @Produce json
+// @Param id path string true "Room ID"
+// @Param user_id path string true "User ID to kick"
+// @Success 200 {object} map[string]string
+// @Router /api/chat/groups/{id}/kick/{user_id} [post]
+// @Security bearerToken
+func (c *GroupChatController) KickMember(ctx *gin.Context) {
+	roomID := ctx.Param("id")
+	memberID := ctx.Param("user_id")
+
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	err = chat.GroupChatService().KickMember(ctx, roomID, userInfo.Sub.String(), memberID)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusForbidden, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, map[string]string{"message": "Member kicked"})
+}
+
+// @Summary Leave group
+// @Description Leave a group chat room
+// @Tags Group Chat
+// @Accept json
+// @Produce json
+// @Param id path string true "Room ID"
+// @Success 200 {object} map[string]string
+// @Router /api/chat/groups/{id}/leave [post]
+// @Security bearerToken
+func (c *GroupChatController) LeaveRoom(ctx *gin.Context) {
+	roomID := ctx.Param("id")
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	err = chat.GroupChatService().LeaveRoom(ctx, roomID, userInfo.Sub.String())
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusForbidden, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, map[string]string{"message": "Left the group"})
+}
+
+// @Summary Get my group rooms
+// @Description Get all group rooms owned by the current user
+// @Tags Group Chat
+// @Accept json
+// @Produce json
+// @Param api_key query string false "API key"
+// @Success 200 {array} model.ChatRoom
+// @Router /api/chat/groups/my [get]
+// @Security bearerToken
+func (c *GroupChatController) GetMyGroupRooms(ctx *gin.Context) {
+	apiKey := ctx.Query("api_key")
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	rooms, err := chat.GroupChatService().GetMyGroupRooms(ctx, userInfo.Sub.String(), apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, rooms)
+}
