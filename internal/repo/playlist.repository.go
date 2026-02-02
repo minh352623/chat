@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 	"ecom/internal/model"
+	"fmt"
 	"sync"
 	"time"
 
@@ -75,6 +76,12 @@ func (r *playlistRepository) CreatePlaylist(ctx context.Context, playlist model.
 		return model.Playlist{}, err
 	}
 
+	r.IncPlaylistStats(ctx, playlist.ID.Hex(), bson.M{
+		"VideoCount": 0,
+		"TotalViews": 0,
+		"TotalLikes": 0,
+	})
+
 	return playlist, nil
 }
 
@@ -101,6 +108,8 @@ func (r *playlistRepository) GetPlaylistByID(ctx context.Context, playlistID str
 	g.Go(func() error {
 		return r.db.Collection(playlistStatsCollection).FindOne(ctx, bson.M{"playlist_id": objectID}).Decode(&stats)
 	})
+
+	fmt.Print(playlist.CreatedBy, stats.PlaylistID)
 
 	if err := g.Wait(); err != nil {
 		return model.Playlist{}, err
