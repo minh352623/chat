@@ -207,7 +207,7 @@ func (s *playlistImplService) GetPlaylistByID(ctx context.Context, playlistID st
 }
 
 // UpdatePlaylist updates a playlist
-func (s *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID string, userID string, args model.UpdatePlaylistArgs) (*model.PlaylistResponse, error) {
+func (s *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID string, userID string, args model.UpdatePlaylistArgs) (*model.PlaylistWithVideos, error) {
 	playlist, err := s.playlistRepo.GetPlaylistByID(ctx, playlistID)
 	if err != nil {
 		return nil, err
@@ -308,7 +308,7 @@ func (s *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID str
 		}
 	}
 
-	updatedPlaylist, err := s.GetPlaylistByID(ctx, playlistID, &userID, "")
+	updatedPlaylist, err := s.GetPlaylistVideosDetail(ctx, playlistID, userID)
 	if err != nil {
 		return nil, err
 	}

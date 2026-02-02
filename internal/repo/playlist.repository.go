@@ -120,7 +120,6 @@ func (r *playlistRepository) GetPlaylistByID(ctx context.Context, playlistID str
 
 	// Apply stats if found (otherwise keep default values)
 	playlist := playlistRes.playlist
-	playlist.VideoCount = int(statsRes.stats.VideoCount)
 	playlist.TotalViews = statsRes.stats.TotalViews
 	playlist.TotalLikes = statsRes.stats.TotalLikes
 
