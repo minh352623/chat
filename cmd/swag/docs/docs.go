@@ -12233,6 +12233,9 @@ const docTemplate = `{
                 "content": {
                     "type": "string"
                 },
+                "crawler_id": {
+                    "type": "string"
+                },
                 "description": {
                     "type": "string"
                 },
@@ -12441,6 +12444,9 @@ const docTemplate = `{
                     }
                 },
                 "content": {
+                    "type": "string"
+                },
+                "crawler_id": {
                     "type": "string"
                 },
                 "description": {
@@ -14076,6 +14082,9 @@ const docTemplate = `{
                 "content": {
                     "type": "string"
                 },
+                "crawler_id": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -14298,6 +14307,9 @@ const docTemplate = `{
                     }
                 },
                 "content": {
+                    "type": "string"
+                },
+                "crawler_id": {
                     "type": "string"
                 },
                 "created_at": {

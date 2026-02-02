@@ -583,6 +583,8 @@ definitions:
         type: array
       content:
         type: string
+      crawler_id:
+        type: string
       description:
         type: string
       is_allow_comment:
@@ -722,6 +724,8 @@ definitions:
           type: string
         type: array
       content:
+        type: string
+      crawler_id:
         type: string
       description:
         type: string
@@ -1835,6 +1839,8 @@ definitions:
         type: array
       content:
         type: string
+      crawler_id:
+        type: string
       created_at:
         type: string
       description:
@@ -1982,6 +1988,8 @@ definitions:
           type: string
         type: array
       content:
+        type: string
+      crawler_id:
         type: string
       created_at:
         type: string

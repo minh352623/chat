@@ -514,6 +514,10 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		ApprovingStatus:    model.ReelApprovingStatusPending,
 	}
 
+	if args.CrawlerID != nil {
+		reelBaseInfo.CrawlerID = args.CrawlerID
+	}
+
 	ptStatus := model.PTPrivate
 
 	baseReq := model.PeerTubeBaseVideoUploadRequest{

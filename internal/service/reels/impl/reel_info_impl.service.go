@@ -303,7 +303,7 @@ func (reel *reelInfoServiceImpl) StatsOverview(ctx context.Context) (*model.Stat
 	}, nil
 }
 
-func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period string) (*model.ContentMetrics, error) {
+func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period string, userID string) (*model.ContentMetrics, error) {
 	var (
 		totalVideos    int64
 		totalArticles  int64
@@ -330,27 +330,27 @@ func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period s
 
 	go func() {
 		defer wg.Done()
-		totalScheduled, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.ReelScheduleStatusPending), startDate, endDate)
+		totalScheduled, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.ReelScheduleStatusPending), startDate, endDate, userID)
 	}()
 
 	go func() {
 		defer wg.Done()
-		totalDraft, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Draft), startDate, endDate)
+		totalDraft, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Draft), startDate, endDate, userID)
 	}()
 
 	go func() {
 		defer wg.Done()
-		totalPublished, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Published), startDate, endDate)
+		totalPublished, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Published), startDate, endDate, userID)
 	}()
 
 	go func() {
 		defer wg.Done()
-		totalRejected, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Rejected), startDate, endDate)
+		totalRejected, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Rejected), startDate, endDate, userID)
 	}()
 
 	go func() {
 		defer wg.Done()
-		totalPending, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Pending), startDate, endDate)
+		totalPending, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Pending), startDate, endDate, userID)
 	}()
 
 	wg.Wait()
