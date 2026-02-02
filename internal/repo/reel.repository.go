@@ -1465,10 +1465,6 @@ func (reel *reelRepository) CountReelsByStatus(ctx context.Context, status strin
 			filter["approving_status"] = model.ReelApprovingStatusPending
 			filter["owner_id"] = userID
 			return reel.db.Collection(pendingReelCollection).CountDocuments(ctx, filter)
-		case string(model.ReelApprovingStatusScheduled):
-			filter["status"] = model.ReelScheduleStatusPending
-			filter["created_by"] = userID
-			return reel.db.Collection(reelScheduleCollection).CountDocuments(ctx, filter)
 		case string(model.Rejected):
 			filter["approving_status"] = model.Rejected
 			filter["owner_id"] = userID
@@ -1478,6 +1474,15 @@ func (reel *reelRepository) CountReelsByStatus(ctx context.Context, status strin
 			filter["status"] = model.Private
 			filter["owner_id"] = userID
 			return reel.db.Collection(pendingReelCollection).CountDocuments(ctx, filter)
+		default:
+			break
+		}
+
+		switch status {
+		case string(model.ReelScheduleStatusPending):
+			filter["status"] = model.ReelScheduleStatusPending
+			filter["created_by"] = userID
+			return reel.db.Collection(reelScheduleCollection).CountDocuments(ctx, filter)
 		default:
 			break
 		}
