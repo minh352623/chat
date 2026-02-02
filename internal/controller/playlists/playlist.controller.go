@@ -331,6 +331,7 @@ func (c *PlaylistController) GetPlaylistsWithCursor(ctx *gin.Context) {
 // @Param visibility query string false "Playlist visibility"
 // @Param search query string false "Search term"
 // @Param sort query string false "Sort field"
+// @Param sorted query string false "Sorted field"
 // @Param tags query []string false "Tags filter"
 // @Success 200 {object} model.PlaylistCursorResponse
 // @Failure 401 {object} map[string]interface{}
@@ -365,6 +366,10 @@ func (c *PlaylistController) GetMyPlaylists(ctx *gin.Context) {
 
 	if sort := ctx.Query("sort"); sort != "" {
 		params.Sort = &sort
+	}
+
+	if sorted := ctx.Query("sorted"); sorted != "" {
+		params.Sorted = &sorted
 	}
 
 	if tags := ctx.QueryArray("tags"); len(tags) > 0 {

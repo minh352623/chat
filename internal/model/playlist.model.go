@@ -132,6 +132,7 @@ type PlaylistCursorParams struct {
 	Visibility *PlaylistVisibility `form:"visibility" json:"visibility,omitempty"`
 	Search     *string             `form:"search" json:"search,omitempty"`
 	Sort       *string             `form:"sort" json:"sort,omitempty"`
+	Sorted     *string             `form:"sorted" json:"sorted,omitempty"`
 	Tags       []string            `form:"tags" json:"tags,omitempty"`
 }
 

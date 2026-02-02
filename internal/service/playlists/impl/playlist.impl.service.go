@@ -207,7 +207,7 @@ func (s *playlistImplService) GetPlaylistByID(ctx context.Context, playlistID st
 }
 
 // UpdatePlaylist updates a playlist
-func (s *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID string, userID string, args model.UpdatePlaylistArgs) (*model.PlaylistResponse, error) {
+func (s *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID string, userID string, args model.UpdatePlaylistArgs) (*model.PlaylistWithVideos, error) {
 	playlist, err := s.playlistRepo.GetPlaylistByID(ctx, playlistID)
 	if err != nil {
 		return nil, err
@@ -308,12 +308,12 @@ func (s *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID str
 		}
 	}
 
-	updatedPlaylist, err := s.playlistRepo.GetPlaylistByID(ctx, playlistID)
+	updatedPlaylist, err := s.GetPlaylistVideosDetail(ctx, playlistID, userID)
 	if err != nil {
 		return nil, err
 	}
 
-	return s.playlistMapper.BuildPlaylistResponse(ctx, updatedPlaylist, userID, "", s.userService)
+	return updatedPlaylist, nil
 }
 
 // DeletePlaylist deletes a playlist
@@ -404,11 +404,18 @@ func (s *playlistImplService) GetPlaylistsWithCursor(ctx context.Context, params
 	opts := options.Find().
 		SetLimit(int64(limit + 1))
 
+	sorted := -1
+
+	if params.Sorted != nil {
+		if *params.Sorted == string(model.ReelSortedASC) {
+			sorted = 1
+		}
+	}
+
 	if params.Sort != nil && *params.Sort != "" {
-		sortOrder := -1
-		opts.SetSort(bson.M{*params.Sort: sortOrder})
+		opts.SetSort(bson.M{*params.Sort: sorted})
 	} else {
-		opts.SetSort(bson.M{"updated_at": -1})
+		opts.SetSort(bson.M{"updated_at": sorted})
 	}
 
 	playlistsData, err := s.playlistRepo.FindPlaylistsWithCursor(ctx, filter, opts)

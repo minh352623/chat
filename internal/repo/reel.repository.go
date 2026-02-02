@@ -75,7 +75,7 @@ type IReelRepository interface {
 	FindReelSchedules(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelSchedule, error)
 	CountReelSchedules(ctx context.Context, filter bson.M) (int64, error)
 	UpdateReelImportSchedule(ctx context.Context, scheduleID bson.ObjectID, update bson.M) error
-	UpdatePendingReelStatusForDashboard(ctx context.Context, reelTmpID string, reelBaseInfo model.ReelBaseInfo) error
+	UpdatePendingReelForDashboard(ctx context.Context, reelTmpID string, reelBaseInfo model.ReelBaseInfo) error
 	CreateReelBaseInfoPendingRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo) (model.ReelBaseInfo, error)
 	FindReelScheduleByReelID(ctx context.Context, reelID string) (model.ReelSchedule, error)
 
@@ -122,7 +122,7 @@ func (reel *reelRepository) CreateReelBaseInfoPendingRecord(ctx context.Context,
 	return reelBaseInfo, nil
 }
 
-func (reel *reelRepository) UpdatePendingReelStatusForDashboard(ctx context.Context, reelTmpID string, reelBaseInfo model.ReelBaseInfo) error {
+func (reel *reelRepository) UpdatePendingReelForDashboard(ctx context.Context, reelTmpID string, reelBaseInfo model.ReelBaseInfo) error {
 	reelBaseInfo.ID = reelTmpID
 	result, err := reel.db.Collection(pendingReelCollection).UpdateOne(
 		ctx,
