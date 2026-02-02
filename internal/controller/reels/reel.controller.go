@@ -1581,6 +1581,7 @@ func (c *ReelController) ApproveReels(ctx *gin.Context) {
 			Categories:      reelID.Categories,
 			Reason:          approveArgs.Reason,
 			ApprovingStatus: model.ReelApprovingStatusApproved,
+			UpdateReels:     reelID.UpdateReels,
 		}
 
 		_, res, err := reels.ReelDashboardHandlerService().ApprovingReelStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)

@@ -74,7 +74,9 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 
 	offset := (*cursorParams.Page - 1) * *cursorParams.PageSize
 
-	filter := bson.M{}
+	filter := bson.M{
+		"owner_id": userID,
+	}
 
 	if cursorParams.Search != nil && *cursorParams.Search != "" {
 		filter["$or"] = []bson.M{

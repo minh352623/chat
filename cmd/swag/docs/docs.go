@@ -3211,6 +3211,12 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "string",
+                        "description": "Sorted field",
+                        "name": "sorted",
+                        "in": "query"
+                    },
+                    {
                         "type": "array",
                         "items": {
                             "type": "string"
@@ -11032,6 +11038,9 @@ const docTemplate = `{
                 },
                 "reel_id": {
                     "type": "string"
+                },
+                "update_reels": {
+                    "$ref": "#/definitions/model.UpdateReelDTO"
                 }
             }
         },
@@ -11049,6 +11058,9 @@ const docTemplate = `{
                 },
                 "reel_id": {
                     "type": "string"
+                },
+                "update_reels": {
+                    "$ref": "#/definitions/model.UpdateReelDTO"
                 }
             }
         },
@@ -11090,6 +11102,9 @@ const docTemplate = `{
                 },
                 "reel_id": {
                     "type": "string"
+                },
+                "update_reels": {
+                    "$ref": "#/definitions/model.UpdateReelDTO"
                 }
             }
         },
@@ -14301,6 +14316,41 @@ const docTemplate = `{
                 },
                 "status": {
                     "$ref": "#/definitions/model.PostStatus"
+                }
+            }
+        },
+        "model.UpdateReelDTO": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "is_allow_comment": {
+                    "type": "boolean",
+                    "default": true
+                },
+                "media": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "tags": {
+                    "type": "array",
+                    "maxItems": 30,
+                    "minItems": 2,
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "thumbnail": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
                 }
             }
         },
