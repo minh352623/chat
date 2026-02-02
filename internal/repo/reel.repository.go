@@ -47,6 +47,7 @@ type IReelRepository interface {
 	FindOnePendingByID(ctx context.Context, reelID string, filter *bson.M) (model.ReelBaseInfo, error)
 	FindPendingReelsWithPagination(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
 	CountPendingReels(ctx context.Context, filter bson.M) (int64, error)
+	GetUniqueCrawlerIDsFromPendingReels(ctx context.Context) ([]string, error)
 	FindReelsWithPagination(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
 	CountReels(ctx context.Context, filter bson.M) (int64, error)
 	GetTotalComments(ctx context.Context, reelID string) (int64, error)
@@ -82,7 +83,7 @@ type IReelRepository interface {
 	// Enhanced stats methods
 	GetTotalCommentsForAllReels(ctx context.Context) (int64, error)
 	CountReelsByTypeAndStatus(ctx context.Context, reelType string, status string, startDate, endDate time.Time) (int64, error)
-	CountReelsByStatus(ctx context.Context, status string, startDate, endDate time.Time) (int64, error)
+	CountReelsByStatus(ctx context.Context, status string, startDate, endDate time.Time, userID string) (int64, error)
 	GetMostUsedTags(ctx context.Context, limit int, startDate, endDate time.Time) ([]model.TagStats, error)
 	GetAverageVideoDuration(ctx context.Context, startDate, endDate time.Time) (float64, error)
 	CountReelsByDateRange(ctx context.Context, startDate, endDate time.Time) (int64, error)
@@ -1348,6 +1349,50 @@ func (reel *reelRepository) CountPendingReels(ctx context.Context, filter bson.M
 	return count, nil
 }
 
+func (reel *reelRepository) GetUniqueCrawlerIDsFromPendingReels(ctx context.Context) ([]string, error) {
+	pipeline := []bson.M{
+		{
+			"$match": bson.M{
+				"crawler_id": bson.M{"$exists": true, "$ne": nil},
+			},
+		},
+		{
+			"$group": bson.M{
+				"_id": "$crawler_id",
+			},
+		},
+		{
+			"$project": bson.M{
+				"crawler_id": "$_id",
+				"_id":        0,
+			},
+		},
+	}
+
+	cursor, err := reel.db.Collection(pendingReelCollection).Aggregate(ctx, pipeline)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	var results []struct {
+		CrawlerID string `bson:"crawler_id"`
+	}
+
+	if err = cursor.All(ctx, &results); err != nil {
+		return nil, err
+	}
+
+	crawlerIDs := make([]string, len(results))
+	for i, result := range results {
+		crawlerIDs[i] = result.CrawlerID
+	}
+
+	fmt.Println(crawlerIDs)
+
+	return crawlerIDs, nil
+}
+
 func (reel *reelRepository) FindReelsWithPagination(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error) {
 	cursor, err := reel.db.Collection(reelCollection).Find(ctx, filter, opts)
 	if err != nil {
@@ -1409,7 +1454,7 @@ func (reel *reelRepository) CountReelsByTypeAndStatus(ctx context.Context, reelT
 	return reel.db.Collection(reelCollection).CountDocuments(ctx, filter)
 }
 
-func (reel *reelRepository) CountReelsByStatus(ctx context.Context, status string, startDate, endDate time.Time) (int64, error) {
+func (reel *reelRepository) CountReelsByStatus(ctx context.Context, status string, startDate, endDate time.Time, userID string) (int64, error) {
 	filter := bson.M{
 		"created_at": bson.M{"$gte": startDate, "$lte": endDate},
 	}
@@ -1418,19 +1463,28 @@ func (reel *reelRepository) CountReelsByStatus(ctx context.Context, status strin
 		switch status {
 		case string(model.ReelApprovingStatusPending):
 			filter["approving_status"] = model.ReelApprovingStatusPending
+			filter["owner_id"] = userID
 			return reel.db.Collection(pendingReelCollection).CountDocuments(ctx, filter)
 		case string(model.ReelApprovingStatusScheduled):
 			filter["status"] = model.ReelScheduleStatusPending
+			filter["created_by"] = userID
 			return reel.db.Collection(reelScheduleCollection).CountDocuments(ctx, filter)
 		case string(model.Rejected):
 			filter["approving_status"] = model.Rejected
+			filter["owner_id"] = userID
+			return reel.db.Collection(pendingReelCollection).CountDocuments(ctx, filter)
+		case string(model.ReelApprovingStatusApproved):
+			filter["approving_status"] = model.ReelApprovingStatusApproved
+			filter["status"] = model.Private
+			filter["owner_id"] = userID
 			return reel.db.Collection(pendingReelCollection).CountDocuments(ctx, filter)
 		default:
 			break
 		}
 	}
 
-	return reel.db.Collection(reelCollection).CountDocuments(ctx, filter)
+	filter["owner_id"] = userID
+	return reels.ReelInfoService().CountReelsByApprovingStatus(ctx, model.ReelApprovingStatus(status), filter)
 }
 
 func (reel *reelRepository) GetMostUsedTags(ctx context.Context, limit int, startDate, endDate time.Time) ([]model.TagStats, error) {

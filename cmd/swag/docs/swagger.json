@@ -12222,6 +12222,9 @@
                 "content": {
                     "type": "string"
                 },
+                "crawler_id": {
+                    "type": "string"
+                },
                 "description": {
                     "type": "string"
                 },
@@ -12430,6 +12433,9 @@
                     }
                 },
                 "content": {
+                    "type": "string"
+                },
+                "crawler_id": {
                     "type": "string"
                 },
                 "description": {
@@ -14065,6 +14071,9 @@
                 "content": {
                     "type": "string"
                 },
+                "crawler_id": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -14287,6 +14296,9 @@
                     }
                 },
                 "content": {
+                    "type": "string"
+                },
+                "crawler_id": {
                     "type": "string"
                 },
                 "created_at": {

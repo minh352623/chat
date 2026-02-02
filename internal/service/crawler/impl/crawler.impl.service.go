@@ -5,11 +5,13 @@ import (
 	"context"
 	"ecom/global"
 	"ecom/internal/model"
+	"ecom/internal/repo"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"go.uber.org/zap"
@@ -18,20 +20,28 @@ import (
 type CrawlerService struct {
 	baseURL    string
 	httpClient *http.Client
+	reelRepo   repo.IReelRepository
 }
 
 // NewCrawlerService creates a new crawler service instance
-func NewCrawlerService() *CrawlerService {
+func NewCrawlerService(reelRepo repo.IReelRepository) *CrawlerService {
 	return &CrawlerService{
 		baseURL: global.Config.Crawler.BaseURL,
 		httpClient: &http.Client{
 			Timeout: 30 * time.Second,
 		},
+		reelRepo: reelRepo,
 	}
 }
 
 // GetVideos fetches videos from the crawler API
 func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVideoParams) (*model.CrawlerVideosResponse, error) {
+	pendingCrawlerIDs, err := s.reelRepo.GetUniqueCrawlerIDsFromPendingReels(ctx)
+	if err != nil {
+		global.Logger.Error("Failed to get unique crawler IDs from pending reels", zap.Error(err))
+		pendingCrawlerIDs = []string{}
+	}
+
 	// Set default values
 	if params.Limit == 0 {
 		params.Limit = 50
@@ -55,15 +65,24 @@ func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVide
 
 	// Build URL with query parameters
 	q := url.Values{}
+
 	q.Set("limit", fmt.Sprintf("%d", params.Limit))
 	q.Set("sort_by", params.SortBy)
 	q.Set("sort_order", params.SortOrder)
 	q.Set("page", fmt.Sprintf("%d", params.Page))
 	q.Set("page_size", fmt.Sprintf("%d", params.PageSize))
-	q.Set("is_previewed", fmt.Sprintf("%t", isPreviewed))
+
+	filterIdx := 0
+	q.Set(fmt.Sprintf("filter[_and][%d][is_previewed][_eq]", filterIdx), fmt.Sprintf("%t", isPreviewed))
+	filterIdx++
 
 	if params.Search != "" {
 		q.Set("search", params.Search)
+	}
+
+	if len(pendingCrawlerIDs) > 0 {
+		q.Set(fmt.Sprintf("filter[_and][%d][video_id][_nin]", filterIdx), strings.Join(pendingCrawlerIDs, ","))
+		filterIdx++
 	}
 
 	requestURL := fmt.Sprintf("%s/api/videos?%s", s.baseURL, q.Encode())
@@ -75,6 +94,7 @@ func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVide
 		zap.String("sort_order", params.SortOrder),
 		zap.Int("page", params.Page),
 		zap.Int("page_size", params.PageSize),
+		zap.Int("excluded_pending_count", len(pendingCrawlerIDs)),
 	)
 
 	// Create HTTP request with context

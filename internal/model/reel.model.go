@@ -541,6 +541,7 @@ type CreateReelForDashboardArgs struct {
 	ScheduledAt    *time.Time `json:"scheduled_at" binding:"omitempty"`
 	IsAllowComment bool       `json:"is_allow_comment" binding:"omitempty" default:"true"`
 	Categories     []string   `form:"categories" json:"categories" binding:"omitempty"`
+	CrawlerID      *string    `json:"crawler_id" binding:"omitempty"`
 }
 
 type CreateArticleForUserArgs struct {
@@ -645,6 +646,7 @@ type ReelBaseInfo struct {
 	ScheduledAt        *time.Time             `json:"scheduled_at" bson:"scheduled_at" binding:"omitempty"`
 	NotificationStatus NotificationSentStatus `json:"notification_status" bson:"notification_status"`
 	PeerTubeVideoUUID  *string                `bson:"peer_tube_video_uuid,omitempty" json:"peer_tube_video_uuid,omitempty"`
+	CrawlerID          *string                `bson:"crawler_id,omitempty" json:"crawler_id,omitempty"`
 	IsInternalOwner    *bool                  `bson:"is_internal_owner,omitempty" json:"is_internal_owner,omitempty"`
 	Metadata           *PeerTubeImportRequest `bson:"metadata," json:"metadata,omitempty"`
 }
