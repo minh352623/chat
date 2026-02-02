@@ -2454,7 +2454,7 @@ definitions:
         items:
           type: string
         maxItems: 30
-        minItems: 2
+        minItems: 1
         type: array
       thumbnail:
         type: string

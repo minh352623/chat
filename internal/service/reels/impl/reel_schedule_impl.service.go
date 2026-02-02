@@ -341,50 +341,59 @@ func (s *reelScheduleServiceImpl) processDueSchedules(ctx context.Context) error
 
 	// Import media, files and published to peerTube and create reel record in reels collection
 	for _, importSchedule := range importSchedules {
-		userMapping, err := s.peertube.GetPeerTubeUserMapping(ctx, importSchedule.CreatedBy)
+		err = s.importFromSchedule(ctx, importSchedule)
 		if err != nil {
-			return fmt.Errorf("failed to get PeerTube user mapping: %w", err)
+			fmt.Println(err, "importFromSchedule")
 		}
+	}
 
-		userToken, err := httpclient.NewPeerTubeClient().GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword, userMapping.UserID)
-		if err != nil {
-			return fmt.Errorf("failed to get admin token: %w", err)
-		}
+	return nil
+}
 
-		importReq := model.PeerTubeImportRequest{
-			TargetURL: importSchedule.Metadata.Media,
-			ChannelID: userMapping.PeerTubeChannelIDs[0],
-			Name:      importSchedule.Metadata.Title,
-			Privacy:   int(model.PTPublic),
-			NSFW:      false,
-		}
+func (s *reelScheduleServiceImpl) importFromSchedule(ctx context.Context, importSchedule model.ReelSchedule) error {
+	userMapping, err := s.peertube.GetPeerTubeUserMapping(ctx, importSchedule.CreatedBy)
+	if err != nil {
+		return fmt.Errorf("failed to get PeerTube user mapping: %w", err)
+	}
 
-		importResp, err := s.peertube.ImportVideoByURL(ctx, importReq, userToken.AccessToken)
-		if err != nil {
-			global.Logger.Error("Failed to import video", zap.Error(err),
-				zap.String("schedule_id", importSchedule.ID.Hex()),
-				zap.String("user_id", importSchedule.CreatedBy),
-			)
-			continue
-		}
-		importSchedule.Metadata.ShortUUID = importResp.Video.ShortUUID
-		importSchedule.Metadata.VideoUUID = importResp.Video.UUID
-		importSchedule.Status = model.ReelScheduleStatusImported
+	userToken, err := httpclient.NewPeerTubeClient().GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword, userMapping.UserID)
+	if err != nil {
+		return fmt.Errorf("failed to get admin token: %w", err)
+	}
 
-		if err := s.CreateReelFromImport(ctx, importSchedule, userToken.AccessToken); err != nil {
-			global.Logger.Error("Failed to create reel from import schedule", zap.String("schedule_id", importSchedule.ID.Hex()), zap.Error(err))
-			s.reelRepo.UpdateReelImportSchedule(ctx, importSchedule.ID, bson.M{
-				"status":     "failed",
-				"updated_at": time.Now(),
-			})
-			continue
-		}
+	importReq := model.PeerTubeImportRequest{
+		TargetURL: importSchedule.Metadata.Media,
+		ChannelID: userMapping.PeerTubeChannelIDs[0],
+		Name:      importSchedule.Metadata.Title,
+		Privacy:   int(model.PTPublic),
+		NSFW:      false,
+	}
 
+	importResp, err := s.peertube.ImportVideoByURL(ctx, importReq, userToken.AccessToken)
+	if err != nil {
+		global.Logger.Error("Failed to import video", zap.Error(err),
+			zap.String("schedule_id", importSchedule.ID.Hex()),
+			zap.String("user_id", importSchedule.CreatedBy),
+		)
+		return nil
+	}
+	importSchedule.Metadata.ShortUUID = importResp.Video.ShortUUID
+	importSchedule.Metadata.VideoUUID = importResp.Video.UUID
+	importSchedule.Status = model.ReelScheduleStatusImported
+
+	if err := s.CreateReelFromImport(ctx, importSchedule, userToken.AccessToken); err != nil {
+		global.Logger.Error("Failed to create reel from import schedule", zap.String("schedule_id", importSchedule.ID.Hex()), zap.Error(err))
 		s.reelRepo.UpdateReelImportSchedule(ctx, importSchedule.ID, bson.M{
-			"status":     "published",
+			"status":     "failed",
 			"updated_at": time.Now(),
 		})
+		return nil
 	}
+
+	s.reelRepo.UpdateReelImportSchedule(ctx, importSchedule.ID, bson.M{
+		"status":     "published",
+		"updated_at": time.Now(),
+	})
 
 	return nil
 }
@@ -479,45 +488,18 @@ func (s *reelScheduleServiceImpl) publishArticle(ctx context.Context, schedule m
 }
 
 func (s *reelScheduleServiceImpl) publishReel(ctx context.Context, schedule model.ReelSchedule) error {
-	reel, err := s.reelRepo.FindOneByID(ctx, schedule.ReelID, &bson.M{})
-	if err == nil && reel.PeerTubeVideoUUID != nil {
+	reel, err := s.reelRepo.FindOnePendingByID(ctx, schedule.ReelID, &bson.M{})
+	if err == nil && reel.ID != "" && reel.Status == model.Private && reel.ApprovingStatus == model.ReelApprovingStatusApproved {
+		err = reels.ReelHandlerService().PublishedReelForDashboard(ctx, reel.ID)
+		if err != nil {
+			global.Logger.Error("Failed to publish reel for dashboard", zap.Error(err))
+		}
 		pc := httpclient.NewPeerTubeClient()
 		adminToken, err := pc.GetAdminToken(ctx)
 		if err != nil {
 			global.Logger.Error("Failed to get admin token to publish reel", zap.Error(err))
 		}
-		err = s.peertube.UpdateVideoStatusInPeerTube(ctx, *reel.PeerTubeVideoUUID, model.PTPublic, adminToken.AccessToken)
-		if err != nil {
-			global.Logger.Error("Failed to update PeerTube video privacy", zap.Error(err))
-		} else {
-			reel.Status = model.Published
-			reel.UpdatedAt = time.Now()
-			reel.ScheduledAt = &schedule.ScheduledAt
-
-			err := s.reelRepo.UpdateReelByID(ctx, schedule.ReelID, reel)
-			if err != nil {
-				return fmt.Errorf("failed to update reel status to published: %w", err)
-			}
-
-			logEntry := model.Log{
-				Who:    schedule.CreatedBy,
-				Action: model.LogActionPublishReelFromSchedule,
-				Before: map[string]interface{}{
-					"reel_id":         schedule.ReelID,
-					"schedule_id":     schedule.ID.Hex(),
-					"previous_status": "draft",
-				},
-				After: map[string]interface{}{
-					"reel_id":      schedule.ReelID,
-					"schedule_id":  schedule.ID.Hex(),
-					"status":       "published",
-					"published_at": time.Now(),
-				},
-			}
-			if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
-				global.Logger.Error("Failed to create log entry for publish reel from schedule", zap.Error(err))
-			}
-		}
+		return s.peertube.UpdateVideoStatusInPeerTube(ctx, *reel.PeerTubeVideoUUID, model.PTPublic, adminToken.AccessToken)
 	}
 
 	return nil
