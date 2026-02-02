@@ -64,15 +64,20 @@ func (c *PlaylistController) CreatePlaylist(ctx *gin.Context) {
 // @Failure 500 {object} map[string]interface{}
 // @Router /playlists/{id} [get]
 func (c *PlaylistController) GetPlaylistByID(ctx *gin.Context) {
-	playlistID := ctx.Param("id")
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
 
+	playlistID := ctx.Param("id")
 	userID := ctx.GetString("userID")
 	var userIDPtr *string
 	if userID != "" {
 		userIDPtr = &userID
 	}
 
-	playlist, err := playlists.PlaylistService().GetPlaylistByID(ctx, playlistID, userIDPtr, "")
+	playlist, err := playlists.PlaylistService().GetPlaylistByID(ctx, playlistID, userIDPtr, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.NotFound, "Playlist not found")
 		return
@@ -97,9 +102,9 @@ func (c *PlaylistController) GetPlaylistByID(ctx *gin.Context) {
 // @Failure 500 {object} map[string]interface{}
 // @Router /playlists/dashboard/{id} [put]
 func (c *PlaylistController) UpdatePlaylist(ctx *gin.Context) {
-	userID := ctx.GetString("userID")
-	if userID == "" {
-		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
+	userInfo, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
@@ -111,7 +116,7 @@ func (c *PlaylistController) UpdatePlaylist(ctx *gin.Context) {
 		return
 	}
 
-	playlist, err := playlists.PlaylistService().UpdatePlaylist(ctx, playlistID, userID, args)
+	playlist, err := playlists.PlaylistService().UpdatePlaylist(ctx, playlistID, userInfo.Sub.String(), args)
 	if err != nil {
 		if err.Error() == "mongo: no documents in result" {
 			response.ErrorResponse(ctx, response.NotFound, "Playlist not found or permission denied")
@@ -138,13 +143,13 @@ func (c *PlaylistController) UpdatePlaylist(ctx *gin.Context) {
 func (c *PlaylistController) DeletePlaylist(ctx *gin.Context) {
 	playlistID := ctx.Param("id")
 
-	userID := ctx.GetString("userID")
-	if userID == "" {
-		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
+	userInfo, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
-	err := playlists.PlaylistService().DeletePlaylist(ctx, playlistID, userID)
+	err = playlists.PlaylistService().DeletePlaylist(ctx, playlistID, userInfo.Sub.String())
 	if err != nil {
 		if err.Error() == "mongo: no documents in result" {
 			response.ErrorResponse(ctx, response.NotFound, "Playlist not found or permission denied")
@@ -177,6 +182,12 @@ func (c *PlaylistController) DeletePlaylist(ctx *gin.Context) {
 // @Router /playlists/dashboard [get]
 func (c *PlaylistController) GetPlaylistsWithPagination(ctx *gin.Context) {
 	var params model.PlaylistPaginationParams
+
+	userInfo, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
 
 	if pageStr := ctx.Query("page"); pageStr != "" {
 		if page, err := strconv.Atoi(pageStr); err == nil {
@@ -216,11 +227,7 @@ func (c *PlaylistController) GetPlaylistsWithPagination(ctx *gin.Context) {
 		params.Tags = tags
 	}
 
-	userID := ctx.GetString("userID")
-	var userIDPtr *string
-	if userID != "" {
-		userIDPtr = &userID
-	}
+	userID := userInfo.Sub.String()
 
 	apiKey := ctx.Query("api_key")
 	if apiKey == "" {
@@ -228,7 +235,7 @@ func (c *PlaylistController) GetPlaylistsWithPagination(ctx *gin.Context) {
 		return
 	}
 
-	resp, err := playlists.PlaylistService().GetPlaylistsWithPagination(ctx, params, userIDPtr, apiKey)
+	resp, err := playlists.PlaylistService().GetPlaylistsWithPagination(ctx, params, &userID, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InternalServerError, err.Error())
 		return
@@ -253,6 +260,12 @@ func (c *PlaylistController) GetPlaylistsWithPagination(ctx *gin.Context) {
 // @Failure 500 {object} map[string]interface{}
 // @Router /playlists [get]
 func (c *PlaylistController) GetPlaylistsWithCursor(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
 	var params model.PlaylistCursorParams
 
 	if cursor := ctx.Query("cursor"); cursor != "" {
@@ -287,15 +300,15 @@ func (c *PlaylistController) GetPlaylistsWithCursor(ctx *gin.Context) {
 		params.Tags = tags
 	}
 
-	userID := ctx.GetString("userID")
-	var userIDPtr *string
-	if userID != "" {
-		userIDPtr = &userID
+	userID := userInfo.Sub.String()
+
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
 	}
 
-	apiKey := ctx.GetHeader("X-API-Key")
-
-	resp, err := playlists.PlaylistService().GetPlaylistsWithCursor(ctx, params, userIDPtr, apiKey)
+	resp, err := playlists.PlaylistService().GetPlaylistsWithCursor(ctx, params, &userID, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InternalServerError, err.Error())
 		return
@@ -356,13 +369,13 @@ func (c *PlaylistController) GetMyPlaylists(ctx *gin.Context) {
 		params.Tags = tags
 	}
 
-	userID := ctx.GetString("userID")
-	if userID == "" {
-		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
+	userInfo, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
-	resp, err := playlists.PlaylistService().GetMyPlaylists(ctx, userID, params)
+	resp, err := playlists.PlaylistService().GetMyPlaylists(ctx, userInfo.Sub.String(), params)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InternalServerError, err.Error())
 		return
@@ -435,9 +448,9 @@ func (c *PlaylistController) RemoveVideoFromPlaylist(ctx *gin.Context) {
 	playlistID := ctx.Param("id")
 	videoID := ctx.Param("videoId")
 
-	userID := ctx.GetString("userID")
-	if userID == "" {
-		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
+	userInfo, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
@@ -445,7 +458,7 @@ func (c *PlaylistController) RemoveVideoFromPlaylist(ctx *gin.Context) {
 		VideoID: videoID,
 	}
 
-	err := playlists.PlaylistService().RemoveVideoFromPlaylist(ctx, playlistID, userID, args)
+	err = playlists.PlaylistService().RemoveVideoFromPlaylist(ctx, playlistID, userInfo.Sub.String(), args)
 	if err != nil {
 		if err.Error() == "mongo: no documents in result" {
 			response.ErrorResponse(ctx, response.NotFound, "Playlist not found or permission denied")
@@ -486,13 +499,13 @@ func (c *PlaylistController) UpdateVideoPosition(ctx *gin.Context) {
 
 	args.VideoID = videoID
 
-	userID := ctx.GetString("userID")
-	if userID == "" {
-		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
+	userInfo, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
-	err := playlists.PlaylistService().UpdateVideoPosition(ctx, playlistID, userID, args)
+	err = playlists.PlaylistService().UpdateVideoPosition(ctx, playlistID, userInfo.Sub.String(), args)
 	if err != nil {
 		if err.Error() == "mongo: no documents in result" {
 			response.ErrorResponse(ctx, response.NotFound, "Playlist not found or permission denied")
@@ -517,8 +530,15 @@ func (c *PlaylistController) UpdateVideoPosition(ctx *gin.Context) {
 // @Success 200 {object} model.PlaylistVideosPaginationResponse
 // @Failure 404 {object} map[string]interface{}
 // @Failure 500 {object} map[string]interface{}
+// @Security bearerToken
+// @Param api_key query string true "Api key"
 // @Router /playlists/{id}/videos [get]
 func (c *PlaylistController) GetPlaylistVideos(ctx *gin.Context) {
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
 	playlistID := ctx.Param("id")
 
 	var params model.PlaylistVideosPaginationParams
@@ -541,15 +561,15 @@ func (c *PlaylistController) GetPlaylistVideos(ctx *gin.Context) {
 		}
 	}
 
-	userID := ctx.GetString("userID")
-	var userIDPtr *string
-	if userID != "" {
-		userIDPtr = &userID
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
 	}
 
-	apiKey := ctx.GetHeader("X-API-Key")
+	userID := userInfo.Sub.String()
 
-	resp, err := playlists.PlaylistService().GetPlaylistVideos(ctx, playlistID, params, userIDPtr, apiKey)
+	resp, err := playlists.PlaylistService().GetPlaylistVideos(ctx, playlistID, params, &userID, apiKey)
 	if err != nil {
 		if err.Error() == "mongo: no documents in result" {
 			response.ErrorResponse(ctx, response.NotFound, "Playlist not found or access denied")
@@ -728,6 +748,12 @@ func (c *PlaylistController) BatchRemoveVideosFromPlaylist(ctx *gin.Context) {
 // @Failure 500 {object} map[string]interface{}
 // @Router /playlists/dashboard/{id}/videos/reorder [put]
 func (c *PlaylistController) ReorderPlaylistVideos(ctx *gin.Context) {
+	userInfo, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
 	playlistID := ctx.Param("id")
 
 	var args model.ReorderPlaylistVideosArgs
@@ -736,13 +762,7 @@ func (c *PlaylistController) ReorderPlaylistVideos(ctx *gin.Context) {
 		return
 	}
 
-	userID := ctx.GetString("userID")
-	if userID == "" {
-		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
-		return
-	}
-
-	err := playlists.PlaylistService().ReorderPlaylistVideos(ctx, playlistID, userID, args)
+	err = playlists.PlaylistService().ReorderPlaylistVideos(ctx, playlistID, userInfo.Sub.String(), args)
 	if err != nil {
 		if err.Error() == "mongo: no documents in result" {
 			response.ErrorResponse(ctx, response.NotFound, "Playlist not found or permission denied")
@@ -767,6 +787,11 @@ func (c *PlaylistController) ReorderPlaylistVideos(ctx *gin.Context) {
 // @Failure 500 {object} map[string]interface{}
 // @Router /playlists/dashboard/video/{playlistVideoId} [get]
 func (c *PlaylistController) GetReelDetailByPlaylistVideoID(ctx *gin.Context) {
+	_, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
 	playlistVideoID := ctx.Param("playlistVideoId")
 	playlistVideo, err := playlists.PlaylistService().GetPlaylistVideoByID(ctx, playlistVideoID)
 	if err != nil {
@@ -794,9 +819,9 @@ func (c *PlaylistController) GetReelDetailByPlaylistVideoID(ctx *gin.Context) {
 // @Failure 500 {object} map[string]interface{}
 // @Router /playlists/dashboard/stats [get]
 func (c *PlaylistController) GetDashboardStats(ctx *gin.Context) {
-	userID := ctx.GetString("userID")
-	if userID == "" {
-		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
+	_, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
@@ -823,9 +848,9 @@ func (c *PlaylistController) GetDashboardStats(ctx *gin.Context) {
 func (c *PlaylistController) GetPlaylistStats(ctx *gin.Context) {
 	playlistID := ctx.Param("id")
 
-	userID := ctx.GetString("userID")
-	if userID == "" {
-		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
+	_, err := auth.BindInternalUser(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 

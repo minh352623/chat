@@ -103,15 +103,11 @@ func (s *playlistImplService) CreatePlaylist(ctx context.Context, userID string,
 
 		_, uploadResponses, err := r2.R2Service().UploadFileBase64(ctx, fmt.Sprintf("playlist-thumbnails-%s", createdPlaylist.ID.Hex()), []model.ImageDto{imageDto})
 		if err != nil {
-			// Don't fail the whole operation, just log the error
-			// Playlist is already created
 		} else if len(uploadResponses) > 0 {
-			// Update playlist with thumbnail URL
 			_ = s.playlistRepo.UpdatePlaylist(ctx, createdPlaylist.ID.Hex(), bson.M{"thumbnail": uploadResponses[0].Url})
 			createdPlaylist.Thumbnail = uploadResponses[0].Url
 		}
 	} else if args.Thumbnail != "" {
-		// If thumbnail is already a URL, use it directly
 		_ = s.playlistRepo.UpdatePlaylist(ctx, createdPlaylist.ID.Hex(), bson.M{"thumbnail": args.Thumbnail})
 		createdPlaylist.Thumbnail = args.Thumbnail
 	}
