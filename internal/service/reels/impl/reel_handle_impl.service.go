@@ -819,8 +819,6 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		reelBaseInfo = res.ReelBaseInfo
 	}
 
-	fmt.Println(reelBaseInfo.Thumbnail)
-
 	approvedReelStatusArgs := model.ApprovedReelsBaseInfo{
 		ReelID:          reelBaseInfo.ID,
 		ApprovingStatus: args.ApprovingStatus,
@@ -1755,7 +1753,11 @@ func (reel *reelHandlerServiceImpl) UpdatePendingReel(ctx context.Context, userI
 		if len(args.Tags) == 0 {
 			return nil, fmt.Errorf("no tags specified")
 		}
-		reelBaseInfo.Tags = args.Tags
+		tagsName := make([]string, len(args.Tags))
+		for idx, tagName := range args.Tags {
+			tagsName[idx] = fmt.Sprintf("#%s", tagName)
+		}
+		reelBaseInfo.Tags = tagsName
 	}
 
 	if args.IsAllowComment != nil {
