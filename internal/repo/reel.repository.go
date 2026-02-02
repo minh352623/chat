@@ -51,6 +51,7 @@ type IReelRepository interface {
 	CountReels(ctx context.Context, filter bson.M) (int64, error)
 	GetTotalComments(ctx context.Context, reelID string) (int64, error)
 	UpdateReelByID(ctx context.Context, reelID string, reelInfo model.ReelBaseInfo) error
+	UpdateReelPlatformsByIDs(ctx context.Context, reelIDs []string, platforms []string) error
 	FindManyWithCursor(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
 	DeleteReel(ctx context.Context, reelResponse model.ReelBaseInfo, userID string) error
 	DetailVideoFromPeerTubeByUUID(ctx context.Context, id string, userMapping *model.PeerTubeUserMapping) (*model.VideoDetailsResponse, error)
@@ -646,6 +647,7 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 			Media:              videoDetails.Media,
 			Thumbnail:          videoDetails.Thumbnail,
 			ScheduledAt:        videoDetails.ScheduledAt,
+			Platforms:          videoDetails.Platforms,
 		},
 		Likes:         reelStats.Likes,
 		TotalComments: reelStats.TotalComments,
@@ -1060,6 +1062,30 @@ func (reel *reelRepository) CountWithFilter(ctx context.Context, filter bson.M) 
 
 func (reel *reelRepository) UpdateReelByID(ctx context.Context, reelID string, reelInfo model.ReelBaseInfo) error {
 	_, err := reel.db.Collection(reelCollection).UpdateOne(ctx, bson.M{"_id": reelID}, bson.M{"$set": reelInfo})
+	return err
+}
+
+func (reel *reelRepository) UpdateReelPlatformsByIDs(ctx context.Context, reelIDs []string, platforms []string) error {
+	if len(reelIDs) == 0 {
+		return nil
+	}
+
+	now := time.Now()
+	_, err := reel.db.Collection(reelCollection).UpdateMany(
+		ctx,
+		bson.M{"_id": bson.M{"$in": reelIDs}},
+		bson.M{
+			"$set": bson.M{
+				"platforms":  platforms,
+				"updated_at": now,
+			},
+		},
+	)
+
+	for _, reelID := range reelIDs {
+		redisService.RedisService().Del(ctx, fmt.Sprintf("reels:%s:%s", reelID, "reel_response"))
+	}
+
 	return err
 }
 

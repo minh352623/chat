@@ -1227,6 +1227,55 @@ definitions:
     - tags
     - targetUrl
     type: object
+  model.Playlist:
+    properties:
+      created_at:
+        type: string
+      created_by:
+        type: string
+      description:
+        maxLength: 500
+        type: string
+      id:
+        type: string
+      name:
+        maxLength: 100
+        minLength: 1
+        type: string
+      status:
+        allOf:
+        - $ref: '#/definitions/model.PlaylistStatus'
+        enum:
+        - active
+        - inactive
+        - deleted
+      tags:
+        items:
+          type: string
+        type: array
+      thumbnail:
+        type: string
+      total_likes:
+        type: integer
+      total_views:
+        type: integer
+      updated_at:
+        type: string
+      updated_by:
+        type: string
+      video_count:
+        type: integer
+      visibility:
+        allOf:
+        - $ref: '#/definitions/model.PlaylistVisibility'
+        enum:
+        - public
+        - private
+        - unlisted
+    required:
+    - created_by
+    - name
+    type: object
   model.PlaylistCursorResponse:
     properties:
       has_next:
@@ -1402,6 +1451,19 @@ definitions:
     - PlaylistVisibilityPublic
     - PlaylistVisibilityPrivate
     - PlaylistVisibilityUnlisted
+  model.PlaylistWithVideos:
+    properties:
+      creator:
+        $ref: '#/definitions/model.AuthorBaseInfoDto'
+      playlist:
+        $ref: '#/definitions/model.Playlist'
+      stats:
+        $ref: '#/definitions/model.PlaylistStats'
+      videos:
+        items:
+          $ref: '#/definitions/model.PlaylistVideoResponse'
+        type: array
+    type: object
   model.PostListResponse:
     properties:
       has_next:
@@ -2279,6 +2341,8 @@ definitions:
       description:
         maxLength: 500
         type: string
+      is_merged_platforms:
+        type: boolean
       name:
         maxLength: 100
         minLength: 1
@@ -4671,6 +4735,11 @@ paths:
         in: query
         name: sort
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       - collectionFormat: csv
         description: Tags filter
         in: query
@@ -4702,6 +4771,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -4719,6 +4793,42 @@ paths:
           schema:
             additionalProperties: true
             type: object
+      summary: Get playlist by ID
+      tags:
+      - playlists
+  /playlists/{id}/merge-platforms:
+    post:
+      description: Get a playlist by its ID
+      parameters:
+      - description: Playlist ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PlaylistResponse'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - bearerToken: []
       summary: Get playlist by ID
       tags:
       - playlists
@@ -4746,6 +4856,11 @@ paths:
         in: query
         name: sort
         type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -4763,6 +4878,8 @@ paths:
           schema:
             additionalProperties: true
             type: object
+      security:
+      - bearerToken: []
       summary: Get playlist videos
       tags:
       - playlists
@@ -5182,6 +5299,42 @@ paths:
       security:
       - bearerToken: []
       summary: Batch remove videos from playlist
+      tags:
+      - playlists
+  /playlists/dashboard/{id}/videos/detail:
+    get:
+      description: Get playlist info with full playlist videos for dashboard
+      parameters:
+      - description: Playlist ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PlaylistWithVideos'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - bearerToken: []
+      summary: Get playlist videos detail
       tags:
       - playlists
   /playlists/dashboard/{id}/videos/reorder:
