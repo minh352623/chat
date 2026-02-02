@@ -308,3 +308,92 @@ func (s *CrawlerService) MarkVideoAsReviewed(ctx context.Context, videoID int, r
 
 	return &response, nil
 }
+
+// CountVideos counts all videos with the same filter logic as GetVideos but returns only the count
+func (s *CrawlerService) CountVideos(ctx context.Context, params model.CrawlerVideoParams) (int, error) {
+	pendingCrawlerIDs, err := s.reelRepo.GetUniqueCrawlerIDsFromPendingReels(ctx)
+	if err != nil {
+		global.Logger.Error("Failed to get unique crawler IDs from pending reels", zap.Error(err))
+		pendingCrawlerIDs = []string{}
+	}
+
+	isPreviewed := false
+	if params.IsPreviewed {
+		isPreviewed = true
+	}
+
+	q := url.Values{}
+
+	q.Set("limit", "1")
+
+	filterIdx := 0
+	q.Set(fmt.Sprintf("filter[_and][%d][is_previewed][_eq]", filterIdx), fmt.Sprintf("%t", isPreviewed))
+	filterIdx++
+
+	if params.Search != "" {
+		q.Set("search", params.Search)
+	}
+
+	if len(pendingCrawlerIDs) > 0 {
+		q.Set(fmt.Sprintf("filter[_and][%d][video_id][_nin]", filterIdx), strings.Join(pendingCrawlerIDs, ","))
+		filterIdx++
+	}
+
+	requestURL := fmt.Sprintf("%s/api/videos?%s", s.baseURL, q.Encode())
+
+	global.Logger.Info("Counting videos from crawler API",
+		zap.String("url", requestURL),
+		zap.Bool("is_previewed", isPreviewed),
+		zap.String("search", params.Search),
+		zap.Int("excluded_pending_count", len(pendingCrawlerIDs)),
+	)
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, requestURL, nil)
+	if err != nil {
+		global.Logger.Error("Failed to create HTTP request", zap.Error(err))
+		return 0, fmt.Errorf("failed to create request: %w", err)
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+
+	resp, err := s.httpClient.Do(req)
+	if err != nil {
+		global.Logger.Error("Failed to execute HTTP request", zap.Error(err))
+		return 0, fmt.Errorf("failed to fetch videos count: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		global.Logger.Error("Unexpected status code from crawler API",
+			zap.Int("status_code", resp.StatusCode),
+			zap.String("response_body", string(body)),
+		)
+		return 0, fmt.Errorf("unexpected status code %d: %s", resp.StatusCode, string(body))
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		global.Logger.Error("Failed to read response body", zap.Error(err))
+		return 0, fmt.Errorf("failed to read response: %w", err)
+	}
+
+	var apiResponse struct {
+		Total int `json:"total"`
+	}
+
+	if err := json.Unmarshal(body, &apiResponse); err != nil {
+		global.Logger.Error("Failed to parse JSON response",
+			zap.Error(err),
+			zap.String("response_body", string(body)),
+		)
+		return 0, fmt.Errorf("failed to parse response: %w", err)
+	}
+
+	global.Logger.Info("Successfully counted videos from crawler API",
+		zap.Int("total", apiResponse.Total),
+	)
+
+	return apiResponse.Total, nil
+}

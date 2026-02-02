@@ -518,7 +518,7 @@ type UpdateReelDTO struct {
 	Media          []string `json:"media,omitempty"`
 	Thumbnail      string   `json:"thumbnail,omitempty"`
 	Title          *string  `json:"title" bson:"title"`
-	Tags           []string `json:"tags" bson:"tags" binding:"omitempty,min=1,max=5,min=2,max=30"`
+	Tags           []string `json:"tags" bson:"tags" binding:"omitempty,min=1,max=5,max=30"`
 	Description    *string  `json:"description" bson:"description"`
 	IsAllowComment *bool    `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
 }

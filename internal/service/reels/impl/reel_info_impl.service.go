@@ -7,6 +7,7 @@ import (
 	"ecom/internal/mapper"
 	"ecom/internal/model"
 	"ecom/internal/repo"
+	"ecom/internal/service/crawler"
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/reels"
 	"ecom/internal/service/user"
@@ -335,7 +336,8 @@ func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period s
 
 	go func() {
 		defer wg.Done()
-		totalDraft, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Draft), startDate, endDate, userID)
+		intTotalDraft, _ := crawler.CrawlerService().CountVideos(ctx, model.CrawlerVideoParams{})
+		totalDraft = int64(intTotalDraft)
 	}()
 
 	go func() {

@@ -14,6 +14,9 @@ type ICrawlerService interface {
 
 	// GetVideo fetches a single video detail from the crawler API
 	GetVideo(ctx context.Context, videoID int) (*model.CrawledVideo, error)
+
+	// CountVideos counts all videos with the same filter logic as GetVideos but returns only the count
+	CountVideos(ctx context.Context, params model.CrawlerVideoParams) (int, error)
 }
 
 var localCrawlerService ICrawlerService
