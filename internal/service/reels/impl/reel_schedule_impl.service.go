@@ -40,11 +40,11 @@ func NewReelScheduleServiceImpl(reelRepo repo.IReelRepository, cronService cronj
 }
 
 func (s *reelScheduleServiceImpl) CreateSchedule(ctx context.Context, userID string, args model.CreateReelScheduleArgs) (*model.ReelSchedule, error) {
-	reelBaseInfo, err := s.reelRepo.GetReelResponseFromDB(ctx, args.ReelID, &userID, "", nil)
+	reelBaseInfo, err := s.reelRepo.FindOnePendingByID(ctx, args.ReelID, &bson.M{"approving_status": model.ReelApprovingStatusApproved, "status": model.Private, "owner_id": userID})
 	if err != nil {
 		return nil, err
 	}
-	if reelBaseInfo == nil || reelBaseInfo.ApprovingStatus != model.ReelApprovingStatusApproved {
+	if reelBaseInfo.ID == "" || reelBaseInfo.ApprovingStatus != model.ReelApprovingStatusApproved {
 		return nil, fmt.Errorf("make sure reel is approved")
 	}
 	schedule := model.ReelSchedule{
@@ -72,11 +72,11 @@ func (s *reelScheduleServiceImpl) CreateSchedulesBatch(ctx context.Context, user
 	}
 
 	for _, scheduleItem := range args.Schedules {
-		reelBaseInfo, err := s.reelRepo.GetReelResponseFromDB(ctx, scheduleItem.ReelID, &userID, "", nil)
+		reelBaseInfo, err := s.reelRepo.FindOnePendingByID(ctx, scheduleItem.ReelID, &bson.M{"approving_status": model.ReelApprovingStatusApproved, "status": model.Private, "owner_id": userID})
 		if err != nil {
 			return nil, err
 		}
-		if reelBaseInfo == nil || reelBaseInfo.ApprovingStatus != model.ReelApprovingStatusApproved {
+		if reelBaseInfo.ID == "" || reelBaseInfo.ApprovingStatus != model.ReelApprovingStatusApproved {
 			return nil, fmt.Errorf("make sure reel is approved")
 		}
 
