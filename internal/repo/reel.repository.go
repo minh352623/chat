@@ -83,6 +83,7 @@ type IReelRepository interface {
 	// Enhanced stats methods
 	GetTotalCommentsForAllReels(ctx context.Context) (int64, error)
 	CountReelsByTypeAndStatus(ctx context.Context, reelType string, status string, startDate, endDate time.Time) (int64, error)
+	CountScheduledReels(ctx context.Context, status string, startDate, endDate time.Time, userID string) (int64, error)
 	CountReelsByStatus(ctx context.Context, status string, startDate, endDate time.Time, userID string) (int64, error)
 	GetMostUsedTags(ctx context.Context, limit int, startDate, endDate time.Time) ([]model.TagStats, error)
 	GetAverageVideoDuration(ctx context.Context, startDate, endDate time.Time) (float64, error)
@@ -1439,6 +1440,22 @@ func (reel *reelRepository) GetTotalCommentsForAllReels(ctx context.Context) (in
 	return result.Total, nil
 }
 
+func (reel *reelRepository) CountScheduledReels(ctx context.Context, status string, startDate, endDate time.Time, userID string) (int64, error) {
+	filter := bson.M{
+		"created_at": bson.M{"$gte": startDate, "$lte": endDate},
+	}
+
+	if status != "" {
+		filter["status"] = status
+	}
+
+	if userID != "" {
+		filter["created_by"] = userID
+	}
+
+	return reel.db.Collection(reelScheduleCollection).CountDocuments(ctx, filter)
+}
+
 func (reel *reelRepository) CountReelsByTypeAndStatus(ctx context.Context, reelType string, status string, startDate, endDate time.Time) (int64, error) {
 	filter := bson.M{
 		"created_at": bson.M{"$gte": startDate, "$lte": endDate},
@@ -1474,15 +1491,6 @@ func (reel *reelRepository) CountReelsByStatus(ctx context.Context, status strin
 			filter["status"] = model.Private
 			filter["owner_id"] = userID
 			return reel.db.Collection(pendingReelCollection).CountDocuments(ctx, filter)
-		default:
-			break
-		}
-
-		switch status {
-		case string(model.ReelScheduleStatusPending):
-			filter["status"] = model.ReelScheduleStatusPending
-			filter["created_by"] = userID
-			return reel.db.Collection(reelScheduleCollection).CountDocuments(ctx, filter)
 		default:
 			break
 		}
