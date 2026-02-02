@@ -1081,6 +1081,11 @@ func (reel *reelRepository) UpdateReelPlatformsByIDs(ctx context.Context, reelID
 			},
 		},
 	)
+
+	for _, reelID := range reelIDs {
+		redisService.RedisService().Del(ctx, fmt.Sprintf("reels:%s:%s", reelID, "reel_response"))
+	}
+
 	return err
 }
 
