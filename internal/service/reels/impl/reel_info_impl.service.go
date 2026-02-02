@@ -218,7 +218,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	}
 
 	listReels := make([]model.ReelResponse, len(reels))
-	var validReels []model.ReelResponse
+	validReels := make([]model.ReelResponse, len(reels))
 
 	wg.Add(len(reels))
 	for idx, reelInfo := range reels {
@@ -235,7 +235,6 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 			default:
 				reelResponse, err := reel.reelRepo.GetReelStatsFromDB(ctx, reelInfo, &userID, apiKey, nil)
 				if err != nil {
-					fmt.Println(err, "ReelsPaginationForDashboard")
 					return
 				}
 				listReels[idx] = *reelResponse
@@ -246,7 +245,8 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 				if listReels[idx].Status == model.Published && listReels[idx].ApprovingStatus == model.ReelApprovingStatusApproved {
 					listReels[idx].ApprovingStatus = model.ReelApprovingStatusPublished
 				}
-				validReels = append(validReels, listReels[idx])
+				//validReels = append(validReels, listReels[idx])
+				validReels[idx] = listReels[idx]
 			}
 		}(idx, reelInfo)
 	}
