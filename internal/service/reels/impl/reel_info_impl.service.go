@@ -75,9 +75,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 
 	offset := (*cursorParams.Page - 1) * *cursorParams.PageSize
 
-	filter := bson.M{
-		"owner_id": userID,
-	}
+	filter := bson.M{}
 
 	if cursorParams.Search != nil && *cursorParams.Search != "" {
 		filter["$or"] = []bson.M{
@@ -162,7 +160,9 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	if cursorParams.ApprovingStatus != "" {
 		if cursorParams.ApprovingStatus != model.ReelApprovingStatusScheduled {
 			filter["approving_status"] = cursorParams.ApprovingStatus
+			filter["owner_id"] = userID
 		} else {
+			filter["created_by"] = userID
 			filter["$or"] = []bson.M{
 				bson.M{"status": model.ReelScheduleStatusPendingImport},
 				bson.M{"status": model.ReelScheduleStatusPending},
@@ -1190,12 +1190,18 @@ func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, re
 			{
 				scheduledReel, err := reel.reelRepo.FindReelScheduleByReelID(ctx, reelID)
 				if err == nil {
-					reelBaseInfo := reel.reelsMapper.ScheduleToReelBaseInfo(ctx, scheduledReel)
-					reelResponse, err = reel.reelRepo.GetReelStatsFromDB(ctx, *reelBaseInfo, userID, apiKey, nil)
+					reelBaseInfo, err := reel.reelRepo.FindOnePendingByID(ctx, scheduledReel.ReelID, &bson.M{"approving_status": model.ReelApprovingStatusApproved, "status": model.Private})
 					if err != nil {
 						return nil, err
 					}
-					return reelResponse, nil
+					return &model.ReelResponse{
+						ReelBaseInfo:  reelBaseInfo,
+						Likes:         0,
+						TotalComments: 0,
+						Dislikes:      0,
+						Views:         0,
+						Liked:         false,
+					}, nil
 				}
 			}
 		default:

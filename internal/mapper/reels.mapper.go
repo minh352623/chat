@@ -56,7 +56,8 @@ func (reel *reelsMapper) ScheduleToReelBaseInfo(ctx context.Context, scheduledRe
 		}
 	} else {
 		if scheduledReel.ReelID != "" {
-			reelBaseInfo, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, scheduledReel.ReelID, &scheduledReel.CreatedBy, "", nil)
+			approveStatus := string(model.ReelApprovingStatusScheduled)
+			reelBaseInfo, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, scheduledReel.ReelID, &scheduledReel.CreatedBy, "", &approveStatus)
 			if err == nil {
 				reelBaseInfo.ReelBaseInfo.ApprovingStatus = approvingStatus
 				return &reelBaseInfo.ReelBaseInfo
