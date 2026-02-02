@@ -200,7 +200,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		total, err := reel.countReelsByApprovingStatus(ctx, cursorParams.ApprovingStatus, filter)
+		total, err := reel.CountReelsByApprovingStatus(ctx, cursorParams.ApprovingStatus, filter)
 		if err != nil {
 			err = fmt.Errorf("failed to count reels: %w", err)
 			return
@@ -1820,7 +1820,7 @@ func (reel *reelInfoServiceImpl) getPaginatedUserLikedReels(ctx context.Context,
 	return reelsResponse, nil
 }
 
-func (reel *reelInfoServiceImpl) countReelsByApprovingStatus(ctx context.Context, approvingStatus model.ReelApprovingStatus, filter bson.M) (int64, error) {
+func (reel *reelInfoServiceImpl) CountReelsByApprovingStatus(ctx context.Context, approvingStatus model.ReelApprovingStatus, filter bson.M) (int64, error) {
 	switch approvingStatus {
 	case model.ReelApprovingStatusRejected, model.ReelApprovingStatusPending:
 		return reel.reelRepo.CountPendingReels(ctx, filter)

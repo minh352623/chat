@@ -44,6 +44,7 @@ type (
 		GetUserLikedReels(ctx context.Context, userID string, apiKey string, pagination interface{}, userInfo model.JwtPayloadKc) (interface{}, error)
 		ReelsWithCursor(ctx context.Context, params model.ReelCursorParams, apiKey string, userID *string, userMapping *model.PeerTubeUserMapping) (*model.ReelCursorResponse, error)
 		ReelsByIDs(ctx context.Context, ids []string) []*model.ReelResponse
+		CountReelsByApprovingStatus(ctx context.Context, approvingStatus model.ReelApprovingStatus, filter bson.M) (int64, error)
 	}
 
 	IReelHandlerService interface {

@@ -1463,7 +1463,6 @@ func (reel *reelRepository) CountReelsByStatus(ctx context.Context, status strin
 		switch status {
 		case string(model.ReelApprovingStatusPending):
 			filter["approving_status"] = model.ReelApprovingStatusPending
-			filter["status"] = model.Private
 			filter["owner_id"] = userID
 			return reel.db.Collection(pendingReelCollection).CountDocuments(ctx, filter)
 		case string(model.ReelApprovingStatusScheduled):
@@ -1474,13 +1473,18 @@ func (reel *reelRepository) CountReelsByStatus(ctx context.Context, status strin
 			filter["approving_status"] = model.Rejected
 			filter["owner_id"] = userID
 			return reel.db.Collection(pendingReelCollection).CountDocuments(ctx, filter)
+		case string(model.ReelApprovingStatusApproved):
+			filter["approving_status"] = model.ReelApprovingStatusApproved
+			filter["status"] = model.Private
+			filter["owner_id"] = userID
+			return reel.db.Collection(pendingReelCollection).CountDocuments(ctx, filter)
 		default:
 			break
 		}
 	}
 
 	filter["owner_id"] = userID
-	return reel.db.Collection(reelCollection).CountDocuments(ctx, filter)
+	return reels.ReelInfoService().CountReelsByApprovingStatus(ctx, model.ReelApprovingStatus(status), filter)
 }
 
 func (reel *reelRepository) GetMostUsedTags(ctx context.Context, limit int, startDate, endDate time.Time) ([]model.TagStats, error) {

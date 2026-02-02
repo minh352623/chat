@@ -71,15 +71,18 @@ func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVide
 	q.Set("sort_order", params.SortOrder)
 	q.Set("page", fmt.Sprintf("%d", params.Page))
 	q.Set("page_size", fmt.Sprintf("%d", params.PageSize))
-	q.Set("is_previewed", fmt.Sprintf("%t", isPreviewed))
+
+	filterIdx := 0
+	q.Set(fmt.Sprintf("filter[_and][%d][is_previewed][_eq]", filterIdx), fmt.Sprintf("%t", isPreviewed))
+	filterIdx++
 
 	if params.Search != "" {
 		q.Set("search", params.Search)
 	}
 
 	if len(pendingCrawlerIDs) > 0 {
-		// filter from the directus api to filter to ignore get the data exclude pendingCrawlerIDs(video_id)
-		q.Set("filter[video_id][_nin]", strings.Join(pendingCrawlerIDs, ","))
+		q.Set(fmt.Sprintf("filter[_and][%d][video_id][_nin]", filterIdx), strings.Join(pendingCrawlerIDs, ","))
+		filterIdx++
 	}
 
 	requestURL := fmt.Sprintf("%s/api/videos?%s", s.baseURL, q.Encode())
