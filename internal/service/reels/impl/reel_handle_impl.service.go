@@ -562,15 +562,16 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 
 	reelBaseInfo.Metadata = &importReq
 	result, err := reel.createReelBaseInfoPendingRecord(ctx, reelBaseInfo)
+	logEntry := model.Log{}
 	if err != nil {
+		errStr := err.Error()
 		global.Logger.Error("failed to create peneding reel base info", zap.Error(err))
+		logEntry = utils.CreateLogEntryFromReel(owner, model.LogActionCreateReel, &result.ReelBaseInfo, model.LogStatusFailed, &errStr)
+	} else {
+		logEntry = utils.CreateLogEntryFromReel(owner, model.LogActionCreateReel, &result.ReelBaseInfo, model.LogStatusSuccess, nil)
 	}
 
-	logEntry := utils.CreateLogEntryFromReel(owner, model.LogActionCreateReel, &result.ReelBaseInfo, model.LogStatusSuccess, nil)
-
-	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
-		global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
-	}
+	logs.LogService().CreateLog(ctx, logEntry)
 
 	return &model.ReelResponse{
 		ReelBaseInfo: reelBaseInfo,
@@ -1984,19 +1985,27 @@ func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Cont
 	}
 
 	ptComment, err = ptClient.CreateComment(ctx, videoUUID, createReq, tokenResp.AccessToken)
+	logEntry := model.Log{}
 	if err != nil {
-		return nil, err
+		errStr := err.Error()
+		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionApproveReel, &reelBaseInfo.ReelBaseInfo, model.LogStatusFailed, &errStr)
 	}
 
-	if _, err := reel.reelRepo.IncReelBaseStats(ctx, videoUUID, bson.M{"total_comments": 1}); err != nil {
-		global.Logger.Error("failed to update reel stats", zap.String("reel_id", videoUUID), zap.Error(err))
-	}
+	if err == nil {
+		if _, err = reel.reelRepo.IncReelBaseStats(ctx, videoUUID, bson.M{"total_comments": 1}); err != nil {
+			global.Logger.Error("failed to update reel stats", zap.String("reel_id", videoUUID), zap.Error(err))
+			errStr := err.Error()
+			logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionApproveReel, &reelBaseInfo.ReelBaseInfo, model.LogStatusFailed, &errStr)
+		}
 
-	if err := reels.ReelNotificationService().SendCommentNotifications(ctx, ptComment, reelBaseInfo, apiKey, userID); err != nil {
-		global.Logger.Error("Failed to send comment notifications", zap.Error(err))
+		if err == nil {
+			if err = reels.ReelNotificationService().SendCommentNotifications(ctx, ptComment, reelBaseInfo, apiKey, userID); err != nil {
+				global.Logger.Error("Failed to send comment notifications", zap.Error(err))
+				errStr := err.Error()
+				logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionApproveReel, &reelBaseInfo.ReelBaseInfo, model.LogStatusFailed, &errStr)
+			}
+		}
 	}
-
-	logEntry := utils.CreateLogEntryFromReel(userInfo, model.LogActionApproveReel, &reelBaseInfo.ReelBaseInfo, model.LogStatusSuccess, nil)
 
 	logEntry.Before.(map[string]interface{})["reply_to_id"] = req.ReplyToCommentID
 	logEntry.Before.(map[string]interface{})["content"] = req.Content
@@ -2070,20 +2079,26 @@ func (reel *reelHandlerServiceImpl) DeleteReelComment(ctx context.Context, reelI
 		return fmt.Errorf("forbidden")
 	}
 
-	if err := ptClient.DeleteComment(ctx, reelID, commentID, tokenResp.AccessToken); err != nil {
-		return err
+	logEntry := model.Log{}
+
+	if err = ptClient.DeleteComment(ctx, reelID, commentID, tokenResp.AccessToken); err != nil {
+		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionDeleteComment, &reelBaseInfo.ReelBaseInfo, model.LogStatusFailed, nil)
+	} else {
+		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionDeleteComment, &reelBaseInfo.ReelBaseInfo, model.LogStatusSuccess, nil)
 	}
-
-	if _, err := reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"total_comments": -1}); err != nil {
-		global.Logger.Error("failed to update reel stats", zap.String("reel_id", reelID), zap.Error(err))
-	}
-
-	logEntry := utils.CreateLogEntryFromReel(userInfo, model.LogActionDeleteComment, &reelBaseInfo.ReelBaseInfo, model.LogStatusSuccess, nil)
-
 	logEntry.Before.(map[string]interface{})["comment_id"] = commentID
 	logEntry.After.(map[string]interface{})["comment_id"] = commentID
 
-	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+	if err == nil {
+		if _, err = reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"total_comments": -1}); err != nil {
+			global.Logger.Error("failed to update reel stats", zap.String("reel_id", reelID), zap.Error(err))
+			logEntry.Status = model.LogStatusFailed
+			errStr := err.Error()
+			logEntry.Reason = &errStr
+		}
+	}
+
+	if err = logs.LogService().CreateLog(ctx, logEntry); err != nil {
 		global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
 	}
 

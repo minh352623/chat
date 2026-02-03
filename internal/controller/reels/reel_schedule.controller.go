@@ -56,12 +56,14 @@ func (c *ReelScheduleController) CreateReelSchedule(ctx *gin.Context) {
 	}
 
 	reelBaseInfo, schedule, err := reels.ReelScheduleService().CreateSchedule(ctx, userInfo.Sub.String(), req)
+	logEntry := model.Log{}
 	if err != nil {
 		response.ErrorResponse(ctx, response.InternalServerError, err.Error())
-		return
+		errStr := err.Error()
+		logEntry = utils.CreateLogEntryFromReel(*userInfo, model.LogActionCreateReelSchedule, reelBaseInfo, model.LogStatusSuccess, &errStr)
+	} else {
+		logEntry = utils.CreateLogEntryFromReel(*userInfo, model.LogActionCreateReelSchedule, reelBaseInfo, model.LogStatusSuccess, nil)
 	}
-
-	logEntry := utils.CreateLogEntryFromReel(*userInfo, model.LogActionCreateReelSchedule, reelBaseInfo, model.LogStatusSuccess, nil)
 
 	logEntry.Before.(map[string]interface{})["scheduled_id"] = schedule.ID.Hex()
 	logEntry.Before.(map[string]interface{})["scheduled_at"] = schedule.ScheduledAt

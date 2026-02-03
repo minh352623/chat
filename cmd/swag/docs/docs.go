@@ -2582,7 +2582,7 @@ const docTemplate = `{
                         },
                         "collectionFormat": "csv",
                         "description": "Filter by multiple actions",
-                        "name": "actions",
+                        "name": "action",
                         "in": "query"
                     },
                     {
@@ -13590,6 +13590,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "ip_address": {
+                    "type": "string"
+                },
+                "reason": {
                     "type": "string"
                 },
                 "status": {

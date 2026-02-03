@@ -99,24 +99,30 @@ func (s *reelScheduleServiceImpl) CreateSchedulesBatch(ctx context.Context, user
 		}
 
 		result, err := s.reelRepo.CreateReelSchedule(ctx, schedule)
+		logEntry := model.Log{}
 		if err != nil {
 			response.Failed = append(response.Failed, model.BatchScheduleError{
 				ReelID:      scheduleItem.ReelID,
 				ScheduledAt: scheduleItem.ScheduledAt.Format(time.RFC3339),
 				Error:       err.Error(),
 			})
+			errStr := err.Error()
+			logEntry = utils.CreateLogEntryFromReel(model.JwtPayloadKc{Sub: uuid.MustParse(userID)}, model.LogActionCreateReelSchedulesBatch, &reelBaseInfo, model.LogStatusSuccess, &errStr)
 		} else {
 			response.Successful = append(response.Successful, result)
+			logEntry = utils.CreateLogEntryFromReel(model.JwtPayloadKc{Sub: uuid.MustParse(userID)}, model.LogActionCreateReelSchedulesBatch, &reelBaseInfo, model.LogStatusSuccess, nil)
 		}
-
-		logEntry := utils.CreateLogEntryFromReel(model.JwtPayloadKc{Sub: uuid.MustParse(userID)}, model.LogActionCreateReelSchedulesBatch, &reelBaseInfo, model.LogStatusSuccess, nil)
 
 		logEntry.After.(map[string]interface{})["scheduled_id"] = schedule.ID.Hex()
 		logEntry.After.(map[string]interface{})["scheduled_at"] = schedule.ScheduledAt
 		logEntry.After.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusScheduled
 
-		if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+		if err = logs.LogService().CreateLog(ctx, logEntry); err != nil {
 			global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
+		}
+
+		if err != nil {
+			return nil, err
 		}
 	}
 
@@ -469,12 +475,14 @@ func (s *reelScheduleServiceImpl) publishArticle(ctx context.Context, schedule m
 		reelBaseInfo.UpdatedAt = time.Now()
 		reelBaseInfo.ScheduledAt = &schedule.ScheduledAt
 
-		err := s.reelRepo.UpdateReelByID(ctx, schedule.ReelID, reelBaseInfo)
+		err = s.reelRepo.UpdateReelByID(ctx, schedule.ReelID, reelBaseInfo)
+		logEntry := model.Log{}
 		if err != nil {
-			return fmt.Errorf("failed to update reel status to published: %w", err)
+			errStr := err.Error()
+			logEntry = utils.CreateLogEntryFromReel(model.JwtPayloadKc{Sub: uuid.MustParse(schedule.CreatedBy)}, model.LogActionApproveReel, &reelBaseInfo, model.LogStatusFailed, &errStr)
+		} else {
+			logEntry = utils.CreateLogEntryFromReel(model.JwtPayloadKc{Sub: uuid.MustParse(schedule.CreatedBy)}, model.LogActionApproveReel, &reelBaseInfo, model.LogStatusSuccess, nil)
 		}
-
-		logEntry := utils.CreateLogEntryFromReel(model.JwtPayloadKc{Sub: uuid.MustParse(schedule.CreatedBy)}, model.LogActionApproveReel, &reelBaseInfo, model.LogStatusSuccess, nil)
 
 		logEntry.Before.(map[string]interface{})["scheduled_id"] = schedule.ID.Hex()
 		logEntry.Before.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusScheduled
@@ -482,12 +490,12 @@ func (s *reelScheduleServiceImpl) publishArticle(ctx context.Context, schedule m
 		logEntry.After.(map[string]interface{})["scheduled_id"] = schedule.ID.Hex()
 		logEntry.After.(map[string]interface{})["published_at"] = time.Now()
 
-		if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+		if err = logs.LogService().CreateLog(ctx, logEntry); err != nil {
 			global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
 		}
 	}
 
-	return nil
+	return err
 }
 
 func (s *reelScheduleServiceImpl) publishReel(ctx context.Context, schedule model.ReelSchedule) error {

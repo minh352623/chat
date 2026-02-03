@@ -20,6 +20,7 @@ type Log struct {
 	Status    LogStatus   `json:"status" bson:"status"`
 	Before    interface{} `json:"before" bson:"before"`
 	After     interface{} `json:"after" bson:"after"`
+	Reason    *string     `json:"reason" bson:"reason" binding:"omitempty"`
 	CreatedAt time.Time   `json:"created_at" bson:"created_at"`
 	UpdatedAt time.Time   `json:"updated_at" bson:"updated_at"`
 }

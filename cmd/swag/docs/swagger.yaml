@@ -1041,6 +1041,8 @@ definitions:
         type: string
       ip_address:
         type: string
+      reason:
+        type: string
       status:
         $ref: '#/definitions/model.LogStatus'
       updated_at:
@@ -4813,7 +4815,7 @@ paths:
         in: query
         items:
           type: string
-        name: actions
+        name: action
         type: array
       - collectionFormat: csv
         description: Filter by platforms (based on after.platforms field)
