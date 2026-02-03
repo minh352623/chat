@@ -31,6 +31,10 @@ func (s *logImplService) CreateLog(ctx context.Context, log model.Log) error {
 	return s.logsRepository.CreateLog(ctx, log)
 }
 
+func (s *logImplService) GetLogByID(ctx context.Context, logID string) (*model.Log, error) {
+	return s.logsRepository.GetLogByID(ctx, logID)
+}
+
 func (s *logImplService) GetLogsByAction(ctx context.Context, req vo.GetLogsByActionReq) ([]model.Log, error) {
 	return s.logsRepository.GetLogsByAction(ctx, bson.M{"action": req.Action, "created_at": bson.M{"$gte": req.FromDate, "$lte": req.ToDate}})
 }

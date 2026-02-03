@@ -26,6 +26,6 @@ type PaginationMeta struct {
 }
 
 type GetLogsPaginatedRes struct {
-	Data []interface{}  `json:"data"`
+	Logs []interface{}  `json:"logs"`
 	Meta PaginationMeta `json:"meta"`
 }

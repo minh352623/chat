@@ -1030,9 +1030,6 @@ definitions:
     - create_video_report
     - update_video_hidden_status
     - update_multiple_videos_hidden_status
-    - create_report_reason
-    - update_report_reason
-    - delete_report_reason
     - update_video_report_status
     - like_reel
     - unlike_reel
@@ -1056,9 +1053,6 @@ definitions:
     - LogActionCreateVideoReport
     - LogActionUpdateVideoHiddenStatus
     - LogActionUpdateMultipleVideosHiddenStatus
-    - LogActionCreateReportReason
-    - LogActionUpdateReportReason
-    - LogActionDeleteReportReason
     - LogActionUpdateVideoReportStatus
     - LogActionLikeReel
     - LogActionUnlikeReel
@@ -2815,7 +2809,7 @@ definitions:
     type: object
   vo.GetLogsPaginatedRes:
     properties:
-      data:
+      logs:
         items: {}
         type: array
       meta:
@@ -4716,6 +4710,38 @@ paths:
           schema:
             $ref: '#/definitions/model.Log'
       summary: Create log
+      tags:
+      - Dashboard - Logs
+  /logs/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Get a single log entry by its ID
+      parameters:
+      - description: Log ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Log'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
       tags:
       - Dashboard - Logs
   /logs/action:

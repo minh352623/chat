@@ -441,7 +441,7 @@ type StatsMetadata struct {
 	CacheExpiry  time.Time `json:"cache_expiry"`
 }
 
-// Data models for repository methods
+// Logs models for repository methods
 type ReelEngagementData struct {
 	ID        string    `json:"id"`
 	Title     string    `json:"title"`
