@@ -50,7 +50,6 @@ func (c *LogController) GetLogsByAction(ctx *gin.Context) {
 // @Tags Dashboard - Logs
 // @Accept json
 // @Produce json
-// @Param action query string false "Filter by action"
 // @Param from_date query string false "Filter by start date (RFC3339 format)"
 // @Param to_date query string false "Filter by end date (RFC3339 format)"
 // @Param page query int false "Page number" minimum(1)

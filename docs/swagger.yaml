@@ -896,6 +896,8 @@ definitions:
         type: string
       ip_address:
         type: string
+      status:
+        $ref: '#/definitions/ecom_internal_model.LogStatus'
       updated_at:
         type: string
       who:
@@ -909,6 +911,7 @@ definitions:
     - approve_reels_batch
     - reject_reels_batch
     - update_reels_status
+    - published_reels
     - create_reel_schedule
     - create_reel_schedules_batch
     - create_reel_imports_batch
@@ -932,6 +935,7 @@ definitions:
     - LogActionApproveReelsBatch
     - LogActionRejectReelsBatch
     - LogActionUpdateReelsStatus
+    - LogActionPublishedReelsS
     - LogActionCreateReelSchedule
     - LogActionCreateReelSchedulesBatch
     - LogActionCreateReelImportsBatch
@@ -947,6 +951,14 @@ definitions:
     - LogActionUnlikeReel
     - LogActionCreateComment
     - LogActionDeleteComment
+  ecom_internal_model.LogStatus:
+    enum:
+    - success
+    - failed
+    type: string
+    x-enum-varnames:
+    - LogStatusSuccess
+    - LogStatusFailed
   ecom_internal_model.MarkAllReelNotificationsReadRequest:
     properties:
       reel_id:
@@ -4796,10 +4808,6 @@ paths:
       - application/json
       description: Get logs with pagination and optional filters
       parameters:
-      - description: Filter by action
-        in: query
-        name: action
-        type: string
       - description: Filter by start date (RFC3339 format)
         in: query
         name: from_date

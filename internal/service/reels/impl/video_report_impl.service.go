@@ -7,9 +7,11 @@ import (
 	"ecom/internal/repo"
 	"ecom/internal/service/logs"
 	"ecom/internal/service/reels"
+	"ecom/internal/utils"
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.uber.org/zap"
 )
@@ -363,19 +365,14 @@ func (s *videoReportServiceImpl) UpdateVideoHiddenStatus(ctx context.Context, vi
 		return err
 	}
 
-	// Log the action
-	logs.LogService().CreateLog(ctx, model.Log{
-		Who:    userID,
-		Action: model.LogActionUpdateVideoHiddenStatus,
-		Before: map[string]interface{}{
-			"video_id":  videoID,
-			"is_hidden": video.IsHidden,
-		},
-		After: map[string]interface{}{
-			"video_id":  videoID,
-			"is_hidden": isHidden,
-		},
-	})
+	logEntry := utils.CreateLogEntryFromReel(model.JwtPayloadKc{Sub: uuid.MustParse(userID)}, model.LogActionUpdateVideoHiddenStatus, &video, model.LogStatusSuccess, nil)
+
+	logEntry.Before.(map[string]interface{})["is_hidden"] = video.IsHidden
+	logEntry.After.(map[string]interface{})["is_hidden"] = isHidden
+
+	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+		global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
+	}
 
 	return nil
 }

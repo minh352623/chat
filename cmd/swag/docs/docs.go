@@ -2577,12 +2577,6 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Filter by action",
-                        "name": "action",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
                         "description": "Filter by start date (RFC3339 format)",
                         "name": "from_date",
                         "in": "query"
@@ -12922,6 +12916,9 @@ const docTemplate = `{
                 "ip_address": {
                     "type": "string"
                 },
+                "status": {
+                    "$ref": "#/definitions/model.LogStatus"
+                },
                 "updated_at": {
                     "type": "string"
                 },
@@ -12939,6 +12936,7 @@ const docTemplate = `{
                 "approve_reels_batch",
                 "reject_reels_batch",
                 "update_reels_status",
+                "published_reels",
                 "create_reel_schedule",
                 "create_reel_schedules_batch",
                 "create_reel_imports_batch",
@@ -12962,6 +12960,7 @@ const docTemplate = `{
                 "LogActionApproveReelsBatch",
                 "LogActionRejectReelsBatch",
                 "LogActionUpdateReelsStatus",
+                "LogActionPublishedReelsS",
                 "LogActionCreateReelSchedule",
                 "LogActionCreateReelSchedulesBatch",
                 "LogActionCreateReelImportsBatch",
@@ -12977,6 +12976,17 @@ const docTemplate = `{
                 "LogActionUnlikeReel",
                 "LogActionCreateComment",
                 "LogActionDeleteComment"
+            ]
+        },
+        "model.LogStatus": {
+            "type": "string",
+            "enum": [
+                "success",
+                "failed"
+            ],
+            "x-enum-varnames": [
+                "LogStatusSuccess",
+                "LogStatusFailed"
             ]
         },
         "model.MarkAllReelNotificationsReadRequest": {

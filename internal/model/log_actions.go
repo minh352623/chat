@@ -10,6 +10,7 @@ const (
 	LogActionApproveReelsBatch LogActions = "approve_reels_batch"
 	LogActionRejectReelsBatch  LogActions = "reject_reels_batch"
 	LogActionUpdateReelsStatus LogActions = "update_reels_status"
+	LogActionPublishedReelsS   LogActions = "published_reels"
 
 	// Reel schedule actions
 	LogActionCreateReelSchedule       LogActions = "create_reel_schedule"

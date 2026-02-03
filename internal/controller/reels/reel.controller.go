@@ -978,19 +978,6 @@ func (c *ReelController) CreateComment(ctx *gin.Context) {
 	commentResponse.CommenterID = userInfo.Sub.String()
 	redis.RedisService().Del(ctx, fmt.Sprintf("reels:%s:%s", reelId, "reel_response"))
 
-	logs.LogService().CreateLog(ctx, model.Log{
-		Who:    userInfo.Sub.String(),
-		Action: model.LogActionCreateComment,
-		After: map[string]interface{}{
-			"reel_id":     reelId,
-			"comment_id":  commentItem.ID,
-			"action":      "create_comment",
-			"content":     req.Content,
-			"reply_to_id": req.ReplyToCommentID,
-		},
-		Email: userInfo.Email,
-	})
-
 	response.SuccessResponse(ctx, http.StatusCreated, commentResponse)
 }
 
@@ -1040,17 +1027,6 @@ func (c *ReelController) DeleteComment(ctx *gin.Context) {
 	}
 
 	redis.RedisService().Del(ctx, fmt.Sprintf("reels:%s:%s", reelID, "reel_response"))
-
-	logs.LogService().CreateLog(ctx, model.Log{
-		Who:    userInfo.Sub.String(),
-		Action: model.LogActionDeleteComment,
-		After: map[string]interface{}{
-			"reel_id":    reelID,
-			"comment_id": commentID,
-			"action":     "delete_comment",
-		},
-		Email: userInfo.Email,
-	})
 
 	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{"id": commentStrID})
 }
@@ -1461,26 +1437,10 @@ func (c *ReelController) ApproveReel(ctx *gin.Context) {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
-	if err != nil {
-		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
-		return
-	}
 
 	// Create log entry for approval action
-	logEntry := model.Log{
-		Who:    userInfo.Sub.String(),
-		Action: model.LogActionApproveReel,
-		Email:  userInfo.Email,
-		Before: map[string]interface{}{
-			"reel_id": approveArgs.ReelID,
-			"status":  "pending",
-		},
-		After: map[string]interface{}{
-			"reel_id": approveArgs.ReelID,
-			"status":  "approved",
-			"reason":  approveArgs.Reason,
-		},
-	}
+	logEntry := utils.CreateLogEntryFromReel(*userInfo, model.LogActionApproveReel, &reelBaseInfo.ReelBaseInfo, model.LogStatusSuccess, approveArgs.Reason)
+	logEntry.Before.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusPending
 	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
 		global.Logger.Error("Failed to create log entry for approve reel", zap.Error(err))
 	}
@@ -1522,27 +1482,15 @@ func (c *ReelController) RejectReel(ctx *gin.Context) {
 		ApprovingStatus: model.ReelApprovingStatusRejected,
 	}
 
-	_, res, err := reels.ReelDashboardHandlerService().ApprovingReelStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
+	reelBaseInfo, res, err := reels.ReelDashboardHandlerService().ApprovingReelStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
 	}
 
 	// Create log entry for rejection action
-	logEntry := model.Log{
-		Who:    userInfo.Sub.String(),
-		Action: model.LogActionRejectReel,
-		Email:  userInfo.Email,
-		Before: map[string]interface{}{
-			"reel_id": rejectArgs.ReelID,
-			"status":  "pending",
-		},
-		After: map[string]interface{}{
-			"reel_id": rejectArgs.ReelID,
-			"status":  "rejected",
-			"reason":  rejectArgs.Reason,
-		},
-	}
+	logEntry := utils.CreateLogEntryFromReel(*userInfo, model.LogActionRejectReel, &reelBaseInfo.ReelBaseInfo, model.LogStatusSuccess, approvedArgs.Reason)
+	logEntry.Before.(map[string]interface{})["approving_status"] = model.ReelScheduleStatusPending
 	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
 		global.Logger.Error("Failed to create log entry for reject reel", zap.Error(err))
 	}
@@ -1576,6 +1524,9 @@ func (c *ReelController) ApproveReels(ctx *gin.Context) {
 	}
 
 	var results []interface{}
+	before := make(map[string]interface{})
+	after := make(map[string]interface{})
+
 	for _, reelID := range approveArgs.ReelIDs {
 		approvedArgs := model.ApprovedReelStatusArgs{
 			ReelID:          reelID.ReelID,
@@ -1585,7 +1536,7 @@ func (c *ReelController) ApproveReels(ctx *gin.Context) {
 			UpdateReels:     reelID.UpdateReels,
 		}
 
-		_, res, err := reels.ReelDashboardHandlerService().ApprovingReelStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
+		reelBaseInfo, res, err := reels.ReelDashboardHandlerService().ApprovingReelStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
 		if err != nil {
 			results = append(results, map[string]interface{}{
 				"reel_id": reelID,
@@ -1593,27 +1544,23 @@ func (c *ReelController) ApproveReels(ctx *gin.Context) {
 				"error":   err.Error(),
 			})
 		} else {
-			// Create log entry for batch approval action
-			logEntry := model.Log{
-				Who:    userInfo.Sub.String(),
-				Email:  userInfo.Email,
-				Action: model.LogActionApproveReelsBatch,
-				Before: map[string]interface{}{
-					"reel_id":      reelID.ReelID,
-					"categories":   reelID.Categories,
-					"update_reels": reelID.UpdateReels,
-					"status":       "pending",
-				},
-				After: map[string]interface{}{
-					"reel_id":      reelID.ReelID,
-					"categories":   reelID.Categories,
-					"update_reels": reelID.UpdateReels,
-					"status":       "approved",
-					"reason":       approveArgs.Reason,
-				},
+			logEntry := utils.CreateLogEntryFromReel(*userInfo, model.LogActionApproveReelsBatch, &reelBaseInfo.ReelBaseInfo, model.LogStatusSuccess, approvedArgs.Reason)
+			logEntry.Before.(map[string]interface{})["categories"] = reelID.Categories
+			logEntry.Before.(map[string]interface{})["update_reels"] = reelID.UpdateReels
+			logEntry.Before.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusPending
+			if _, ok := before["items"]; !ok {
+				before["items"] = []interface{}{logEntry.Before}
+			} else {
+
+				before["items"] = append(before["items"].([]interface{}), logEntry.Before)
 			}
-			if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
-				global.Logger.Error("Failed to create log entry for approve reels batch", zap.Error(err))
+
+			logEntry.After.(map[string]interface{})["categories"] = reelID.Categories
+			logEntry.After.(map[string]interface{})["update_reels"] = reelID.UpdateReels
+			if _, ok := after["items"]; !ok {
+				after["items"] = []interface{}{logEntry.After}
+			} else {
+				after["items"] = append(after["items"].([]interface{}), logEntry.After)
 			}
 
 			results = append(results, map[string]interface{}{
@@ -1622,6 +1569,17 @@ func (c *ReelController) ApproveReels(ctx *gin.Context) {
 				"data":    res,
 			})
 		}
+	}
+
+	if err := logs.LogService().CreateLog(ctx, model.Log{
+		Before: before,
+		After:  after,
+		Action: model.LogActionApproveReelsBatch,
+		Status: model.LogStatusSuccess,
+		Email:  userInfo.Email,
+		Who:    userInfo.Sub.String(),
+	}); err != nil {
+		global.Logger.Error("Failed to create log entry for approve reels batch", zap.Error(err))
 	}
 
 	response.SuccessResponse(ctx, http.StatusOK, results)
@@ -1661,7 +1619,8 @@ func (c *ReelController) RejectReels(ctx *gin.Context) {
 			ApprovingStatus: model.ReelApprovingStatusRejected,
 		}
 
-		_, res, err := reels.ReelDashboardHandlerService().ApprovingReelStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
+		reelBaseInfo, res, err := reels.ReelDashboardHandlerService().ApprovingReelStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
+
 		if err != nil {
 			results = append(results, map[string]interface{}{
 				"reel_id": reelID,
@@ -1669,23 +1628,10 @@ func (c *ReelController) RejectReels(ctx *gin.Context) {
 				"error":   err.Error(),
 			})
 		} else {
-			// Create log entry for batch rejection action
-			logEntry := model.Log{
-				Who:    userInfo.Sub.String(),
-				Email:  userInfo.Email,
-				Action: model.LogActionRejectReelsBatch,
-				Before: map[string]interface{}{
-					"reel_id": reelID,
-					"status":  "pending",
-				},
-				After: map[string]interface{}{
-					"reel_id": reelID,
-					"status":  "rejected",
-					"reason":  rejectArgs.Reason,
-				},
-			}
+			logEntry := utils.CreateLogEntryFromReel(*userInfo, model.LogActionRejectReelsBatch, &reelBaseInfo.ReelBaseInfo, model.LogStatusSuccess, approvedArgs.Reason)
+			logEntry.Before.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusPending
 			if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
-				global.Logger.Error("Failed to create log entry for reject reels batch", zap.Error(err))
+				global.Logger.Error("Failed to create log entry for reject reel", zap.Error(err))
 			}
 
 			results = append(results, map[string]interface{}{
@@ -1726,16 +1672,12 @@ func (c *ReelController) PublishReelsStatus(ctx *gin.Context) {
 
 	var results []interface{}
 	for _, reelID := range updateArgs.ReelIDs {
-		err := reels.ReelHandlerService().PublishedReelForDashboard(ctx, reelID)
-		logEntry := model.Log{
-			Who:    userInfo.Sub.String(),
-			Action: model.LogActionUpdateReelsStatus,
-			Before: map[string]interface{}{
-				"reel_ids": reelID,
-				"status":   model.Private,
-			},
-			Email: userInfo.Email,
-		}
+		reelBaseInfo, err := reels.ReelHandlerService().PublishedReelForDashboard(ctx, reelID)
+
+		logEntry := utils.CreateLogEntryFromReel(*userInfo, model.LogActionPublishedReelsS, reelBaseInfo, model.LogStatusSuccess, nil)
+		logEntry.Before.(map[string]interface{})["status"] = model.Private
+		logEntry.Before.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusApproved
+		logEntry.After.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusPublished
 
 		if err != nil {
 			results = append(results, map[string]interface{}{
@@ -1743,24 +1685,18 @@ func (c *ReelController) PublishReelsStatus(ctx *gin.Context) {
 				"success": false,
 				"error":   err.Error(),
 			})
-			logEntry.After = map[string]interface{}{
-				"reel_ids": reelID,
-				"status":   model.Private,
-				"error":    err.Error(),
-			}
+			logEntry.After.(map[string]interface{})["error"] = err.Error()
 		} else {
 			results = append(results, map[string]interface{}{
 				"reel_id": reelID,
 				"success": true,
 				"status":  model.Published,
 			})
-			logEntry.After = map[string]interface{}{
-				"reel_ids": reelID,
-				"status":   model.Published,
-			}
 		}
 
-		logs.LogService().CreateLog(ctx, logEntry)
+		if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+			global.Logger.Error("Failed to create log entry for reject reel", zap.Error(err))
+		}
 	}
 
 	response.SuccessResponse(ctx, http.StatusOK, results)
@@ -2659,24 +2595,14 @@ func (c *ReelController) ApprovingArticleStatusForDashboard(ctx *gin.Context) {
 		return
 	}
 
-	logEntry := model.Log{
-		Who:    userInfo.Sub.String(),
-		Email:  userInfo.Email,
-		Action: model.LogActionApproveReelsBatch,
-		Before: map[string]interface{}{
-			"reel_id":      approvedArgs.ReelID,
-			"categories":   approvedArgs.Categories,
-			"update_reels": approvedArgs.UpdateReels,
-			"status":       "pending",
-		},
-		After: map[string]interface{}{
-			"reel_id":      approvedArgs.ReelID,
-			"categories":   approvedArgs.Categories,
-			"update_reels": approvedArgs.UpdateReels,
-			"status":       approvedArgs.ApprovingStatus,
-			"reason":       approvedArgs.Reason,
-		},
-	}
+	logEntry := utils.CreateLogEntryFromReel(*userInfo, model.LogActionApproveReel, reelBaseInfo, model.LogStatusSuccess, approvedArgs.Reason)
+
+	logEntry.Before.(map[string]interface{})["categories"] = approvedArgs.Categories
+	logEntry.Before.(map[string]interface{})["update_reels"] = approvedArgs.UpdateReels
+	logEntry.Before.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusPending
+	logEntry.After.(map[string]interface{})["categories"] = approvedArgs.Categories
+	logEntry.After.(map[string]interface{})["update_reels"] = approvedArgs.UpdateReels
+
 	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
 		global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
 	}
