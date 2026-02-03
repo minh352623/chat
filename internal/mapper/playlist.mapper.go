@@ -68,14 +68,5 @@ func (m *playlistMapper) BuildPlaylistVideoResponse(ctx context.Context, video m
 		AddedAt:        video.AddedAt,
 	}
 
-	// Get full video info if apiKey is provided
-	if apiKey != "" {
-		// This would integrate with the reel service
-		// videoInfo, err := reels.ReelInfoService().GetReelByID(ctx, video.VideoID, "", apiKey, userInfo)
-		// if err == nil {
-		//     response.Video = videoInfo
-		// }
-	}
-
 	return response, nil
 }

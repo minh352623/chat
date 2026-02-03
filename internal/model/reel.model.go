@@ -240,11 +240,13 @@ type ApprovedReelStatusArgs struct {
 	Reason          *string             `json:"reason" binding:"omitempty"`
 	Categories      []string            `json:"categories" binding:"omitempty"`
 	ApprovingStatus ReelApprovingStatus `json:"approving_status" binding:"omitempty"`
+	UpdateReels     *UpdateReelDTO      `json:"update_reels" binding:"omitempty"`
 }
 
 type ApproveReelArgs struct {
-	ReelID string  `json:"reel_id" binding:"required"`
-	Reason *string `json:"reason" binding:"omitempty"`
+	ReelID      string         `json:"reel_id" binding:"required"`
+	Reason      *string        `json:"reason" binding:"omitempty"`
+	UpdateReels *UpdateReelDTO `json:"update_reels" binding:"omitempty"`
 }
 
 type RejectReelArgs struct {
@@ -253,8 +255,9 @@ type RejectReelArgs struct {
 }
 
 type ApproveReelCategoriesArgs struct {
-	ReelID     string   `json:"reel_id" binding:"required"`
-	Categories []string `json:"categories" binding:"omitempty"`
+	ReelID      string         `json:"reel_id" binding:"required"`
+	Categories  []string       `json:"categories" binding:"omitempty"`
+	UpdateReels *UpdateReelDTO `json:"update_reels" binding:"omitempty"`
 }
 
 type ApproveReelsArgs struct {
@@ -510,6 +513,16 @@ type UpdateReelArgs struct {
 	IsAllowComment *bool      `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
 }
 
+type UpdateReelDTO struct {
+	Content        *string  `json:"content,omitempty"`
+	Media          []string `json:"media,omitempty"`
+	Thumbnail      string   `json:"thumbnail,omitempty"`
+	Title          *string  `json:"title" bson:"title"`
+	Tags           []string `json:"tags" bson:"tags" binding:"omitempty,min=1,max=5,max=30"`
+	Description    *string  `json:"description" bson:"description"`
+	IsAllowComment *bool    `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
+}
+
 type FileUpload struct {
 	StrBase64 string  `json:"str_base64" bson:"str_base64"`
 	ByteFile  []byte  `json:"byte_file" bson:"byte_file"`
@@ -528,6 +541,7 @@ type CreateReelForDashboardArgs struct {
 	ScheduledAt    *time.Time `json:"scheduled_at" binding:"omitempty"`
 	IsAllowComment bool       `json:"is_allow_comment" binding:"omitempty" default:"true"`
 	Categories     []string   `form:"categories" json:"categories" binding:"omitempty"`
+	CrawlerID      *string    `json:"crawler_id" binding:"omitempty"`
 }
 
 type CreateArticleForUserArgs struct {
@@ -632,6 +646,7 @@ type ReelBaseInfo struct {
 	ScheduledAt        *time.Time             `json:"scheduled_at" bson:"scheduled_at" binding:"omitempty"`
 	NotificationStatus NotificationSentStatus `json:"notification_status" bson:"notification_status"`
 	PeerTubeVideoUUID  *string                `bson:"peer_tube_video_uuid,omitempty" json:"peer_tube_video_uuid,omitempty"`
+	CrawlerID          *string                `bson:"crawler_id,omitempty" json:"crawler_id,omitempty"`
 	IsInternalOwner    *bool                  `bson:"is_internal_owner,omitempty" json:"is_internal_owner,omitempty"`
 	Metadata           *PeerTubeImportRequest `bson:"metadata," json:"metadata,omitempty"`
 }

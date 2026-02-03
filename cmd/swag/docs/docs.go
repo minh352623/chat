@@ -203,6 +203,560 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/chat/groups": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Create a new group chat room with the current user as owner",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Group Chat"
+                ],
+                "summary": "Create a new group chat room",
+                "parameters": [
+                    {
+                        "description": "Create group room request",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/vo.CreateGroupRoomReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/vo.CreateGroupRoomRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/chat/groups/my": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get all group rooms owned by the current user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Group Chat"
+                ],
+                "summary": "Get my group rooms",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "API key",
+                        "name": "api_key",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/model.ChatRoom"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/chat/groups/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get detailed information about a group chat room",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Group Chat"
+                ],
+                "summary": "Get group room details",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/vo.GetGroupRoomRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/chat/groups/{id}/approve/{user_id}": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Approve a pending member to join the group",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Group Chat"
+                ],
+                "summary": "Approve member",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "User ID to approve",
+                        "name": "user_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/chat/groups/{id}/invite": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Generate a new invite link for the group room",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Group Chat"
+                ],
+                "summary": "Generate invite link",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Invite options",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/vo.GenerateInviteLinkReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/vo.GenerateInviteLinkRes"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/chat/groups/{id}/invites": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get all invite links for the group room",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Group Chat"
+                ],
+                "summary": "Get room invite links",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/model.ChatRoomInvite"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/chat/groups/{id}/kick/{user_id}": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Remove a member from the group",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Group Chat"
+                ],
+                "summary": "Kick member",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "User ID to kick",
+                        "name": "user_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/chat/groups/{id}/leave": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Leave a group chat room",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Group Chat"
+                ],
+                "summary": "Leave group",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/chat/groups/{id}/pending": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get list of members waiting for approval",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Group Chat"
+                ],
+                "summary": "Get pending members",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/model.ChatRoomUser"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/chat/groups/{id}/reject/{user_id}": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Reject a pending member request",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Group Chat"
+                ],
+                "summary": "Reject member",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "User ID to reject",
+                        "name": "user_id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/chat/groups/{id}/settings": {
+            "put": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Update join mode and message permission settings",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Group Chat"
+                ],
+                "summary": "Update group room settings",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Settings to update",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/vo.UpdateRoomSettingsReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/chat/invites/{code}": {
+            "delete": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Disable an invite link",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Group Chat"
+                ],
+                "summary": "Disable invite link",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Invite code",
+                        "name": "code",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/chat/join/{code}": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Join a group chat room using an invite code",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Group Chat"
+                ],
+                "summary": "Join group by invite code",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Invite code",
+                        "name": "code",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "API key",
+                        "name": "api_key",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/vo.JoinByInviteCodeRes"
+                        }
+                    }
+                }
+            }
+        },
         "/categories/dashboard": {
             "get": {
                 "security": [
@@ -2970,6 +3524,13 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
                         "type": "array",
                         "items": {
                             "type": "string"
@@ -3201,6 +3762,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Sort field",
                         "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sorted field",
+                        "name": "sorted",
                         "in": "query"
                     },
                     {
@@ -3734,6 +4301,61 @@ const docTemplate = `{
                 }
             }
         },
+        "/playlists/dashboard/{id}/videos/detail": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get playlist info with full playlist videos for dashboard",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "playlists"
+                ],
+                "summary": "Get playlist videos detail",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Playlist ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.PlaylistWithVideos"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
         "/playlists/dashboard/{id}/videos/reorder": {
             "put": {
                 "security": [
@@ -3971,6 +4593,68 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.PlaylistResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/playlists/{id}/merge-platforms": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get a playlist by its ID",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "playlists"
+                ],
+                "summary": "Get playlist by ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Playlist ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -3999,6 +4683,11 @@ const docTemplate = `{
         },
         "/playlists/{id}/videos": {
             "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
                 "description": "Get all videos in a playlist",
                 "produces": [
                     "application/json"
@@ -4035,6 +4724,13 @@ const docTemplate = `{
                         "description": "Sort order (1 for ASC, -1 for DESC)",
                         "name": "sort",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -10896,6 +11592,9 @@ const docTemplate = `{
                 },
                 "reel_id": {
                     "type": "string"
+                },
+                "update_reels": {
+                    "$ref": "#/definitions/model.UpdateReelDTO"
                 }
             }
         },
@@ -10913,6 +11612,9 @@ const docTemplate = `{
                 },
                 "reel_id": {
                     "type": "string"
+                },
+                "update_reels": {
+                    "$ref": "#/definitions/model.UpdateReelDTO"
                 }
             }
         },
@@ -10954,6 +11656,9 @@ const docTemplate = `{
                 },
                 "reel_id": {
                     "type": "string"
+                },
+                "update_reels": {
+                    "$ref": "#/definitions/model.UpdateReelDTO"
                 }
             }
         },
@@ -11109,10 +11814,19 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "join_mode": {
+                    "type": "integer"
+                },
                 "logo": {
                     "type": "string"
                 },
+                "message_permission": {
+                    "type": "integer"
+                },
                 "name": {
+                    "type": "string"
+                },
+                "owner_id": {
                     "type": "string"
                 },
                 "participants": {
@@ -11121,7 +11835,81 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "room_type": {
+                    "type": "integer"
+                },
                 "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.ChatRoomInvite": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "created_by": {
+                    "type": "string"
+                },
+                "expires_at": {
+                    "description": "nil = never expire",
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "invite_code": {
+                    "description": "Unique code for deep link",
+                    "type": "string"
+                },
+                "max_uses": {
+                    "description": "0 = unlimited",
+                    "type": "integer"
+                },
+                "room_id": {
+                    "type": "string"
+                },
+                "status": {
+                    "description": "0=Active, 1=Disabled",
+                    "type": "integer"
+                },
+                "used_count": {
+                    "type": "integer"
+                }
+            }
+        },
+        "model.ChatRoomUser": {
+            "type": "object",
+            "properties": {
+                "api_key": {
+                    "type": "string"
+                },
+                "chat_room_id": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "joined_at": {
+                    "type": "string"
+                },
+                "message_new_count": {
+                    "type": "integer"
+                },
+                "role": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "integer"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "user_id": {
                     "type": "string"
                 }
             }
@@ -11445,6 +12233,9 @@ const docTemplate = `{
                 "content": {
                     "type": "string"
                 },
+                "crawler_id": {
+                    "type": "string"
+                },
                 "description": {
                     "type": "string"
                 },
@@ -11653,6 +12444,9 @@ const docTemplate = `{
                     }
                 },
                 "content": {
+                    "type": "string"
+                },
+                "crawler_id": {
                     "type": "string"
                 },
                 "description": {
@@ -12479,6 +13273,81 @@ const docTemplate = `{
                 }
             }
         },
+        "model.Playlist": {
+            "type": "object",
+            "required": [
+                "created_by",
+                "name"
+            ],
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "created_by": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 500
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 1
+                },
+                "status": {
+                    "enum": [
+                        "active",
+                        "inactive",
+                        "deleted"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/model.PlaylistStatus"
+                        }
+                    ]
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "thumbnail": {
+                    "type": "string"
+                },
+                "total_likes": {
+                    "type": "integer"
+                },
+                "total_views": {
+                    "type": "integer"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "updated_by": {
+                    "type": "string"
+                },
+                "video_count": {
+                    "type": "integer"
+                },
+                "visibility": {
+                    "enum": [
+                        "public",
+                        "private",
+                        "unlisted"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/model.PlaylistVisibility"
+                        }
+                    ]
+                }
+            }
+        },
         "model.PlaylistCursorResponse": {
             "type": "object",
             "properties": {
@@ -12738,6 +13607,26 @@ const docTemplate = `{
                 "PlaylistVisibilityPrivate",
                 "PlaylistVisibilityUnlisted"
             ]
+        },
+        "model.PlaylistWithVideos": {
+            "type": "object",
+            "properties": {
+                "creator": {
+                    "$ref": "#/definitions/model.AuthorBaseInfoDto"
+                },
+                "playlist": {
+                    "$ref": "#/definitions/model.Playlist"
+                },
+                "stats": {
+                    "$ref": "#/definitions/model.PlaylistStats"
+                },
+                "videos": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.PlaylistVideoResponse"
+                    }
+                }
+            }
         },
         "model.PostListResponse": {
             "type": "object",
@@ -13193,6 +14082,9 @@ const docTemplate = `{
                 "content": {
                     "type": "string"
                 },
+                "crawler_id": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -13415,6 +14307,9 @@ const docTemplate = `{
                     }
                 },
                 "content": {
+                    "type": "string"
+                },
+                "crawler_id": {
                     "type": "string"
                 },
                 "created_at": {
@@ -14034,6 +14929,9 @@ const docTemplate = `{
                     "type": "string",
                     "maxLength": 500
                 },
+                "is_merged_platforms": {
+                    "type": "boolean"
+                },
                 "name": {
                     "type": "string",
                     "maxLength": 100,
@@ -14067,6 +14965,41 @@ const docTemplate = `{
                 },
                 "status": {
                     "$ref": "#/definitions/model.PostStatus"
+                }
+            }
+        },
+        "model.UpdateReelDTO": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "is_allow_comment": {
+                    "type": "boolean",
+                    "default": true
+                },
+                "media": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "tags": {
+                    "type": "array",
+                    "maxItems": 30,
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "thumbnail": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
                 }
             }
         },
@@ -14504,6 +15437,72 @@ const docTemplate = `{
                 }
             }
         },
+        "vo.CreateGroupRoomReq": {
+            "type": "object",
+            "required": [
+                "name"
+            ],
+            "properties": {
+                "api_key": {
+                    "type": "string"
+                },
+                "join_mode": {
+                    "description": "0=Auto, 1=Approval",
+                    "type": "integer"
+                },
+                "logo": {
+                    "type": "string"
+                },
+                "message_permission": {
+                    "description": "0=All, 1=OwnerOnly",
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "vo.CreateGroupRoomRes": {
+            "type": "object",
+            "properties": {
+                "invite_code": {
+                    "type": "string"
+                },
+                "invite_link": {
+                    "type": "string"
+                },
+                "room": {
+                    "$ref": "#/definitions/model.ChatRoom"
+                }
+            }
+        },
+        "vo.GenerateInviteLinkReq": {
+            "type": "object",
+            "properties": {
+                "expires_in_days": {
+                    "description": "0 = never expire",
+                    "type": "integer"
+                },
+                "max_uses": {
+                    "description": "0 = unlimited",
+                    "type": "integer"
+                }
+            }
+        },
+        "vo.GenerateInviteLinkRes": {
+            "type": "object",
+            "properties": {
+                "invite": {
+                    "$ref": "#/definitions/model.ChatRoomInvite"
+                },
+                "invite_code": {
+                    "type": "string"
+                },
+                "invite_link": {
+                    "type": "string"
+                }
+            }
+        },
         "vo.GetDetailParticipantChatByRoomChatReq": {
             "type": "object",
             "required": [
@@ -14515,6 +15514,29 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/vo.Participant"
                     }
+                }
+            }
+        },
+        "vo.GetGroupRoomRes": {
+            "type": "object",
+            "properties": {
+                "is_owner": {
+                    "type": "boolean"
+                },
+                "members": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/vo.GroupRoomMemberRes"
+                    }
+                },
+                "pending_count": {
+                    "type": "integer"
+                },
+                "room": {
+                    "$ref": "#/definitions/model.ChatRoom"
+                },
+                "user_role": {
+                    "type": "integer"
                 }
             }
         },
@@ -14606,6 +15628,44 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                }
+            }
+        },
+        "vo.GroupRoomMemberRes": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "joined_at": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "role": {
+                    "type": "integer"
+                },
+                "status": {
+                    "type": "integer"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "vo.JoinByInviteCodeRes": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "room": {
+                    "$ref": "#/definitions/model.ChatRoom"
+                },
+                "status": {
+                    "description": "\"joined\" or \"pending\"",
+                    "type": "string"
                 }
             }
         },
@@ -14771,6 +15831,17 @@ const docTemplate = `{
             "properties": {
                 "collection": {
                     "type": "string"
+                }
+            }
+        },
+        "vo.UpdateRoomSettingsReq": {
+            "type": "object",
+            "properties": {
+                "join_mode": {
+                    "type": "integer"
+                },
+                "message_permission": {
+                    "type": "integer"
                 }
             }
         }

@@ -3,6 +3,7 @@ package reels
 import (
 	"context"
 	"ecom/internal/model"
+	types2 "ecom/internal/service/application/types"
 	"ecom/internal/service/notification/types"
 	"ecom/internal/vo"
 
@@ -15,7 +16,7 @@ type (
 		GetReelByIDForDashboard(ctx context.Context, reelID string, userID *string, apiKey string, approvingStatus *string) (*model.ReelResponse, error)
 		StatsOverview(ctx context.Context) (*model.StatsVideos, error)
 		// Enhanced dashboard stats methods
-		GetContentMetrics(ctx context.Context, period string) (*model.ContentMetrics, error)
+		GetContentMetrics(ctx context.Context, period string, userID string) (*model.ContentMetrics, error)
 		GetGrowthMetrics(ctx context.Context, period string) (*model.GrowthMetrics, error)
 		GetUserActivityStats(ctx context.Context, period string) (*model.UserActivityStats, error)
 		GetTimeSeriesData(ctx context.Context, period string) ([]model.TimeSeriesDataPoint, error)
@@ -27,6 +28,7 @@ type (
 		CreateArticle(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKey string) (*model.ReelResponse, error)
 		CreateArticleForUser(ctx context.Context, owner model.JwtPayloadKc, args model.CreateArticleForUserArgs, apiKey string) (*model.ReelResponse, error)
 		ApprovingArticleStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error)
+		MergeReelPlatformsByIDs(ctx context.Context, reelIDs []string, platforms []string) error
 	}
 
 	IReelInfoService interface {
@@ -42,11 +44,12 @@ type (
 		GetUserLikedReels(ctx context.Context, userID string, apiKey string, pagination interface{}, userInfo model.JwtPayloadKc) (interface{}, error)
 		ReelsWithCursor(ctx context.Context, params model.ReelCursorParams, apiKey string, userID *string, userMapping *model.PeerTubeUserMapping) (*model.ReelCursorResponse, error)
 		ReelsByIDs(ctx context.Context, ids []string) []*model.ReelResponse
+		CountReelsByApprovingStatus(ctx context.Context, approvingStatus model.ReelApprovingStatus, filter bson.M) (int64, error)
 	}
 
 	IReelHandlerService interface {
 		CreateReel(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelArgs, apiKey string) (*model.ReelResponse, error)
-		UpdateReel(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string, b bson.M) (*model.ReelResponse, error)
+		UpdatePendingReel(ctx context.Context, userID string, args model.UpdateReelDTO, apiKey string, reelID string, b bson.M) (*model.ReelResponse, error)
 		UpdateReelForAdmin(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) error
 		UpdateReelForUser(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) error
 		UpdateReelsStatus(ctx context.Context, userInfo model.JwtPayloadKc, reelIDs []string, status model.ReelStatus) error
@@ -62,6 +65,7 @@ type (
 		MarkAllReelNotificationsAsRead(ctx context.Context, reelID string, userID string) (int64, error)
 		MigratePeerTubeVideosToMongo(ctx context.Context, apiKey string) (int, int, error)
 		PublishedReelForDashboard(ctx context.Context, reelID string) error
+		GetApiKeyFromReelTags(apps []types2.ApplicationDto, tags []string) []string
 	}
 
 	IReelCacheService interface {

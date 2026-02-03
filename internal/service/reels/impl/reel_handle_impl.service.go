@@ -514,6 +514,10 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		ApprovingStatus:    model.ReelApprovingStatusPending,
 	}
 
+	if args.CrawlerID != nil {
+		reelBaseInfo.CrawlerID = args.CrawlerID
+	}
+
 	ptStatus := model.PTPrivate
 
 	baseReq := model.PeerTubeBaseVideoUploadRequest{
@@ -795,7 +799,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		err := reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
+		err = reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
 		if err != nil {
 			return
 		}
@@ -809,6 +813,14 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 	reelBaseInfo, err := reel.reelRepo.FindOnePendingByID(ctx, args.ReelID, &bson.M{"approving_status": model.ReelApprovingStatusPending, "status": model.Private})
 	if err != nil || reelBaseInfo.ID == "" {
 		return nil, nil, fmt.Errorf("reel %s is already update %s", args.ReelID, reelBaseInfo.ApprovingStatus)
+	}
+
+	if args.UpdateReels != nil {
+		res, err := reel.UpdatePendingReel(ctx, userID, *args.UpdateReels, reelBaseInfo.Platforms[0], args.ReelID, bson.M{})
+		if err != nil {
+			return nil, nil, err
+		}
+		reelBaseInfo = res.ReelBaseInfo
 	}
 
 	approvedReelStatusArgs := model.ApprovedReelsBaseInfo{
@@ -835,7 +847,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 	}()
 	go func() {
 		defer wg.Done()
-		err = reel.reelRepo.UpdatePendingReelStatusForDashboard(ctx, args.ReelID, reelBaseInfo)
+		err = reel.reelRepo.UpdatePendingReelForDashboard(ctx, args.ReelID, reelBaseInfo)
 		if err != nil {
 			return
 		}
@@ -921,7 +933,7 @@ func (reel *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Contex
 		if err != nil {
 			global.Logger.Error("failed to create reel base info", zap.Error(err))
 		}
-		err = reel.reelRepo.UpdatePendingReelStatusForDashboard(ctx, reelID, reelBaseInfo)
+		err = reel.reelRepo.UpdatePendingReelForDashboard(ctx, reelID, reelBaseInfo)
 		if err != nil {
 			return err
 		}
@@ -1105,7 +1117,7 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 		reelBaseInfo.Media = updatedMedia
 	}
 
-	apiKeys := getAPIFromReelTags(applicationInfo, reelBaseInfo.Tags)
+	apiKeys := reel.GetApiKeyFromReelTags(applicationInfo, reelBaseInfo.Tags)
 	reelBaseInfo.Platforms = apiKeys
 
 	if reelBaseInfo.Thumbnail.URL != "" && utils.IsImageURL(reelBaseInfo.Thumbnail.URL) {
@@ -1204,7 +1216,7 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 	}()
 	go func() {
 		defer wg.Done()
-		err = reel.reelRepo.UpdatePendingReelStatusForDashboard(ctx, args.ReelID, reelBaseInfo)
+		err = reel.reelRepo.UpdatePendingReelForDashboard(ctx, args.ReelID, reelBaseInfo)
 		if err != nil {
 			return
 		}
@@ -1662,10 +1674,8 @@ func (reel *reelHandlerServiceImpl) UpdateReelForUser(ctx context.Context, userI
 	return nil
 }
 
-func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string, b bson.M) (*model.ReelResponse, error) {
+func (reel *reelHandlerServiceImpl) UpdatePendingReel(ctx context.Context, userID string, args model.UpdateReelDTO, apiKey string, reelID string, b bson.M) (*model.ReelResponse, error) {
 	var (
-		media []model.Media
-		//thumbnail    model.Media
 		reelResponse *model.ReelResponse
 		reelBaseInfo model.ReelBaseInfo
 		err          error
@@ -1676,98 +1686,82 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 		return nil, err
 	}
 
-	reelBaseInfo, err = reel.reelRepo.FindOneByID(ctx, reelID, &b)
+	reelBaseInfo, err = reel.reelRepo.FindOnePendingByID(ctx, reelID, &b)
 
 	if err != nil {
 		return nil, err
 	}
 
-	if reelBaseInfo.ApprovingStatus != model.ReelApprovingStatusPending {
-		return nil, errors.New("you are not allowed to update this reel")
+	if reelBaseInfo.ApprovingStatus == model.ReelApprovingStatusApproved {
+		return nil, errors.New("you are not allowed to update approved reel")
 	}
 
-	if len(args.Media) > 0 {
-		var fileUrls []string
-		var images []model.ImageDto
+	if args.Thumbnail != "" {
+		if strings.HasPrefix(args.Thumbnail, "data:image/") {
+			thumbnailKey := fmt.Sprintf("playlist-thumbnail-%s-%d", reelID, time.Now().Unix())
 
-		//web3StorageClient := httpclient.NewWeb3StorageClient()
+			base64Data := args.Thumbnail
 
-		if len(args.Media) > 0 {
-			for _, file := range args.Media {
-				if !utils.ValidateBase64Size(file, applicationInfo.MaxFileSize) {
-					return &model.ReelResponse{}, fmt.Errorf("media size exceeds limit")
-				}
-				images = append(images, model.ImageDto{
-					Key:    "media" + time.Now().String(),
-					Base64: file,
-				})
+			fileExtension := ".jpg"
+			if strings.Contains(args.Thumbnail, "image/png") {
+				fileExtension = ".png"
+			} else if strings.Contains(args.Thumbnail, "image/webp") {
+				fileExtension = ".webp"
 			}
-		}
-		//if args.Thumbnail.StrBase64 != "" {
-		//	if !utils.ValidateBase64Size(*args.Thumbnail, applicationInfo.MaxFileSize) {
-		//		return &model.ReelResponse{}, fmt.Errorf("media size exceeds limit")
-		//	}
-		//	images = append(images, model.ImageDto{
-		//		Key:    "thumbnail" + time.Now().String(),
-		//		Base64: *args.Thumbnail,
-		//	})
-		//}
 
-		if len(images) > 0 {
-			//_, uploadResponse, err := web3StorageClient.UploadFile(&model.UploadFileDto{
-			//	Images: images,
-			//	Tag:    "media",
-			//})
-			_, uploadResponse, err := r2.R2Service().UploadFileBase64(ctx, fmt.Sprintf("files-%s-%s", time.Now().String(), "media"), images)
+			thumbnailKey += fileExtension
 
+			imageDto := model.ImageDto{
+				Key:    thumbnailKey,
+				Base64: base64Data,
+			}
+
+			if !utils.ValidateBase64Size(args.Thumbnail, applicationInfo.MaxFileSize) {
+				return &model.ReelResponse{}, fmt.Errorf("media size exceeds limit")
+			}
+
+			_, uploadResponse, err := r2.R2Service().UploadFileBase64(ctx, fmt.Sprintf("files-%s-%s", time.Now().String(), "media"), []model.ImageDto{imageDto})
 			if err != nil {
-				return &model.ReelResponse{}, err
+				return nil, err
 			}
 
-			for _, file := range uploadResponse {
-				if strings.Contains(file.Key, "thumbnail") {
-					//thumbnail = model.Media{
-					//	URL:  file.Url,
-					//	Type: "image",
-					//}
-				} else {
-					fileUrls = append(fileUrls, file.Url)
-				}
-			}
-
-			if len(fileUrls) > 0 {
-				for _, fileUrl := range fileUrls {
-					media = append(media, model.Media{
-						URL:  fileUrl,
-						Type: "image",
-					})
-				}
+			reelBaseInfo.Thumbnail = model.Media{
+				URL:  uploadResponse[0].Url,
+				Type: "image",
 			}
 		}
 	}
-
-	if len(media) > 0 {
-		reelBaseInfo.Media = media
-	}
-
-	//if args.Thumbnail != nil {
-	//	reelBaseInfo.Thumbnail = thumbnail
-	//}
 
 	if args.Title != nil {
+		if len(*args.Title) == 0 {
+			return nil, fmt.Errorf("no tags specified")
+		}
 		reelBaseInfo.Title = *args.Title
 	}
 
 	if args.Description != nil {
+		if len(*args.Description) == 0 {
+			return nil, fmt.Errorf("no tags specified")
+		}
 		reelBaseInfo.Description = *args.Description
 	}
 
 	if args.Content != nil {
+		if len(*args.Content) == 0 {
+			return nil, fmt.Errorf("no tags specified")
+		}
 		reelBaseInfo.Content = *args.Content
 	}
 
 	if args.Tags != nil {
-		reelBaseInfo.Tags = args.Tags
+		if len(args.Tags) == 0 {
+			return nil, fmt.Errorf("no tags specified")
+		}
+		tagsName := make([]string, len(args.Tags))
+		for idx, tagName := range args.Tags {
+			tagsName[idx] = fmt.Sprintf("#%s", tagName)
+		}
+		reelBaseInfo.Tags = tagsName
 	}
 
 	if args.IsAllowComment != nil {
@@ -1775,7 +1769,7 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 	}
 	reelBaseInfo.UpdatedAt = time.Now()
 
-	err = reel.reelRepo.UpdateReelByID(ctx, reelID, reelBaseInfo)
+	err = reel.reelRepo.UpdatePendingReelForDashboard(ctx, reelID, reelBaseInfo)
 
 	if err != nil {
 		return reelResponse, err
@@ -1786,24 +1780,6 @@ func (reel *reelHandlerServiceImpl) UpdateReel(ctx context.Context, userID strin
 	}
 
 	return reelResponse, nil
-}
-
-func getAPIFromReelTags(apps []types.ApplicationDto, tags []string) []string {
-	mappedApplication := make(map[string]bool, len(apps))
-	var apiKeys []string
-	for _, appInfo := range apps {
-		appApiKey := fmt.Sprintf("#%s", appInfo.ApiKey)
-		if _, ok := mappedApplication[appApiKey]; !ok {
-			mappedApplication[appApiKey] = true
-		}
-	}
-	for _, reelTag := range tags {
-		if _, ok := mappedApplication[reelTag]; ok {
-			correctlyApiKey := strings.ReplaceAll(reelTag, "#", "")
-			apiKeys = append(apiKeys, correctlyApiKey)
-		}
-	}
-	return apiKeys
 }
 
 func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error) {
@@ -1895,6 +1871,28 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 	reelBaseInfo.ApprovingStatus = args.ApprovingStatus
 
 	return &reelBaseInfo, &newApproveRecord, nil
+}
+
+func (reel *reelHandlerServiceImpl) GetApiKeyFromReelTags(apps []types.ApplicationDto, tags []string) []string {
+	mappedApplication := make(map[string]bool, len(apps))
+	mappedApiKeys := make(map[string]bool)
+	var apiKeys []string
+	for _, appInfo := range apps {
+		if _, ok := mappedApplication[appInfo.ApiKey]; !ok {
+			mappedApplication[appInfo.ApiKey] = true
+		}
+	}
+	for _, reelTag := range tags {
+		correctlyApiKey := strings.ReplaceAll(reelTag, "#", "")
+		if _, isAdded := mappedApiKeys[correctlyApiKey]; !isAdded {
+			if _, ok := mappedApplication[correctlyApiKey]; ok {
+				apiKeys = append(apiKeys, correctlyApiKey)
+			}
+			mappedApiKeys[correctlyApiKey] = true
+		}
+	}
+
+	return apiKeys
 }
 
 func (reel *reelHandlerServiceImpl) ApprovingReelStatusWithNotify(ctx context.Context, userID string, args model.ApprovedReelStatusArgs, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelBaseInfo, error) {
@@ -2079,4 +2077,9 @@ func (reel *reelHandlerServiceImpl) DeleteReelComment(ctx context.Context, reelI
 	}
 
 	return nil
+}
+
+func (reel *reelHandlerServiceImpl) MergeReelPlatformsByIDs(ctx context.Context, reelIDs []string, platforms []string) error {
+	err := reel.reelRepo.UpdateReelPlatformsByIDs(ctx, reelIDs, platforms)
+	return err
 }

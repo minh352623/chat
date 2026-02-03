@@ -10,7 +10,7 @@ type (
 		// Playlist CRUD operations
 		CreatePlaylist(ctx context.Context, userID string, args model.CreatePlaylistArgs) (*model.PlaylistResponse, error)
 		GetPlaylistByID(ctx context.Context, playlistID string, userID *string, apiKey string) (*model.PlaylistResponse, error)
-		UpdatePlaylist(ctx context.Context, playlistID string, userID string, args model.UpdatePlaylistArgs) (*model.PlaylistResponse, error)
+		UpdatePlaylist(ctx context.Context, playlistID string, userID string, args model.UpdatePlaylistArgs) (*model.PlaylistWithVideos, error)
 		DeletePlaylist(ctx context.Context, playlistID string, userID string) error
 
 		// Playlist listing
@@ -41,6 +41,8 @@ type (
 		ValidateVideoForPlaylist(ctx context.Context, videoID string) (*model.ReelResponse, error)
 		GetPlaylistVideoByID(ctx context.Context, playlistVideoID string) (*model.PlaylistVideo, error)
 		GetReelDetailForDashboard(ctx context.Context, videoID string) (*model.ReelResponse, error)
+
+		MergePlaylists(ctx context.Context, userID string, playlistID string) (*model.PlaylistWithVideos, error)
 	}
 )
 

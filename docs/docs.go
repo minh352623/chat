@@ -3524,6 +3524,13 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
                         "type": "array",
                         "items": {
                             "type": "string"
@@ -3755,6 +3762,12 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Sort field",
                         "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Sorted field",
+                        "name": "sorted",
                         "in": "query"
                     },
                     {
@@ -4580,6 +4593,68 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ecom_internal_model.PlaylistResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/playlists/{id}/merge-platforms": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Get a playlist by its ID",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "playlists"
+                ],
+                "summary": "Get playlist by ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Playlist ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -4608,6 +4683,11 @@ const docTemplate = `{
         },
         "/playlists/{id}/videos": {
             "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
                 "description": "Get all videos in a playlist",
                 "produces": [
                     "application/json"
@@ -4644,6 +4724,13 @@ const docTemplate = `{
                         "description": "Sort order (1 for ASC, -1 for DESC)",
                         "name": "sort",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -11288,6 +11375,9 @@ const docTemplate = `{
                 },
                 "reel_id": {
                     "type": "string"
+                },
+                "update_reels": {
+                    "$ref": "#/definitions/ecom_internal_model.UpdateReelDTO"
                 }
             }
         },
@@ -11305,6 +11395,9 @@ const docTemplate = `{
                 },
                 "reel_id": {
                     "type": "string"
+                },
+                "update_reels": {
+                    "$ref": "#/definitions/ecom_internal_model.UpdateReelDTO"
                 }
             }
         },
@@ -11346,6 +11439,9 @@ const docTemplate = `{
                 },
                 "reel_id": {
                     "type": "string"
+                },
+                "update_reels": {
+                    "$ref": "#/definitions/ecom_internal_model.UpdateReelDTO"
                 }
             }
         },
@@ -11920,6 +12016,9 @@ const docTemplate = `{
                 "content": {
                     "type": "string"
                 },
+                "crawler_id": {
+                    "type": "string"
+                },
                 "description": {
                     "type": "string"
                 },
@@ -12128,6 +12227,9 @@ const docTemplate = `{
                     }
                 },
                 "content": {
+                    "type": "string"
+                },
+                "crawler_id": {
                     "type": "string"
                 },
                 "description": {
@@ -13763,6 +13865,9 @@ const docTemplate = `{
                 "content": {
                     "type": "string"
                 },
+                "crawler_id": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -13985,6 +14090,9 @@ const docTemplate = `{
                     }
                 },
                 "content": {
+                    "type": "string"
+                },
+                "crawler_id": {
                     "type": "string"
                 },
                 "created_at": {
@@ -14604,6 +14712,9 @@ const docTemplate = `{
                     "type": "string",
                     "maxLength": 500
                 },
+                "is_merged_platforms": {
+                    "type": "boolean"
+                },
                 "name": {
                     "type": "string",
                     "maxLength": 100,
@@ -14637,6 +14748,41 @@ const docTemplate = `{
                 },
                 "status": {
                     "$ref": "#/definitions/ecom_internal_model.PostStatus"
+                }
+            }
+        },
+        "ecom_internal_model.UpdateReelDTO": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "is_allow_comment": {
+                    "type": "boolean",
+                    "default": true
+                },
+                "media": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "tags": {
+                    "type": "array",
+                    "maxItems": 30,
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "thumbnail": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
                 }
             }
         },

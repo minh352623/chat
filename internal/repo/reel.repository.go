@@ -47,10 +47,12 @@ type IReelRepository interface {
 	FindOnePendingByID(ctx context.Context, reelID string, filter *bson.M) (model.ReelBaseInfo, error)
 	FindPendingReelsWithPagination(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
 	CountPendingReels(ctx context.Context, filter bson.M) (int64, error)
+	GetUniqueCrawlerIDsFromPendingReels(ctx context.Context) ([]string, error)
 	FindReelsWithPagination(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
 	CountReels(ctx context.Context, filter bson.M) (int64, error)
 	GetTotalComments(ctx context.Context, reelID string) (int64, error)
 	UpdateReelByID(ctx context.Context, reelID string, reelInfo model.ReelBaseInfo) error
+	UpdateReelPlatformsByIDs(ctx context.Context, reelIDs []string, platforms []string) error
 	FindManyWithCursor(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error)
 	DeleteReel(ctx context.Context, reelResponse model.ReelBaseInfo, userID string) error
 	DetailVideoFromPeerTubeByUUID(ctx context.Context, id string, userMapping *model.PeerTubeUserMapping) (*model.VideoDetailsResponse, error)
@@ -74,14 +76,15 @@ type IReelRepository interface {
 	FindReelSchedules(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelSchedule, error)
 	CountReelSchedules(ctx context.Context, filter bson.M) (int64, error)
 	UpdateReelImportSchedule(ctx context.Context, scheduleID bson.ObjectID, update bson.M) error
-	UpdatePendingReelStatusForDashboard(ctx context.Context, reelTmpID string, reelBaseInfo model.ReelBaseInfo) error
+	UpdatePendingReelForDashboard(ctx context.Context, reelTmpID string, reelBaseInfo model.ReelBaseInfo) error
 	CreateReelBaseInfoPendingRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo) (model.ReelBaseInfo, error)
 	FindReelScheduleByReelID(ctx context.Context, reelID string) (model.ReelSchedule, error)
 
 	// Enhanced stats methods
 	GetTotalCommentsForAllReels(ctx context.Context) (int64, error)
 	CountReelsByTypeAndStatus(ctx context.Context, reelType string, status string, startDate, endDate time.Time) (int64, error)
-	CountReelsByStatus(ctx context.Context, status string, startDate, endDate time.Time) (int64, error)
+	CountScheduledReels(ctx context.Context, status string, startDate, endDate time.Time, userID string) (int64, error)
+	CountReelsByStatus(ctx context.Context, status string, startDate, endDate time.Time, userID string) (int64, error)
 	GetMostUsedTags(ctx context.Context, limit int, startDate, endDate time.Time) ([]model.TagStats, error)
 	GetAverageVideoDuration(ctx context.Context, startDate, endDate time.Time) (float64, error)
 	CountReelsByDateRange(ctx context.Context, startDate, endDate time.Time) (int64, error)
@@ -121,7 +124,7 @@ func (reel *reelRepository) CreateReelBaseInfoPendingRecord(ctx context.Context,
 	return reelBaseInfo, nil
 }
 
-func (reel *reelRepository) UpdatePendingReelStatusForDashboard(ctx context.Context, reelTmpID string, reelBaseInfo model.ReelBaseInfo) error {
+func (reel *reelRepository) UpdatePendingReelForDashboard(ctx context.Context, reelTmpID string, reelBaseInfo model.ReelBaseInfo) error {
 	reelBaseInfo.ID = reelTmpID
 	result, err := reel.db.Collection(pendingReelCollection).UpdateOne(
 		ctx,
@@ -646,6 +649,7 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 			Media:              videoDetails.Media,
 			Thumbnail:          videoDetails.Thumbnail,
 			ScheduledAt:        videoDetails.ScheduledAt,
+			Platforms:          videoDetails.Platforms,
 		},
 		Likes:         reelStats.Likes,
 		TotalComments: reelStats.TotalComments,
@@ -1063,6 +1067,30 @@ func (reel *reelRepository) UpdateReelByID(ctx context.Context, reelID string, r
 	return err
 }
 
+func (reel *reelRepository) UpdateReelPlatformsByIDs(ctx context.Context, reelIDs []string, platforms []string) error {
+	if len(reelIDs) == 0 {
+		return nil
+	}
+
+	now := time.Now()
+	_, err := reel.db.Collection(reelCollection).UpdateMany(
+		ctx,
+		bson.M{"_id": bson.M{"$in": reelIDs}},
+		bson.M{
+			"$set": bson.M{
+				"platforms":  platforms,
+				"updated_at": now,
+			},
+		},
+	)
+
+	for _, reelID := range reelIDs {
+		redisService.RedisService().Del(ctx, fmt.Sprintf("reels:%s:%s", reelID, "reel_response"))
+	}
+
+	return err
+}
+
 func (reel *reelRepository) NewApprovedReelRecord(ctx context.Context, args model.ApprovedReelsBaseInfo) (model.ApprovedReelsBaseInfo, error) {
 	var (
 		wg  sync.WaitGroup
@@ -1322,6 +1350,50 @@ func (reel *reelRepository) CountPendingReels(ctx context.Context, filter bson.M
 	return count, nil
 }
 
+func (reel *reelRepository) GetUniqueCrawlerIDsFromPendingReels(ctx context.Context) ([]string, error) {
+	pipeline := []bson.M{
+		{
+			"$match": bson.M{
+				"crawler_id": bson.M{"$exists": true, "$ne": nil},
+			},
+		},
+		{
+			"$group": bson.M{
+				"_id": "$crawler_id",
+			},
+		},
+		{
+			"$project": bson.M{
+				"crawler_id": "$_id",
+				"_id":        0,
+			},
+		},
+	}
+
+	cursor, err := reel.db.Collection(pendingReelCollection).Aggregate(ctx, pipeline)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	var results []struct {
+		CrawlerID string `bson:"crawler_id"`
+	}
+
+	if err = cursor.All(ctx, &results); err != nil {
+		return nil, err
+	}
+
+	crawlerIDs := make([]string, len(results))
+	for i, result := range results {
+		crawlerIDs[i] = result.CrawlerID
+	}
+
+	fmt.Println(crawlerIDs)
+
+	return crawlerIDs, nil
+}
+
 func (reel *reelRepository) FindReelsWithPagination(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelBaseInfo, error) {
 	cursor, err := reel.db.Collection(reelCollection).Find(ctx, filter, opts)
 	if err != nil {
@@ -1368,6 +1440,22 @@ func (reel *reelRepository) GetTotalCommentsForAllReels(ctx context.Context) (in
 	return result.Total, nil
 }
 
+func (reel *reelRepository) CountScheduledReels(ctx context.Context, status string, startDate, endDate time.Time, userID string) (int64, error) {
+	filter := bson.M{
+		"created_at": bson.M{"$gte": startDate, "$lte": endDate},
+	}
+
+	if status != "" {
+		filter["status"] = status
+	}
+
+	if userID != "" {
+		filter["created_by"] = userID
+	}
+
+	return reel.db.Collection(reelScheduleCollection).CountDocuments(ctx, filter)
+}
+
 func (reel *reelRepository) CountReelsByTypeAndStatus(ctx context.Context, reelType string, status string, startDate, endDate time.Time) (int64, error) {
 	filter := bson.M{
 		"created_at": bson.M{"$gte": startDate, "$lte": endDate},
@@ -1383,7 +1471,7 @@ func (reel *reelRepository) CountReelsByTypeAndStatus(ctx context.Context, reelT
 	return reel.db.Collection(reelCollection).CountDocuments(ctx, filter)
 }
 
-func (reel *reelRepository) CountReelsByStatus(ctx context.Context, status string, startDate, endDate time.Time) (int64, error) {
+func (reel *reelRepository) CountReelsByStatus(ctx context.Context, status string, startDate, endDate time.Time, userID string) (int64, error) {
 	filter := bson.M{
 		"created_at": bson.M{"$gte": startDate, "$lte": endDate},
 	}
@@ -1392,19 +1480,24 @@ func (reel *reelRepository) CountReelsByStatus(ctx context.Context, status strin
 		switch status {
 		case string(model.ReelApprovingStatusPending):
 			filter["approving_status"] = model.ReelApprovingStatusPending
+			filter["owner_id"] = userID
 			return reel.db.Collection(pendingReelCollection).CountDocuments(ctx, filter)
-		case string(model.ReelApprovingStatusScheduled):
-			filter["status"] = model.ReelScheduleStatusPending
-			return reel.db.Collection(reelScheduleCollection).CountDocuments(ctx, filter)
 		case string(model.Rejected):
 			filter["approving_status"] = model.Rejected
+			filter["owner_id"] = userID
+			return reel.db.Collection(pendingReelCollection).CountDocuments(ctx, filter)
+		case string(model.ReelApprovingStatusApproved):
+			filter["approving_status"] = model.ReelApprovingStatusApproved
+			filter["status"] = model.Private
+			filter["owner_id"] = userID
 			return reel.db.Collection(pendingReelCollection).CountDocuments(ctx, filter)
 		default:
 			break
 		}
 	}
 
-	return reel.db.Collection(reelCollection).CountDocuments(ctx, filter)
+	filter["owner_id"] = userID
+	return reels.ReelInfoService().CountReelsByApprovingStatus(ctx, model.ReelApprovingStatus(status), filter)
 }
 
 func (reel *reelRepository) GetMostUsedTags(ctx context.Context, limit int, startDate, endDate time.Time) ([]model.TagStats, error) {

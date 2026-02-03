@@ -93,10 +93,11 @@ type CreatePlaylistArgs struct {
 }
 
 type UpdatePlaylistArgs struct {
-	Name        *string  `json:"name,omitempty" binding:"omitempty,min=1,max=100"`
-	Description *string  `json:"description,omitempty" binding:"omitempty,max=500"`
-	Thumbnail   *string  `json:"thumbnail,omitempty"`
-	VideoIDs    []string `json:"video_ids"`
+	Name              *string  `json:"name,omitempty" binding:"omitempty,min=1,max=100"`
+	Description       *string  `json:"description,omitempty" binding:"omitempty,max=500"`
+	Thumbnail         *string  `json:"thumbnail,omitempty"`
+	VideoIDs          []string `json:"video_ids"`
+	IsMergedPlatforms *bool    `json:"is_merged_platforms" binding:"omitempty"`
 }
 
 type AddVideoToPlaylistArgs struct {
@@ -131,6 +132,7 @@ type PlaylistCursorParams struct {
 	Visibility *PlaylistVisibility `form:"visibility" json:"visibility,omitempty"`
 	Search     *string             `form:"search" json:"search,omitempty"`
 	Sort       *string             `form:"sort" json:"sort,omitempty"`
+	Sorted     *string             `form:"sorted" json:"sorted,omitempty"`
 	Tags       []string            `form:"tags" json:"tags,omitempty"`
 }
 

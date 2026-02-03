@@ -3,7 +3,6 @@ package repo
 import (
 	"context"
 	"ecom/internal/model"
-	"sync"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -75,6 +74,12 @@ func (r *playlistRepository) CreatePlaylist(ctx context.Context, playlist model.
 		return model.Playlist{}, err
 	}
 
+	r.IncPlaylistStats(ctx, playlist.ID.Hex(), bson.M{
+		"VideoCount": 0,
+		"TotalViews": 0,
+		"TotalLikes": 0,
+	})
+
 	return playlist, nil
 }
 
@@ -107,7 +112,6 @@ func (r *playlistRepository) GetPlaylistByID(ctx context.Context, playlistID str
 	}
 
 	// Apply stats
-	playlist.VideoCount = int(stats.VideoCount)
 	playlist.TotalViews = stats.TotalViews
 	playlist.TotalLikes = stats.TotalLikes
 
@@ -453,17 +457,17 @@ func (r *playlistRepository) UpdatePlaylistData(ctx context.Context, playlistID 
 		videosToInsert      []interface{}
 		finalPlaylistVideos []model.PlaylistVideo
 		videosToRemove      []string
-		wg                  sync.WaitGroup
 	)
 
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
+	g, _ := errgroup.WithContext(ctx)
+
+	g.Go(func() error {
 		existingCursor, err := r.db.Collection(playlistVideoCollection).Find(
 			ctx,
 			bson.M{"playlist_id": playlistObjectID},
 			options.Find().SetProjection(bson.M{"video_id": 1}),
 		)
+
 		if err == nil {
 			defer existingCursor.Close(ctx)
 			for existingCursor.Next(ctx) {
@@ -473,9 +477,9 @@ func (r *playlistRepository) UpdatePlaylistData(ctx context.Context, playlistID 
 				}
 			}
 		}
-	}()
-	go func() {
-		defer wg.Done()
+		return err
+	})
+	g.Go(func() error {
 		currentCursor, err := r.db.Collection(playlistVideoCollection).Find(
 			ctx,
 			bson.M{"playlist_id": playlistObjectID},
@@ -489,8 +493,11 @@ func (r *playlistRepository) UpdatePlaylistData(ctx context.Context, playlistID 
 				}
 			}
 		}
-	}()
-	wg.Wait()
+		return err
+	})
+	if err := g.Wait(); err != nil {
+		return []model.PlaylistVideo{}, err
+	}
 
 	existingVideoIDs := make(map[string]bool)
 	for _, video := range existingVideos {
@@ -558,18 +565,15 @@ func (r *playlistRepository) UpdatePlaylistData(ctx context.Context, playlistID 
 		}
 	}
 
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
+	g2, _ := errgroup.WithContext(ctx)
+	g2.Go(func() error {
 		if len(videosToInsert) > 0 {
 			_, err = r.db.Collection(playlistVideoCollection).InsertMany(ctx, videosToInsert)
-			if err != nil {
-				return
-			}
+			return err
 		}
-	}()
-	go func() {
-		defer wg.Done()
+		return nil
+	})
+	g2.Go(func() error {
 		if len(videosToRemove) > 0 {
 			_, err = r.db.Collection(playlistVideoCollection).DeleteMany(
 				ctx,
@@ -579,11 +583,14 @@ func (r *playlistRepository) UpdatePlaylistData(ctx context.Context, playlistID 
 				},
 			)
 			if err != nil {
-				return
+				return err
 			}
 		}
-	}()
-	wg.Wait()
+		return nil
+	})
+	if err := g2.Wait(); err != nil {
+		return []model.PlaylistVideo{}, err
+	}
 
 	return finalPlaylistVideos, nil
 }

@@ -14,6 +14,8 @@ definitions:
         type: string
       reel_id:
         type: string
+      update_reels:
+        $ref: '#/definitions/ecom_internal_model.UpdateReelDTO'
     required:
     - reel_id
     type: object
@@ -25,6 +27,8 @@ definitions:
         type: array
       reel_id:
         type: string
+      update_reels:
+        $ref: '#/definitions/ecom_internal_model.UpdateReelDTO'
     required:
     - reel_id
     type: object
@@ -52,6 +56,8 @@ definitions:
         type: string
       reel_id:
         type: string
+      update_reels:
+        $ref: '#/definitions/ecom_internal_model.UpdateReelDTO'
     required:
     - reel_id
     type: object
@@ -432,6 +438,8 @@ definitions:
         type: array
       content:
         type: string
+      crawler_id:
+        type: string
       description:
         type: string
       is_allow_comment:
@@ -571,6 +579,8 @@ definitions:
           type: string
         type: array
       content:
+        type: string
+      crawler_id:
         type: string
       description:
         type: string
@@ -1684,6 +1694,8 @@ definitions:
         type: array
       content:
         type: string
+      crawler_id:
+        type: string
       created_at:
         type: string
       description:
@@ -1831,6 +1843,8 @@ definitions:
           type: string
         type: array
       content:
+        type: string
+      crawler_id:
         type: string
       created_at:
         type: string
@@ -2252,6 +2266,8 @@ definitions:
       description:
         maxLength: 500
         type: string
+      is_merged_platforms:
+        type: boolean
       name:
         maxLength: 100
         minLength: 1
@@ -2275,6 +2291,30 @@ definitions:
         type: string
       status:
         $ref: '#/definitions/ecom_internal_model.PostStatus'
+    type: object
+  ecom_internal_model.UpdateReelDTO:
+    properties:
+      content:
+        type: string
+      description:
+        type: string
+      is_allow_comment:
+        default: true
+        type: boolean
+      media:
+        items:
+          type: string
+        type: array
+      tags:
+        items:
+          type: string
+        maxItems: 30
+        minItems: 1
+        type: array
+      thumbnail:
+        type: string
+      title:
+        type: string
     type: object
   ecom_internal_model.UpdateReelScheduleArgs:
     properties:
@@ -5228,6 +5268,11 @@ paths:
         in: query
         name: sort
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       - collectionFormat: csv
         description: Tags filter
         in: query
@@ -5259,6 +5304,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -5276,6 +5326,42 @@ paths:
           schema:
             additionalProperties: true
             type: object
+      summary: Get playlist by ID
+      tags:
+      - playlists
+  /playlists/{id}/merge-platforms:
+    post:
+      description: Get a playlist by its ID
+      parameters:
+      - description: Playlist ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_internal_model.PlaylistResponse'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - bearerToken: []
       summary: Get playlist by ID
       tags:
       - playlists
@@ -5303,6 +5389,11 @@ paths:
         in: query
         name: sort
         type: integer
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -5320,6 +5411,8 @@ paths:
           schema:
             additionalProperties: true
             type: object
+      security:
+      - bearerToken: []
       summary: Get playlist videos
       tags:
       - playlists
@@ -5855,6 +5948,10 @@ paths:
       - description: Sort field
         in: query
         name: sort
+        type: string
+      - description: Sorted field
+        in: query
+        name: sorted
         type: string
       - collectionFormat: csv
         description: Tags filter

@@ -500,7 +500,7 @@ func (c *ReelController) StatsVideos(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /reels/dashboard/stats/content [get]
 func (c *ReelController) GetContentMetrics(ctx *gin.Context) {
-	_, err := auth.BindInternalUser(ctx)
+	userInfo, err := auth.BindInternalUser(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
@@ -508,7 +508,7 @@ func (c *ReelController) GetContentMetrics(ctx *gin.Context) {
 
 	period := ctx.DefaultQuery("period", "week")
 
-	res, err := reels.ReelDashboardInfoService().GetContentMetrics(ctx, period)
+	res, err := reels.ReelDashboardInfoService().GetContentMetrics(ctx, period, userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return
@@ -1453,6 +1453,7 @@ func (c *ReelController) ApproveReel(ctx *gin.Context) {
 		ReelID:          approveArgs.ReelID,
 		Reason:          approveArgs.Reason,
 		ApprovingStatus: model.ReelApprovingStatusApproved,
+		UpdateReels:     approveArgs.UpdateReels,
 	}
 
 	reelBaseInfo, approveRecord, err := reels.ReelDashboardHandlerService().ApprovingReelStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
@@ -1581,6 +1582,7 @@ func (c *ReelController) ApproveReels(ctx *gin.Context) {
 			Categories:      reelID.Categories,
 			Reason:          approveArgs.Reason,
 			ApprovingStatus: model.ReelApprovingStatusApproved,
+			UpdateReels:     reelID.UpdateReels,
 		}
 
 		_, res, err := reels.ReelDashboardHandlerService().ApprovingReelStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)

@@ -40,9 +40,10 @@ type PaginatedApplicationsResponse struct {
 }
 
 type StatusDto struct {
-	Name   string `json:"name"`
-	Slug   string `json:"slug"`
-	Status string `json:"status"`
+	Name     string `json:"name"`
+	Slug     string `json:"slug"`
+	Status   string `json:"status"`
+	Position int    `json:"position"`
 }
 
 type GetStatusParams struct {

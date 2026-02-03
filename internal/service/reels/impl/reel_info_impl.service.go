@@ -7,6 +7,7 @@ import (
 	"ecom/internal/mapper"
 	"ecom/internal/model"
 	"ecom/internal/repo"
+	"ecom/internal/service/crawler"
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/reels"
 	"ecom/internal/service/user"
@@ -159,7 +160,9 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	if cursorParams.ApprovingStatus != "" {
 		if cursorParams.ApprovingStatus != model.ReelApprovingStatusScheduled {
 			filter["approving_status"] = cursorParams.ApprovingStatus
+			filter["owner_id"] = userID
 		} else {
+			filter["created_by"] = userID
 			filter["$or"] = []bson.M{
 				bson.M{"status": model.ReelScheduleStatusPendingImport},
 				bson.M{"status": model.ReelScheduleStatusPending},
@@ -198,7 +201,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		total, err := reel.countReelsByApprovingStatus(ctx, cursorParams.ApprovingStatus, filter)
+		total, err := reel.CountReelsByApprovingStatus(ctx, cursorParams.ApprovingStatus, filter)
 		if err != nil {
 			err = fmt.Errorf("failed to count reels: %w", err)
 			return
@@ -216,7 +219,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	}
 
 	listReels := make([]model.ReelResponse, len(reels))
-	var validReels []model.ReelResponse
+	validReels := make([]model.ReelResponse, len(reels))
 
 	wg.Add(len(reels))
 	for idx, reelInfo := range reels {
@@ -233,7 +236,6 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 			default:
 				reelResponse, err := reel.reelRepo.GetReelStatsFromDB(ctx, reelInfo, &userID, apiKey, nil)
 				if err != nil {
-					fmt.Println(err, "ReelsPaginationForDashboard")
 					return
 				}
 				listReels[idx] = *reelResponse
@@ -244,7 +246,8 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 				if listReels[idx].Status == model.Published && listReels[idx].ApprovingStatus == model.ReelApprovingStatusApproved {
 					listReels[idx].ApprovingStatus = model.ReelApprovingStatusPublished
 				}
-				validReels = append(validReels, listReels[idx])
+				//validReels = append(validReels, listReels[idx])
+				validReels[idx] = listReels[idx]
 			}
 		}(idx, reelInfo)
 	}
@@ -301,7 +304,7 @@ func (reel *reelInfoServiceImpl) StatsOverview(ctx context.Context) (*model.Stat
 	}, nil
 }
 
-func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period string) (*model.ContentMetrics, error) {
+func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period string, userID string) (*model.ContentMetrics, error) {
 	var (
 		totalVideos    int64
 		totalArticles  int64
@@ -328,27 +331,28 @@ func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period s
 
 	go func() {
 		defer wg.Done()
-		totalScheduled, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.ReelScheduleStatusPending), startDate, endDate)
+		totalScheduled, _ = reel.reelRepo.CountScheduledReels(ctx, string(model.ReelScheduleStatusPending), startDate, endDate, userID)
 	}()
 
 	go func() {
 		defer wg.Done()
-		totalDraft, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Draft), startDate, endDate)
+		intTotalDraft, _ := crawler.CrawlerService().CountVideos(ctx, model.CrawlerVideoParams{})
+		totalDraft = int64(intTotalDraft)
 	}()
 
 	go func() {
 		defer wg.Done()
-		totalPublished, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Published), startDate, endDate)
+		totalPublished, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Published), startDate, endDate, userID)
 	}()
 
 	go func() {
 		defer wg.Done()
-		totalRejected, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Rejected), startDate, endDate)
+		totalRejected, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Rejected), startDate, endDate, userID)
 	}()
 
 	go func() {
 		defer wg.Done()
-		totalPending, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Pending), startDate, endDate)
+		totalPending, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Pending), startDate, endDate, userID)
 	}()
 
 	wg.Wait()
@@ -1186,12 +1190,18 @@ func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, re
 			{
 				scheduledReel, err := reel.reelRepo.FindReelScheduleByReelID(ctx, reelID)
 				if err == nil {
-					reelBaseInfo := reel.reelsMapper.ScheduleToReelBaseInfo(ctx, scheduledReel)
-					reelResponse, err = reel.reelRepo.GetReelStatsFromDB(ctx, *reelBaseInfo, userID, apiKey, nil)
+					reelBaseInfo, err := reel.reelRepo.FindOnePendingByID(ctx, scheduledReel.ReelID, &bson.M{"approving_status": model.ReelApprovingStatusApproved, "status": model.Private})
 					if err != nil {
 						return nil, err
 					}
-					return reelResponse, nil
+					return &model.ReelResponse{
+						ReelBaseInfo:  reelBaseInfo,
+						Likes:         0,
+						TotalComments: 0,
+						Dislikes:      0,
+						Views:         0,
+						Liked:         false,
+					}, nil
 				}
 			}
 		default:
@@ -1818,7 +1828,7 @@ func (reel *reelInfoServiceImpl) getPaginatedUserLikedReels(ctx context.Context,
 	return reelsResponse, nil
 }
 
-func (reel *reelInfoServiceImpl) countReelsByApprovingStatus(ctx context.Context, approvingStatus model.ReelApprovingStatus, filter bson.M) (int64, error) {
+func (reel *reelInfoServiceImpl) CountReelsByApprovingStatus(ctx context.Context, approvingStatus model.ReelApprovingStatus, filter bson.M) (int64, error) {
 	switch approvingStatus {
 	case model.ReelApprovingStatusRejected, model.ReelApprovingStatusPending:
 		return reel.reelRepo.CountPendingReels(ctx, filter)

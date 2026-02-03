@@ -150,7 +150,7 @@ func InitServiceInterface() {
 	)
 
 	// Initialize crawler service
-	crawler.InitCrawlerService(crawlerImpl.NewCrawlerService())
+	crawler.InitCrawlerService(crawlerImpl.NewCrawlerService(reelRepo))
 
 	categories.InitCategoryInfo(categoryImpl.NewCategoryInfoImpl(cmsClient))
 
