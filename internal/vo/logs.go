@@ -11,7 +11,7 @@ type GetLogsByActionReq struct {
 }
 
 type GetLogsPaginatedReq struct {
-	Actions         []string   `form:"actions,omitempty"`
+	Action          []string   `form:"action,omitempty"`
 	FromDate        *time.Time `form:"from_date,omitempty"`         // Filter by created_at
 	ToDate          *time.Time `form:"to_date,omitempty"`           // Filter by created_at
 	UpdatedFromDate *time.Time `form:"updated_from_date,omitempty"` // Filter by updated_at
