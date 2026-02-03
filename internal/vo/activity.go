@@ -40,6 +40,12 @@ type ActivityItem struct {
 	TotalComments   int                      `bson:"total_comments" json:"total_comments" binding:"omitempty"`
 	Liked           bool                     `json:"liked" binding:"omitempty"`
 	IsRead          bool                     `json:"is_read" binding:"omitempty"`
+	// Group room specific fields
+	RoomType          int    `json:"room_type" bson:"room_type"`
+	JoinMode          int    `json:"join_mode" bson:"join_mode"`
+	MessagePermission int    `json:"message_permission" bson:"message_permission"`
+	RoomOwnerID       string `json:"room_owner_id,omitempty" bson:"room_owner_id"`
+	UserRole          int    `json:"user_role" bson:"-"`
 }
 
 type ActivitiesResponse struct {

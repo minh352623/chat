@@ -8,6 +8,7 @@ import (
 	"ecom/internal/routers/comment"
 	"ecom/internal/routers/contacts"
 	"ecom/internal/routers/crawler"
+	groupchat "ecom/internal/routers/group_chat"
 	"ecom/internal/routers/logs"
 	"ecom/internal/routers/messages"
 	"ecom/internal/routers/notification"
@@ -38,6 +39,7 @@ type RouterGroup struct {
 	CrawlerRouterGroup        crawler.CrawlerRouterGroup
 	ApplicationRouterGroup    application.ApplicationRouter
 	CategoryRouterGroup       categories.CategoryRouterGroup
+	GroupChatRouterGroup      groupchat.GroupChatRouterGroup
 }
 
 var RouterGroupApp = new(RouterGroup)

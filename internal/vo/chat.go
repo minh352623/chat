@@ -40,6 +40,11 @@ type ChatRoomResponse struct {
 	MessageNewCount int            `json:"message_new_count" bson:"message_new_count" binding:"omitempty"`
 	LastMessage     *model.Message `json:"last_message" bson:"last_message" binding:"omitempty"`
 	Description     string         `json:"description" bson:"description" binding:"omitempty"`
+	// Group room specific fields
+	RoomType          int    `json:"room_type" bson:"room_type" binding:"omitempty"`
+	JoinMode          int    `json:"join_mode" bson:"join_mode" binding:"omitempty"`
+	MessagePermission int    `json:"message_permission" bson:"message_permission" binding:"omitempty"`
+	OwnerID           string `json:"owner_id" bson:"owner_id" binding:"omitempty"`
 }
 
 type GetMessagesByRoomChatReq struct {

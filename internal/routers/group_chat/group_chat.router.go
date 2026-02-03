@@ -11,8 +11,8 @@ type GroupChatRouter struct{}
 
 func (r *GroupChatRouter) InitGroupChatRouter(Router *gin.RouterGroup) {
 	// Public routes (with auth)
-	groupChatPublic := Router.Group("groups")
-	groupChatPublic.Use(middlewares.JWTAuth())
+	groupChatPublic := Router.Group("chat/groups")
+	groupChatPublic.Use(middlewares.JwtAuthMiddleware())
 	{
 		// Room management
 		groupChatPublic.POST("", groupchat.GroupChat.CreateGroupRoom)
@@ -33,15 +33,15 @@ func (r *GroupChatRouter) InitGroupChatRouter(Router *gin.RouterGroup) {
 	}
 
 	// Invite routes
-	inviteRoutes := Router.Group("invites")
-	inviteRoutes.Use(middlewares.JWTAuth())
+	inviteRoutes := Router.Group("chat/groups/invites")
+	inviteRoutes.Use(middlewares.JwtAuthMiddleware())
 	{
 		inviteRoutes.DELETE("/:code", groupchat.GroupChat.DisableInvite)
 	}
 
 	// Join route
-	joinRoute := Router.Group("join")
-	joinRoute.Use(middlewares.JWTAuth())
+	joinRoute := Router.Group("chat/groups/join")
+	joinRoute.Use(middlewares.JwtAuthMiddleware())
 	{
 		joinRoute.POST("/:code", groupchat.GroupChat.JoinByInviteCode)
 	}

@@ -47,6 +47,7 @@ func InitRouter() *gin.Engine {
 	crawlerRouter := routers.RouterGroupApp.CrawlerRouterGroup
 	applicationRouter := routers.RouterGroupApp.ApplicationRouterGroup
 	categoryRouter := routers.RouterGroupApp.CategoryRouterGroup
+	groupChatRouter := routers.RouterGroupApp.GroupChatRouterGroup
 	MainGroup := r.Group("api/v1")
 	{
 		MainGroup.GET("checkStatus", func(ctx *gin.Context) {
@@ -71,6 +72,7 @@ func InitRouter() *gin.Engine {
 		crawlerRouter.InitCrawlerRouter(MainGroup)
 		applicationRouter.InitApplicationRouter(MainGroup)
 		categoryRouter.InitCategoryRouter(MainGroup)
+		groupChatRouter.InitGroupChatRouter(MainGroup)
 	}
 
 	return r
