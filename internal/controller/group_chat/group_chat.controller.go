@@ -22,7 +22,7 @@ type GroupChatController struct{}
 // @Produce json
 // @Param body body vo.CreateGroupRoomReq true "Create group room request"
 // @Success 201 {object} vo.CreateGroupRoomRes
-// @Router /api/chat/groups [post]
+// @Router /chat/groups [post]
 // @Security bearerToken
 func (c *GroupChatController) CreateGroupRoom(ctx *gin.Context) {
 	var req vo.CreateGroupRoomReq
@@ -70,7 +70,7 @@ func (c *GroupChatController) CreateGroupRoom(ctx *gin.Context) {
 // @Produce json
 // @Param id path string true "Room ID"
 // @Success 200 {object} vo.GetGroupRoomRes
-// @Router /api/chat/groups/{id} [get]
+// @Router /chat/groups/{id} [get]
 // @Security bearerToken
 func (c *GroupChatController) GetGroupRoom(ctx *gin.Context) {
 	roomID := ctx.Param("id")
@@ -121,7 +121,7 @@ func (c *GroupChatController) GetGroupRoom(ctx *gin.Context) {
 // @Param id path string true "Room ID"
 // @Param body body vo.UpdateRoomSettingsReq true "Settings to update"
 // @Success 200 {object} map[string]string
-// @Router /api/chat/groups/{id}/settings [put]
+// @Router /chat/groups/{id}/settings [put]
 // @Security bearerToken
 func (c *GroupChatController) UpdateRoomSettings(ctx *gin.Context) {
 	roomID := ctx.Param("id")
@@ -154,7 +154,7 @@ func (c *GroupChatController) UpdateRoomSettings(ctx *gin.Context) {
 // @Param id path string true "Room ID"
 // @Param body body vo.GenerateInviteLinkReq true "Invite options"
 // @Success 201 {object} vo.GenerateInviteLinkRes
-// @Router /api/chat/groups/{id}/invite [post]
+// @Router /chat/groups/{id}/invite [post]
 // @Security bearerToken
 func (c *GroupChatController) GenerateInviteLink(ctx *gin.Context) {
 	roomID := ctx.Param("id")
@@ -190,7 +190,7 @@ func (c *GroupChatController) GenerateInviteLink(ctx *gin.Context) {
 // @Produce json
 // @Param id path string true "Room ID"
 // @Success 200 {array} model.ChatRoomInvite
-// @Router /api/chat/groups/{id}/invites [get]
+// @Router /chat/groups/{id}/invites [get]
 // @Security bearerToken
 func (c *GroupChatController) GetRoomInvites(ctx *gin.Context) {
 	roomID := ctx.Param("id")
@@ -216,7 +216,7 @@ func (c *GroupChatController) GetRoomInvites(ctx *gin.Context) {
 // @Produce json
 // @Param code path string true "Invite code"
 // @Success 200 {object} map[string]string
-// @Router /api/chat/invites/{code} [delete]
+// @Router /chat/groups/invites/{code} [delete]
 // @Security bearerToken
 func (c *GroupChatController) DisableInvite(ctx *gin.Context) {
 	code := ctx.Param("code")
@@ -243,7 +243,7 @@ func (c *GroupChatController) DisableInvite(ctx *gin.Context) {
 // @Param code path string true "Invite code"
 // @Param api_key query string false "API key"
 // @Success 200 {object} vo.JoinByInviteCodeRes
-// @Router /api/chat/join/{code} [post]
+// @Router /chat/groups/join/{code} [post]
 // @Security bearerToken
 func (c *GroupChatController) JoinByInviteCode(ctx *gin.Context) {
 	code := ctx.Param("code")
@@ -285,7 +285,7 @@ func (c *GroupChatController) JoinByInviteCode(ctx *gin.Context) {
 // @Produce json
 // @Param id path string true "Room ID"
 // @Success 200 {array} model.ChatRoomUser
-// @Router /api/chat/groups/{id}/pending [get]
+// @Router /chat/groups/{id}/pending [get]
 // @Security bearerToken
 func (c *GroupChatController) GetPendingMembers(ctx *gin.Context) {
 	roomID := ctx.Param("id")
@@ -312,7 +312,7 @@ func (c *GroupChatController) GetPendingMembers(ctx *gin.Context) {
 // @Param id path string true "Room ID"
 // @Param user_id path string true "User ID to approve"
 // @Success 200 {object} map[string]string
-// @Router /api/chat/groups/{id}/approve/{user_id} [post]
+// @Router /chat/groups/{id}/approve/{user_id} [post]
 // @Security bearerToken
 func (c *GroupChatController) ApproveMember(ctx *gin.Context) {
 	roomID := ctx.Param("id")
@@ -341,7 +341,7 @@ func (c *GroupChatController) ApproveMember(ctx *gin.Context) {
 // @Param id path string true "Room ID"
 // @Param user_id path string true "User ID to reject"
 // @Success 200 {object} map[string]string
-// @Router /api/chat/groups/{id}/reject/{user_id} [post]
+// @Router /chat/groups/{id}/reject/{user_id} [post]
 // @Security bearerToken
 func (c *GroupChatController) RejectMember(ctx *gin.Context) {
 	roomID := ctx.Param("id")
@@ -370,7 +370,7 @@ func (c *GroupChatController) RejectMember(ctx *gin.Context) {
 // @Param id path string true "Room ID"
 // @Param user_id path string true "User ID to kick"
 // @Success 200 {object} map[string]string
-// @Router /api/chat/groups/{id}/kick/{user_id} [post]
+// @Router /chat/groups/{id}/kick/{user_id} [post]
 // @Security bearerToken
 func (c *GroupChatController) KickMember(ctx *gin.Context) {
 	roomID := ctx.Param("id")
@@ -398,7 +398,7 @@ func (c *GroupChatController) KickMember(ctx *gin.Context) {
 // @Produce json
 // @Param id path string true "Room ID"
 // @Success 200 {object} map[string]string
-// @Router /api/chat/groups/{id}/leave [post]
+// @Router /chat/groups/{id}/leave [post]
 // @Security bearerToken
 func (c *GroupChatController) LeaveRoom(ctx *gin.Context) {
 	roomID := ctx.Param("id")
@@ -424,7 +424,7 @@ func (c *GroupChatController) LeaveRoom(ctx *gin.Context) {
 // @Produce json
 // @Param api_key query string false "API key"
 // @Success 200 {array} model.ChatRoom
-// @Router /api/chat/groups/my [get]
+// @Router /chat/groups/my [get]
 // @Security bearerToken
 func (c *GroupChatController) GetMyGroupRooms(ctx *gin.Context) {
 	apiKey := ctx.Query("api_key")

@@ -71,11 +71,12 @@ func InitServiceInterface() {
 	channelRepo := repo.NewChannelRepository(db)
 	messageRepo := repo.NewMessageRepository(db)
 	chatRoomUserRepo := repo.NewChatRoomUserRepository(db)
+	chatRoomInviteRepo := repo.NewChatRoomInviteRepository(db)
 	logsRepo := repo.NewLogsRepository(db)
 	commentRepo := repo.NewCommentRepo(db)
 	commentTreeRepo := repo.NewCommentTreeRepository(db)
 	postRepo := repo.NewPostRepo(db, commentRepo)
-	activitiesRepo := repo.NewActivityRepository(db, postRepo)
+	activitiesRepo := repo.NewActivityRepository(db, postRepo, chatRoomUserRepo)
 	notificationRepo := repo.NewNotificationRepositoryImpl(db)
 	reelRepo := repo.NewReelRepo(db)
 	peerTubeRepo := impl2.NewPeerTubeService(httpclient.NewPeerTubeClient(), repo.NewPeerTubeUserRepository(db))
@@ -156,4 +157,6 @@ func InitServiceInterface() {
 	// Initialize playlist service
 	playlistRepo := repo.NewPlaylistRepository(db)
 	playlists.InitPlaylistService(playlistImpl.NewPlaylistImplService(playlistRepo, user.UserService(), playlistMapper))
+
+	chat.InitGroupChatService(impl.NewGroupChatServiceImpl(chatRoomRepo, chatRoomUserRepo, chatRoomInviteRepo, global.Config.Service.GatewayUrl))
 }

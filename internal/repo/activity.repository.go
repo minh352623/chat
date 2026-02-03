@@ -24,12 +24,13 @@ type IActivityRepository interface {
 }
 
 type activityRepository struct {
-	db       *mongo.Database
-	postRepo IPostRepository
+	db               *mongo.Database
+	postRepo         IPostRepository
+	chatRoomUserRepo IChatRoomUserRepository
 }
 
-func NewActivityRepository(db *mongo.Database, postRepo IPostRepository) IActivityRepository {
-	return &activityRepository{db: db, postRepo: postRepo}
+func NewActivityRepository(db *mongo.Database, postRepo IPostRepository, chatRoomUserRepo IChatRoomUserRepository) IActivityRepository {
+	return &activityRepository{db: db, postRepo: postRepo, chatRoomUserRepo: chatRoomUserRepo}
 }
 
 const (
@@ -160,22 +161,28 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 			mappedRoomChat[roomChat.ID] = roomChat
 		}
 		for _, raw := range rawDocs {
-			if _, ok := mappedRoomChat[raw.ID]; ok {
-				chatDoc := vo.ChatRoomResponse{
-					ID:              mappedRoomChat[raw.ID].ID,
-					Name:            mappedRoomChat[raw.ID].Name,
-					Logo:            mappedRoomChat[raw.ID].Logo,
-					Participants:    mappedRoomChat[raw.ID].Participants,
-					CreatedAt:       mappedRoomChat[raw.ID].CreatedAt,
-					UpdatedAt:       mappedRoomChat[raw.ID].UpdatedAt,
-					MessageNewCount: mappedRoomChat[raw.ID].MessageNewCount,
-					LastMessage:     mappedRoomChat[raw.ID].LastMessage,
-				}
-				if mappedRoomChat[raw.ID].LastMessage != nil {
-					chatDoc.Description = mappedRoomChat[raw.ID].LastMessage.Content
-				}
-				chatDocs = append(chatDocs, chatDoc)
+			// Build chat doc from raw model data (not from mappedRoomChat which only has unread rooms)
+			chatDoc := vo.ChatRoomResponse{
+				ID:                raw.ID,
+				Name:              raw.Name,
+				Logo:              raw.Logo,
+				Participants:      raw.Participants,
+				CreatedAt:         raw.CreatedAt,
+				UpdatedAt:         raw.UpdatedAt,
+				RoomType:          raw.RoomType,
+				JoinMode:          raw.JoinMode,
+				MessagePermission: raw.MessagePermission,
+				OwnerID:           raw.OwnerID,
 			}
+			// Enrich with unread count and last message if available
+			if rc, ok := mappedRoomChat[raw.ID]; ok {
+				chatDoc.MessageNewCount = rc.MessageNewCount
+				chatDoc.LastMessage = rc.LastMessage
+				if rc.LastMessage != nil {
+					chatDoc.Description = rc.LastMessage.Content
+				}
+			}
+			chatDocs = append(chatDocs, chatDoc)
 		}
 	}
 
@@ -290,23 +297,80 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 				URL:  c.Logo,
 			})
 			members := make([]*vo.RoleDto, 0)
-			for _, member := range c.Participants {
-				if _, ok := mappedChatMembers[member]; ok {
-					members = append(members, mappedChatMembers[member])
+
+			// Fetch participants from chat_room_users collection for group rooms
+			var participantIDs []string
+			var userRole int
+			if c.RoomType == model.RoomTypeGroup {
+				// Get active members from chat_room_users
+				activeStatus := model.StatusActive
+				roomMembers, fetchErr := r.chatRoomUserRepo.GetMembersByRoomID(c.ID, &activeStatus)
+				if fetchErr == nil && len(roomMembers) > 0 {
+					for _, member := range roomMembers {
+						participantIDs = append(participantIDs, member.UserID)
+						// Get the current user's role
+						if member.UserID == userID {
+							userRole = member.Role
+						}
+						// Fetch user info directly by user ID
+						userInfo, userErr := user.UserService().GetUserByID(ctx, member.UserID, apiKey)
+						if userErr == nil && userInfo != nil {
+							members = append(members, &vo.RoleDto{
+								ID:   userInfo.ID,
+								Name: userInfo.FirstName + " " + userInfo.LastName,
+								Slug: member.UserID,
+								Logo: userInfo.Avatar,
+							})
+						}
+					}
+				} else {
+					// FALLBACK: Legacy group rooms without chat_room_users records
+					// Use embedded participants and determine role from OwnerID
+					participantIDs = c.Participants
+					if c.OwnerID == userID {
+						userRole = model.RoleOwner
+					}
+					// Fetch user info for each participant
+					for _, memberID := range c.Participants {
+						userInfo, userErr := user.UserService().GetUserByID(ctx, memberID, apiKey)
+						if userErr == nil && userInfo != nil {
+							members = append(members, &vo.RoleDto{
+								ID:   userInfo.ID,
+								Name: userInfo.FirstName + " " + userInfo.LastName,
+								Slug: memberID,
+								Logo: userInfo.Avatar,
+							})
+						}
+					}
+				}
+			} else {
+				// For direct rooms, use embedded participants
+				participantIDs = c.Participants
+				for _, member := range c.Participants {
+					if _, ok := mappedChatMembers[member]; ok {
+						members = append(members, mappedChatMembers[member])
+					}
 				}
 			}
+
 			items = append(items, vo.ActivityItem{
 				Category:        vo.ActivityTypeChat,
 				ID:              c.ID,
 				UpdatedAt:       c.UpdatedAt,
 				Name:            c.Name,
 				Media:           media,
-				Participants:    c.Participants,
+				Participants:    participantIDs,
 				CreatedAt:       c.CreatedAt,
 				MessageNewCount: c.MessageNewCount,
 				LastMessage:     c.LastMessage,
 				Description:     c.Description,
 				Members:         members,
+				// Group room specific fields
+				RoomType:          c.RoomType,
+				JoinMode:          c.JoinMode,
+				MessagePermission: c.MessagePermission,
+				RoomOwnerID:       c.OwnerID,
+				UserRole:          userRole,
 			})
 			ci++
 		}
@@ -353,10 +417,57 @@ func (r *activityRepository) GetActivityById(ctx context.Context, id string, use
 			})
 
 			members := make([]*vo.RoleDto, 0)
-			for _, member := range chat.Participants {
-				exists, err := user.UserService().GetRoleBySlug(ctx, member, apiKey)
-				if err == nil {
-					members = append(members, exists)
+			var participantIDs []string
+			var userRole int
+
+			// Fetch participants from chat_room_users for group rooms
+			if chat.RoomType == model.RoomTypeGroup {
+				activeStatus := model.StatusActive
+				roomMembers, memberErr := r.chatRoomUserRepo.GetMembersByRoomID(chat.ID, &activeStatus)
+				if memberErr == nil && len(roomMembers) > 0 {
+					for _, member := range roomMembers {
+						participantIDs = append(participantIDs, member.UserID)
+						// Get the current user's role
+						if member.UserID == userID {
+							userRole = member.Role
+						}
+						// Fetch user info directly by user ID
+						userInfo, userErr := user.UserService().GetUserByID(ctx, member.UserID, apiKey)
+						if userErr == nil && userInfo != nil {
+							members = append(members, &vo.RoleDto{
+								ID:   userInfo.ID,
+								Name: userInfo.FirstName + " " + userInfo.LastName,
+								Slug: member.UserID,
+								Logo: userInfo.Avatar,
+							})
+						}
+					}
+				} else {
+					// FALLBACK: Legacy group rooms without chat_room_users records
+					participantIDs = chat.Participants
+					if chat.OwnerID == userID {
+						userRole = model.RoleOwner
+					}
+					for _, memberID := range chat.Participants {
+						userInfo, userErr := user.UserService().GetUserByID(ctx, memberID, apiKey)
+						if userErr == nil && userInfo != nil {
+							members = append(members, &vo.RoleDto{
+								ID:   userInfo.ID,
+								Name: userInfo.FirstName + " " + userInfo.LastName,
+								Slug: memberID,
+								Logo: userInfo.Avatar,
+							})
+						}
+					}
+				}
+			} else {
+				// For direct rooms, use embedded participants
+				participantIDs = chat.Participants
+				for _, member := range chat.Participants {
+					exists, userErr := user.UserService().GetRoleBySlug(ctx, member, apiKey)
+					if userErr == nil {
+						members = append(members, exists)
+					}
 				}
 			}
 
@@ -366,9 +477,15 @@ func (r *activityRepository) GetActivityById(ctx context.Context, id string, use
 				UpdatedAt:    chat.UpdatedAt,
 				CreatedAt:    chat.CreatedAt,
 				Name:         chat.Name,
-				Participants: chat.Participants,
+				Participants: participantIDs,
 				Media:        media,
 				Members:      members,
+				// Group room specific fields
+				RoomType:          chat.RoomType,
+				JoinMode:          chat.JoinMode,
+				MessagePermission: chat.MessagePermission,
+				RoomOwnerID:       chat.OwnerID,
+				UserRole:          userRole,
 			}
 			if rc, ok := mapped[chat.ID]; ok {
 				resp.MessageNewCount = rc.MessageNewCount

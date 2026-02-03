@@ -6,9 +6,11 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/chat"
+	"ecom/internal/service/r2"
 	"ecom/internal/vo"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -39,10 +41,36 @@ func NewGroupChatServiceImpl(
 // Room management
 
 func (s *groupChatServiceImpl) CreateGroupRoom(ctx context.Context, req vo.CreateGroupRoomReq) (*model.ChatRoom, error) {
+	logoURL := req.Logo
+
+	// Check if logo is base64 and upload to R2
+	if req.Logo != "" && strings.HasPrefix(req.Logo, "data:") {
+		// Generate a unique key for the logo
+		logoKey := fmt.Sprintf("group-logo-%s", uuid.New().String())
+
+		imageDtos := []model.ImageDto{
+			{
+				Key:    logoKey,
+				Base64: req.Logo,
+			},
+		}
+
+		tag := fmt.Sprintf("chat-rooms/%s", uuid.New().String())
+		_, uploadResponses, err := r2.R2Service().UploadFileBase64(ctx, tag, imageDtos)
+		if err != nil {
+			global.Logger.Error("Failed to upload group logo to R2", zap.Error(err))
+			return nil, fmt.Errorf("failed to upload logo: %w", err)
+		}
+
+		if len(uploadResponses) > 0 {
+			logoURL = uploadResponses[0].Url
+		}
+	}
+
 	room := &model.ChatRoom{
 		ID:                uuid.New().String(),
 		Name:              req.Name,
-		Logo:              req.Logo,
+		Logo:              logoURL,
 		ApiKey:            req.ApiKey,
 		OwnerID:           req.OwnerID,
 		RoomType:          model.RoomTypeGroup,

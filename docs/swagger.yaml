@@ -154,19 +154,75 @@ definitions:
         type: string
       id:
         type: string
+      join_mode:
+        type: integer
       logo:
         type: string
+      message_permission:
+        type: integer
       name:
+        type: string
+      owner_id:
         type: string
       participants:
         items:
           type: string
         type: array
+      room_type:
+        type: integer
       updated_at:
         type: string
     required:
     - name
     - participants
+    type: object
+  ecom_internal_model.ChatRoomInvite:
+    properties:
+      created_at:
+        type: string
+      created_by:
+        type: string
+      expires_at:
+        description: nil = never expire
+        type: string
+      id:
+        type: string
+      invite_code:
+        description: Unique code for deep link
+        type: string
+      max_uses:
+        description: 0 = unlimited
+        type: integer
+      room_id:
+        type: string
+      status:
+        description: 0=Active, 1=Disabled
+        type: integer
+      used_count:
+        type: integer
+    type: object
+  ecom_internal_model.ChatRoomUser:
+    properties:
+      api_key:
+        type: string
+      chat_room_id:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      joined_at:
+        type: string
+      message_new_count:
+        type: integer
+      role:
+        type: integer
+      status:
+        type: integer
+      updated_at:
+        type: string
+      user_id:
+        type: string
     type: object
   ecom_internal_model.Comment:
     properties:
@@ -2639,6 +2695,50 @@ definitions:
     - api_key
     - room_chat_id
     type: object
+  ecom_internal_vo.CreateGroupRoomReq:
+    properties:
+      api_key:
+        type: string
+      join_mode:
+        description: 0=Auto, 1=Approval
+        type: integer
+      logo:
+        type: string
+      message_permission:
+        description: 0=All, 1=OwnerOnly
+        type: integer
+      name:
+        type: string
+    required:
+    - name
+    type: object
+  ecom_internal_vo.CreateGroupRoomRes:
+    properties:
+      invite_code:
+        type: string
+      invite_link:
+        type: string
+      room:
+        $ref: '#/definitions/ecom_internal_model.ChatRoom'
+    type: object
+  ecom_internal_vo.GenerateInviteLinkReq:
+    properties:
+      expires_in_days:
+        description: 0 = never expire
+        type: integer
+      max_uses:
+        description: 0 = unlimited
+        type: integer
+    type: object
+  ecom_internal_vo.GenerateInviteLinkRes:
+    properties:
+      invite:
+        $ref: '#/definitions/ecom_internal_model.ChatRoomInvite'
+      invite_code:
+        type: string
+      invite_link:
+        type: string
+    type: object
   ecom_internal_vo.GetDetailParticipantChatByRoomChatReq:
     properties:
       participants:
@@ -2647,6 +2747,21 @@ definitions:
         type: array
     required:
     - participants
+    type: object
+  ecom_internal_vo.GetGroupRoomRes:
+    properties:
+      is_owner:
+        type: boolean
+      members:
+        items:
+          $ref: '#/definitions/ecom_internal_vo.GroupRoomMemberRes'
+        type: array
+      pending_count:
+        type: integer
+      room:
+        $ref: '#/definitions/ecom_internal_model.ChatRoom'
+      user_role:
+        type: integer
     type: object
   ecom_internal_vo.GetLogsPaginatedRes:
     properties:
@@ -2707,6 +2822,31 @@ definitions:
         type: array
     required:
     - participants
+    type: object
+  ecom_internal_vo.GroupRoomMemberRes:
+    properties:
+      avatar:
+        type: string
+      joined_at:
+        type: string
+      name:
+        type: string
+      role:
+        type: integer
+      status:
+        type: integer
+      user_id:
+        type: string
+    type: object
+  ecom_internal_vo.JoinByInviteCodeRes:
+    properties:
+      message:
+        type: string
+      room:
+        $ref: '#/definitions/ecom_internal_model.ChatRoom'
+      status:
+        description: '"joined" or "pending"'
+        type: string
     type: object
   ecom_internal_vo.Order:
     enum:
@@ -2817,6 +2957,13 @@ definitions:
     properties:
       collection:
         type: string
+    type: object
+  ecom_internal_vo.UpdateRoomSettingsReq:
+    properties:
+      join_mode:
+        type: integer
+      message_permission:
+        type: integer
     type: object
   ecom_pkg_response.ResponseData:
     properties:
@@ -3214,6 +3361,354 @@ paths:
       summary: Get a chat room by participants
       tags:
       - Admin - Chat Rooms
+  /chat/groups:
+    post:
+      consumes:
+      - application/json
+      description: Create a new group chat room with the current user as owner
+      parameters:
+      - description: Create group room request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/ecom_internal_vo.CreateGroupRoomReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/ecom_internal_vo.CreateGroupRoomRes'
+      security:
+      - bearerToken: []
+      summary: Create a new group chat room
+      tags:
+      - Group Chat
+  /chat/groups/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Get detailed information about a group chat room
+      parameters:
+      - description: Room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_internal_vo.GetGroupRoomRes'
+      security:
+      - bearerToken: []
+      summary: Get group room details
+      tags:
+      - Group Chat
+  /chat/groups/{id}/approve/{user_id}:
+    post:
+      consumes:
+      - application/json
+      description: Approve a pending member to join the group
+      parameters:
+      - description: Room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: User ID to approve
+        in: path
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - bearerToken: []
+      summary: Approve member
+      tags:
+      - Group Chat
+  /chat/groups/{id}/invite:
+    post:
+      consumes:
+      - application/json
+      description: Generate a new invite link for the group room
+      parameters:
+      - description: Room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Invite options
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/ecom_internal_vo.GenerateInviteLinkReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/ecom_internal_vo.GenerateInviteLinkRes'
+      security:
+      - bearerToken: []
+      summary: Generate invite link
+      tags:
+      - Group Chat
+  /chat/groups/{id}/invites:
+    get:
+      consumes:
+      - application/json
+      description: Get all invite links for the group room
+      parameters:
+      - description: Room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/ecom_internal_model.ChatRoomInvite'
+            type: array
+      security:
+      - bearerToken: []
+      summary: Get room invite links
+      tags:
+      - Group Chat
+  /chat/groups/{id}/kick/{user_id}:
+    post:
+      consumes:
+      - application/json
+      description: Remove a member from the group
+      parameters:
+      - description: Room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: User ID to kick
+        in: path
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - bearerToken: []
+      summary: Kick member
+      tags:
+      - Group Chat
+  /chat/groups/{id}/leave:
+    post:
+      consumes:
+      - application/json
+      description: Leave a group chat room
+      parameters:
+      - description: Room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - bearerToken: []
+      summary: Leave group
+      tags:
+      - Group Chat
+  /chat/groups/{id}/pending:
+    get:
+      consumes:
+      - application/json
+      description: Get list of members waiting for approval
+      parameters:
+      - description: Room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/ecom_internal_model.ChatRoomUser'
+            type: array
+      security:
+      - bearerToken: []
+      summary: Get pending members
+      tags:
+      - Group Chat
+  /chat/groups/{id}/reject/{user_id}:
+    post:
+      consumes:
+      - application/json
+      description: Reject a pending member request
+      parameters:
+      - description: Room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: User ID to reject
+        in: path
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - bearerToken: []
+      summary: Reject member
+      tags:
+      - Group Chat
+  /chat/groups/{id}/settings:
+    put:
+      consumes:
+      - application/json
+      description: Update join mode and message permission settings
+      parameters:
+      - description: Room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Settings to update
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/ecom_internal_vo.UpdateRoomSettingsReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - bearerToken: []
+      summary: Update group room settings
+      tags:
+      - Group Chat
+  /chat/groups/invites/{code}:
+    delete:
+      consumes:
+      - application/json
+      description: Disable an invite link
+      parameters:
+      - description: Invite code
+        in: path
+        name: code
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - bearerToken: []
+      summary: Disable invite link
+      tags:
+      - Group Chat
+  /chat/groups/join/{code}:
+    post:
+      consumes:
+      - application/json
+      description: Join a group chat room using an invite code
+      parameters:
+      - description: Invite code
+        in: path
+        name: code
+        required: true
+        type: string
+      - description: API key
+        in: query
+        name: api_key
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ecom_internal_vo.JoinByInviteCodeRes'
+      security:
+      - bearerToken: []
+      summary: Join group by invite code
+      tags:
+      - Group Chat
+  /chat/groups/my:
+    get:
+      consumes:
+      - application/json
+      description: Get all group rooms owned by the current user
+      parameters:
+      - description: API key
+        in: query
+        name: api_key
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/ecom_internal_model.ChatRoom'
+            type: array
+      security:
+      - bearerToken: []
+      summary: Get my group rooms
+      tags:
+      - Group Chat
   /comments:
     post:
       consumes:
