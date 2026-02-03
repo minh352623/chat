@@ -1599,13 +1599,17 @@ func (c *ReelController) ApproveReels(ctx *gin.Context) {
 				Email:  userInfo.Email,
 				Action: model.LogActionApproveReelsBatch,
 				Before: map[string]interface{}{
-					"reel_id": reelID,
-					"status":  "pending",
+					"reel_id":      reelID.ReelID,
+					"categories":   reelID.Categories,
+					"update_reels": reelID.UpdateReels,
+					"status":       "pending",
 				},
 				After: map[string]interface{}{
-					"reel_id": reelID,
-					"status":  "approved",
-					"reason":  approveArgs.Reason,
+					"reel_id":      reelID.ReelID,
+					"categories":   reelID.Categories,
+					"update_reels": reelID.UpdateReels,
+					"status":       "approved",
+					"reason":       approveArgs.Reason,
 				},
 			}
 			if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
@@ -2639,13 +2643,17 @@ func (c *ReelController) ApprovingArticleStatusForDashboard(ctx *gin.Context) {
 		Email:  userInfo.Email,
 		Action: model.LogActionApproveReelsBatch,
 		Before: map[string]interface{}{
-			"reel_id": approvedArgs.ReelID,
-			"status":  "pending",
+			"reel_id":      approvedArgs.ReelID,
+			"categories":   approvedArgs.Categories,
+			"update_reels": approvedArgs.UpdateReels,
+			"status":       "pending",
 		},
 		After: map[string]interface{}{
-			"reel_id": approvedArgs.ReelID,
-			"status":  approvedArgs.ApprovingStatus,
-			"reason":  approvedArgs.Reason,
+			"reel_id":      approvedArgs.ReelID,
+			"categories":   approvedArgs.Categories,
+			"update_reels": approvedArgs.UpdateReels,
+			"status":       approvedArgs.ApprovingStatus,
+			"reason":       approvedArgs.Reason,
 		},
 	}
 	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
