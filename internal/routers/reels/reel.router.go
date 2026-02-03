@@ -76,7 +76,7 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		sysDashboardRouter.GET("", reels.Reels.ListsForDashboard)
 		sysDashboardRouter.POST("", reels.Reels.CreateReelForDashboard)
 		sysDashboardRouter.POST("/article", reels.Reels.CreateArticleForDashboard)
-		sysDashboardRouter.POST("/approve", reels.Reels.ApproveReel)
+		sysDashboardRouter.POST("/approve", middlewares.RequirePermission("system.manage"), reels.Reels.ApproveReel)
 		sysDashboardRouter.POST("/reject", reels.Reels.RejectReel)
 		sysDashboardRouter.POST("/approve-batch", reels.Reels.ApproveReels)
 		sysDashboardRouter.POST("/reject-batch", reels.Reels.RejectReels)

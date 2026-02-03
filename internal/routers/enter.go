@@ -18,6 +18,7 @@ import (
 	"ecom/internal/routers/reels"
 	"ecom/internal/routers/search"
 	"ecom/internal/routers/setting"
+	"ecom/internal/routers/system"
 	"ecom/internal/routers/users"
 )
 
@@ -40,6 +41,7 @@ type RouterGroup struct {
 	ApplicationRouterGroup    application.ApplicationRouter
 	CategoryRouterGroup       categories.CategoryRouterGroup
 	GroupChatRouterGroup      groupchat.GroupChatRouterGroup
+	SystemRouterGroup         system.SystemRouterGroup
 }
 
 var RouterGroupApp = new(RouterGroup)

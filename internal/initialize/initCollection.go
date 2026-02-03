@@ -131,4 +131,19 @@ func InitCollection() {
 	if err != nil {
 		log.Fatalf("Failed to create report_reasons collection: %v", err)
 	}
+	// roles
+	err = createCollection(db, "roles")
+	if err != nil {
+		log.Fatalf("Failed to create roles collection: %v", err)
+	}
+	// permissions
+	err = createCollection(db, "permissions")
+	if err != nil {
+		log.Fatalf("Failed to create permissions collection: %v", err)
+	}
+	// user_roles
+	err = createCollection(db, "user_roles")
+	if err != nil {
+		log.Fatalf("Failed to create user_roles collection: %v", err)
+	}
 }
