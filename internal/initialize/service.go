@@ -10,6 +10,7 @@ import (
 	activitiesImpl "ecom/internal/service/activities/impl"
 	"ecom/internal/service/application"
 	"ecom/internal/service/cache_refresh_trigger"
+	"ecom/internal/service/categories"
 	"ecom/internal/service/channel"
 	channelImpl "ecom/internal/service/channel/impl"
 	"ecom/internal/service/chat"
@@ -51,10 +52,13 @@ import (
 	"ecom/internal/service/crawler"
 	crawlerImpl "ecom/internal/service/crawler/impl"
 
-	"ecom/internal/service/categories"
 	categoryImpl "ecom/internal/service/categories/impl"
+	"ecom/internal/service/permissions"
+	permissionImpl "ecom/internal/service/permissions/impl"
 	"ecom/internal/service/playlists"
 	playlistImpl "ecom/internal/service/playlists/impl"
+	"ecom/internal/service/roles"
+	roleImpl "ecom/internal/service/roles/impl"
 )
 
 func InitServiceInterface() {
@@ -159,4 +163,9 @@ func InitServiceInterface() {
 	playlists.InitPlaylistService(playlistImpl.NewPlaylistImplService(playlistRepo, user.UserService(), playlistMapper))
 
 	chat.InitGroupChatService(impl.NewGroupChatServiceImpl(chatRoomRepo, chatRoomUserRepo, chatRoomInviteRepo, global.Config.Service.GatewayUrl))
+
+	permissionRepo := repo.NewPermissionRepository(db)
+	roleRepo := repo.NewRoleRepository(db)
+	permissions.InitPermissionService(permissionImpl.NewPermissionImplService(permissionRepo))
+	roles.InitRoleService(roleImpl.NewRoleImplService(roleRepo))
 }

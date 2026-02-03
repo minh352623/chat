@@ -13,6 +13,7 @@ func Run() {
 	initLogger()
 	InitMongoDB()
 	InitCollection()
+	SeedPermissionsAndRoles()
 	initSecurity()
 	InitRedisSentinel()
 	InitServiceInterface()
