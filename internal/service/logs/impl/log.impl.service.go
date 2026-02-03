@@ -45,6 +45,25 @@ func (s *logImplService) CreateLog(ctx context.Context, log model.Log) error {
 		log.IPAddress = clientIP
 	}
 
+	before := make(map[string]interface{})
+	after := make(map[string]interface{})
+
+	if _, ok := before["items"]; !ok {
+		before["items"] = []interface{}{log.Before}
+	} else {
+		before["items"] = append(before["items"].([]interface{}), log.Before)
+	}
+	if _, ok := after["items"]; !ok {
+		after["items"] = []interface{}{log.After}
+	} else {
+		after["items"] = append(after["items"].([]interface{}), log.After)
+	}
+
+	if _, ok := log.After.(map[string]interface{})["items"]; !ok {
+		log.After = after
+		log.Before = before
+	}
+
 	return s.logsRepository.CreateLog(ctx, log)
 }
 
