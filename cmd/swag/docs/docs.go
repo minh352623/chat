@@ -12173,6 +12173,9 @@ const docTemplate = `{
                         "$ref": "#/definitions/model.TagStats"
                     }
                 },
+                "total_approved": {
+                    "type": "integer"
+                },
                 "total_articles": {
                     "type": "integer"
                 },

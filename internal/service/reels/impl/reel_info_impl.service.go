@@ -316,12 +316,13 @@ func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period s
 		totalPublished int64
 		totalRejected  int64
 		totalPending   int64
+		totalApproved  int64
 		wg             sync.WaitGroup
 	)
 
 	startDate, endDate := utils.GetDateRangeForPeriod(period)
 
-	wg.Add(7)
+	wg.Add(8)
 	go func() {
 		defer wg.Done()
 		totalVideos, _ = reel.reelRepo.CountReelsByTypeAndStatus(ctx, string(model.PostReelType), "", startDate, endDate)
@@ -358,6 +359,11 @@ func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period s
 		totalPending, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Pending), startDate, endDate, userID)
 	}()
 
+	go func() {
+		defer wg.Done()
+		totalApproved, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.ReelApprovingStatusApproved), startDate, endDate, userID)
+	}()
+
 	wg.Wait()
 
 	// Get most used tags
@@ -374,6 +380,7 @@ func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period s
 		TotalPublished:       totalPublished,
 		TotalRejected:        totalRejected,
 		TotalPending:         totalPending,
+		TotalApproved:        totalApproved,
 		AverageVideoDuration: avgDuration,
 		MostUsedTags:         mostUsedTags,
 	}, nil
