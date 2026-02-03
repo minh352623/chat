@@ -41,6 +41,7 @@ type userImplHandler struct {
 	mdb            *mongo.Client
 	peertubeClient *httpclient.PeerTubeClient
 	userRepo       repo.IUserRepository
+	roleRepo       repo.RoleRepository
 }
 
 func NewUserImplHandler() user.IUserHandler {
@@ -49,6 +50,7 @@ func NewUserImplHandler() user.IUserHandler {
 		mdb:            global.MongoDB,
 		peertubeClient: httpclient.NewPeerTubeClient(),
 		userRepo:       repo.NewUserRepository(db),
+		roleRepo:       repo.NewRoleRepository(db),
 	}
 }
 
@@ -157,6 +159,54 @@ func (h *userImplHandler) GetUserProfile(ctx context.Context, userID string) (*d
 		return nil, ErrUserAccountDeleted
 	}
 
+	// Fetch user roles and permissions
+	userRoles, err := h.roleRepo.FindUserRoles(ctx, userID)
+	if err != nil {
+		global.Logger.Error("Failed to fetch user roles", zap.String("userID", userID), zap.Error(err))
+		// Continue without permissions if role fetch fails
+		userInfo.Permissions = []string{}
+		return userInfo, nil
+	}
+
+	if len(userRoles) == 0 {
+		userInfo.Permissions = []string{}
+		return userInfo, nil
+	}
+
+	// Extract role IDs
+	var roleIDs []string
+	for _, userRole := range userRoles {
+		roleIDs = append(roleIDs, userRole.RoleID)
+	}
+
+	// Get roles with permissions
+	roles, err := h.roleRepo.GetPermissionsByRoleIDs(ctx, roleIDs)
+	if err != nil {
+		global.Logger.Error("Failed to fetch role permissions", zap.String("userID", userID), zap.Error(err))
+		userInfo.Permissions = []string{}
+		return userInfo, nil
+	}
+
+	// Extract all permissions from roles
+	var allPermissions []string
+	permissionMap := make(map[string]bool) // Use map to avoid duplicates
+
+	for _, role := range roles {
+		// Check if role is Super Admin (bypass check) - Optional but common
+		if role.Slug == "super_admin" {
+			// Super admin has all permissions, you can define a special permission set
+			allPermissions = append(allPermissions, "super_admin")
+		}
+
+		for _, permission := range role.Permissions {
+			if !permissionMap[permission] {
+				permissionMap[permission] = true
+				allPermissions = append(allPermissions, permission)
+			}
+		}
+	}
+
+	userInfo.Permissions = allPermissions
 	return userInfo, nil
 }
 
