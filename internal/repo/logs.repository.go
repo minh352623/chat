@@ -14,6 +14,7 @@ var LogsCollection = "logs"
 
 type ILogsRepository interface {
 	CreateLog(ctx context.Context, log model.Log) error
+	GetLogByID(ctx context.Context, logID string) (*model.Log, error)
 	GetLogsByAction(ctx context.Context, filter bson.M) ([]model.Log, error)
 	GetLogsPaginated(ctx context.Context, filter bson.M, page, limit int) (vo.GetLogsPaginatedRes, error)
 	CountLogs(ctx context.Context, filter bson.M) (int64, error)
@@ -30,6 +31,16 @@ func NewLogsRepository(db *mongo.Database) ILogsRepository {
 func (r *logsRepository) CreateLog(ctx context.Context, log model.Log) error {
 	_, err := r.db.Collection(LogsCollection).InsertOne(ctx, log)
 	return err
+}
+
+func (r *logsRepository) GetLogByID(ctx context.Context, logID string) (*model.Log, error) {
+	var log model.Log
+	err := r.db.Collection(LogsCollection).FindOne(ctx, bson.M{"_id": logID}).Decode(&log)
+	if err != nil {
+		return nil, err
+	}
+
+	return &log, nil
 }
 
 func (r *logsRepository) GetLogsByAction(ctx context.Context, filter bson.M) ([]model.Log, error) {
@@ -87,7 +98,7 @@ func (r *logsRepository) GetLogsPaginated(ctx context.Context, filter bson.M, pa
 	}
 
 	return vo.GetLogsPaginatedRes{
-		Data: data,
+		Logs: data,
 		Meta: vo.PaginationMeta{
 			CurrentPage: page,
 			PerPage:     limit,

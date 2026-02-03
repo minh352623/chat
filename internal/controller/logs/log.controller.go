@@ -93,3 +93,30 @@ func (c *LogController) CreateLog(ctx *gin.Context) {
 	}
 	response.SuccessResponse(ctx, http.StatusOK, "Create log success")
 }
+
+// GetLogByID @Summary Get log by ID
+// @Description Get a single log entry by its ID
+// @Tags Dashboard - Logs
+// @Accept json
+// @Produce json
+// @Param id path string true "Log ID"
+// @Success 200 {object} model.Log
+// @Failure 400 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /logs/{id} [get]
+func (c *LogController) GetLogByID(ctx *gin.Context) {
+	logID := ctx.Param("id")
+	if logID == "" {
+		response.ErrorResponse(ctx, http.StatusBadRequest, "Log ID is required")
+		return
+	}
+
+	log, err := logs.LogService().GetLogByID(ctx, logID)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, log)
+}

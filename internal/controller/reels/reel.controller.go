@@ -1711,7 +1711,7 @@ func (c *ReelController) RejectReels(ctx *gin.Context) {
 // @Failure 500 {object} response.ResponseData
 // @Router /reels/dashboard/publish-batch [post]
 func (c *ReelController) PublishReelsStatus(ctx *gin.Context) {
-	_, err := auth.BindInternalUser(ctx)
+	userInfo, err := auth.BindInternalUser(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
@@ -1727,19 +1727,40 @@ func (c *ReelController) PublishReelsStatus(ctx *gin.Context) {
 	var results []interface{}
 	for _, reelID := range updateArgs.ReelIDs {
 		err := reels.ReelHandlerService().PublishedReelForDashboard(ctx, reelID)
+		logEntry := model.Log{
+			Who:    userInfo.Sub.String(),
+			Action: model.LogActionUpdateReelsStatus,
+			Before: map[string]interface{}{
+				"reel_ids": reelID,
+				"status":   model.Private,
+			},
+			Email: userInfo.Email,
+		}
+
 		if err != nil {
 			results = append(results, map[string]interface{}{
 				"reel_id": reelID,
 				"success": false,
 				"error":   err.Error(),
 			})
+			logEntry.After = map[string]interface{}{
+				"reel_ids": reelID,
+				"status":   model.Private,
+				"error":    err.Error(),
+			}
 		} else {
 			results = append(results, map[string]interface{}{
 				"reel_id": reelID,
 				"success": true,
 				"status":  model.Published,
 			})
+			logEntry.After = map[string]interface{}{
+				"reel_ids": reelID,
+				"status":   model.Published,
+			}
 		}
+
+		logs.LogService().CreateLog(ctx, logEntry)
 	}
 
 	response.SuccessResponse(ctx, http.StatusOK, results)

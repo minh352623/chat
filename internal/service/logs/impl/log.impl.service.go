@@ -6,8 +6,10 @@ import (
 	"ecom/internal/repo"
 	"ecom/internal/service/logs"
 	"ecom/internal/vo"
+	"net"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
@@ -28,7 +30,26 @@ func (s *logImplService) CreateLog(ctx context.Context, log model.Log) error {
 	if log.UpdatedAt.IsZero() {
 		log.UpdatedAt = time.Now()
 	}
+
+	// Extract IP address from Gin context if available
+	if ginCtx, ok := ctx.(*gin.Context); ok {
+		clientIP := ginCtx.ClientIP()
+		if clientIP == "" {
+			clientIP = ginCtx.Request.RemoteAddr
+		}
+
+		if host, _, err := net.SplitHostPort(clientIP); err == nil {
+			clientIP = host
+		}
+
+		log.IPAddress = clientIP
+	}
+
 	return s.logsRepository.CreateLog(ctx, log)
+}
+
+func (s *logImplService) GetLogByID(ctx context.Context, logID string) (*model.Log, error) {
+	return s.logsRepository.GetLogByID(ctx, logID)
 }
 
 func (s *logImplService) GetLogsByAction(ctx context.Context, req vo.GetLogsByActionReq) ([]model.Log, error) {

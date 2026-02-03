@@ -2709,6 +2709,55 @@ const docTemplate = `{
                 }
             }
         },
+        "/logs/{id}": {
+            "get": {
+                "description": "Get a single log entry by its ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard - Logs"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Log ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.Log"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/messages": {
             "post": {
                 "description": "Create a new message with the given room ID and content",
@@ -12867,6 +12916,9 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "ip_address": {
+                    "type": "string"
+                },
                 "updated_at": {
                     "type": "string"
                 },
@@ -15536,7 +15588,7 @@ const docTemplate = `{
         "vo.GetLogsPaginatedRes": {
             "type": "object",
             "properties": {
-                "data": {
+                "logs": {
                     "type": "array",
                     "items": {}
                 },

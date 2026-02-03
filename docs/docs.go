@@ -2709,6 +2709,55 @@ const docTemplate = `{
                 }
             }
         },
+        "/logs/{id}": {
+            "get": {
+                "description": "Get a single log entry by its ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard - Logs"
+                ],
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Log ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.Log"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/messages": {
             "post": {
                 "description": "Create a new message with the given room ID and content",
@@ -12894,9 +12943,6 @@ const docTemplate = `{
                 "create_video_report",
                 "update_video_hidden_status",
                 "update_multiple_videos_hidden_status",
-                "create_report_reason",
-                "update_report_reason",
-                "delete_report_reason",
                 "update_video_report_status",
                 "like_reel",
                 "unlike_reel",
@@ -12920,9 +12966,6 @@ const docTemplate = `{
                 "LogActionCreateVideoReport",
                 "LogActionUpdateVideoHiddenStatus",
                 "LogActionUpdateMultipleVideosHiddenStatus",
-                "LogActionCreateReportReason",
-                "LogActionUpdateReportReason",
-                "LogActionDeleteReportReason",
                 "LogActionUpdateVideoReportStatus",
                 "LogActionLikeReel",
                 "LogActionUnlikeReel",
@@ -15542,7 +15585,7 @@ const docTemplate = `{
         "vo.GetLogsPaginatedRes": {
             "type": "object",
             "properties": {
-                "data": {
+                "logs": {
                     "type": "array",
                     "items": {}
                 },

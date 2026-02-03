@@ -264,7 +264,7 @@ func (r *r2ServiceImpl) UploadFileBytes(ctx context.Context, tag string, dto []d
 func (r *r2ServiceImpl) UploadFileBase64(ctx context.Context, tag string, dto []model.ImageDto) (int, []dtos.UploadResponse, error) {
 	uploadFileBytesDto := make([]dtos.R2UploadFileBytesDto, 0, len(dto))
 	for _, item := range dto {
-		// Data URI format: data:<contentType>;base64,<data>
+		// Logs URI format: data:<contentType>;base64,<data>
 		parts := strings.Split(item.Base64, ",")
 		if len(parts) != 2 {
 			return http.StatusBadRequest, nil, fmt.Errorf("invalid base64 format")

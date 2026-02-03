@@ -8,6 +8,7 @@ type Log struct {
 	ID        string      `json:"id" bson:"_id"`
 	Who       string      `json:"who" bson:"who"`
 	Email     string      `json:"email" bson:"email"`
+	IPAddress string      `json:"ip_address" bson:"ip_address"`
 	Action    LogActions  `json:"action" bson:"action"`
 	Before    interface{} `json:"before" bson:"before"`
 	After     interface{} `json:"after" bson:"after"`
