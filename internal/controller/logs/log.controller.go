@@ -50,7 +50,7 @@ func (c *LogController) GetLogsByAction(ctx *gin.Context) {
 // @Tags Dashboard - Logs
 // @Accept json
 // @Produce json
-// @Param actions query []string false "Filter by multiple actions"
+// @Param action query []string false "Filter by multiple actions"
 // @Param platforms query []string false "Filter by platforms (based on after.platforms field)"
 // @Param from_date query string false "Filter by created_at start date (RFC3339 format)"
 // @Param to_date query string false "Filter by created_at end date (RFC3339 format)"

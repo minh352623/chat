@@ -2582,7 +2582,7 @@ const docTemplate = `{
                         },
                         "collectionFormat": "csv",
                         "description": "Filter by multiple actions",
-                        "name": "actions",
+                        "name": "action",
                         "in": "query"
                     },
                     {

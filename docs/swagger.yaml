@@ -4813,7 +4813,7 @@ paths:
         in: query
         items:
           type: string
-        name: actions
+        name: action
         type: array
       - collectionFormat: csv
         description: Filter by platforms (based on after.platforms field)
