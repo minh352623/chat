@@ -1030,9 +1030,6 @@ definitions:
     - create_video_report
     - update_video_hidden_status
     - update_multiple_videos_hidden_status
-    - create_report_reason
-    - update_report_reason
-    - delete_report_reason
     - update_video_report_status
     - like_reel
     - unlike_reel
@@ -1056,9 +1053,6 @@ definitions:
     - LogActionCreateVideoReport
     - LogActionUpdateVideoHiddenStatus
     - LogActionUpdateMultipleVideosHiddenStatus
-    - LogActionCreateReportReason
-    - LogActionUpdateReportReason
-    - LogActionDeleteReportReason
     - LogActionUpdateVideoReportStatus
     - LogActionLikeReel
     - LogActionUnlikeReel
@@ -3145,354 +3139,6 @@ paths:
       summary: Get activity by ID (post or chat room)
       tags:
       - User - Activities
-  /api/chat/groups:
-    post:
-      consumes:
-      - application/json
-      description: Create a new group chat room with the current user as owner
-      parameters:
-      - description: Create group room request
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/vo.CreateGroupRoomReq'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            $ref: '#/definitions/vo.CreateGroupRoomRes'
-      security:
-      - bearerToken: []
-      summary: Create a new group chat room
-      tags:
-      - Group Chat
-  /api/chat/groups/{id}:
-    get:
-      consumes:
-      - application/json
-      description: Get detailed information about a group chat room
-      parameters:
-      - description: Room ID
-        in: path
-        name: id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/vo.GetGroupRoomRes'
-      security:
-      - bearerToken: []
-      summary: Get group room details
-      tags:
-      - Group Chat
-  /api/chat/groups/{id}/approve/{user_id}:
-    post:
-      consumes:
-      - application/json
-      description: Approve a pending member to join the group
-      parameters:
-      - description: Room ID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: User ID to approve
-        in: path
-        name: user_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - bearerToken: []
-      summary: Approve member
-      tags:
-      - Group Chat
-  /api/chat/groups/{id}/invite:
-    post:
-      consumes:
-      - application/json
-      description: Generate a new invite link for the group room
-      parameters:
-      - description: Room ID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: Invite options
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/vo.GenerateInviteLinkReq'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            $ref: '#/definitions/vo.GenerateInviteLinkRes'
-      security:
-      - bearerToken: []
-      summary: Generate invite link
-      tags:
-      - Group Chat
-  /api/chat/groups/{id}/invites:
-    get:
-      consumes:
-      - application/json
-      description: Get all invite links for the group room
-      parameters:
-      - description: Room ID
-        in: path
-        name: id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            items:
-              $ref: '#/definitions/model.ChatRoomInvite'
-            type: array
-      security:
-      - bearerToken: []
-      summary: Get room invite links
-      tags:
-      - Group Chat
-  /api/chat/groups/{id}/kick/{user_id}:
-    post:
-      consumes:
-      - application/json
-      description: Remove a member from the group
-      parameters:
-      - description: Room ID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: User ID to kick
-        in: path
-        name: user_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - bearerToken: []
-      summary: Kick member
-      tags:
-      - Group Chat
-  /api/chat/groups/{id}/leave:
-    post:
-      consumes:
-      - application/json
-      description: Leave a group chat room
-      parameters:
-      - description: Room ID
-        in: path
-        name: id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - bearerToken: []
-      summary: Leave group
-      tags:
-      - Group Chat
-  /api/chat/groups/{id}/pending:
-    get:
-      consumes:
-      - application/json
-      description: Get list of members waiting for approval
-      parameters:
-      - description: Room ID
-        in: path
-        name: id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            items:
-              $ref: '#/definitions/model.ChatRoomUser'
-            type: array
-      security:
-      - bearerToken: []
-      summary: Get pending members
-      tags:
-      - Group Chat
-  /api/chat/groups/{id}/reject/{user_id}:
-    post:
-      consumes:
-      - application/json
-      description: Reject a pending member request
-      parameters:
-      - description: Room ID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: User ID to reject
-        in: path
-        name: user_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - bearerToken: []
-      summary: Reject member
-      tags:
-      - Group Chat
-  /api/chat/groups/{id}/settings:
-    put:
-      consumes:
-      - application/json
-      description: Update join mode and message permission settings
-      parameters:
-      - description: Room ID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: Settings to update
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/vo.UpdateRoomSettingsReq'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - bearerToken: []
-      summary: Update group room settings
-      tags:
-      - Group Chat
-  /api/chat/groups/my:
-    get:
-      consumes:
-      - application/json
-      description: Get all group rooms owned by the current user
-      parameters:
-      - description: API key
-        in: query
-        name: api_key
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            items:
-              $ref: '#/definitions/model.ChatRoom'
-            type: array
-      security:
-      - bearerToken: []
-      summary: Get my group rooms
-      tags:
-      - Group Chat
-  /api/chat/invites/{code}:
-    delete:
-      consumes:
-      - application/json
-      description: Disable an invite link
-      parameters:
-      - description: Invite code
-        in: path
-        name: code
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - bearerToken: []
-      summary: Disable invite link
-      tags:
-      - Group Chat
-  /api/chat/join/{code}:
-    post:
-      consumes:
-      - application/json
-      description: Join a group chat room using an invite code
-      parameters:
-      - description: Invite code
-        in: path
-        name: code
-        required: true
-        type: string
-      - description: API key
-        in: query
-        name: api_key
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/vo.JoinByInviteCodeRes'
-      security:
-      - bearerToken: []
-      summary: Join group by invite code
-      tags:
-      - Group Chat
   /categories/dashboard:
     get:
       consumes:
@@ -3747,6 +3393,354 @@ paths:
       summary: Get a chat room by participants
       tags:
       - Admin - Chat Rooms
+  /chat/groups:
+    post:
+      consumes:
+      - application/json
+      description: Create a new group chat room with the current user as owner
+      parameters:
+      - description: Create group room request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/vo.CreateGroupRoomReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/vo.CreateGroupRoomRes'
+      security:
+      - bearerToken: []
+      summary: Create a new group chat room
+      tags:
+      - Group Chat
+  /chat/groups/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Get detailed information about a group chat room
+      parameters:
+      - description: Room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/vo.GetGroupRoomRes'
+      security:
+      - bearerToken: []
+      summary: Get group room details
+      tags:
+      - Group Chat
+  /chat/groups/{id}/approve/{user_id}:
+    post:
+      consumes:
+      - application/json
+      description: Approve a pending member to join the group
+      parameters:
+      - description: Room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: User ID to approve
+        in: path
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - bearerToken: []
+      summary: Approve member
+      tags:
+      - Group Chat
+  /chat/groups/{id}/invite:
+    post:
+      consumes:
+      - application/json
+      description: Generate a new invite link for the group room
+      parameters:
+      - description: Room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Invite options
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/vo.GenerateInviteLinkReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/vo.GenerateInviteLinkRes'
+      security:
+      - bearerToken: []
+      summary: Generate invite link
+      tags:
+      - Group Chat
+  /chat/groups/{id}/invites:
+    get:
+      consumes:
+      - application/json
+      description: Get all invite links for the group room
+      parameters:
+      - description: Room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.ChatRoomInvite'
+            type: array
+      security:
+      - bearerToken: []
+      summary: Get room invite links
+      tags:
+      - Group Chat
+  /chat/groups/{id}/kick/{user_id}:
+    post:
+      consumes:
+      - application/json
+      description: Remove a member from the group
+      parameters:
+      - description: Room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: User ID to kick
+        in: path
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - bearerToken: []
+      summary: Kick member
+      tags:
+      - Group Chat
+  /chat/groups/{id}/leave:
+    post:
+      consumes:
+      - application/json
+      description: Leave a group chat room
+      parameters:
+      - description: Room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - bearerToken: []
+      summary: Leave group
+      tags:
+      - Group Chat
+  /chat/groups/{id}/pending:
+    get:
+      consumes:
+      - application/json
+      description: Get list of members waiting for approval
+      parameters:
+      - description: Room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.ChatRoomUser'
+            type: array
+      security:
+      - bearerToken: []
+      summary: Get pending members
+      tags:
+      - Group Chat
+  /chat/groups/{id}/reject/{user_id}:
+    post:
+      consumes:
+      - application/json
+      description: Reject a pending member request
+      parameters:
+      - description: Room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: User ID to reject
+        in: path
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - bearerToken: []
+      summary: Reject member
+      tags:
+      - Group Chat
+  /chat/groups/{id}/settings:
+    put:
+      consumes:
+      - application/json
+      description: Update join mode and message permission settings
+      parameters:
+      - description: Room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Settings to update
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/vo.UpdateRoomSettingsReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - bearerToken: []
+      summary: Update group room settings
+      tags:
+      - Group Chat
+  /chat/groups/invites/{code}:
+    delete:
+      consumes:
+      - application/json
+      description: Disable an invite link
+      parameters:
+      - description: Invite code
+        in: path
+        name: code
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - bearerToken: []
+      summary: Disable invite link
+      tags:
+      - Group Chat
+  /chat/groups/join/{code}:
+    post:
+      consumes:
+      - application/json
+      description: Join a group chat room using an invite code
+      parameters:
+      - description: Invite code
+        in: path
+        name: code
+        required: true
+        type: string
+      - description: API key
+        in: query
+        name: api_key
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/vo.JoinByInviteCodeRes'
+      security:
+      - bearerToken: []
+      summary: Join group by invite code
+      tags:
+      - Group Chat
+  /chat/groups/my:
+    get:
+      consumes:
+      - application/json
+      description: Get all group rooms owned by the current user
+      parameters:
+      - description: API key
+        in: query
+        name: api_key
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.ChatRoom'
+            type: array
+      security:
+      - bearerToken: []
+      summary: Get my group rooms
+      tags:
+      - Group Chat
   /comments:
     post:
       consumes:
