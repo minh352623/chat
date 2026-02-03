@@ -13592,6 +13592,9 @@ const docTemplate = `{
                 "ip_address": {
                     "type": "string"
                 },
+                "reason": {
+                    "type": "string"
+                },
                 "status": {
                     "$ref": "#/definitions/model.LogStatus"
                 },
