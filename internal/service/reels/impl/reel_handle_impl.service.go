@@ -202,7 +202,7 @@ func (reel *reelHandlerServiceImpl) CreateArticleForUser(ctx context.Context, ow
 	logs.LogService().CreateLog(ctx, model.Log{
 		Who:    userID,
 		Action: model.LogActionCreateReel,
-		After:  result,
+		After:  result.ReelBaseInfo,
 		Email:  owner.Email,
 	})
 
@@ -349,7 +349,7 @@ func (reel *reelHandlerServiceImpl) CreateArticle(ctx context.Context, owner mod
 	logs.LogService().CreateLog(ctx, model.Log{
 		Who:    userID,
 		Action: model.LogActionCreateReel,
-		After:  result,
+		After:  result.ReelBaseInfo,
 		Email:  owner.Email,
 	})
 
@@ -571,7 +571,7 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 	logs.LogService().CreateLog(ctx, model.Log{
 		Who:    userID,
 		Action: model.LogActionCreateReel,
-		After:  result,
+		After:  result.ReelBaseInfo,
 		Email:  owner.Email,
 	})
 
@@ -1492,7 +1492,7 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		logs.LogService().CreateLog(ctx, model.Log{
 			Who:    userID,
 			Action: model.LogActionCreateReel,
-			After:  result,
+			After:  result.ReelBaseInfo,
 			Email:  owner.Email,
 		})
 

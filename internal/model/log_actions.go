@@ -24,9 +24,6 @@ const (
 	LogActionCreateVideoReport                LogActions = "create_video_report"
 	LogActionUpdateVideoHiddenStatus          LogActions = "update_video_hidden_status"
 	LogActionUpdateMultipleVideosHiddenStatus LogActions = "update_multiple_videos_hidden_status"
-	LogActionCreateReportReason               LogActions = "create_report_reason"
-	LogActionUpdateReportReason               LogActions = "update_report_reason"
-	LogActionDeleteReportReason               LogActions = "delete_report_reason"
 	LogActionUpdateVideoReportStatus          LogActions = "update_video_report_status"
 
 	// Reel interaction actions
