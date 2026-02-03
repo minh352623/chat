@@ -12223,6 +12223,12 @@ const docTemplate = `{
                 "lastName": {
                     "type": "string"
                 },
+                "permissions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "roleId": {
                     "type": "string"
                 },

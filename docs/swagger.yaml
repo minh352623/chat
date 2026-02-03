@@ -135,6 +135,10 @@ definitions:
         type: boolean
       lastName:
         type: string
+      permissions:
+        items:
+          type: string
+        type: array
       roleId:
         type: string
       ssoId:
