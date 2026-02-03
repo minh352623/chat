@@ -4811,51 +4811,47 @@ paths:
       description: Get logs with pagination and optional filters
       parameters:
       - collectionFormat: csv
-        description: Filter by multiple actions
         in: query
         items:
           type: string
-        name: action
+        name: actions
         type: array
+      - description: Filter by created_at
+        in: query
+        name: from_date
+        type: string
+      - in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - in: query
+        minimum: 1
+        name: page
+        type: integer
       - collectionFormat: csv
-        description: Filter by platforms (based on after.platforms field)
         in: query
         items:
           type: string
         name: platforms
         type: array
-      - description: Filter by created_at start date (RFC3339 format)
-        in: query
-        name: from_date
-        type: string
-      - description: Filter by created_at end date (RFC3339 format)
-        in: query
-        name: to_date
-        type: string
-      - description: Filter by updated_at start date (RFC3339 format)
-        in: query
-        name: updated_from_date
-        type: string
-      - description: Filter by updated_at end date (RFC3339 format)
-        in: query
-        name: updated_to_date
-        type: string
       - description: Search in after.title, after.description, after.items.title,
           after.items.description
         in: query
         name: search
         type: string
-      - description: Page number
+      - description: Filter by created_at
         in: query
-        minimum: 1
-        name: page
-        type: integer
-      - description: Items per page
+        name: to_date
+        type: string
+      - description: Filter by updated_at
         in: query
-        maximum: 100
-        minimum: 1
-        name: limit
-        type: integer
+        name: updated_from_date
+        type: string
+      - description: Filter by updated_at
+        in: query
+        name: updated_to_date
+        type: string
       produces:
       - application/json
       responses:

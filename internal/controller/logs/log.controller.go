@@ -50,15 +50,7 @@ func (c *LogController) GetLogsByAction(ctx *gin.Context) {
 // @Tags Dashboard - Logs
 // @Accept json
 // @Produce json
-// @Param action query []string false "Filter by multiple actions"
-// @Param platforms query []string false "Filter by platforms (based on after.platforms field)"
-// @Param from_date query string false "Filter by created_at start date (RFC3339 format)"
-// @Param to_date query string false "Filter by created_at end date (RFC3339 format)"
-// @Param updated_from_date query string false "Filter by updated_at start date (RFC3339 format)"
-// @Param updated_to_date query string false "Filter by updated_at end date (RFC3339 format)"
-// @Param search query string false "Search in after.title, after.description, after.items.title, after.items.description"
-// @Param page query int false "Page number" minimum(1)
-// @Param limit query int false "Items per page" minimum(1) maximum(100)
+// @Param query query vo.GetLogsPaginatedReq false "Query params"
 // @Success 200 {object} vo.GetLogsPaginatedRes
 // @Router /logs [get]
 func (c *LogController) GetLogsPaginated(ctx *gin.Context) {

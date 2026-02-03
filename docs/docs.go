@@ -2581,8 +2581,26 @@ const docTemplate = `{
                             "type": "string"
                         },
                         "collectionFormat": "csv",
-                        "description": "Filter by multiple actions",
-                        "name": "action",
+                        "name": "actions",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by created_at",
+                        "name": "from_date",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "name": "page",
                         "in": "query"
                     },
                     {
@@ -2591,32 +2609,7 @@ const docTemplate = `{
                             "type": "string"
                         },
                         "collectionFormat": "csv",
-                        "description": "Filter by platforms (based on after.platforms field)",
                         "name": "platforms",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Filter by created_at start date (RFC3339 format)",
-                        "name": "from_date",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Filter by created_at end date (RFC3339 format)",
-                        "name": "to_date",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Filter by updated_at start date (RFC3339 format)",
-                        "name": "updated_from_date",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Filter by updated_at end date (RFC3339 format)",
-                        "name": "updated_to_date",
                         "in": "query"
                     },
                     {
@@ -2626,18 +2619,21 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
-                        "minimum": 1,
-                        "type": "integer",
-                        "description": "Page number",
-                        "name": "page",
+                        "type": "string",
+                        "description": "Filter by created_at",
+                        "name": "to_date",
                         "in": "query"
                     },
                     {
-                        "maximum": 100,
-                        "minimum": 1,
-                        "type": "integer",
-                        "description": "Items per page",
-                        "name": "limit",
+                        "type": "string",
+                        "description": "Filter by updated_at",
+                        "name": "updated_from_date",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Filter by updated_at",
+                        "name": "updated_to_date",
                         "in": "query"
                     }
                 ],
