@@ -1651,6 +1651,17 @@ func (c *ReelController) RejectReels(ctx *gin.Context) {
 		}
 	}
 
+	if err := logs.LogService().CreateLog(ctx, model.Log{
+		Before: before,
+		After:  after,
+		Action: model.LogActionRejectReelsBatch,
+		Status: model.LogStatusSuccess,
+		Email:  userInfo.Email,
+		Who:    userInfo.Sub.String(),
+	}); err != nil {
+		global.Logger.Error("Failed to create log entry for approve reels batch", zap.Error(err))
+	}
+
 	response.SuccessResponse(ctx, http.StatusOK, results)
 }
 
