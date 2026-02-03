@@ -39,13 +39,13 @@ func NewReelScheduleServiceImpl(reelRepo repo.IReelRepository, cronService cronj
 	return service
 }
 
-func (s *reelScheduleServiceImpl) CreateSchedule(ctx context.Context, userID string, args model.CreateReelScheduleArgs) (*model.ReelSchedule, error) {
+func (s *reelScheduleServiceImpl) CreateSchedule(ctx context.Context, userID string, args model.CreateReelScheduleArgs) (*model.ReelBaseInfo, *model.ReelSchedule, error) {
 	reelBaseInfo, err := s.reelRepo.FindOnePendingByID(ctx, args.ReelID, &bson.M{"approving_status": model.ReelApprovingStatusApproved, "status": model.Private, "owner_id": userID})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if reelBaseInfo.ID == "" || reelBaseInfo.ApprovingStatus != model.ReelApprovingStatusApproved {
-		return nil, fmt.Errorf("make sure reel is approved")
+		return nil, nil, fmt.Errorf("make sure reel is approved")
 	}
 	schedule := model.ReelSchedule{
 		ReelID:      args.ReelID,
@@ -59,9 +59,9 @@ func (s *reelScheduleServiceImpl) CreateSchedule(ctx context.Context, userID str
 
 	result, err := s.reelRepo.CreateReelSchedule(ctx, schedule)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return &result, nil
+	return &reelBaseInfo, &result, nil
 }
 
 func (s *reelScheduleServiceImpl) CreateSchedulesBatch(ctx context.Context, userID string, args model.CreateReelSchedulesBatchArgs) (*model.CreateReelSchedulesBatchResponse, error) {
@@ -107,6 +107,16 @@ func (s *reelScheduleServiceImpl) CreateSchedulesBatch(ctx context.Context, user
 			})
 		} else {
 			response.Successful = append(response.Successful, result)
+		}
+
+		logEntry := utils.CreateLogEntryFromReel(model.JwtPayloadKc{Sub: uuid.MustParse(userID)}, model.LogActionCreateReelSchedulesBatch, &reelBaseInfo, model.LogStatusSuccess, nil)
+
+		logEntry.After.(map[string]interface{})["scheduled_id"] = schedule.ID.Hex()
+		logEntry.After.(map[string]interface{})["scheduled_at"] = schedule.ScheduledAt
+		logEntry.After.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusScheduled
+
+		if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+			global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
 		}
 	}
 
@@ -464,23 +474,16 @@ func (s *reelScheduleServiceImpl) publishArticle(ctx context.Context, schedule m
 			return fmt.Errorf("failed to update reel status to published: %w", err)
 		}
 
-		logEntry := model.Log{
-			Who:    schedule.CreatedBy,
-			Action: model.LogActionPublishReelFromSchedule,
-			Before: map[string]interface{}{
-				"reel_id":         schedule.ReelID,
-				"schedule_id":     schedule.ID.Hex(),
-				"previous_status": "draft",
-			},
-			After: map[string]interface{}{
-				"reel_id":      schedule.ReelID,
-				"schedule_id":  schedule.ID.Hex(),
-				"status":       "published",
-				"published_at": time.Now(),
-			},
-		}
+		logEntry := utils.CreateLogEntryFromReel(model.JwtPayloadKc{Sub: uuid.MustParse(schedule.CreatedBy)}, model.LogActionApproveReel, &reelBaseInfo, model.LogStatusSuccess, nil)
+
+		logEntry.Before.(map[string]interface{})["scheduled_id"] = schedule.ID.Hex()
+		logEntry.Before.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusScheduled
+		logEntry.After.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusApproved
+		logEntry.After.(map[string]interface{})["scheduled_id"] = schedule.ID.Hex()
+		logEntry.After.(map[string]interface{})["published_at"] = time.Now()
+
 		if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
-			global.Logger.Error("Failed to create log entry for publish reel from schedule", zap.Error(err))
+			global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
 		}
 	}
 
@@ -490,7 +493,7 @@ func (s *reelScheduleServiceImpl) publishArticle(ctx context.Context, schedule m
 func (s *reelScheduleServiceImpl) publishReel(ctx context.Context, schedule model.ReelSchedule) error {
 	reel, err := s.reelRepo.FindOnePendingByID(ctx, schedule.ReelID, &bson.M{})
 	if err == nil && reel.ID != "" && reel.Status == model.Private && reel.ApprovingStatus == model.ReelApprovingStatusApproved {
-		err = reels.ReelHandlerService().PublishedReelForDashboard(ctx, reel.ID)
+		_, err = reels.ReelHandlerService().PublishedReelForDashboard(ctx, reel.ID)
 		if err != nil {
 			global.Logger.Error("Failed to publish reel for dashboard", zap.Error(err))
 		}
@@ -555,11 +558,13 @@ func (s *reelScheduleServiceImpl) CreateReelFromImport(ctx context.Context, impo
 		Action: model.LogActionCreateReelFromImport,
 		Before: map[string]interface{}{
 			"schedule_id": importSchedule.ID.Hex(),
+			"title":       videoDetails.Name,
 			"video_uuid":  reelImport.VideoUUID,
 			"status":      model.ReelScheduleStatusImported,
 		},
 		After: map[string]interface{}{
 			"schedule_id":  importSchedule.ID.Hex(),
+			"title":        videoDetails.Name,
 			"reel_id":      importSchedule.ReelID,
 			"video_uuid":   reelImport.VideoUUID,
 			"status":       model.ReelScheduleStatusPublished,

@@ -5,6 +5,7 @@ import (
 	"ecom/internal/model"
 	"ecom/internal/service/logs"
 	"ecom/internal/service/reels"
+	"ecom/internal/utils"
 	"ecom/internal/utils/auth"
 	"ecom/pkg/response"
 	"net/http"
@@ -54,27 +55,23 @@ func (c *ReelScheduleController) CreateReelSchedule(ctx *gin.Context) {
 		return
 	}
 
-	schedule, err := reels.ReelScheduleService().CreateSchedule(ctx, userInfo.Sub.String(), req)
+	reelBaseInfo, schedule, err := reels.ReelScheduleService().CreateSchedule(ctx, userInfo.Sub.String(), req)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InternalServerError, err.Error())
 		return
 	}
 
-	// Create log entry for schedule creation
-	logEntry := model.Log{
-		Who:    userInfo.Sub.String(),
-		Action: model.LogActionCreateReelSchedule,
-		Email:  userInfo.Email,
-		Before: nil,
-		After: map[string]interface{}{
-			"schedule_id":  schedule.ID.Hex(),
-			"reel_id":      schedule.ReelID,
-			"scheduled_at": schedule.ScheduledAt,
-			"status":       schedule.Status,
-		},
-	}
+	logEntry := utils.CreateLogEntryFromReel(*userInfo, model.LogActionCreateReelSchedule, reelBaseInfo, model.LogStatusSuccess, nil)
+
+	logEntry.Before.(map[string]interface{})["scheduled_id"] = schedule.ID.Hex()
+	logEntry.Before.(map[string]interface{})["scheduled_at"] = schedule.ScheduledAt
+	logEntry.Before.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusPending
+	logEntry.After.(map[string]interface{})["scheduled_id"] = schedule.ID.Hex()
+	logEntry.After.(map[string]interface{})["scheduled_at"] = schedule.ScheduledAt
+	logEntry.After.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusScheduled
+
 	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
-		global.Logger.Error("Failed to create log entry for create reel schedule", zap.Error(err))
+		global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
 	}
 
 	response.SuccessResponse(ctx, http.StatusCreated, schedule)
@@ -117,28 +114,6 @@ func (c *ReelScheduleController) CreateReelSchedulesBatch(ctx *gin.Context) {
 		return
 	}
 
-	logEntry := model.Log{
-		Who:    userInfo.Sub.String(),
-		Action: model.LogActionCreateReelSchedulesBatch,
-		Email:  userInfo.Email,
-		Before: nil,
-		After: map[string]interface{}{
-			"total_schedules": result.Total,
-			"success_count":   result.SuccessCount,
-			"failure_count":   result.FailureCount,
-			"successful_ids": func() []string {
-				ids := make([]string, len(result.Successful))
-				for i, schedule := range result.Successful {
-					ids[i] = schedule.ID.Hex()
-				}
-				return ids
-			}(),
-		},
-	}
-	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
-		global.Logger.Error("Failed to create log entry for create reel schedules batch", zap.Error(err))
-	}
-
 	response.SuccessResponse(ctx, http.StatusCreated, result)
 }
 
@@ -177,28 +152,6 @@ func (c *ReelScheduleController) CreateReelImportsBatch(ctx *gin.Context) {
 	if err != nil {
 		response.ErrorResponse(ctx, response.InternalServerError, err.Error())
 		return
-	}
-
-	logEntry := model.Log{
-		Who:    userInfo.Sub.String(),
-		Action: model.LogActionCreateReelImportsBatch,
-		Email:  userInfo.Email,
-		Before: nil,
-		After: map[string]interface{}{
-			"total_imports": result.Total,
-			"success_count": result.SuccessCount,
-			"failure_count": result.FailureCount,
-			"successful_ids": func() []string {
-				ids := make([]string, len(result.Successful))
-				for i, importResult := range result.Successful {
-					ids[i] = importResult.ID.Hex()
-				}
-				return ids
-			}(),
-		},
-	}
-	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
-		global.Logger.Error("Failed to create log entry for create reel imports batch", zap.Error(err))
 	}
 
 	response.SuccessResponse(ctx, http.StatusCreated, result)
