@@ -537,7 +537,7 @@ type CreateReelForDashboardArgs struct {
 	Sound          string     `json:"sound" binding:"omitempty"`
 	Title          string     `json:"title" binding:"required"`
 	Description    string     `json:"description" binding:"omitempty"`
-	Tags           []string   `json:"tags" binding:"omitempty,min=1,max=4"`
+	Tags           []string   `json:"tags" binding:"omitempty"`
 	ScheduledAt    *time.Time `json:"scheduled_at" binding:"omitempty"`
 	IsAllowComment bool       `json:"is_allow_comment" binding:"omitempty" default:"true"`
 	Categories     []string   `form:"categories" json:"categories" binding:"omitempty"`

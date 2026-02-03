@@ -12276,8 +12276,6 @@ const docTemplate = `{
                 },
                 "tags": {
                     "type": "array",
-                    "maxItems": 4,
-                    "minItems": 1,
                     "items": {
                         "type": "string"
                     }
@@ -12470,8 +12468,6 @@ const docTemplate = `{
                 },
                 "tags": {
                     "type": "array",
-                    "maxItems": 4,
-                    "minItems": 1,
                     "items": {
                         "type": "string"
                     }

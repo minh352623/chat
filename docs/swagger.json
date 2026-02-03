@@ -12265,8 +12265,6 @@
                 },
                 "tags": {
                     "type": "array",
-                    "maxItems": 4,
-                    "minItems": 1,
                     "items": {
                         "type": "string"
                     }
@@ -12459,8 +12457,6 @@
                 },
                 "tags": {
                     "type": "array",
-                    "maxItems": 4,
-                    "minItems": 1,
                     "items": {
                         "type": "string"
                     }
