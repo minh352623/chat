@@ -12916,6 +12916,9 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "ip_address": {
+                    "type": "string"
+                },
                 "updated_at": {
                     "type": "string"
                 },
