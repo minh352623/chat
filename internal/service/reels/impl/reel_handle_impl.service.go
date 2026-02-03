@@ -856,6 +856,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		return nil, nil, err
 	}
 
+	reelResponse.ReelBaseInfo = reelBaseInfo
 	return &reelResponse, &newApproveRecord, nil
 }
 

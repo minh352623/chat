@@ -1524,6 +1524,9 @@ func (c *ReelController) ApproveReels(ctx *gin.Context) {
 	}
 
 	var results []interface{}
+	before := make(map[string]interface{})
+	after := make(map[string]interface{})
+
 	for _, reelID := range approveArgs.ReelIDs {
 		approvedArgs := model.ApprovedReelStatusArgs{
 			ReelID:          reelID.ReelID,
@@ -1545,11 +1548,19 @@ func (c *ReelController) ApproveReels(ctx *gin.Context) {
 			logEntry.Before.(map[string]interface{})["categories"] = reelID.Categories
 			logEntry.Before.(map[string]interface{})["update_reels"] = reelID.UpdateReels
 			logEntry.Before.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusPending
+			if _, ok := before["items"]; !ok {
+				before["items"] = []interface{}{logEntry.Before}
+			} else {
+
+				before["items"] = append(before["items"].([]interface{}), logEntry.Before)
+			}
+
 			logEntry.After.(map[string]interface{})["categories"] = reelID.Categories
 			logEntry.After.(map[string]interface{})["update_reels"] = reelID.UpdateReels
-
-			if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
-				global.Logger.Error("Failed to create log entry for approve reels batch", zap.Error(err))
+			if _, ok := after["items"]; !ok {
+				after["items"] = []interface{}{logEntry.After}
+			} else {
+				after["items"] = append(after["items"].([]interface{}), logEntry.After)
 			}
 
 			results = append(results, map[string]interface{}{
@@ -1558,6 +1569,17 @@ func (c *ReelController) ApproveReels(ctx *gin.Context) {
 				"data":    res,
 			})
 		}
+	}
+
+	if err := logs.LogService().CreateLog(ctx, model.Log{
+		Before: before,
+		After:  after,
+		Action: model.LogActionApproveReelsBatch,
+		Status: model.LogStatusSuccess,
+		Email:  userInfo.Email,
+		Who:    userInfo.Sub.String(),
+	}); err != nil {
+		global.Logger.Error("Failed to create log entry for approve reels batch", zap.Error(err))
 	}
 
 	response.SuccessResponse(ctx, http.StatusOK, results)
@@ -1654,6 +1676,8 @@ func (c *ReelController) PublishReelsStatus(ctx *gin.Context) {
 
 		logEntry := utils.CreateLogEntryFromReel(*userInfo, model.LogActionPublishedReelsS, reelBaseInfo, model.LogStatusSuccess, nil)
 		logEntry.Before.(map[string]interface{})["status"] = model.Private
+		logEntry.Before.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusApproved
+		logEntry.After.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusPublished
 
 		if err != nil {
 			results = append(results, map[string]interface{}{

@@ -11,11 +11,12 @@ type GetLogsByActionReq struct {
 }
 
 type GetLogsPaginatedReq struct {
-	Action   *string    `form:"action,omitempty"`
-	FromDate *time.Time `form:"from_date,omitempty"`
-	ToDate   *time.Time `form:"to_date,omitempty"`
-	Page     *int       `form:"page" binding:"omitempty,min=1"`
-	Limit    *int       `form:"limit" binding:"omitempty,min=1,max=100"`
+	Actions   []string   `form:"actions,omitempty"`
+	FromDate  *time.Time `form:"from_date,omitempty"`
+	ToDate    *time.Time `form:"to_date,omitempty"`
+	Page      *int       `form:"page" binding:"omitempty,min=1"`
+	Limit     *int       `form:"limit" binding:"omitempty,min=1,max=100"`
+	Platforms []string   `form:"platforms,omitempty"`
 }
 
 type PaginationMeta struct {

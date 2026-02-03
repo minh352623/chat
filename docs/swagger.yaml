@@ -4675,10 +4675,6 @@ paths:
       - application/json
       description: Get logs with pagination and optional filters
       parameters:
-      - description: Filter by action
-        in: query
-        name: action
-        type: string
       - description: Filter by start date (RFC3339 format)
         in: query
         name: from_date

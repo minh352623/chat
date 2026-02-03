@@ -2577,12 +2577,6 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Filter by action",
-                        "name": "action",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
                         "description": "Filter by start date (RFC3339 format)",
                         "name": "from_date",
                         "in": "query"
