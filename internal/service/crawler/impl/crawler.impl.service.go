@@ -71,18 +71,10 @@ func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVide
 	q.Set("sort_order", params.SortOrder)
 	q.Set("page", fmt.Sprintf("%d", params.Page))
 	q.Set("page_size", fmt.Sprintf("%d", params.PageSize))
-
-	filterIdx := 0
-	q.Set(fmt.Sprintf("filter[_and][%d][is_previewed][_eq]", filterIdx), fmt.Sprintf("%t", isPreviewed))
-	filterIdx++
+	q.Set("is_previewed", fmt.Sprintf("%t", isPreviewed))
 
 	if params.Search != "" {
 		q.Set("search", params.Search)
-	}
-
-	if len(pendingCrawlerIDs) > 0 {
-		q.Set(fmt.Sprintf("filter[_and][%d][video_id][_nin]", filterIdx), strings.Join(pendingCrawlerIDs, ","))
-		filterIdx++
 	}
 
 	requestURL := fmt.Sprintf("%s/api/videos?%s", s.baseURL, q.Encode())
@@ -145,6 +137,17 @@ func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVide
 			zap.String("response_body", string(body)),
 		)
 		return nil, fmt.Errorf("failed to parse response: %w", err)
+	}
+
+	pendingCrawlerIDMap := make(map[string]bool)
+	for _, crawlerID := range pendingCrawlerIDs {
+		pendingCrawlerIDMap[crawlerID] = true
+	}
+
+	for i := range apiResponse.Videos {
+		if pendingCrawlerIDMap[apiResponse.Videos[i].VideoID] {
+			apiResponse.Videos[i].IsCreated = true
+		}
 	}
 
 	// Calculate total pages

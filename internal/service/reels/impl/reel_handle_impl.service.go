@@ -458,9 +458,6 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		tags = make([]string, 0, len(tagMap))
 		for tag := range tagMap {
 			tags = append(tags, tag)
-			if len(tags) >= 5 {
-				break
-			}
 		}
 	}
 	var platforms []string
@@ -490,6 +487,10 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 	if len(applicationInfos) > 0 {
 		for _, applicationInfo := range applicationInfos {
 			platforms = append(platforms, strings.ToLower(applicationInfo.ApiKey))
+			reelTag := fmt.Sprintf("#%s", applicationInfo.Slug)
+			if _, ok := tagMap[strings.ToLower(reelTag)]; !ok {
+				tags = append(tags, reelTag)
+			}
 		}
 	}
 	isInternalOwner := true

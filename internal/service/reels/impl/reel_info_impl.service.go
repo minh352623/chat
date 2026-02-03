@@ -24,6 +24,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"go.uber.org/zap"
+	"golang.org/x/sync/errgroup"
 )
 
 type reelInfoServiceImpl struct {
@@ -192,39 +193,39 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	opts.SetSort(bson.M{sortField: sortOrder})
 
 	var (
-		wg     sync.WaitGroup
 		err    error
 		reels  []model.ReelBaseInfo
 		apiKey string
 	)
 
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
+	g, _ := errgroup.WithContext(ctx)
+
+	g.Go(func() error {
 		total, err := reel.CountReelsByApprovingStatus(ctx, cursorParams.ApprovingStatus, filter)
 		if err != nil {
-			err = fmt.Errorf("failed to count reels: %w", err)
-			return
+			return fmt.Errorf("failed to count reels: %w", err)
 		}
 		reelsResponse.Total = int(total)
-	}()
-	go func() {
-		defer wg.Done()
+		return nil
+	})
+	g.Go(func() error {
 		reels, err = reel.findReelsByApprovingStatus(ctx, cursorParams.ApprovingStatus, filter, opts)
-	}()
-	wg.Wait()
+		return err
+	})
 
-	if err != nil {
+	if err = g.Wait(); err != nil {
 		return nil, err
 	}
 
 	listReels := make([]model.ReelResponse, len(reels))
 	validReels := make([]model.ReelResponse, len(reels))
 
-	wg.Add(len(reels))
-	for idx, reelInfo := range reels {
-		go func(idx int, reelInfo model.ReelBaseInfo) {
-			defer wg.Done()
+	g2, _ := errgroup.WithContext(ctx)
+	g2.SetLimit(len(reels))
+
+	for i, reelBaseInfo := range reels {
+		g2.Go(func() error {
+			idx, reelInfo := i, reelBaseInfo
 			switch cursorParams.ApprovingStatus {
 			case model.ReelApprovingStatusPending, model.ReelApprovingStatusRejected:
 				listReels[idx].ReelBaseInfo = reelInfo
@@ -236,7 +237,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 			default:
 				reelResponse, err := reel.reelRepo.GetReelStatsFromDB(ctx, reelInfo, &userID, apiKey, nil)
 				if err != nil {
-					return
+					return err
 				}
 				listReels[idx] = *reelResponse
 				break
@@ -246,12 +247,15 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 				if listReels[idx].Status == model.Published && listReels[idx].ApprovingStatus == model.ReelApprovingStatusApproved {
 					listReels[idx].ApprovingStatus = model.ReelApprovingStatusPublished
 				}
-				//validReels = append(validReels, listReels[idx])
 				validReels[idx] = listReels[idx]
 			}
-		}(idx, reelInfo)
+
+			return nil
+		})
 	}
-	wg.Wait()
+	if err = g2.Wait(); err != nil {
+		return nil, err
+	}
 
 	reelsResponse.Reels = validReels
 	reelsResponse.TotalPage = (reelsResponse.Total + *cursorParams.PageSize - 1) / *cursorParams.PageSize
@@ -266,34 +270,33 @@ func (reel *reelInfoServiceImpl) StatsOverview(ctx context.Context) (*model.Stat
 		totalViews    int64
 		totalShares   int64
 		totalComments int64
-		wg            sync.WaitGroup
+		err           error
 	)
 
-	wg.Add(3)
+	g, _ := errgroup.WithContext(ctx)
 
-	go func() {
-		defer wg.Done()
-		reels.ReelCacheService().GetTotalLikes(ctx, &totalLikes)
-	}()
-
-	go func() {
-		defer wg.Done()
-		reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
-	}()
-
-	go func() {
-		defer wg.Done()
+	g.Go(func() error {
+		return reels.ReelCacheService().GetTotalLikes(ctx, &totalLikes)
+	})
+	g.Go(func() error {
+		return reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
+	})
+	g.Go(func() error {
 		serverStats, err := httpclient.NewPeerTubeClient().GetServerStats(ctx)
 		if err != nil {
 			global.Logger.Warn("failed to get server stats", zap.Error(err))
-			return
+			return err
 		}
 		if serverStats != nil {
 			totalViews = serverStats.TotalViews
+			totalComments = serverStats.TotalComments
 		}
-	}()
+		return nil
+	})
 
-	wg.Wait()
+	if err = g.Wait(); err != nil {
+		return nil, err
+	}
 
 	return &model.StatsVideos{
 		TotalLikes:    totalLikes,
@@ -387,50 +390,47 @@ func (reel *reelInfoServiceImpl) GetGrowthMetrics(ctx context.Context, period st
 		usersGrowthRate    float64
 		weeklyGrowth       []model.GrowthDataPoint
 		monthlyGrowth      []model.GrowthDataPoint
-		wg                 sync.WaitGroup
 	)
 
 	today := time.Now()
 	weekStart := today.AddDate(0, 0, -7)
 	monthStart := today.AddDate(0, -1, 0)
 
-	wg.Add(7)
-	go func() {
-		defer wg.Done()
+	g, _ := errgroup.WithContext(ctx)
+	g.SetLimit(7)
+
+	g.Go(func() error {
 		newReelsToday, _ = reel.reelRepo.CountReelsByDateRange(ctx, today, today.Add(24*time.Hour))
-	}()
-
-	go func() {
-		defer wg.Done()
+		return nil
+	})
+	g.Go(func() error {
 		newReelsThisWeek, _ = reel.reelRepo.CountReelsByDateRange(ctx, weekStart, today)
-	}()
-
-	go func() {
-		defer wg.Done()
+		return nil
+	})
+	g.Go(func() error {
 		newReelsThisMonth, _ = reel.reelRepo.CountReelsByDateRange(ctx, monthStart, today)
-	}()
-
-	go func() {
-		defer wg.Done()
+		return nil
+	})
+	g.Go(func() error {
 		viewsGrowthRate, _ = reel.calculateGrowthRate(ctx, "views", period)
-	}()
-
-	go func() {
-		defer wg.Done()
+		return nil
+	})
+	g.Go(func() error {
 		likesGrowthRate, _ = reel.calculateGrowthRate(ctx, "likes", period)
-	}()
-
-	go func() {
-		defer wg.Done()
+		return nil
+	})
+	g.Go(func() error {
 		commentsGrowthRate, _ = reel.calculateGrowthRate(ctx, "comments", period)
-	}()
-
-	go func() {
-		defer wg.Done()
+		return nil
+	})
+	g.Go(func() error {
 		usersGrowthRate, _ = reel.calculateGrowthRate(ctx, "users", period)
-	}()
+		return nil
+	})
 
-	wg.Wait()
+	if err := g.Wait(); err != nil {
+		return nil, err
+	}
 
 	// Get weekly and monthly growth data
 	weeklyGrowth, _ = reel.getGrowthDataPoints(ctx, "week", 12)
@@ -458,46 +458,47 @@ func (reel *reelInfoServiceImpl) GetUserActivityStats(ctx context.Context, perio
 		newUsersThisWeek   int64
 		newUsersThisMonth  int64
 		topContributors    []model.UserStats
-		wg                 sync.WaitGroup
 	)
 
-	wg.Add(7)
-	go func() {
-		defer wg.Done()
+	g, _ := errgroup.WithContext(ctx)
+	g.SetLimit(7)
+
+	g.Go(func() error {
 		dailyActiveUsers, _ = reel.reelRepo.GetActiveUsersCount(ctx, "day")
-	}()
-
-	go func() {
-		defer wg.Done()
+		return nil
+	})
+	g.Go(func() error {
 		weeklyActiveUsers, _ = reel.reelRepo.GetActiveUsersCount(ctx, "week")
-	}()
-
-	go func() {
-		defer wg.Done()
+		return nil
+	})
+	g.Go(func() error {
 		monthlyActiveUsers, _ = reel.reelRepo.GetActiveUsersCount(ctx, "month")
-	}()
 
-	go func() {
-		defer wg.Done()
+		return nil
+	})
+	g.Go(func() error {
 		newUsersToday, _ = reel.reelRepo.GetNewUsersCount(ctx, "day")
-	}()
 
-	go func() {
-		defer wg.Done()
+		return nil
+	})
+	g.Go(func() error {
 		newUsersThisWeek, _ = reel.reelRepo.GetNewUsersCount(ctx, "week")
-	}()
 
-	go func() {
-		defer wg.Done()
+		return nil
+	})
+	g.Go(func() error {
 		newUsersThisMonth, _ = reel.reelRepo.GetNewUsersCount(ctx, "month")
-	}()
 
-	go func() {
-		defer wg.Done()
+		return nil
+	})
+	g.Go(func() error {
 		topContributors, _ = reel.getTopContributors(ctx, 10)
-	}()
+		return nil
+	})
 
-	wg.Wait()
+	if err := g.Wait(); err != nil {
+		return nil, err
+	}
 
 	return &model.UserActivityStats{
 		DailyActiveUsers:   dailyActiveUsers,

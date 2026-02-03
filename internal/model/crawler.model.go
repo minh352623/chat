@@ -11,6 +11,7 @@ type CrawledVideo struct {
 	StorageURL       string           `json:"storage_url"`
 	ThumbnailURL     string           `json:"thumbnail_url"`
 	IsPreviewed      bool             `json:"is_previewed"`
+	IsCreated        bool             `json:"is_created"`
 	DownloadStatus   string           `json:"download_status"`
 	DownloadError    *string          `json:"download_error"`
 	DownloadAttempts int              `json:"download_attempts"`
