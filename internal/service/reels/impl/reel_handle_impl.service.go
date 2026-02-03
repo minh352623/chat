@@ -199,12 +199,11 @@ func (reel *reelHandlerServiceImpl) CreateArticleForUser(ctx context.Context, ow
 		return nil, err
 	}
 
-	logs.LogService().CreateLog(ctx, model.Log{
-		Who:    userID,
-		Action: model.LogActionCreateReel,
-		After:  result.ReelBaseInfo,
-		Email:  owner.Email,
-	})
+	logEntry := utils.CreateLogEntryFromReel(owner, model.LogActionCreateReel, &reelBaseInfo, model.LogStatusSuccess, nil)
+
+	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+		global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
+	}
 
 	return &result, nil
 }
@@ -346,12 +345,11 @@ func (reel *reelHandlerServiceImpl) CreateArticle(ctx context.Context, owner mod
 		return nil, err
 	}
 
-	logs.LogService().CreateLog(ctx, model.Log{
-		Who:    userID,
-		Action: model.LogActionCreateReel,
-		After:  result.ReelBaseInfo,
-		Email:  owner.Email,
-	})
+	logEntry := utils.CreateLogEntryFromReel(owner, model.LogActionCreateReel, &reelBaseInfo, model.LogStatusSuccess, nil)
+
+	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+		global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
+	}
 
 	return &result, nil
 }
@@ -568,12 +566,11 @@ func (reel *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, 
 		global.Logger.Error("failed to create peneding reel base info", zap.Error(err))
 	}
 
-	logs.LogService().CreateLog(ctx, model.Log{
-		Who:    userID,
-		Action: model.LogActionCreateReel,
-		After:  result.ReelBaseInfo,
-		Email:  owner.Email,
-	})
+	logEntry := utils.CreateLogEntryFromReel(owner, model.LogActionCreateReel, &result.ReelBaseInfo, model.LogStatusSuccess, nil)
+
+	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+		global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
+	}
 
 	return &model.ReelResponse{
 		ReelBaseInfo: reelBaseInfo,
@@ -862,7 +859,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 	return &reelResponse, &newApproveRecord, nil
 }
 
-func (reel *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Context, reelID string) error {
+func (reel *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Context, reelID string) (*model.ReelBaseInfo, error) {
 	var (
 		wg           sync.WaitGroup
 		tokenResp    *model.PeerTubeTokenResponse
@@ -891,24 +888,24 @@ func (reel *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Contex
 	wg.Wait()
 
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	reelBaseInfo, err := reel.reelRepo.FindOnePendingByID(ctx, reelID, &bson.M{"approving_status": model.ReelApprovingStatusApproved, "status": model.Private})
 	if err != nil || reelBaseInfo.ID == "" {
-		return fmt.Errorf("reel %s is already update %s", reelID, reelBaseInfo.ApprovingStatus)
+		return nil, fmt.Errorf("reel %s is already update %s", reelID, reelBaseInfo.ApprovingStatus)
 	}
 
 	importResp, err := peertube.PeerTubeService().ImportVideoByURL(ctx, *reelBaseInfo.Metadata, tokenResp.AccessToken)
 	if err != nil {
 		global.Logger.Error("Failed to import video", zap.Error(err))
-		return err
+		return nil, err
 	}
 
 	videoDetails, err := peertube.PeerTubeService().WaitForVideoReady(ctx, importResp.Video.UUID, tokenResp.AccessToken)
 
 	if err != nil {
-		return fmt.Errorf("failed to wait for video ready in ApprovingReelStatusForDashboard: %w", err)
+		return nil, fmt.Errorf("failed to wait for video ready in ApprovingReelStatusForDashboard: %w", err)
 	}
 
 	downloadURL := ""
@@ -936,12 +933,12 @@ func (reel *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Contex
 		}
 		err = reel.reelRepo.UpdatePendingReelForDashboard(ctx, reelID, reelBaseInfo)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		reelBaseInfo = reelResponse.ReelBaseInfo
 	}
 
-	return nil
+	return &reelBaseInfo, nil
 }
 
 func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error) {
@@ -1192,12 +1189,11 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 
 	totalReels += 1
 
-	logs.LogService().CreateLog(ctx, model.Log{
-		Who:    userID,
-		Action: model.LogActionCreateReel,
-		After:  reelBaseInfo,
-	})
+	logEntry := utils.CreateLogEntryFromReel(model.JwtPayloadKc{Sub: uuid.MustParse(userID)}, model.LogActionApproveReel, &reelBaseInfo, model.LogStatusSuccess, nil)
 
+	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+		global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
+	}
 	reelBaseInfo.ApprovingStatus = args.ApprovingStatus
 
 	wg.Add(3)
@@ -1488,13 +1484,11 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 			//return nil, err
 		}
 
-		// Log the action
-		logs.LogService().CreateLog(ctx, model.Log{
-			Who:    userID,
-			Action: model.LogActionCreateReel,
-			After:  result.ReelBaseInfo,
-			Email:  owner.Email,
-		})
+		logEntry := utils.CreateLogEntryFromReel(owner, model.LogActionCreateReel, &reelBaseInfo, model.LogStatusSuccess, nil)
+
+		if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+			global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
+		}
 
 		return result, nil
 	} else {
@@ -1596,22 +1590,13 @@ func (reel *reelHandlerServiceImpl) UpdateReelsStatus(ctx context.Context, userI
 			return fmt.Errorf("failed to find reel %s: %w", reelID, err)
 		}
 
-		// Create log entry for status update action
-		logEntry := model.Log{
-			Who:    userInfo.Sub.String(),
-			Action: model.LogActionUpdateReelsStatus,
-			Email:  userInfo.Email,
-			Before: map[string]interface{}{
-				"reel_id": reelID,
-				"status":  reelBaseInfo.Status,
-			},
-			After: map[string]interface{}{
-				"reel_id": reelID,
-				"status":  status,
-			},
-		}
+		logEntry := utils.CreateLogEntryFromReel(userInfo, model.LogActionApproveReel, &reelBaseInfo, model.LogStatusSuccess, nil)
+
+		logEntry.Before.(map[string]interface{})["status"] = reelBaseInfo.Status
+		logEntry.After.(map[string]interface{})["status"] = status
+
 		if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
-			global.Logger.Error("Failed to create log entry for update reels status", zap.Error(err))
+			global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
 		}
 
 		reelBaseInfo.Status = status
@@ -2010,11 +1995,26 @@ func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Cont
 		global.Logger.Error("Failed to send comment notifications", zap.Error(err))
 	}
 
+	logEntry := utils.CreateLogEntryFromReel(userInfo, model.LogActionApproveReel, &reelBaseInfo.ReelBaseInfo, model.LogStatusSuccess, nil)
+
+	logEntry.Before.(map[string]interface{})["reply_to_id"] = req.ReplyToCommentID
+	logEntry.Before.(map[string]interface{})["content"] = req.Content
+	logEntry.After.(map[string]interface{})["reply_to_id"] = req.ReplyToCommentID
+	logEntry.After.(map[string]interface{})["content"] = req.Content
+
+	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+		global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
+	}
 	return ptComment, nil
 }
 
 func (reel *reelHandlerServiceImpl) DeleteReelComment(ctx context.Context, reelID string, commentID int, userID string, apiKey string, userInfo model.JwtPayloadKc) error {
 	userMapping, err := peertube.PeerTubeService().GetOrCreatePeerTubeUser(ctx, userInfo)
+	if err != nil {
+		return err
+	}
+
+	reelBaseInfo, err := reel.reelRepo.GetReelResponseFromDB(ctx, reelID, &userID, apiKey, userMapping)
 	if err != nil {
 		return err
 	}
@@ -2075,6 +2075,15 @@ func (reel *reelHandlerServiceImpl) DeleteReelComment(ctx context.Context, reelI
 
 	if _, err := reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"total_comments": -1}); err != nil {
 		global.Logger.Error("failed to update reel stats", zap.String("reel_id", reelID), zap.Error(err))
+	}
+
+	logEntry := utils.CreateLogEntryFromReel(userInfo, model.LogActionDeleteComment, &reelBaseInfo.ReelBaseInfo, model.LogStatusSuccess, nil)
+
+	logEntry.Before.(map[string]interface{})["comment_id"] = commentID
+	logEntry.After.(map[string]interface{})["comment_id"] = commentID
+
+	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+		global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
 	}
 
 	return nil

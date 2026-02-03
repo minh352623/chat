@@ -1011,6 +1011,8 @@ definitions:
         type: string
       ip_address:
         type: string
+      status:
+        $ref: '#/definitions/model.LogStatus'
       updated_at:
         type: string
       who:
@@ -1024,6 +1026,7 @@ definitions:
     - approve_reels_batch
     - reject_reels_batch
     - update_reels_status
+    - published_reels
     - create_reel_schedule
     - create_reel_schedules_batch
     - create_reel_imports_batch
@@ -1047,6 +1050,7 @@ definitions:
     - LogActionApproveReelsBatch
     - LogActionRejectReelsBatch
     - LogActionUpdateReelsStatus
+    - LogActionPublishedReelsS
     - LogActionCreateReelSchedule
     - LogActionCreateReelSchedulesBatch
     - LogActionCreateReelImportsBatch
@@ -1062,6 +1066,14 @@ definitions:
     - LogActionUnlikeReel
     - LogActionCreateComment
     - LogActionDeleteComment
+  model.LogStatus:
+    enum:
+    - success
+    - failed
+    type: string
+    x-enum-varnames:
+    - LogStatusSuccess
+    - LogStatusFailed
   model.MarkAllReelNotificationsReadRequest:
     properties:
       reel_id:

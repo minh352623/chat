@@ -12911,6 +12911,9 @@
                 "ip_address": {
                     "type": "string"
                 },
+                "status": {
+                    "$ref": "#/definitions/model.LogStatus"
+                },
                 "updated_at": {
                     "type": "string"
                 },
@@ -12928,6 +12931,7 @@
                 "approve_reels_batch",
                 "reject_reels_batch",
                 "update_reels_status",
+                "published_reels",
                 "create_reel_schedule",
                 "create_reel_schedules_batch",
                 "create_reel_imports_batch",
@@ -12951,6 +12955,7 @@
                 "LogActionApproveReelsBatch",
                 "LogActionRejectReelsBatch",
                 "LogActionUpdateReelsStatus",
+                "LogActionPublishedReelsS",
                 "LogActionCreateReelSchedule",
                 "LogActionCreateReelSchedulesBatch",
                 "LogActionCreateReelImportsBatch",
@@ -12966,6 +12971,17 @@
                 "LogActionUnlikeReel",
                 "LogActionCreateComment",
                 "LogActionDeleteComment"
+            ]
+        },
+        "model.LogStatus": {
+            "type": "string",
+            "enum": [
+                "success",
+                "failed"
+            ],
+            "x-enum-varnames": [
+                "LogStatusSuccess",
+                "LogStatusFailed"
             ]
         },
         "model.MarkAllReelNotificationsReadRequest": {

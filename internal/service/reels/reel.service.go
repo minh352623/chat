@@ -64,7 +64,7 @@ type (
 		MarkCommentNotificationAsRead(ctx context.Context, commentIDs []int, userID string) error
 		MarkAllReelNotificationsAsRead(ctx context.Context, reelID string, userID string) (int64, error)
 		MigratePeerTubeVideosToMongo(ctx context.Context, apiKey string) (int, int, error)
-		PublishedReelForDashboard(ctx context.Context, reelID string) error
+		PublishedReelForDashboard(ctx context.Context, reelID string) (*model.ReelBaseInfo, error)
 		GetApiKeyFromReelTags(apps []types2.ApplicationDto, tags []string) []string
 	}
 
@@ -91,7 +91,7 @@ type (
 	}
 
 	IReelScheduleService interface {
-		CreateSchedule(ctx context.Context, userID string, args model.CreateReelScheduleArgs) (*model.ReelSchedule, error)
+		CreateSchedule(ctx context.Context, userID string, args model.CreateReelScheduleArgs) (*model.ReelBaseInfo, *model.ReelSchedule, error)
 		CreateSchedulesBatch(ctx context.Context, userID string, args model.CreateReelSchedulesBatchArgs) (*model.CreateReelSchedulesBatchResponse, error)
 		CreateReelImportsBatch(ctx context.Context, userID string, args model.CreateReelImportsBatchArgs) (*model.CreateReelImportsBatchResponse, error)
 		UpdateSchedule(ctx context.Context, userID string, scheduleID string, args model.UpdateReelScheduleArgs) (*model.ReelSchedule, error)
