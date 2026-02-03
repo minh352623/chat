@@ -325,6 +325,7 @@ type ContentMetrics struct {
 	TotalPublished       int64      `json:"total_published"`
 	TotalRejected        int64      `json:"total_rejected"`
 	TotalPending         int64      `json:"total_pending"`
+	TotalApproved        int64      `json:"total_approved"`
 	AverageVideoDuration float64    `json:"average_video_duration"`
 	MostUsedTags         []TagStats `json:"most_used_tags"`
 }

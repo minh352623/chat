@@ -514,6 +514,8 @@ definitions:
         items:
           $ref: '#/definitions/model.TagStats'
         type: array
+      total_approved:
+        type: integer
       total_articles:
         type: integer
       total_draft:
