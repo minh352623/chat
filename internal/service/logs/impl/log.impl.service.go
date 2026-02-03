@@ -78,8 +78,8 @@ func (s *logImplService) GetLogsByAction(ctx context.Context, req vo.GetLogsByAc
 func (s *logImplService) GetLogsPaginated(ctx context.Context, req vo.GetLogsPaginatedReq) (vo.GetLogsPaginatedRes, error) {
 	filter := bson.M{}
 
-	if len(req.Actions) > 0 {
-		filter["action"] = bson.M{"$in": req.Actions}
+	if len(req.Action) > 0 {
+		filter["action"] = bson.M{"$in": req.Action}
 	}
 
 	if len(req.Platforms) > 0 {
