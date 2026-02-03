@@ -11,12 +11,15 @@ type GetLogsByActionReq struct {
 }
 
 type GetLogsPaginatedReq struct {
-	Actions   []string   `form:"actions,omitempty"`
-	FromDate  *time.Time `form:"from_date,omitempty"`
-	ToDate    *time.Time `form:"to_date,omitempty"`
-	Page      *int       `form:"page" binding:"omitempty,min=1"`
-	Limit     *int       `form:"limit" binding:"omitempty,min=1,max=100"`
-	Platforms []string   `form:"platforms,omitempty"`
+	Actions         []string   `form:"actions,omitempty"`
+	FromDate        *time.Time `form:"from_date,omitempty"`         // Filter by created_at
+	ToDate          *time.Time `form:"to_date,omitempty"`           // Filter by created_at
+	UpdatedFromDate *time.Time `form:"updated_from_date,omitempty"` // Filter by updated_at
+	UpdatedToDate   *time.Time `form:"updated_to_date,omitempty"`   // Filter by updated_at
+	Search          string     `form:"search,omitempty"`            // Search in after.title, after.description, after.items.title, after.items.description
+	Page            *int       `form:"page" binding:"omitempty,min=1"`
+	Limit           *int       `form:"limit" binding:"omitempty,min=1,max=100"`
+	Platforms       []string   `form:"platforms,omitempty"`
 }
 
 type PaginationMeta struct {

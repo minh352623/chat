@@ -74,6 +74,25 @@ func (s *logImplService) GetLogsPaginated(ctx context.Context, req vo.GetLogsPag
 	} else if req.ToDate != nil {
 		filter["created_at"] = bson.M{"$lte": *req.ToDate}
 	}
+
+	if req.UpdatedFromDate != nil && req.UpdatedToDate != nil {
+		filter["updated_at"] = bson.M{"$gte": *req.UpdatedFromDate, "$lte": *req.UpdatedToDate}
+	} else if req.UpdatedFromDate != nil {
+		filter["updated_at"] = bson.M{"$gte": *req.UpdatedFromDate}
+	} else if req.UpdatedToDate != nil {
+		filter["updated_at"] = bson.M{"$lte": *req.UpdatedToDate}
+	}
+
+	if req.Search != "" {
+		searchRegex := bson.M{"$regex": req.Search, "$options": "i"}
+		filter["$or"] = []bson.M{
+			{"after.title": searchRegex},
+			{"after.description": searchRegex},
+			{"after.items": bson.M{"$elemMatch": bson.M{"title": searchRegex}}},
+			{"after.items": bson.M{"$elemMatch": bson.M{"description": searchRegex}}},
+		}
+	}
+
 	if req.Page == nil {
 		defaultPage := 1
 		req.Page = &defaultPage
