@@ -1611,6 +1611,8 @@ func (c *ReelController) RejectReels(ctx *gin.Context) {
 	}
 
 	var results []interface{}
+	before := make(map[string]interface{})
+	after := make(map[string]interface{})
 
 	for _, reelID := range rejectArgs.ReelIDs {
 		approvedArgs := model.ApprovedReelStatusArgs{
@@ -1630,8 +1632,15 @@ func (c *ReelController) RejectReels(ctx *gin.Context) {
 		} else {
 			logEntry := utils.CreateLogEntryFromReel(*userInfo, model.LogActionRejectReelsBatch, &reelBaseInfo.ReelBaseInfo, model.LogStatusSuccess, approvedArgs.Reason)
 			logEntry.Before.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusPending
-			if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
-				global.Logger.Error("Failed to create log entry for reject reel", zap.Error(err))
+			if _, ok := before["items"]; !ok {
+				before["items"] = []interface{}{logEntry.Before}
+			} else {
+				before["items"] = append(before["items"].([]interface{}), logEntry.Before)
+			}
+			if _, ok := after["items"]; !ok {
+				after["items"] = []interface{}{logEntry.After}
+			} else {
+				after["items"] = append(after["items"].([]interface{}), logEntry.After)
 			}
 
 			results = append(results, map[string]interface{}{
