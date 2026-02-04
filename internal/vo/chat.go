@@ -45,6 +45,7 @@ type ChatRoomResponse struct {
 	JoinMode          int    `json:"join_mode" bson:"join_mode" binding:"omitempty"`
 	MessagePermission int    `json:"message_permission" bson:"message_permission" binding:"omitempty"`
 	OwnerID           string `json:"owner_id" bson:"owner_id" binding:"omitempty"`
+	InviteLink        string `json:"invite_link" bson:"invite_link" binding:"omitempty"`
 }
 
 type GetMessagesByRoomChatReq struct {

@@ -19,6 +19,13 @@ type Config struct {
 	PeerTube        PeerTubeSetting       `mapstructure:"peertube"`
 	BasicAuth       BasicAuthSetting      `mapstructure:"basic_auth"`
 	Crawler         CrawlerSetting        `mapstructure:"crawler"`
+	ShortLink       ShortLinkSetting      `mapstructure:"short_link"`
+}
+
+type ShortLinkSetting struct {
+	ApiKey  string `mapstructure:"api_key"`
+	BaseURL string `mapstructure:"base_url"`
+	Domain  string `mapstructure:"domain"`
 }
 
 type R2Setting struct {

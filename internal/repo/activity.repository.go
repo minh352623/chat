@@ -173,6 +173,7 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 				JoinMode:          raw.JoinMode,
 				MessagePermission: raw.MessagePermission,
 				OwnerID:           raw.OwnerID,
+				InviteLink:        raw.InviteLink,
 			}
 			// Enrich with unread count and last message if available
 			if rc, ok := mappedRoomChat[raw.ID]; ok {
@@ -371,6 +372,7 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 				MessagePermission: c.MessagePermission,
 				RoomOwnerID:       c.OwnerID,
 				UserRole:          userRole,
+				InviteLink:        c.InviteLink,
 			})
 			ci++
 		}
@@ -486,6 +488,7 @@ func (r *activityRepository) GetActivityById(ctx context.Context, id string, use
 				MessagePermission: chat.MessagePermission,
 				RoomOwnerID:       chat.OwnerID,
 				UserRole:          userRole,
+				InviteLink:        chat.InviteLink,
 			}
 			if rc, ok := mapped[chat.ID]; ok {
 				resp.MessageNewCount = rc.MessageNewCount

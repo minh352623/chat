@@ -100,3 +100,7 @@ peertube:
   password: ${PEERTUBE_ADMIN_PASSWORD}
 crawler:
   base_url: ${CRAWLER_BASE_URL}
+short_link:
+  api_key: ${SHORT_LINK_API_KEY}
+  base_url: ${SHORT_LINK_BASE_URL}
+  domain: ${SHORT_LINK_DOMAIN}
