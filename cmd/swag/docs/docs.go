@@ -639,6 +639,13 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/vo.CreateGroupRoomReq"
                         }
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -675,6 +682,13 @@ const docTemplate = `{
                         "description": "Invite code",
                         "name": "code",
                         "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
                         "required": true
                     }
                 ],
@@ -773,6 +787,53 @@ const docTemplate = `{
                 }
             }
         },
+        "/chat/groups/search": {
+            "get": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Search for group chat rooms by name (returns both public and private)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Group Chat"
+                ],
+                "summary": "Search group rooms",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Search query",
+                        "name": "q",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/model.ChatRoom"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/chat/groups/{id}": {
             "get": {
                 "security": [
@@ -797,6 +858,13 @@ const docTemplate = `{
                         "description": "Room ID",
                         "name": "id",
                         "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
                         "required": true
                     }
                 ],
@@ -842,6 +910,13 @@ const docTemplate = `{
                         "name": "user_id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -881,6 +956,13 @@ const docTemplate = `{
                         "description": "Room ID",
                         "name": "id",
                         "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
                         "required": true
                     },
                     {
@@ -927,6 +1009,13 @@ const docTemplate = `{
                         "description": "Room ID",
                         "name": "id",
                         "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
                         "required": true
                     }
                 ],
@@ -975,6 +1064,13 @@ const docTemplate = `{
                         "name": "user_id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -1015,6 +1111,13 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -1054,6 +1157,13 @@ const docTemplate = `{
                         "description": "Room ID",
                         "name": "id",
                         "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
                         "required": true
                     }
                 ],
@@ -1102,6 +1212,13 @@ const docTemplate = `{
                         "name": "user_id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -1141,6 +1258,13 @@ const docTemplate = `{
                         "description": "Room ID",
                         "name": "id",
                         "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query",
                         "required": true
                     },
                     {
@@ -3197,6 +3321,52 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/vo.GetMessageByIdReq"
+                        }
+                    }
+                }
+            }
+        },
+        "/messages/{message_id}/unsend": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Unsend (recall) a message",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin - Messages"
+                ],
+                "summary": "Unsend message",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Message ID",
+                        "name": "message_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Api key",
+                        "name": "api_key",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
                         }
                     }
                 }
@@ -10758,6 +10928,48 @@ const docTemplate = `{
                 }
             }
         },
+        "/reports": {
+            "post": {
+                "security": [
+                    {
+                        "bearerToken": []
+                    }
+                ],
+                "description": "Report a message for violation",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Report"
+                ],
+                "summary": "Report a message",
+                "parameters": [
+                    {
+                        "description": "Report data",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.ReportMessage"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/search-history": {
             "get": {
                 "description": "Get paginated search history for the authenticated user",
@@ -15549,6 +15761,35 @@ const docTemplate = `{
                 }
             }
         },
+        "model.ReportMessage": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "message_id": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "reporter_id": {
+                    "type": "string"
+                },
+                "room_id": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
         "model.ReportReason": {
             "type": "object",
             "required": [
@@ -16413,9 +16654,6 @@ const docTemplate = `{
                 "name"
             ],
             "properties": {
-                "api_key": {
-                    "type": "string"
-                },
                 "join_mode": {
                     "description": "0=Auto, 1=Approval",
                     "type": "integer"

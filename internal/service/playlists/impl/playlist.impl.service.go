@@ -1008,7 +1008,7 @@ func (ps *playlistImplService) ValidateVideoForPlaylist(ctx context.Context, vid
 		ps.logger.Error("failed to get reel for validation", "videoID", videoID, "error", err)
 		return nil, fmt.Errorf("failed to get reel: %w", err)
 	}
-	if isExists.ApprovingStatus != model.ReelApprovingStatusApproved || isExists.Status != model.Published {
+	if isExists.ApprovingStatus != model.ReelApprovingStatusApproved && isExists.ApprovingStatus != model.ReelApprovingStatusPublished || isExists.Status != model.Published {
 		return nil, fmt.Errorf("reel is not available to add into a playlist")
 	}
 
@@ -1045,7 +1045,7 @@ func (ps *playlistImplService) GetReelDetailForDashboard(ctx context.Context, vi
 		return nil, fmt.Errorf("failed to get reel detail: %w", err)
 	}
 
-	if reelDetail.ApprovingStatus != model.ReelApprovingStatusApproved || reelDetail.Status != model.Published {
+	if reelDetail.ApprovingStatus != model.ReelApprovingStatusApproved && reelDetail.ApprovingStatus != model.ReelApprovingStatusPublished || reelDetail.Status != model.Published {
 		return nil, fmt.Errorf("reel is not available")
 	}
 

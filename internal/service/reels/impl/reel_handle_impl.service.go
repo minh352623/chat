@@ -1964,7 +1964,7 @@ func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Cont
 		return nil, err
 	}
 
-	if reelBaseInfo.ApprovingStatus != model.ReelApprovingStatusApproved {
+	if reelBaseInfo.ApprovingStatus != model.ReelApprovingStatusApproved && reelBaseInfo.ApprovingStatus != model.ReelApprovingStatusPublished {
 		return nil, fmt.Errorf("reel is not approved")
 	}
 
