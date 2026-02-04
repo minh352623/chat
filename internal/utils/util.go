@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"ecom/global"
 	"ecom/internal/model"
+	"ecom/internal/utils/request"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -433,4 +434,47 @@ func ValidateBase64Audio(base64Str string) (string, error) {
 	}
 
 	return contentType, nil
+}
+
+// MakeHTTPRequest makes an HTTP request using the internal request utility
+func MakeHTTPRequest(req request.RequestInternal, basicAuth string) (interface{}, error) {
+	return request.CallHttpWithInternal(req, basicAuth)
+}
+
+// UnmarshalResponse unmarshals response data from interface{} to target struct
+func UnmarshalResponse(data interface{}, target interface{}) error {
+	dataBytes, err := json.Marshal(data)
+	if err != nil {
+		return fmt.Errorf("failed to marshal response data: %w", err)
+	}
+
+	if err := json.Unmarshal(dataBytes, target); err != nil {
+		return fmt.Errorf("failed to unmarshal to target: %w", err)
+	}
+
+	return nil
+}
+
+// BuildURL builds a URL with query parameters
+func BuildURL(baseURL, endpoint string, params map[string]string) string {
+	var sb strings.Builder
+	sb.Grow(len(baseURL) + len(endpoint) + 100)
+	sb.WriteString(baseURL)
+	sb.WriteString(endpoint)
+
+	if len(params) > 0 {
+		sb.WriteString("?")
+		first := true
+		for key, value := range params {
+			if !first {
+				sb.WriteString("&")
+			}
+			sb.WriteString(key)
+			sb.WriteString("=")
+			sb.WriteString(value)
+			first = false
+		}
+	}
+
+	return sb.String()
 }

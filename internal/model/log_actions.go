@@ -35,3 +35,9 @@ const (
 	LogActionCreateComment LogActions = "create_comment"
 	LogActionDeleteComment LogActions = "delete_comment"
 )
+
+// LogActionResponse represents a log action with slug and name
+type LogActionResponse struct {
+	Slug string `json:"slug"`
+	Name string `json:"name"`
+}

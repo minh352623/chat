@@ -1,6 +1,8 @@
 package initialize
 
 import (
+	"log/slog"
+
 	"ecom/global"
 	"ecom/internal/cronjob"
 	"ecom/internal/httpclient"
@@ -95,8 +97,11 @@ func InitServiceInterface() {
 
 	reelsMapper := mapper.NewReelsMapper()
 	playlistMapper := mapper.NewPlaylistMapper()
+	userRepo := repo.NewUserRepository(db)
 
-	application.InitApplicationInfo(applicationImpl.NewApplicationInfoImpl(cmsClient))
+	iApplicationInfo := applicationImpl.NewApplicationInfoImpl(cmsClient)
+
+	application.InitApplicationInfo(iApplicationInfo)
 	application.InitStatusService(applicationImpl.NewStatusServiceImpl(cmsClient))
 
 	chat.InitChatInfo(impl.NewChatInfoImplService(chatRoomRepo, messageRepo, chatRoomUserRepo))
@@ -108,9 +113,9 @@ func InitServiceInterface() {
 
 	nats.InitNatsService(natsImpl.NewNatsImpl())
 
-	user.InitUserService(userImpl.NewUserImplService())
+	user.InitUserService(userImpl.NewUserImplService(iApplicationInfo, slog.Default()))
 	user.InitUserHandler(userImpl.NewUserImplHandler())
-	user.InitAccountHandler(userImpl.NewTokenImplHandler())
+	user.InitAccountHandler(userImpl.NewTokenImplHandler(userRepo, slog.Default()))
 
 	channel.InitChannelService(channelImpl.NewChannelImplService(channelRepo))
 

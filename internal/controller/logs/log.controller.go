@@ -116,3 +116,21 @@ func (c *LogController) GetLogByID(ctx *gin.Context) {
 
 	response.SuccessResponse(ctx, http.StatusOK, log)
 }
+
+// GetLogActions @Summary Get all available log actions
+// @Description Get a list of all available log actions with slug and name
+// @Tags Dashboard - Logs
+// @Accept json
+// @Produce json
+// @Success 200 {array} model.LogActionResponse
+// @Failure 500 {object} response.ResponseData
+// @Router /logs/actions [get]
+func (c *LogController) GetLogActions(ctx *gin.Context) {
+	actions, err := logs.LogService().GetLogActions(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, actions)
+}

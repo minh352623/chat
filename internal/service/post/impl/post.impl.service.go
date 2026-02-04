@@ -183,9 +183,9 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 		return &model.PostResponse{}, err
 	}
 
-	if len(userIds) == 0 {
-		return &model.PostResponse{}, errors.New("no user ids found")
-	}
+	//if len(userIds) == 0 {
+	//	return &model.PostResponse{}, errors.New("no user ids found")
+	//}
 
 	if len(req.Media) > 0 {
 		var fileUrls []string
@@ -257,8 +257,11 @@ func (s *postServiceImpl) CreatePost(ctx context.Context, userID string, req *mo
 	}
 
 	var participants []string
-	for i := range userIds {
-		participants = append(participants, userIds[i].String())
+
+	if len(userIds) > 0 {
+		for i := range userIds {
+			participants = append(participants, userIds[i].String())
+		}
 	}
 
 	postItem.Participants = participants

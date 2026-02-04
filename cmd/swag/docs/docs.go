@@ -2737,6 +2737,37 @@ const docTemplate = `{
                 }
             }
         },
+        "/logs/actions": {
+            "get": {
+                "description": "Get a list of all available log actions with slug and name",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Dashboard - Logs"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/model.LogActionResponse"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/logs/{id}": {
             "get": {
                 "description": "Get a single log entry by its ID",
@@ -13604,6 +13635,17 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "who": {
+                    "type": "string"
+                }
+            }
+        },
+        "model.LogActionResponse": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "slug": {
                     "type": "string"
                 }
             }
