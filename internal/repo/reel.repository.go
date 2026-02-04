@@ -71,6 +71,7 @@ type IReelRepository interface {
 	// Reel Schedule
 	CreateReelSchedule(ctx context.Context, schedule model.ReelSchedule) (model.ReelSchedule, error)
 	UpdateReelSchedule(ctx context.Context, scheduleID bson.ObjectID, update bson.M) error
+	UpdateReelScheduleByReelID(ctx context.Context, reelID string, update bson.M) error
 	DeleteReelSchedule(ctx context.Context, scheduleID bson.ObjectID) error
 	FindReelScheduleByID(ctx context.Context, scheduleID bson.ObjectID) (model.ReelSchedule, error)
 	FindReelSchedules(ctx context.Context, filter bson.M, opts *options.FindOptionsBuilder) ([]model.ReelSchedule, error)
@@ -1275,6 +1276,17 @@ func (reel *reelRepository) CreateReelSchedule(ctx context.Context, schedule mod
 
 func (reel *reelRepository) UpdateReelSchedule(ctx context.Context, scheduleID bson.ObjectID, update bson.M) error {
 	result, err := reel.db.Collection(reelScheduleCollection).UpdateOne(ctx, bson.M{"_id": scheduleID}, bson.M{"$set": update})
+	if err != nil {
+		return err
+	}
+	if result.MatchedCount == 0 {
+		return mongo.ErrNoDocuments
+	}
+	return nil
+}
+
+func (reel *reelRepository) UpdateReelScheduleByReelID(ctx context.Context, reelID string, update bson.M) error {
+	result, err := reel.db.Collection(reelScheduleCollection).UpdateOne(ctx, bson.M{"reel_id": reelID}, bson.M{"$set": update})
 	if err != nil {
 		return err
 	}

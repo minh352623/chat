@@ -721,8 +721,8 @@ func (reel *reelHandlerServiceImpl) createReelBaseInfoPendingRecord(ctx context.
 	if reelBaseInfo.CrawlerID != nil && *reelBaseInfo.CrawlerID != "" {
 		crawlerID, parseErr := strconv.Atoi(*reelBaseInfo.CrawlerID)
 		if parseErr != nil {
-			global.Logger.Error("Failed to parse crawler ID", 
-				zap.String("crawler_id", *reelBaseInfo.CrawlerID), 
+			global.Logger.Error("Failed to parse crawler ID",
+				zap.String("crawler_id", *reelBaseInfo.CrawlerID),
 				zap.Error(parseErr))
 		} else {
 			approvalReq := model.MarkVideoApprovedRequest{
@@ -730,11 +730,11 @@ func (reel *reelHandlerServiceImpl) createReelBaseInfoPendingRecord(ctx context.
 			}
 			_, approvalErr := crawler.CrawlerService().MarkVideoAsApproved(ctx, crawlerID, approvalReq)
 			if approvalErr != nil {
-				global.Logger.Error("Failed to mark crawler video as approved", 
-					zap.Int("crawler_id", crawlerID), 
+				global.Logger.Error("Failed to mark crawler video as approved",
+					zap.Int("crawler_id", crawlerID),
 					zap.Error(approvalErr))
 			} else {
-				global.Logger.Info("Successfully marked crawler video as approved", 
+				global.Logger.Info("Successfully marked crawler video as approved",
 					zap.Int("crawler_id", crawlerID))
 			}
 		}
@@ -959,6 +959,7 @@ func (reel *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Contex
 			global.Logger.Error("failed to create reel base info", zap.Error(err))
 		}
 		err = reel.reelRepo.UpdatePendingReelForDashboard(ctx, reelID, reelBaseInfo)
+		reel.reelRepo.UpdateReelScheduleByReelID(ctx, reelID, bson.M{"status": model.ReelScheduleStatusPublished, "updated_at": time.Now()})
 		if err != nil {
 			return nil, err
 		}
