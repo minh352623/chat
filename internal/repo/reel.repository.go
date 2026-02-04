@@ -700,6 +700,9 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 			}
 		}
 	}
+	if reelResponse.ApprovingStatus == model.ReelApprovingStatusApproved && reelResponse.Status == model.Published {
+		reelResponse.ApprovingStatus = model.ReelApprovingStatusPublished
+	}
 
 	_ = reels.ReelCacheService().CacheReelResponse(ctx, reelID, reelResponse)
 
