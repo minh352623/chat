@@ -18,7 +18,7 @@ var (
 type IChatRoomRepository interface {
 	CreateChatRoomOneToOne(chatRoom *model.ChatRoom) (*model.ChatRoom, error)
 	CreateGroupRoom(chatRoom *model.ChatRoom) (*model.ChatRoom, error)
-	GetChatRoomByID(id string) (*model.ChatRoom, error)
+	GetChatRoomByID(ctx context.Context, id string) (*model.ChatRoom, error)
 	GetChatRoomByParticipants(participants []string, apiKey string) (*[]model.ChatRoom, error)
 	GetChatRoomsByIds(ids []string) (*[]model.ChatRoom, error)
 	GetRoomsByOwner(ownerID string, apiKey string) ([]*model.ChatRoom, error)
@@ -26,6 +26,7 @@ type IChatRoomRepository interface {
 	UpdateRoomSettings(id string, joinMode int, messagePermission int) error
 	AddParticipant(roomID string, userID string) error
 	RemoveParticipant(roomID string, userID string) error
+	SearchGroupRooms(query string, apiKey string) ([]*model.ChatRoom, error)
 }
 
 type chatRoomRepository struct {
@@ -72,9 +73,9 @@ func (r *chatRoomRepository) CreateGroupRoom(chatRoom *model.ChatRoom) (*model.C
 	return chatRoom, nil
 }
 
-func (r *chatRoomRepository) GetChatRoomByID(id string) (*model.ChatRoom, error) {
+func (r *chatRoomRepository) GetChatRoomByID(ctx context.Context, id string) (*model.ChatRoom, error) {
 	chatRoom := &model.ChatRoom{}
-	err := r.db.Collection(ChatRoomCollection).FindOne(context.TODO(), bson.M{"_id": id}).Decode(chatRoom)
+	err := r.db.Collection(ChatRoomCollection).FindOne(ctx, bson.M{"_id": id}).Decode(chatRoom)
 	return chatRoom, err
 }
 
@@ -166,4 +167,24 @@ func (r *chatRoomRepository) RemoveParticipant(roomID string, userID string) err
 	}
 	_, err := r.db.Collection(ChatRoomCollection).UpdateOne(context.TODO(), filter, update)
 	return err
+}
+
+func (r *chatRoomRepository) SearchGroupRooms(query string, apiKey string) ([]*model.ChatRoom, error) {
+	chatRooms := []*model.ChatRoom{}
+	filter := bson.M{
+		"room_type": model.RoomTypeGroup,
+		"name":      bson.M{"$regex": query, "$options": "i"},
+		"api_key":   apiKey,
+	}
+	// Limit to 20 results for performance
+	opts := options.Find().SetLimit(20).SetSort(bson.M{"updated_at": -1})
+	cursor, err := r.db.Collection(ChatRoomCollection).Find(context.TODO(), filter, opts)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(context.TODO())
+	if err = cursor.All(context.TODO(), &chatRooms); err != nil {
+		return nil, err
+	}
+	return chatRooms, nil
 }

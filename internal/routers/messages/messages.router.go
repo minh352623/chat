@@ -25,6 +25,7 @@ func (ur *MessagesRouter) InitMessagesRouter(Router *gin.RouterGroup) {
 		messagesRouterBearer.GET("/total-message-new-admin", messages.Messages.GetTotalMessageNewForAdmin)
 		messagesRouterBearer.GET("/new-messages-from-point", messages.Messages.GetNewMessagesFromPoint)
 		messagesRouterBearer.GET("/:message_id/detail", messages.Messages.GetMessageById)
+		messagesRouterBearer.POST("/:message_id/unsend", messages.Messages.UnsendMessage)
 	}
 
 	messagesRouterBasicAuto := Router.Group("messages")

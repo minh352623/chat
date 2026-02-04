@@ -42,7 +42,7 @@ func (c *MessagesController) CreateMessage(ctx *gin.Context) {
 	message.Timestamp = time.Now()
 	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
 	messageRepo := repo.NewMessageRepository(db)
-	messageResult, err := messageRepo.CreateMessage(&message)
+	messageResult, err := messageRepo.CreateMessage(ctx, &message)
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -280,4 +280,31 @@ func (c *MessagesController) GetMessageById(ctx *gin.Context) {
 		return
 	}
 	response.SuccessResponse(ctx, http.StatusOK, message)
+}
+
+// @Summary Unsend message
+// @Description Unsend (recall) a message
+// @Tags Admin - Messages
+// @Accept json
+// @Produce json
+// @Param message_id path string true "Message ID"
+// @Success 200 {object} map[string]string
+// @Router /messages/{message_id}/unsend [post]
+// @Param api_key query string false "Api key"
+// @Security bearerToken
+func (c *MessagesController) UnsendMessage(ctx *gin.Context) {
+	messageID := ctx.Param("message_id")
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+	apiKey := ctx.Query("api_key")
+
+	err = chat.ChatHandle().UnsendMessage(ctx, messageID, userInfo.Sub.String(), apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+	response.SuccessResponse(ctx, http.StatusOK, map[string]string{"message": "Tin nhắn đã bị thu hồi"})
 }

@@ -16,6 +16,7 @@ import (
 	"ecom/internal/routers/post"
 	"ecom/internal/routers/recommendation"
 	"ecom/internal/routers/reels"
+	"ecom/internal/routers/report"
 	"ecom/internal/routers/search"
 	"ecom/internal/routers/setting"
 	"ecom/internal/routers/system"
@@ -42,6 +43,7 @@ type RouterGroup struct {
 	CategoryRouterGroup       categories.CategoryRouterGroup
 	GroupChatRouterGroup      groupchat.GroupChatRouterGroup
 	SystemRouterGroup         system.SystemRouterGroup
+	ReportRouterGroup         report.ReportRouter
 }
 
 var RouterGroupApp = new(RouterGroup)

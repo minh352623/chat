@@ -21,12 +21,13 @@ var (
 )
 
 type IMessageRepository interface {
-	CreateMessage(message *model.Message) (*model.Message, error)
+	CreateMessage(ctx context.Context, message *model.Message) (*model.Message, error)
 	GetMessagesByRoomID(roomID string, limit int, lastTimeMessage time.Time) ([]*model.Message, error)
 	CountMessagesByRoomID(roomID string) (int64, error)
 	GetLastMessageByRoomID(roomID string) (*model.Message, error)
 	GetNewMessagesFromPoint(roomID string, point time.Time, order string, limit int) ([]*model.Message, error)
 	GetMessageById(messageID string) (*model.Message, error)
+	UnsendMessage(messageID string) error
 }
 
 type messageRepository struct {
@@ -46,8 +47,8 @@ func (r *messageRepository) GetMessageById(messageID string) (*model.Message, er
 	return message, nil
 }
 
-func (r *messageRepository) CreateMessage(message *model.Message) (*model.Message, error) {
-	result, err := r.db.Collection(MessageCollection).InsertOne(context.TODO(), message)
+func (r *messageRepository) CreateMessage(ctx context.Context, message *model.Message) (*model.Message, error) {
+	result, err := r.db.Collection(MessageCollection).InsertOne(ctx, message)
 	if err != nil {
 		return nil, err
 	}
@@ -153,4 +154,17 @@ func (r *messageRepository) GetNewMessagesFromPoint(roomID string, point time.Ti
 		return nil, err
 	}
 	return messages, nil
+}
+
+func (r *messageRepository) UnsendMessage(messageID string) error {
+	filter := bson.M{"_id": messageID}
+	update := bson.M{
+		"$set": bson.M{
+			"content":    "Tin nhắn đã bị thu hồi",
+			"type":       "removed",
+			"updated_at": time.Now(),
+		},
+	}
+	_, err := r.db.Collection(MessageCollection).UpdateOne(context.TODO(), filter, update)
+	return err
 }

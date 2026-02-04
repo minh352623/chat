@@ -61,7 +61,7 @@ func (c *ChatRoomsController) GetChatRoomByID(ctx *gin.Context) {
 	id := ctx.Param("id")
 	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
 	chatRoomRepo := repo.NewChatRoomRepository(db)
-	chatRoom, err := chatRoomRepo.GetChatRoomByID(id)
+	chatRoom, err := chatRoomRepo.GetChatRoomByID(ctx, id)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return

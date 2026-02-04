@@ -84,6 +84,7 @@ func InitServiceInterface() {
 	postRepo := repo.NewPostRepo(db, commentRepo)
 	activitiesRepo := repo.NewActivityRepository(db, postRepo, chatRoomUserRepo)
 	notificationRepo := repo.NewNotificationRepositoryImpl(db)
+	reportRepo := repo.NewReportMessageRepository(db)
 	reelRepo := repo.NewReelRepo(db)
 	peerTubeRepo := impl2.NewPeerTubeService(httpclient.NewPeerTubeClient(), repo.NewPeerTubeUserRepository(db))
 	reelNotificationService := reelImpl.NewNotificationImpl(reelRepo, peerTubeRepo)
@@ -178,4 +179,6 @@ func InitServiceInterface() {
 	roleRepo := repo.NewRoleRepository(db)
 	permissions.InitPermissionService(permissionImpl.NewPermissionImplService(permissionRepo))
 	roles.InitRoleService(roleImpl.NewRoleImplService(roleRepo))
+
+	chat.InitReportService(impl.NewReportServiceImpl(reportRepo))
 }

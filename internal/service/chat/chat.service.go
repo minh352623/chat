@@ -25,6 +25,7 @@ type (
 		HandleMessage(ctx context.Context, data vo.SendMessageReq) error
 		SendMessageByAdmin(ctx context.Context, data vo.SendMessageByAdminReq, key string) error
 		SendMessageByAdminAuto(ctx context.Context, data vo.SendMessageByAdminAutoReq, key string) error
+		UnsendMessage(ctx context.Context, messageID string, userID string, apiKey string) error
 	}
 	IChatRoomUserService interface {
 		CreateChatRoomUser(ctx context.Context, roomID string, userID string, apiKey string) error
