@@ -29,17 +29,20 @@ import (
 
 type reelInfoServiceImpl struct {
 	reelRepo        repo.IReelRepository
+	videoReportRepo repo.IVideoReportRepository
 	peerTubeService peertube.IPeerTubeService
 	reelsMapper     mapper.IReelsMapper
 }
 
 func NewReelInfoServiceImpl(
 	reelRepo repo.IReelRepository,
+	videoReportRepo repo.IVideoReportRepository,
 	peerTubeService peertube.IPeerTubeService,
 	reelsMapper mapper.IReelsMapper,
 ) reels.IReelInfoService {
 	return &reelInfoServiceImpl{
 		reelRepo:        reelRepo,
+		videoReportRepo: videoReportRepo,
 		peerTubeService: peerTubeService,
 		reelsMapper:     reelsMapper,
 	}
@@ -47,11 +50,13 @@ func NewReelInfoServiceImpl(
 
 func NewReelDashboardInfoServiceImpl(
 	reelRepo repo.IReelRepository,
+	videoReportRepo repo.IVideoReportRepository,
 	peerTubeService peertube.IPeerTubeService,
 	reelsMapper mapper.IReelsMapper,
 ) reels.IReelDashboardInfoService {
 	return &reelInfoServiceImpl{
 		reelRepo:        reelRepo,
+		videoReportRepo: videoReportRepo,
 		peerTubeService: peerTubeService,
 		reelsMapper:     reelsMapper,
 	}
@@ -309,20 +314,24 @@ func (reel *reelInfoServiceImpl) StatsOverview(ctx context.Context) (*model.Stat
 
 func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period string, userID string) (*model.ContentMetrics, error) {
 	var (
-		totalVideos    int64
-		totalArticles  int64
-		totalScheduled int64
-		totalDraft     int64
-		totalPublished int64
-		totalRejected  int64
-		totalPending   int64
-		totalApproved  int64
-		wg             sync.WaitGroup
+		totalVideos          int64
+		totalArticles        int64
+		totalScheduled       int64
+		totalDraft           int64
+		totalPublished       int64
+		totalRejected        int64
+		totalPending         int64
+		totalApproved        int64
+		totalReportsPending  int64
+		totalReportsResolved int64
+		totalReportsRejected int64
+		totalReportsReview   int64
+		wg                   sync.WaitGroup
 	)
 
 	startDate, endDate := utils.GetDateRangeForPeriod(period)
 
-	wg.Add(8)
+	wg.Add(12)
 	go func() {
 		defer wg.Done()
 		totalVideos, _ = reel.reelRepo.CountReelsByTypeAndStatus(ctx, string(model.PostReelType), "", startDate, endDate)
@@ -364,6 +373,26 @@ func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period s
 		totalApproved, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.ReelApprovingStatusApproved), startDate, endDate, userID)
 	}()
 
+	go func() {
+		defer wg.Done()
+		totalReportsPending, _ = reel.videoReportRepo.CountVideoReportsByStatus(ctx, model.ReportStatusPending, &startDate, &endDate)
+	}()
+
+	go func() {
+		defer wg.Done()
+		totalReportsReview, _ = reel.videoReportRepo.CountVideoReportsByStatus(ctx, model.ReportStatusReviewed, &startDate, &endDate)
+	}()
+
+	go func() {
+		defer wg.Done()
+		totalReportsResolved, _ = reel.videoReportRepo.CountVideoReportsByStatus(ctx, model.ReportStatusResolved, &startDate, &endDate)
+	}()
+
+	go func() {
+		defer wg.Done()
+		totalReportsRejected, _ = reel.videoReportRepo.CountVideoReportsByStatus(ctx, model.ReportStatusRejected, &startDate, &endDate)
+	}()
+
 	wg.Wait()
 
 	// Get most used tags
@@ -381,6 +410,9 @@ func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period s
 		TotalRejected:        totalRejected,
 		TotalPending:         totalPending,
 		TotalApproved:        totalApproved,
+		TotalReportsPending:  totalReportsPending + totalReportsReview,
+		TotalReportsResolved: totalReportsResolved,
+		TotalReportsRejected: totalReportsRejected,
 		AverageVideoDuration: avgDuration,
 		MostUsedTags:         mostUsedTags,
 	}, nil
