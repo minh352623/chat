@@ -15940,7 +15940,6 @@ const docTemplate = `{
                 },
                 "tags": {
                     "type": "array",
-                    "maxItems": 30,
                     "minItems": 1,
                     "items": {
                         "type": "string"
