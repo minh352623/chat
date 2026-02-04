@@ -889,6 +889,10 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 		additionalFilters["tags"] = bson.M{"$in": params.Tags}
 	}
 
+	if len(params.Platforms) > 0 {
+		additionalFilters["platforms"] = bson.M{"$in": params.Platforms}
+	}
+
 	additionalFilters["is_hidden"] = bson.M{"$ne": true}
 
 	type ReelCursorInfo struct {

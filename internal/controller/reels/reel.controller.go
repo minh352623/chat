@@ -1859,8 +1859,8 @@ func (c *ReelController) Lists(ctx *gin.Context) {
 	_, applicationInfo, _ := application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
 
 	if !applicationInfo.IsGetAllReels {
-		defaultTag := fmt.Sprintf("#%s", applicationInfo.Slug)
-		cursorParams.Tags = append(cursorParams.Tags, defaultTag)
+		defaultPlatforms := fmt.Sprintf("%s", applicationInfo.Slug)
+		cursorParams.Platforms = append(cursorParams.Platforms, defaultPlatforms)
 	}
 
 	if applicationInfo.SortReels != "" {
