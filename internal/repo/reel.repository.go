@@ -109,6 +109,14 @@ type reelRepository struct {
 	redisService redisService.IRedisService
 }
 
+func NewReelRepo(db *mongo.Database) IReelRepository {
+	return &reelRepository{
+		db:           db,
+		userRepo:     NewUserRepository(db),
+		redisService: redisService.RedisService(),
+	}
+}
+
 const (
 	DefaultLimit  = 10
 	DefaultSort   = "created_at"
@@ -625,8 +633,8 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 	wg.Wait()
 
 	if err != nil {
-		global.Logger.Error("failed to get video details from PeerTube", zap.Error(err))
-		return nil, fmt.Errorf("failed to get video details from PeerTube: %w", err)
+		global.Logger.Error("failed to get video details from DB", zap.Error(err))
+		return nil, fmt.Errorf("failed to get video details from DB: %w", err)
 	}
 
 	allowedComment := videoDetails.IsAllowComment
@@ -1045,14 +1053,6 @@ func (reel *reelRepository) DetailVideoFromPeerTubeByUUID(ctx context.Context, i
 	return pc.GetVideoDetails(ctx, id, tokenResp.AccessToken)
 }
 
-func NewReelRepo(db *mongo.Database) IReelRepository {
-	return &reelRepository{
-		db:           db,
-		userRepo:     NewUserRepository(db),
-		redisService: redisService.RedisService(),
-	}
-}
-
 func (reel *reelRepository) CountWithFilter(ctx context.Context, filter bson.M) (int64, error) {
 	count, err := reel.db.Collection(reelCollection).CountDocuments(ctx, filter)
 	if err != nil {
@@ -1389,8 +1389,6 @@ func (reel *reelRepository) GetUniqueCrawlerIDsFromPendingReels(ctx context.Cont
 		crawlerIDs[i] = result.CrawlerID
 	}
 
-	fmt.Println(crawlerIDs)
-
 	return crawlerIDs, nil
 }
 
@@ -1473,7 +1471,7 @@ func (reel *reelRepository) CountReelsByTypeAndStatus(ctx context.Context, reelT
 
 func (reel *reelRepository) CountReelsByStatus(ctx context.Context, status string, startDate, endDate time.Time, userID string) (int64, error) {
 	filter := bson.M{
-		"created_at": bson.M{"$gte": startDate, "$lte": endDate},
+		//"created_at": bson.M{"$gte": startDate, "$lte": endDate},
 	}
 
 	if status != "" {
