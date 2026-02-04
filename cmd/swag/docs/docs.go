@@ -2633,6 +2633,59 @@ const docTemplate = `{
                 }
             }
         },
+        "/crawler/videos/{video_id}/approved": {
+            "put": {
+                "description": "Mark a video as approved in the crawler system",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Admin - Crawler"
+                ],
+                "summary": "Mark video as approved",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Video ID",
+                        "name": "video_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Mark approval request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/model.MarkVideoApprovedRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.MarkVideoApprovedResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/response.ResponseData"
+                        }
+                    }
+                }
+            }
+        },
         "/crawler/videos/{video_id}/preview": {
             "patch": {
                 "description": "Mark a video as previewed (reviewed) in the crawler system",
@@ -13118,6 +13171,9 @@ const docTemplate = `{
         "model.CrawledVideo": {
             "type": "object",
             "properties": {
+                "approved": {
+                    "type": "boolean"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -14068,6 +14124,31 @@ const docTemplate = `{
                 },
                 "success": {
                     "type": "boolean"
+                }
+            }
+        },
+        "model.MarkVideoApprovedRequest": {
+            "type": "object",
+            "required": [
+                "approved"
+            ],
+            "properties": {
+                "approved": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "model.MarkVideoApprovedResponse": {
+            "type": "object",
+            "properties": {
+                "approved": {
+                    "type": "boolean"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "video_id": {
+                    "type": "string"
                 }
             }
         },

@@ -1244,6 +1244,7 @@ func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, re
 					if err != nil {
 						return nil, err
 					}
+					reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusScheduled
 					return &model.ReelResponse{
 						ReelBaseInfo:  reelBaseInfo,
 						Likes:         0,

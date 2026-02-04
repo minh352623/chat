@@ -11,6 +11,7 @@ import (
 	"ecom/internal/service/application/types"
 	categories2 "ecom/internal/service/categories"
 	dtos2 "ecom/internal/service/categories/dtos"
+	"ecom/internal/service/crawler"
 	"ecom/internal/service/logs"
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/r2"
@@ -19,6 +20,7 @@ import (
 	"ecom/internal/utils"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -713,6 +715,29 @@ func (reel *reelHandlerServiceImpl) createReelBaseInfoPendingRecord(ctx context.
 
 	if err != nil {
 		return model.ReelResponse{}, err
+	}
+
+	// Mark crawler video as approved if CrawlerID is not nil
+	if reelBaseInfo.CrawlerID != nil && *reelBaseInfo.CrawlerID != "" {
+		crawlerID, parseErr := strconv.Atoi(*reelBaseInfo.CrawlerID)
+		if parseErr != nil {
+			global.Logger.Error("Failed to parse crawler ID", 
+				zap.String("crawler_id", *reelBaseInfo.CrawlerID), 
+				zap.Error(parseErr))
+		} else {
+			approvalReq := model.MarkVideoApprovedRequest{
+				Approved: true,
+			}
+			_, approvalErr := crawler.CrawlerService().MarkVideoAsApproved(ctx, crawlerID, approvalReq)
+			if approvalErr != nil {
+				global.Logger.Error("Failed to mark crawler video as approved", 
+					zap.Int("crawler_id", crawlerID), 
+					zap.Error(approvalErr))
+			} else {
+				global.Logger.Info("Successfully marked crawler video as approved", 
+					zap.Int("crawler_id", crawlerID))
+			}
+		}
 	}
 
 	return model.ReelResponse{
