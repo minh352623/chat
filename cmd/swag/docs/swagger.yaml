@@ -2332,6 +2332,25 @@ definitions:
       updated_at:
         type: string
     type: object
+  model.ReportMessage:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      message_id:
+        type: string
+      reason:
+        type: string
+      reporter_id:
+        type: string
+      room_id:
+        type: string
+      status:
+        type: string
+      updated_at:
+        type: string
+    type: object
   model.ReportReason:
     properties:
       created_at:
@@ -2902,8 +2921,6 @@ definitions:
     type: object
   vo.CreateGroupRoomReq:
     properties:
-      api_key:
-        type: string
       join_mode:
         description: 0=Auto, 1=Approval
         type: integer
@@ -3566,6 +3583,11 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/vo.CreateGroupRoomReq'
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -3587,6 +3609,11 @@ paths:
       - description: Room ID
         in: path
         name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
         required: true
         type: string
       produces:
@@ -3617,6 +3644,11 @@ paths:
         name: user_id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -3640,6 +3672,11 @@ paths:
       - description: Room ID
         in: path
         name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
         required: true
         type: string
       - description: Invite options
@@ -3669,6 +3706,11 @@ paths:
       - description: Room ID
         in: path
         name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
         required: true
         type: string
       produces:
@@ -3701,6 +3743,11 @@ paths:
         name: user_id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -3726,6 +3773,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -3749,6 +3801,11 @@ paths:
       - description: Room ID
         in: path
         name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
         required: true
         type: string
       produces:
@@ -3781,6 +3838,11 @@ paths:
         name: user_id
         required: true
         type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -3804,6 +3866,11 @@ paths:
       - description: Room ID
         in: path
         name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
         required: true
         type: string
       - description: Settings to update
@@ -3835,6 +3902,11 @@ paths:
       - description: Invite code
         in: path
         name: code
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
         required: true
         type: string
       produces:
@@ -3900,6 +3972,36 @@ paths:
       security:
       - bearerToken: []
       summary: Get my group rooms
+      tags:
+      - Group Chat
+  /chat/groups/search:
+    get:
+      consumes:
+      - application/json
+      description: Search for group chat rooms by name (returns both public and private)
+      parameters:
+      - description: Search query
+        in: query
+        name: q
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.ChatRoom'
+            type: array
+      security:
+      - bearerToken: []
+      summary: Search group rooms
       tags:
       - Group Chat
   /comments:
@@ -5030,6 +5132,35 @@ paths:
       security:
       - bearerToken: []
       summary: Get message by id
+      tags:
+      - Admin - Messages
+  /messages/{message_id}/unsend:
+    post:
+      consumes:
+      - application/json
+      description: Unsend (recall) a message
+      parameters:
+      - description: Message ID
+        in: path
+        name: message_id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - bearerToken: []
+      summary: Unsend message
       tags:
       - Admin - Messages
   /messages/new-messages-from-point:
@@ -10119,6 +10250,32 @@ paths:
       summary: Report a video with multiple reasons
       tags:
       - User - Video Reports
+  /reports:
+    post:
+      consumes:
+      - application/json
+      description: Report a message for violation
+      parameters:
+      - description: Report data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.ReportMessage'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - bearerToken: []
+      summary: Report a message
+      tags:
+      - Report
   /search-history:
     delete:
       consumes:
