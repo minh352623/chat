@@ -12546,6 +12546,9 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "invite_link": {
+                    "type": "string"
+                },
                 "join_mode": {
                     "type": "integer"
                 },

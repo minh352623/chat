@@ -27,6 +27,7 @@ type IChatRoomRepository interface {
 	AddParticipant(roomID string, userID string) error
 	RemoveParticipant(roomID string, userID string) error
 	SearchGroupRooms(query string, apiKey string) ([]*model.ChatRoom, error)
+	UpdateInviteLink(roomID string, inviteLink string) error
 }
 
 type chatRoomRepository struct {
@@ -187,4 +188,16 @@ func (r *chatRoomRepository) SearchGroupRooms(query string, apiKey string) ([]*m
 		return nil, err
 	}
 	return chatRooms, nil
+}
+
+func (r *chatRoomRepository) UpdateInviteLink(roomID string, inviteLink string) error {
+	filter := bson.M{"_id": roomID}
+	update := bson.M{
+		"$set": bson.M{
+			"invite_link": inviteLink,
+			"updated_at":  time.Now(),
+		},
+	}
+	_, err := r.db.Collection(ChatRoomCollection).UpdateOne(context.TODO(), filter, update)
+	return err
 }

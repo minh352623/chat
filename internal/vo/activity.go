@@ -46,6 +46,7 @@ type ActivityItem struct {
 	MessagePermission int    `json:"message_permission" bson:"message_permission"`
 	RoomOwnerID       string `json:"room_owner_id,omitempty" bson:"room_owner_id"`
 	UserRole          int    `json:"user_role" bson:"-"`
+	InviteLink        string `json:"invite_link" bson:"invite_link" binding:"omitempty"`
 }
 
 type ActivitiesResponse struct {

@@ -1,6 +1,7 @@
 package impl
 
 import (
+	"bytes"
 	"context"
 	"ecom/global"
 	"ecom/internal/model"
@@ -8,8 +9,11 @@ import (
 	"ecom/internal/service/chat"
 	"ecom/internal/service/r2"
 	"ecom/internal/vo"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 
@@ -185,15 +189,84 @@ func (s *groupChatServiceImpl) GenerateInviteLink(ctx context.Context, roomID st
 		return nil, "", err
 	}
 
-	inviteLink := fmt.Sprintf("%s/join/%s", s.baseInviteURL, createdInvite.InviteCode)
+	// Generate invite link using external service
+	inviteLink, err := s.createShortLink(ctx, room, createdInvite)
+	if err != nil {
+		global.Logger.Error("Failed to create short link", zap.Error(err))
+		return nil, "", fmt.Errorf("failed to create short link: %w", err)
+	}
 
-	global.Logger.Info("Generated invite link",
-		zap.String("room_id", roomID),
-		zap.String("invite_code", createdInvite.InviteCode),
-		zap.String("room_name", room.Name),
-	)
+	// Update room with invite link
+	err = s.roomRepo.UpdateInviteLink(roomID, inviteLink)
+	if err != nil {
+		global.Logger.Error("Failed to update room invite link", zap.Error(err))
+		// Log error but don't fail the request as the link was generated successfully
+	}
 
 	return createdInvite, inviteLink, nil
+}
+
+func (s *groupChatServiceImpl) createShortLink(ctx context.Context, room *model.ChatRoom, invite *model.ChatRoomInvite) (string, error) {
+	// 1. Prepare data for base64
+	inviteData := vo.RoomInviteData{
+		Type:       "room-invite",
+		RoomID:     room.ID,
+		InviteCode: invite.InviteCode,
+		Name:       room.Name,
+		Logo:       room.Logo,
+	}
+
+	jsonData, err := json.Marshal(inviteData)
+	if err != nil {
+		return "", err
+	}
+
+	base64Data := base64.StdEncoding.EncodeToString(jsonData)
+	target := fmt.Sprintf("yaah://callback??data=%s", base64Data)
+
+	// 2. Prepare request for Short Link API
+	reqBody := vo.CreateShortLinkReq{
+		Target:        target,
+		Domain:        global.Config.ShortLink.Domain,
+		Description:   fmt.Sprintf("Invite to join %s", room.Name),
+		OgTitle:       room.Name,
+		OgSiteName:    "Yaah Chat",
+		OgDescription: fmt.Sprintf("Join %s on Yaah Chat", room.Name),
+		OgImg:         room.Logo,
+	}
+
+	bodyBytes, err := json.Marshal(reqBody)
+	if err != nil {
+		return "", err
+	}
+
+	// 3. Send request
+	url := fmt.Sprintf("%s/api/v2/links", global.Config.ShortLink.BaseURL)
+	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewBuffer(bodyBytes))
+	if err != nil {
+		return "", err
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-API-KEY", global.Config.ShortLink.ApiKey)
+
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return "", fmt.Errorf("external service returned status: %d", resp.StatusCode)
+	}
+
+	var res vo.CreateShortLinkRes
+	if err := json.NewDecoder(resp.Body).Decode(&res); err != nil {
+		return "", err
+	}
+
+	return res.Link, nil
 }
 
 func (s *groupChatServiceImpl) GetInvitesByRoom(ctx context.Context, roomID string, userID string, apiKey string) ([]*model.ChatRoomInvite, error) {

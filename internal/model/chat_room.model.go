@@ -32,6 +32,7 @@ type ChatRoom struct {
 	JoinMode          int       `json:"join_mode" bson:"join_mode" binding:"omitempty"`
 	MessagePermission int       `json:"message_permission" bson:"message_permission" binding:"omitempty"`
 	Participants      []string  `json:"participants" bson:"participants" binding:"required"`
+	InviteLink        string    `json:"invite_link" bson:"invite_link" binding:"omitempty"`
 	CreatedAt         time.Time `json:"created_at" bson:"created_at" binding:"omitempty"`
 	UpdatedAt         time.Time `json:"updated_at" bson:"updated_at" binding:"omitempty"`
 }
