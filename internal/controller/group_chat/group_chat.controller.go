@@ -21,6 +21,7 @@ type GroupChatController struct{}
 // @Accept json
 // @Produce json
 // @Param body body vo.CreateGroupRoomReq true "Create group room request"
+// @Param api_key query string true "Api key"
 // @Success 201 {object} vo.CreateGroupRoomRes
 // @Router /chat/groups [post]
 // @Security bearerToken
@@ -30,6 +31,12 @@ func (c *GroupChatController) CreateGroupRoom(ctx *gin.Context) {
 		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
 		return
 	}
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, http.StatusBadRequest, "Api key is required")
+		return
+	}
+	req.ApiKey = apiKey
 
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -45,7 +52,7 @@ func (c *GroupChatController) CreateGroupRoom(ctx *gin.Context) {
 	}
 
 	// Generate initial invite link
-	invite, inviteLink, err := chat.GroupChatService().GenerateInviteLink(ctx, room.ID, req.OwnerID, 0, 0)
+	invite, inviteLink, err := chat.GroupChatService().GenerateInviteLink(ctx, room.ID, req.OwnerID, 0, 0, req.ApiKey)
 	if err != nil {
 		// Room created but failed to generate invite - still return success
 		response.SuccessResponse(ctx, http.StatusCreated, vo.CreateGroupRoomRes{
@@ -63,17 +70,62 @@ func (c *GroupChatController) CreateGroupRoom(ctx *gin.Context) {
 	})
 }
 
+// @Summary Search group rooms
+// @Description Search for group chat rooms by name (returns both public and private)
+// @Tags Group Chat
+// @Accept json
+// @Produce json
+// @Param q query string true "Search query"
+// @Param api_key query string true "Api key"
+// @Success 200 {array} model.ChatRoom
+// @Router /chat/groups/search [get]
+// @Security bearerToken
+func (c *GroupChatController) SearchGroupRooms(ctx *gin.Context) {
+	query := ctx.Query("q")
+	apiKey := ctx.Query("api_key")
+
+	if query == "" {
+		response.ErrorResponse(ctx, http.StatusBadRequest, "Search query is required")
+		return
+	}
+	if apiKey == "" {
+		response.ErrorResponse(ctx, http.StatusBadRequest, "Api key is required")
+		return
+	}
+
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	rooms, err := chat.GroupChatService().SearchGroupRooms(ctx, query, userInfo.Sub.String(), apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, rooms)
+}
+
 // @Summary Get group room details
 // @Description Get detailed information about a group chat room
 // @Tags Group Chat
 // @Accept json
 // @Produce json
 // @Param id path string true "Room ID"
+// @Param api_key query string true "Api key"
 // @Success 200 {object} vo.GetGroupRoomRes
 // @Router /chat/groups/{id} [get]
 // @Security bearerToken
 func (c *GroupChatController) GetGroupRoom(ctx *gin.Context) {
 	roomID := ctx.Param("id")
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
@@ -81,19 +133,19 @@ func (c *GroupChatController) GetGroupRoom(ctx *gin.Context) {
 	}
 	userID := userInfo.Sub.String()
 
-	room, err := chat.GroupChatService().GetGroupRoom(ctx, roomID)
+	room, err := chat.GroupChatService().GetGroupRoom(ctx, roomID, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusNotFound, err.Error())
 		return
 	}
 
 	// Check if user can send messages (permission check)
-	canSend, _ := chat.GroupChatService().CanUserSendMessage(ctx, roomID, userID)
+	canSend, _ := chat.GroupChatService().CanUserSendMessage(ctx, roomID, userID, apiKey)
 
 	// Get pending count for owner
 	var pendingCount int
 	if room.OwnerID == userID {
-		pending, _ := chat.GroupChatService().GetPendingMembers(ctx, roomID, userID)
+		pending, _ := chat.GroupChatService().GetPendingMembers(ctx, roomID, userID, apiKey)
 		pendingCount = len(pending)
 	}
 
@@ -119,12 +171,19 @@ func (c *GroupChatController) GetGroupRoom(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Param id path string true "Room ID"
+// @Param api_key query string true "Api key"
 // @Param body body vo.UpdateRoomSettingsReq true "Settings to update"
 // @Success 200 {object} map[string]string
 // @Router /chat/groups/{id}/settings [put]
 // @Security bearerToken
 func (c *GroupChatController) UpdateRoomSettings(ctx *gin.Context) {
 	roomID := ctx.Param("id")
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
 	var req vo.UpdateRoomSettingsReq
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
@@ -137,7 +196,7 @@ func (c *GroupChatController) UpdateRoomSettings(ctx *gin.Context) {
 		return
 	}
 
-	err = chat.GroupChatService().UpdateRoomSettings(ctx, roomID, userInfo.Sub.String(), req.JoinMode, req.MessagePermission)
+	err = chat.GroupChatService().UpdateRoomSettings(ctx, roomID, userInfo.Sub.String(), req.JoinMode, req.MessagePermission, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusForbidden, err.Error())
 		return
@@ -152,12 +211,19 @@ func (c *GroupChatController) UpdateRoomSettings(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Param id path string true "Room ID"
+// @Param api_key query string true "Api key"
 // @Param body body vo.GenerateInviteLinkReq true "Invite options"
 // @Success 201 {object} vo.GenerateInviteLinkRes
 // @Router /chat/groups/{id}/invite [post]
 // @Security bearerToken
 func (c *GroupChatController) GenerateInviteLink(ctx *gin.Context) {
 	roomID := ctx.Param("id")
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
 	var req vo.GenerateInviteLinkReq
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
@@ -170,7 +236,7 @@ func (c *GroupChatController) GenerateInviteLink(ctx *gin.Context) {
 		return
 	}
 
-	invite, inviteLink, err := chat.GroupChatService().GenerateInviteLink(ctx, roomID, userInfo.Sub.String(), req.MaxUses, req.ExpiresInDays)
+	invite, inviteLink, err := chat.GroupChatService().GenerateInviteLink(ctx, roomID, userInfo.Sub.String(), req.MaxUses, req.ExpiresInDays, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusForbidden, err.Error())
 		return
@@ -189,18 +255,25 @@ func (c *GroupChatController) GenerateInviteLink(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Param id path string true "Room ID"
+// @Param api_key query string true "Api key"
 // @Success 200 {array} model.ChatRoomInvite
 // @Router /chat/groups/{id}/invites [get]
 // @Security bearerToken
 func (c *GroupChatController) GetRoomInvites(ctx *gin.Context) {
 	roomID := ctx.Param("id")
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
-	invites, err := chat.GroupChatService().GetInvitesByRoom(ctx, roomID, userInfo.Sub.String())
+	invites, err := chat.GroupChatService().GetInvitesByRoom(ctx, roomID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusForbidden, err.Error())
 		return
@@ -215,18 +288,25 @@ func (c *GroupChatController) GetRoomInvites(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Param code path string true "Invite code"
+// @Param api_key query string true "Api key"
 // @Success 200 {object} map[string]string
 // @Router /chat/groups/invites/{code} [delete]
 // @Security bearerToken
 func (c *GroupChatController) DisableInvite(ctx *gin.Context) {
 	code := ctx.Param("code")
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
-	err = chat.GroupChatService().DisableInvite(ctx, code, userInfo.Sub.String())
+	err = chat.GroupChatService().DisableInvite(ctx, code, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusForbidden, err.Error())
 		return
@@ -248,6 +328,10 @@ func (c *GroupChatController) DisableInvite(ctx *gin.Context) {
 func (c *GroupChatController) JoinByInviteCode(ctx *gin.Context) {
 	code := ctx.Param("code")
 	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
 
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -284,18 +368,25 @@ func (c *GroupChatController) JoinByInviteCode(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Param id path string true "Room ID"
+// @Param api_key query string true "Api key"
 // @Success 200 {array} model.ChatRoomUser
 // @Router /chat/groups/{id}/pending [get]
 // @Security bearerToken
 func (c *GroupChatController) GetPendingMembers(ctx *gin.Context) {
 	roomID := ctx.Param("id")
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
-	members, err := chat.GroupChatService().GetPendingMembers(ctx, roomID, userInfo.Sub.String())
+	members, err := chat.GroupChatService().GetPendingMembers(ctx, roomID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusForbidden, err.Error())
 		return
@@ -311,12 +402,19 @@ func (c *GroupChatController) GetPendingMembers(ctx *gin.Context) {
 // @Produce json
 // @Param id path string true "Room ID"
 // @Param user_id path string true "User ID to approve"
+// @Param api_key query string true "Api key"
 // @Success 200 {object} map[string]string
 // @Router /chat/groups/{id}/approve/{user_id} [post]
 // @Security bearerToken
 func (c *GroupChatController) ApproveMember(ctx *gin.Context) {
 	roomID := ctx.Param("id")
 	memberID := ctx.Param("user_id")
+	apiKey := ctx.Query("api_key")
+
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
 
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -324,7 +422,7 @@ func (c *GroupChatController) ApproveMember(ctx *gin.Context) {
 		return
 	}
 
-	err = chat.GroupChatService().ApproveMember(ctx, roomID, userInfo.Sub.String(), memberID)
+	err = chat.GroupChatService().ApproveMember(ctx, roomID, userInfo.Sub.String(), memberID, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusForbidden, err.Error())
 		return
@@ -340,12 +438,19 @@ func (c *GroupChatController) ApproveMember(ctx *gin.Context) {
 // @Produce json
 // @Param id path string true "Room ID"
 // @Param user_id path string true "User ID to reject"
+// @Param api_key query string true "Api key"
 // @Success 200 {object} map[string]string
 // @Router /chat/groups/{id}/reject/{user_id} [post]
 // @Security bearerToken
 func (c *GroupChatController) RejectMember(ctx *gin.Context) {
 	roomID := ctx.Param("id")
 	memberID := ctx.Param("user_id")
+	apiKey := ctx.Query("api_key")
+
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
 
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -353,7 +458,7 @@ func (c *GroupChatController) RejectMember(ctx *gin.Context) {
 		return
 	}
 
-	err = chat.GroupChatService().RejectMember(ctx, roomID, userInfo.Sub.String(), memberID)
+	err = chat.GroupChatService().RejectMember(ctx, roomID, userInfo.Sub.String(), memberID, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusForbidden, err.Error())
 		return
@@ -369,12 +474,19 @@ func (c *GroupChatController) RejectMember(ctx *gin.Context) {
 // @Produce json
 // @Param id path string true "Room ID"
 // @Param user_id path string true "User ID to kick"
+// @Param api_key query string true "Api key"
 // @Success 200 {object} map[string]string
 // @Router /chat/groups/{id}/kick/{user_id} [post]
 // @Security bearerToken
 func (c *GroupChatController) KickMember(ctx *gin.Context) {
 	roomID := ctx.Param("id")
 	memberID := ctx.Param("user_id")
+	apiKey := ctx.Query("api_key")
+
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
 
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
@@ -382,7 +494,7 @@ func (c *GroupChatController) KickMember(ctx *gin.Context) {
 		return
 	}
 
-	err = chat.GroupChatService().KickMember(ctx, roomID, userInfo.Sub.String(), memberID)
+	err = chat.GroupChatService().KickMember(ctx, roomID, userInfo.Sub.String(), memberID, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusForbidden, err.Error())
 		return
@@ -397,18 +509,26 @@ func (c *GroupChatController) KickMember(ctx *gin.Context) {
 // @Accept json
 // @Produce json
 // @Param id path string true "Room ID"
+// @Param api_key query string true "Api key"
 // @Success 200 {object} map[string]string
 // @Router /chat/groups/{id}/leave [post]
 // @Security bearerToken
 func (c *GroupChatController) LeaveRoom(ctx *gin.Context) {
 	roomID := ctx.Param("id")
+	apiKey := ctx.Query("api_key")
+
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())
 		return
 	}
 
-	err = chat.GroupChatService().LeaveRoom(ctx, roomID, userInfo.Sub.String())
+	err = chat.GroupChatService().LeaveRoom(ctx, roomID, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, http.StatusForbidden, err.Error())
 		return
@@ -428,6 +548,11 @@ func (c *GroupChatController) LeaveRoom(ctx *gin.Context) {
 // @Security bearerToken
 func (c *GroupChatController) GetMyGroupRooms(ctx *gin.Context) {
 	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
 	userInfo, err := auth.BindUserInfo(ctx)
 	if err != nil {
 		response.ErrorResponse(ctx, response.BadRequest, err.Error())

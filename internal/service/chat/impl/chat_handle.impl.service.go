@@ -21,8 +21,15 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/google/uuid"
 	"go.uber.org/zap"
+)
+
+const (
+	BatchSize = 100
+	CacheTTL  = 24 * time.Hour
 )
 
 var cacheKeyLastSeenRoom = "user_last_seen_room_%s_%s"
@@ -41,11 +48,10 @@ func NewChatHandleImpl(messageRepo repo.IMessageRepository, roomChatRepo repo.IC
 }
 
 func (c *chatHandleImpl) SendMessage(ctx context.Context, data vo.SendMessageReq) error {
-	fmt.Println("dataSendMessage", data)
 	if data.Message == "" || strings.TrimSpace(data.Message) == "" {
 		return errors.New("message is empty")
 	}
-	roomChat, err := c.roomChatRepo.GetChatRoomByID(data.RoomChatID)
+	roomChat, err := c.roomChatRepo.GetChatRoomByID(ctx, data.RoomChatID)
 	if err != nil {
 		return err
 	}
@@ -105,22 +111,23 @@ func (c *chatHandleImpl) SendMessage(ctx context.Context, data vo.SendMessageReq
 		}
 	}()
 
-	fmt.Println("request send message success")
 	return nil
 }
 
 func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageReq) error {
 	global.Logger.Info("dataHandleMessage", zap.Any("data", data))
-	start := time.Now()
+
+	// 1. Prepare data using errgroup
+	eg, egCtx := errgroup.WithContext(ctx)
 	var (
 		message  *model.Message
-		roomChat model.ChatRoom
+		roomChat *model.ChatRoom
 	)
-	messageChan := make(chan *model.Message, 1)
-	roomChatChan := make(chan model.ChatRoom, 1)
-	errChan := make(chan error, 2)
-	go func() {
-		message, err := c.messageRepo.CreateMessage(&model.Message{
+
+	eg.Go(func() error {
+		var err error
+		// Use egCtx for cancellation propagation
+		message, err = c.messageRepo.CreateMessage(egCtx, &model.Message{
 			RoomID:    data.RoomChatID,
 			Content:   data.Message,
 			SenderID:  data.UserID,
@@ -130,180 +137,36 @@ func (c *chatHandleImpl) HandleMessage(ctx context.Context, data vo.SendMessageR
 			UpdatedAt: time.Now(),
 			Timestamp: time.Now(),
 		})
-		if err != nil {
-			errChan <- err
-		}
-		// set last message to cache
+		return err
+	})
 
-		messageChan <- message
-	}()
-	go func() {
-		roomChat, err := c.roomChatRepo.GetChatRoomByID(data.RoomChatID)
-		if err != nil {
-			errChan <- err
-		}
-		roomChatChan <- *roomChat
-	}()
+	eg.Go(func() error {
+		var err error
+		roomChat, err = c.roomChatRepo.GetChatRoomByID(egCtx, data.RoomChatID)
+		return err
+	})
 
-	for range 2 {
-		select {
-		case message = <-messageChan:
-		case roomChat = <-roomChatChan:
-		case <-errChan:
-			global.Logger.Error("error", zap.Error(<-errChan))
-			return <-errChan
-		}
+	if err := eg.Wait(); err != nil {
+		global.Logger.Error("HandleMessage failed", zap.Error(err))
+		return err
 	}
 
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				global.Logger.Error("SetLastMessageToCache", zap.Any("error", r))
-			}
-		}()
-		cacheKeyLastMessage := fmt.Sprintf(cacheKeyLastMessage, data.RoomChatID)
-		messageJson, err := json.Marshal(message)
-		if err != nil {
-			global.Logger.Error("error marshalling message", zap.Error(err))
-		}
-		err = redis.RedisService().Set(ctx, cacheKeyLastMessage, string(messageJson), time.Duration(60*60*24)*time.Second)
-		if err != nil {
-			global.Logger.Error("error setting last message to cache", zap.Error(err))
-		}
-	}()
-
-	if roomChat.ID == "" {
+	// Validate Room
+	if roomChat == nil || roomChat.ID == "" {
 		return errors.New("room chat not found")
-	}
-	if len(roomChat.Participants) == 0 {
-		return errors.New("participants chat not found")
 	}
 	if !slices.Contains(roomChat.Participants, data.UserID) {
 		return errors.New("user not in room chat")
 	}
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				global.Logger.Error("UpdateTimeUpdatedAtChatRoom", zap.Any("error", r))
-			}
-		}()
-		err := c.roomChatRepo.UpdateTimeUpdatedAtChatRoom(data.RoomChatID)
-		if err != nil {
-			global.Logger.Error("error updating time updated at chat room", zap.Error(err))
-		}
-	}()
-	batchSize := 100
-	totalParticipants := len(roomChat.Participants)
-	totalBatches := (totalParticipants + batchSize - 1) / batchSize
-	var wg sync.WaitGroup
-	dataOnline, errOnline := notification.NotificationHandler().GetListUserOnline(ctx, "online:index", false)
-	if errOnline != nil {
-		return errOnline
-	}
-	for batch := range totalBatches {
-		batchParticipants := roomChat.Participants[batch*batchSize : min((batch+1)*batchSize, totalParticipants)]
 
-		wg.Add(len(batchParticipants))
-		for _, participant := range batchParticipants {
-			go func(p string) {
-				defer wg.Done()
-				if p == data.UserID {
-					errSend := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
-						"channel": "user:" + p,
-						"data": map[string]interface{}{
-							"transaction_type":  consts.TransactionTypeChat,
-							"detail":            message,
-							"key":               data.Key,
-							"message":           "You sent a message successfully",
-							"success":           true,
-							"new_message_count": 0,
-						},
-						"timestamp": time.Now().Unix(),
-					})
-					if errSend != nil {
-						global.Logger.Error("error sending notification", zap.Error(errSend))
-					}
-					return
-				}
-				// check last seen room
-				cacheKeyLastSeenRoom := fmt.Sprintf(cacheKeyLastSeenRoom, data.RoomChatID, p)
-				lastSeenRoom, err := redis.RedisService().Get(ctx, cacheKeyLastSeenRoom)
-				newMessageCount := 0
-				if err != nil || lastSeenRoom == "" {
-					// get new message count
-					newMessageCount, err = chat.ChatRoomUserService().GetNumberOfMessageNew(ctx, data.RoomChatID, p, roomChat.ApiKey)
-					if err != nil {
-						global.Logger.Error("error getting new message count", zap.Error(err))
-					}
-					newMessageCount++
-					// update new message count
-					go func() {
-						defer func() {
-							if r := recover(); r != nil {
-								global.Logger.Error("UpdateMessageNewCount", zap.Any("error", r))
-							}
-						}()
-						err = chat.ChatRoomUserService().UpdateMessageNewCount(ctx, data.RoomChatID, p, newMessageCount, roomChat.ApiKey)
-						if err != nil {
-							global.Logger.Error("error updating new message count", zap.Error(err))
-						}
-					}()
-				}
-				//check type uuid
-				if pUuid, err := uuid.Parse(p); err == nil {
-					if slices.Contains(dataOnline.Users, p) {
-						errSend := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
-							"channel": "user:" + p,
-							"data": map[string]interface{}{
-								"transaction_type":  consts.TransactionTypeChat,
-								"detail":            message,
-								"message":           "You have a new message",
-								"success":           true,
-								"new_message_count": newMessageCount,
-							},
-							"timestamp": time.Now().Unix(),
-						})
-						if errSend != nil {
-							global.Logger.Error("error sending notification", zap.Error(errSend))
-						}
-					} else {
-						body := data.Message
-						if data.Description != "" {
-							body = data.Description
-						}
-						_, errSend := notification.NotificationHandler().SendNotificationToUserDevices(&types.FcmSendNotificationToUserDevicesDto{
-							SubscriberIDs: []uuid.UUID{pUuid},
-							Title:         roomChat.Name,
-							Body:          body,
-						})
-						if errSend != nil {
-							global.Logger.Error("error sending notification", zap.Error(errSend))
-						}
-					}
-				} else {
-					errSend := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
-						"channel": "user:" + p,
-						"data": map[string]interface{}{
-							"transaction_type":  consts.TransactionTypeChat,
-							"detail":            message,
-							"message":           "You have a new message",
-							"success":           true,
-							"new_message_count": newMessageCount,
-						},
-						"timestamp": time.Now().Unix(),
-					})
-					if errSend != nil {
-						global.Logger.Error("error sending notification", zap.Error(errSend))
-					}
-				}
+	// 2. Background Tasks (Cache & Update Time) - Fire & Forget
+	// Use separate context to avoid cancellation when request finishes
+	bgCtx := context.WithoutCancel(ctx)
+	go c.cacheLastMessage(bgCtx, data.RoomChatID, message)
+	go c.updateRoomTime(bgCtx, data.RoomChatID)
 
-			}(participant)
-		}
-		wg.Wait()
-	}
-	fmt.Println("timeHandleMessage", time.Since(start))
-	fmt.Println("send notification to participant success")
-	return nil
+	// 3. Process Notifications in Batches
+	return c.processNotifications(ctx, roomChat, message, data.Key, data)
 }
 
 func (c *chatHandleImpl) SendMessageByAdmin(ctx context.Context, data vo.SendMessageByAdminReq, key string) error {
@@ -393,7 +256,6 @@ func (c *chatHandleImpl) CreateChatRoom(ctx context.Context, data model.ChatRoom
 
 func (c *chatHandleImpl) CheckLastSeenRoom(ctx context.Context, data vo.CheckLastSeenRoomReq) error {
 	cacheKey := fmt.Sprintf(cacheKeyLastSeenRoom, data.RoomChatID, data.UserID)
-	fmt.Println("cacheKey", cacheKey)
 	second := 60 * 1.5
 	if data.IsInRoom {
 		err := chat.ChatRoomUserService().UpdateMessageNewCount(ctx, data.RoomChatID, data.UserID, 0, data.ApiKey)
@@ -415,11 +277,12 @@ func (c *chatHandleImpl) CheckLastSeenRoom(ctx context.Context, data vo.CheckLas
 		if err != nil {
 			return err
 		}
-		fmt.Println("set cache success")
+		if err != nil {
+			return err
+		}
 		return nil
 	}
 	// remove cache
-	fmt.Println("remove cache", cacheKey)
 	err := redis.RedisService().Del(ctx, cacheKey)
 	if err != nil {
 		return err
@@ -434,4 +297,233 @@ func (c *chatHandleImpl) CheckLastSeenRoomAdmin(ctx context.Context, data vo.Che
 	}
 	data.UserID = user.Role.Slug
 	return c.CheckLastSeenRoom(ctx, data)
+}
+
+func (c *chatHandleImpl) UnsendMessage(ctx context.Context, messageID string, userID string, apiKey string) error {
+	// 1. Get message
+	message, err := c.messageRepo.GetMessageById(messageID)
+	if err != nil {
+		return err
+	}
+	if message == nil {
+		return errors.New("message not found")
+	}
+
+	// 2. Check permission (only sender can unsend)
+	if message.SenderID != userID {
+		return errors.New("permission denied: only sender can unsend message")
+	}
+
+	// 3. Update message in DB
+	err = c.messageRepo.UnsendMessage(messageID)
+	if err != nil {
+		return err
+	}
+
+	message.Content = "Tin nhắn đã bị thu hồi"
+	message.Type = "removed"
+	message.UpdatedAt = time.Now()
+
+	roomChat, err := c.roomChatRepo.GetChatRoomByID(ctx, message.RoomID)
+	if err != nil {
+		global.Logger.Error("GetChatRoomByID error", zap.Error(err))
+		return nil // Non-blocking, just skip notification
+	}
+
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.Logger.Error("UnsendMessage Notification", zap.Any("error", r))
+			}
+		}()
+
+		// Notify participants
+		dataOnline, _ := notification.NotificationHandler().GetListUserOnline(ctx, "online:index", false)
+
+		for _, p := range roomChat.Participants {
+			// Skip valid check for brevity, assuming string ID
+			if slices.Contains(dataOnline.Users, p) {
+				_ = notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
+					"channel": "user:" + p,
+					"data": map[string]interface{}{
+						"transaction_type": consts.TransactionTypeChat, // Or a new type if existed
+						"action":           "unsend_message",           // Custom field to distinguish
+						"detail":           message,
+						"message":          "Tin nhắn đã bị thu hồi",
+						"success":          true,
+					},
+					"timestamp": time.Now().Unix(),
+				})
+			}
+		}
+	}()
+
+	return nil
+}
+
+// Separate function for caching
+func (c *chatHandleImpl) cacheLastMessage(ctx context.Context, roomID string, message *model.Message) {
+	defer func() {
+		if r := recover(); r != nil {
+			global.Logger.Error("cacheLastMessage panic", zap.Any("error", r))
+		}
+	}()
+
+	msgBytes, _ := json.Marshal(message)
+	key := fmt.Sprintf(cacheKeyLastMessage, roomID)
+	// CacheTTL defined at top of file
+	if err := redis.RedisService().Set(ctx, key, string(msgBytes), CacheTTL); err != nil {
+		global.Logger.Error("cacheLastMessage error", zap.Error(err))
+	}
+}
+
+// Separate function for updating room time
+func (c *chatHandleImpl) updateRoomTime(ctx context.Context, roomID string) {
+	defer func() {
+		if r := recover(); r != nil {
+			global.Logger.Error("updateRoomTime panic", zap.Any("error", r))
+		}
+	}()
+	if err := c.roomChatRepo.UpdateTimeUpdatedAtChatRoom(roomID); err != nil {
+		global.Logger.Error("updateRoomTime error", zap.Error(err))
+	}
+}
+
+// Extracted notification logic
+func (c *chatHandleImpl) processNotifications(ctx context.Context, room *model.ChatRoom, msg *model.Message, key string, reqData vo.SendMessageReq) error {
+	dataOnline, err := notification.NotificationHandler().GetListUserOnline(ctx, "online:index", false)
+	if err != nil {
+		return err
+	}
+
+	totalParticipants := len(room.Participants)
+	totalBatches := (totalParticipants + BatchSize - 1) / BatchSize
+
+	// Create a worker pool or just batch loop
+	var wg sync.WaitGroup
+
+	for i := 0; i < totalBatches; i++ {
+		start := i * BatchSize
+		end := min((i+1)*BatchSize, totalParticipants)
+		batch := room.Participants[start:end]
+
+		wg.Add(len(batch))
+		for _, pID := range batch {
+			go func(participantID string) {
+				defer wg.Done()
+				c.notifySingleUser(ctx, participantID, room, msg, key, reqData, dataOnline.Users)
+			}(pID)
+		}
+		wg.Wait() // Batch throttling
+	}
+	return nil
+}
+
+// Core notification logic per user
+func (c *chatHandleImpl) notifySingleUser(ctx context.Context, userID string, room *model.ChatRoom, msg *model.Message, key string, reqData vo.SendMessageReq, onlineUsers []string) {
+	defer func() {
+		if r := recover(); r != nil {
+			global.Logger.Error("notifySingleUser panic", zap.Any("p", userID), zap.Any("error", r))
+		}
+	}()
+
+	// Case 1: Sender
+	if userID == msg.SenderID {
+		errSend := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
+			"channel": "user:" + userID,
+			"data": map[string]interface{}{
+				"transaction_type":  consts.TransactionTypeChat,
+				"detail":            msg,
+				"key":               key,
+				"message":           "You sent a message successfully",
+				"success":           true,
+				"new_message_count": 0,
+			},
+			"timestamp": time.Now().Unix(),
+		})
+		if errSend != nil {
+			global.Logger.Error("error sending notification to sender", zap.Error(errSend))
+		}
+		return
+	}
+
+	// Case 2: Receiver
+	// Check last seen room
+	cacheKey := fmt.Sprintf(cacheKeyLastSeenRoom, room.ID, userID)
+	lastSeenRoom, err := redis.RedisService().Get(ctx, cacheKey)
+	newMessageCount := 0
+
+	if err != nil || lastSeenRoom == "" {
+		// Get new message count
+		newMessageCount, err = chat.ChatRoomUserService().GetNumberOfMessageNew(ctx, room.ID, userID, room.ApiKey)
+		if err != nil {
+			global.Logger.Error("error getting new message count", zap.Error(err))
+		}
+		newMessageCount++
+
+		// Update new message count async
+		go func() {
+			defer func() {
+				if r := recover(); r != nil {
+					global.Logger.Error("UpdateMessageNewCount", zap.Any("error", r))
+				}
+			}()
+			err = chat.ChatRoomUserService().UpdateMessageNewCount(ctx, room.ID, userID, newMessageCount, room.ApiKey)
+			if err != nil {
+				global.Logger.Error("error updating new message count", zap.Error(err))
+			}
+		}()
+	}
+
+	// Send Notification (Socket or FCM)
+	pUuid, errParse := uuid.Parse(userID)
+	if errParse == nil {
+		if slices.Contains(onlineUsers, userID) {
+			// Online: Send Socket
+			errSend := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
+				"channel": "user:" + userID,
+				"data": map[string]interface{}{
+					"transaction_type":  consts.TransactionTypeChat,
+					"detail":            msg,
+					"message":           "You have a new message",
+					"success":           true,
+					"new_message_count": newMessageCount,
+				},
+				"timestamp": time.Now().Unix(),
+			})
+			if errSend != nil {
+				global.Logger.Error("error sending socket notification", zap.Error(errSend))
+			}
+		} else {
+			// Offline: Send FCM
+			body := reqData.Message
+			if reqData.Description != "" {
+				body = reqData.Description
+			}
+			_, errSend := notification.NotificationHandler().SendNotificationToUserDevices(&types.FcmSendNotificationToUserDevicesDto{
+				SubscriberIDs: []uuid.UUID{pUuid},
+				Title:         room.Name,
+				Body:          body,
+			})
+			if errSend != nil {
+				global.Logger.Error("error sending FCM notification", zap.Error(errSend))
+			}
+		}
+	} else {
+		// Not a UUID (System user?): Send Socket
+		errSend := notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
+			"channel": "user:" + userID,
+			"data": map[string]interface{}{
+				"transaction_type":  consts.TransactionTypeChat,
+				"detail":            msg,
+				"message":           "You have a new message",
+				"success":           true,
+				"new_message_count": newMessageCount,
+			},
+			"timestamp": time.Now().Unix(),
+		})
+		if errSend != nil {
+			global.Logger.Error("error sending socket notification (non-uuid)", zap.Error(errSend))
+		}
+	}
 }

@@ -137,7 +137,7 @@ type GetOrCreateChatRoomReq struct {
 type CreateGroupRoomReq struct {
 	Name              string `json:"name" binding:"required"`
 	Logo              string `json:"logo" binding:"omitempty"`
-	ApiKey            string `json:"api_key" binding:"omitempty"`
+	ApiKey            string `json:"api_key" binding:"omitempty" swaggerignore:"true"`
 	JoinMode          int    `json:"join_mode" binding:"omitempty"`          // 0=Auto, 1=Approval
 	MessagePermission int    `json:"message_permission" binding:"omitempty"` // 0=All, 1=OwnerOnly
 	OwnerID           string `json:"owner_id" binding:"omitempty" swaggerignore:"true"`

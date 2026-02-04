@@ -103,21 +103,28 @@ func (s *groupChatServiceImpl) CreateGroupRoom(ctx context.Context, req vo.Creat
 	return createdRoom, nil
 }
 
-func (s *groupChatServiceImpl) GetGroupRoom(ctx context.Context, roomID string) (*model.ChatRoom, error) {
-	room, err := s.roomRepo.GetChatRoomByID(roomID)
+func (s *groupChatServiceImpl) GetGroupRoom(ctx context.Context, roomID string, apiKey string) (*model.ChatRoom, error) {
+	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
 		return nil, err
 	}
 	if room.RoomType != model.RoomTypeGroup {
 		return nil, errors.New("room is not a group room")
 	}
+	if room.ApiKey != apiKey {
+		return nil, errors.New("invalid api key")
+	}
 	return room, nil
 }
 
-func (s *groupChatServiceImpl) UpdateRoomSettings(ctx context.Context, roomID string, userID string, joinMode int, messagePermission int) error {
-	room, err := s.roomRepo.GetChatRoomByID(roomID)
+func (s *groupChatServiceImpl) UpdateRoomSettings(ctx context.Context, roomID string, userID string, joinMode int, messagePermission int, apiKey string) error {
+	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
 		return err
+	}
+
+	if room.ApiKey != apiKey {
+		return errors.New("invalid api key")
 	}
 
 	if room.OwnerID != userID {
@@ -131,12 +138,24 @@ func (s *groupChatServiceImpl) GetMyGroupRooms(ctx context.Context, userID strin
 	return s.roomRepo.GetRoomsByOwner(userID, apiKey)
 }
 
+func (s *groupChatServiceImpl) SearchGroupRooms(ctx context.Context, query string, userID string, apiKey string) ([]*model.ChatRoom, error) {
+	if query == "" {
+		return []*model.ChatRoom{}, nil
+	}
+	// Return both public and private groups as requested
+	return s.roomRepo.SearchGroupRooms(query, apiKey)
+}
+
 // Invite management
 
-func (s *groupChatServiceImpl) GenerateInviteLink(ctx context.Context, roomID string, userID string, maxUses int, expiresInDays int) (*model.ChatRoomInvite, string, error) {
-	room, err := s.roomRepo.GetChatRoomByID(roomID)
+func (s *groupChatServiceImpl) GenerateInviteLink(ctx context.Context, roomID string, userID string, maxUses int, expiresInDays int, apiKey string) (*model.ChatRoomInvite, string, error) {
+	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
 		return nil, "", err
+	}
+
+	if room.ApiKey != apiKey {
+		return nil, "", errors.New("invalid api key")
 	}
 
 	// Only owner or admin can generate invite links
@@ -177,7 +196,7 @@ func (s *groupChatServiceImpl) GenerateInviteLink(ctx context.Context, roomID st
 	return createdInvite, inviteLink, nil
 }
 
-func (s *groupChatServiceImpl) GetInvitesByRoom(ctx context.Context, roomID string, userID string) ([]*model.ChatRoomInvite, error) {
+func (s *groupChatServiceImpl) GetInvitesByRoom(ctx context.Context, roomID string, userID string, apiKey string) ([]*model.ChatRoomInvite, error) {
 	// Check if user is owner or admin
 	role, err := s.roomUserRepo.GetMemberRole(roomID, userID)
 	if err != nil {
@@ -187,13 +206,30 @@ func (s *groupChatServiceImpl) GetInvitesByRoom(ctx context.Context, roomID stri
 		return nil, errors.New("only owner or admin can view invite links")
 	}
 
+	// Validate API Key by fetching room
+	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
+	if err != nil {
+		return nil, err
+	}
+	if room.ApiKey != apiKey {
+		return nil, errors.New("invalid api key")
+	}
+
 	return s.inviteRepo.GetByRoomID(roomID)
 }
 
-func (s *groupChatServiceImpl) DisableInvite(ctx context.Context, inviteCode string, userID string) error {
+func (s *groupChatServiceImpl) DisableInvite(ctx context.Context, inviteCode string, userID string, apiKey string) error {
 	invite, err := s.inviteRepo.GetByCode(inviteCode)
 	if err != nil {
 		return err
+	}
+
+	room, err := s.roomRepo.GetChatRoomByID(ctx, invite.RoomID)
+	if err != nil {
+		return err
+	}
+	if room.ApiKey != apiKey {
+		return errors.New("invalid api key")
 	}
 
 	// Check if user is owner or admin of the room
@@ -216,9 +252,13 @@ func (s *groupChatServiceImpl) JoinByInviteCode(ctx context.Context, inviteCode 
 		return nil, "", fmt.Errorf("invalid or expired invite code: %w", err)
 	}
 
-	room, err := s.roomRepo.GetChatRoomByID(invite.RoomID)
+	room, err := s.roomRepo.GetChatRoomByID(ctx, invite.RoomID)
 	if err != nil {
 		return nil, "", err
+	}
+
+	if room.ApiKey != apiKey {
+		return nil, "", errors.New("invalid api key")
 	}
 
 	// Check if user is already a member
@@ -276,10 +316,13 @@ func (s *groupChatServiceImpl) JoinByInviteCode(ctx context.Context, inviteCode 
 
 // Member management
 
-func (s *groupChatServiceImpl) GetPendingMembers(ctx context.Context, roomID string, userID string) ([]*model.ChatRoomUser, error) {
-	room, err := s.roomRepo.GetChatRoomByID(roomID)
+func (s *groupChatServiceImpl) GetPendingMembers(ctx context.Context, roomID string, userID string, apiKey string) ([]*model.ChatRoomUser, error) {
+	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
 		return nil, err
+	}
+	if room.ApiKey != apiKey {
+		return nil, errors.New("invalid api key")
 	}
 
 	if room.OwnerID != userID {
@@ -289,10 +332,13 @@ func (s *groupChatServiceImpl) GetPendingMembers(ctx context.Context, roomID str
 	return s.roomUserRepo.GetPendingMembers(roomID)
 }
 
-func (s *groupChatServiceImpl) ApproveMember(ctx context.Context, roomID string, ownerID string, memberID string) error {
-	room, err := s.roomRepo.GetChatRoomByID(roomID)
+func (s *groupChatServiceImpl) ApproveMember(ctx context.Context, roomID string, ownerID string, memberID string, apiKey string) error {
+	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
 		return err
+	}
+	if room.ApiKey != apiKey {
+		return errors.New("invalid api key")
 	}
 
 	if room.OwnerID != ownerID {
@@ -317,10 +363,13 @@ func (s *groupChatServiceImpl) ApproveMember(ctx context.Context, roomID string,
 	return s.roomRepo.AddParticipant(roomID, memberID)
 }
 
-func (s *groupChatServiceImpl) RejectMember(ctx context.Context, roomID string, ownerID string, memberID string) error {
-	room, err := s.roomRepo.GetChatRoomByID(roomID)
+func (s *groupChatServiceImpl) RejectMember(ctx context.Context, roomID string, ownerID string, memberID string, apiKey string) error {
+	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
 		return err
+	}
+	if room.ApiKey != apiKey {
+		return errors.New("invalid api key")
 	}
 
 	if room.OwnerID != ownerID {
@@ -331,10 +380,13 @@ func (s *groupChatServiceImpl) RejectMember(ctx context.Context, roomID string, 
 	return s.roomUserRepo.DeleteMember(roomID, memberID)
 }
 
-func (s *groupChatServiceImpl) KickMember(ctx context.Context, roomID string, ownerID string, memberID string) error {
-	room, err := s.roomRepo.GetChatRoomByID(roomID)
+func (s *groupChatServiceImpl) KickMember(ctx context.Context, roomID string, ownerID string, memberID string, apiKey string) error {
+	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
 		return err
+	}
+	if room.ApiKey != apiKey {
+		return errors.New("invalid api key")
 	}
 
 	if room.OwnerID != ownerID {
@@ -354,10 +406,13 @@ func (s *groupChatServiceImpl) KickMember(ctx context.Context, roomID string, ow
 	return s.roomRepo.RemoveParticipant(roomID, memberID)
 }
 
-func (s *groupChatServiceImpl) LeaveRoom(ctx context.Context, roomID string, userID string) error {
-	room, err := s.roomRepo.GetChatRoomByID(roomID)
+func (s *groupChatServiceImpl) LeaveRoom(ctx context.Context, roomID string, userID string, apiKey string) error {
+	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
 		return err
+	}
+	if room.ApiKey != apiKey {
+		return errors.New("invalid api key")
 	}
 
 	if room.OwnerID == userID {
@@ -375,10 +430,13 @@ func (s *groupChatServiceImpl) LeaveRoom(ctx context.Context, roomID string, use
 
 // Permission check
 
-func (s *groupChatServiceImpl) CanUserSendMessage(ctx context.Context, roomID string, userID string) (bool, error) {
-	room, err := s.roomRepo.GetChatRoomByID(roomID)
+func (s *groupChatServiceImpl) CanUserSendMessage(ctx context.Context, roomID string, userID string, apiKey string) (bool, error) {
+	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
 		return false, err
+	}
+	if room.ApiKey != apiKey {
+		return false, errors.New("invalid api key")
 	}
 
 	// Check if user is active member

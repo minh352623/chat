@@ -229,7 +229,7 @@ func (s *chatInfoImplService) GetRoomsChatByUserForAdmin(ctx context.Context, da
 
 func (s *chatInfoImplService) GetDetailParticipantChatByRoomChat(ctx context.Context, roomChatID string, key string) (vo.GetDetailParticipantChatByRoomChatReq, error) {
 	// get room chat by id
-	roomChat, err := s.chatRoomRepo.GetChatRoomByID(roomChatID)
+	roomChat, err := s.chatRoomRepo.GetChatRoomByID(ctx, roomChatID)
 	if err != nil {
 		return vo.GetDetailParticipantChatByRoomChatReq{}, err
 	}
