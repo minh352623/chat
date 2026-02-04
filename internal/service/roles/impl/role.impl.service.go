@@ -129,7 +129,7 @@ func (s *roleImplService) AssignRole(ctx context.Context, userID, roleID string)
 	}
 
 	userRole := &model.UserRole{
-		ID:        bson.NewObjectID().Hex(),
+		ID:        bson.NewObjectID(),
 		UserID:    userID,
 		RoleID:    roleID,
 		CreatedAt: time.Now(),

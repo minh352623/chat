@@ -15,5 +15,6 @@ func (ur *LogsRouter) InitLogsRouter(Router *gin.RouterGroup) {
 		logsRouterBasic.GET("/action", logs.Log.GetLogsByAction)
 		logsRouterBasic.GET("", logs.Log.GetLogsPaginated)
 		logsRouterBasic.GET("/:id", logs.Log.GetLogByID)
+		logsRouterBasic.GET("/actions", logs.Log.GetLogActions)
 	}
 }

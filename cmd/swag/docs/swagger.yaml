@@ -1054,6 +1054,13 @@ definitions:
       who:
         type: string
     type: object
+  model.LogActionResponse:
+    properties:
+      name:
+        type: string
+      slug:
+        type: string
+    type: object
   model.LogActions:
     enum:
     - create_reel
@@ -4954,6 +4961,26 @@ paths:
             items:
               $ref: '#/definitions/model.Log'
             type: array
+      tags:
+      - Dashboard - Logs
+  /logs/actions:
+    get:
+      consumes:
+      - application/json
+      description: Get a list of all available log actions with slug and name
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.LogActionResponse'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
       tags:
       - Dashboard - Logs
   /messages:

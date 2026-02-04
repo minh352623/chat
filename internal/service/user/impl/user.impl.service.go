@@ -2,285 +2,372 @@ package impl
 
 import (
 	"context"
-	"ecom/global"
 	"ecom/internal/model"
 	"ecom/internal/service/application"
 	"ecom/internal/service/user"
 	"ecom/internal/utils"
 	"ecom/internal/utils/request"
 	"ecom/internal/vo"
-	"encoding/json"
 	"fmt"
-	"net/http"
+	"log/slog"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
-	"go.uber.org/zap"
+)
+
+const (
+	// HTTP methods
+	HTTPMethodGet  = "GET"
+	HTTPMethodPost = "POST"
+
+	// URL patterns
+	UsersEndpoint         = "/internal/users"
+	RolesEndpoint         = "/internal/roles"
+	NotificationsEndpoint = "/internal/notifications"
+
+	// Query parameters
+	QueryParamEmail           = "email"
+	QueryParamInstitutionSlug = "institution_slug"
+	QueryParamIsContact       = "is_contact"
+	QueryParamPage            = "page"
+	QueryParamLimit           = "limit"
+
+	// Response data key
+	ResponseDataKey = "data"
 )
 
 type userImplService struct {
+	appService application.IApplicationInfo
+	logger     *slog.Logger
 }
 
-func NewUserImplService() user.IUserService {
-	return &userImplService{}
-}
-
-func (s *userImplService) GetUserByID(ctx context.Context, id string, key string) (*vo.UserDto, error) {
-	start := time.Now()
-	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, key)
-	if err != nil {
-		return nil, err
+func NewUserImplService(appService application.IApplicationInfo, logger *slog.Logger) user.IUserService {
+	return &userImplService{
+		appService: appService,
+		logger:     logger,
 	}
-	url := fmt.Sprintf("%s/internal/users/%s", applicationInfo.Url, id)
+}
+
+func (us *userImplService) GetUserByID(ctx context.Context, id string, key string) (*vo.UserDto, error) {
+	// Guard clause: validate input
+	if id == "" {
+		return nil, fmt.Errorf("user ID cannot be empty")
+	}
+	if key == "" {
+		return nil, fmt.Errorf("application key cannot be empty")
+	}
+
+	start := time.Now()
+	defer func() {
+		us.logger.Info("GetUserByID completed", "duration", time.Since(start))
+	}()
+
+	_, applicationInfo, err := us.appService.GetApplicationByKey(ctx, key)
+	if err != nil {
+		us.logger.Error("failed to get application by key", "key", key, "error", err)
+		return nil, fmt.Errorf("failed to get application: %w", err)
+	}
+
+	url := fmt.Sprintf("%s%s/%s", applicationInfo.Url, UsersEndpoint, id)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
-		Method: http.MethodGet,
+		Method: HTTPMethodGet,
 	}, applicationInfo.BasicAuth)
 	if err != nil {
-		global.Logger.Error("GetUserByID", zap.Error(err))
-		global.Logger.Info("GetUserByID", zap.Any("time", time.Since(start)))
-		return nil, err
+		us.logger.Error("HTTP request failed", "url", url, "error", err)
+		return nil, fmt.Errorf("HTTP request failed: %w", err)
 	}
-	data, err := request.FormatResponse(res, "data")
+
+	data, err := request.FormatResponse(res, ResponseDataKey)
 	if err != nil {
-		global.Logger.Error("GetUserByID", zap.Error(err))
-		global.Logger.Info("GetUserByID", zap.Any("time", time.Since(start)))
-		return nil, err
+		us.logger.Error("failed to format response", "error", err)
+		return nil, fmt.Errorf("failed to format response: %w", err)
 	}
+
 	userDto := &vo.UserDto{}
-	dataBytes, err := json.Marshal(data)
-	if err != nil {
-		global.Logger.Error("GetUserByID", zap.Error(err))
-		global.Logger.Info("GetUserByID", zap.Any("time", time.Since(start)))
-		return nil, err
+	if err := utils.UnmarshalResponse(data, userDto); err != nil {
+		us.logger.Error("failed to unmarshal user data", "error", err)
+		return nil, fmt.Errorf("failed to parse user data: %w", err)
 	}
-	err = json.Unmarshal(dataBytes, userDto)
-	if err != nil {
-		global.Logger.Error("GetUserByID", zap.Error(err))
-		global.Logger.Info("GetUserByID", zap.Any("time", time.Since(start)))
-		return nil, err
-	}
-	global.Logger.Info("GetUserByID", zap.Any("time", time.Since(start)))
+
 	return userDto, nil
 }
 
-func (s *userImplService) ListUserByIds(ctx context.Context, ids []string, key string) (*[]vo.UserDto, error) {
-	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, key)
-	if err != nil {
-		return nil, err
+func (us *userImplService) ListUserByIds(ctx context.Context, ids []string, key string) (*[]vo.UserDto, error) {
+	// Guard clause: validate input
+	if len(ids) == 0 {
+		return nil, fmt.Errorf("user IDs list cannot be empty")
 	}
-	url := fmt.Sprintf("%s/internal/users/ids", applicationInfo.Url)
+	if key == "" {
+		return nil, fmt.Errorf("application key cannot be empty")
+	}
+
+	_, applicationInfo, err := us.appService.GetApplicationByKey(ctx, key)
+	if err != nil {
+		us.logger.Error("failed to get application by key", "key", key, "error", err)
+		return nil, fmt.Errorf("failed to get application: %w", err)
+	}
+
+	url := fmt.Sprintf("%s%s/ids", applicationInfo.Url, UsersEndpoint)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
-		Method: http.MethodPost,
+		Method: HTTPMethodPost,
 		Data: map[string]interface{}{
 			"ids": ids,
 		},
 	}, applicationInfo.BasicAuth)
 	if err != nil {
-		global.Logger.Error("GetUserByIDs", zap.Error(err))
-		return nil, err
+		us.logger.Error("HTTP request failed", "url", url, "error", err)
+		return nil, fmt.Errorf("HTTP request failed: %w", err)
 	}
-	data, err := request.FormatResponse(res, "data")
+
+	data, err := request.FormatResponse(res, ResponseDataKey)
 	if err != nil {
-		global.Logger.Error("GetUserByIDs", zap.Error(err))
-		return nil, err
+		us.logger.Error("failed to format response", "error", err)
+		return nil, fmt.Errorf("failed to format response: %w", err)
 	}
+
 	userDto := []vo.UserDto{}
-	dataBytes, err := json.Marshal(data)
-	if err != nil {
-		global.Logger.Error("GetUserByIDs", zap.Error(err))
-		return nil, err
+	if err := utils.UnmarshalResponse(data, &userDto); err != nil {
+		us.logger.Error("failed to unmarshal user list data", "error", err)
+		return nil, fmt.Errorf("failed to parse user list data: %w", err)
 	}
-	err = json.Unmarshal(dataBytes, &userDto)
-	if err != nil {
-		global.Logger.Error("GetUserByIDs", zap.Error(err))
-		return nil, err
-	}
+
 	return &userDto, nil
 }
 
-func (s *userImplService) GetRoleBySlug(ctx context.Context, slug string, key string) (*vo.RoleDto, error) {
-	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, key)
-	if err != nil {
-		return nil, err
+func (us *userImplService) GetRoleBySlug(ctx context.Context, slug string, key string) (*vo.RoleDto, error) {
+	// Guard clause: validate input
+	if slug == "" {
+		return nil, fmt.Errorf("role slug cannot be empty")
 	}
-	url := fmt.Sprintf("%s/internal/roles/slug/%s", applicationInfo.Url, slug)
+	if key == "" {
+		return nil, fmt.Errorf("application key cannot be empty")
+	}
+
+	_, applicationInfo, err := us.appService.GetApplicationByKey(ctx, key)
+	if err != nil {
+		us.logger.Error("failed to get application by key", "key", key, "error", err)
+		return nil, fmt.Errorf("failed to get application: %w", err)
+	}
+
+	url := fmt.Sprintf("%s%s/slug/%s", applicationInfo.Url, RolesEndpoint, slug)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
-		Method: http.MethodGet,
+		Method: HTTPMethodGet,
 	}, applicationInfo.BasicAuth)
 	if err != nil {
-		global.Logger.Error("GetRoleBySlug", zap.Error(err))
-		return nil, err
+		us.logger.Error("HTTP request failed", "url", url, "error", err)
+		return nil, fmt.Errorf("HTTP request failed: %w", err)
 	}
-	data, err := request.FormatResponse(res, "data")
+
+	data, err := request.FormatResponse(res, ResponseDataKey)
 	if err != nil {
-		global.Logger.Error("GetRoleBySlug", zap.Error(err))
-		return nil, err
+		us.logger.Error("failed to format response", "error", err)
+		return nil, fmt.Errorf("failed to format response: %w", err)
 	}
+
 	roleDto := &vo.RoleDto{}
-	dataBytes, err := json.Marshal(data)
-	if err != nil {
-		global.Logger.Error("GetRoleBySlug", zap.Error(err))
-		return nil, err
+	if err := utils.UnmarshalResponse(data, roleDto); err != nil {
+		us.logger.Error("failed to unmarshal role data", "error", err)
+		return nil, fmt.Errorf("failed to parse role data: %w", err)
 	}
-	err = json.Unmarshal(dataBytes, roleDto)
-	if err != nil {
-		global.Logger.Error("GetRoleBySlug", zap.Error(err))
-		return nil, err
-	}
+
 	return roleDto, nil
 }
 
-func (s *userImplService) GetAllRolesIsContact(ctx context.Context, key string, email string) (*[]vo.RoleDto, error) {
-	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, key)
-	if err != nil {
-		return nil, err
+func (us *userImplService) GetAllRolesIsContact(ctx context.Context, key string, email string) (*[]vo.RoleDto, error) {
+	// Guard clause: validate input
+	if key == "" {
+		return nil, fmt.Errorf("application key cannot be empty")
 	}
-	url := ""
+	if email == "" {
+		return nil, fmt.Errorf("email or institution slug cannot be empty")
+	}
+
+	_, applicationInfo, err := us.appService.GetApplicationByKey(ctx, key)
+	if err != nil {
+		us.logger.Error("failed to get application by key", "key", key, "error", err)
+		return nil, fmt.Errorf("failed to get application: %w", err)
+	}
+
+	// Build URL with query parameters using helper method
+	params := map[string]string{
+		QueryParamIsContact: "true",
+	}
 
 	if strings.Contains(email, "@") {
-		url = fmt.Sprintf("%s/internal/roles?is_contact=true&email=%s", applicationInfo.Url, email)
+		params[QueryParamEmail] = email
 	} else {
-		url = fmt.Sprintf("%s/internal/roles?is_contact=true&institution_slug=%s", applicationInfo.Url, email)
+		params[QueryParamInstitutionSlug] = email
 	}
 
+	url := utils.BuildURL(applicationInfo.Url, RolesEndpoint, params)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
-		Method: http.MethodGet,
+		Method: HTTPMethodGet,
 	}, applicationInfo.BasicAuth)
 	if err != nil {
-		global.Logger.Error("GetAllRolesIsContact", zap.Error(err))
-		return nil, err
+		us.logger.Error("HTTP request failed", "url", url, "error", err)
+		return nil, fmt.Errorf("HTTP request failed: %w", err)
 	}
-	data, err := request.FormatResponse(res, "data")
+
+	data, err := request.FormatResponse(res, ResponseDataKey)
 	if err != nil {
-		global.Logger.Error("GetAllRolesIsContact", zap.Error(err))
-		return nil, err
+		us.logger.Error("failed to format response", "error", err)
+		return nil, fmt.Errorf("failed to format response: %w", err)
 	}
+
 	roles := []vo.RoleDto{}
-	dataBytes, err := json.Marshal(data)
-	if err != nil {
-		global.Logger.Error("GetAllRolesIsContact", zap.Error(err))
-		return nil, err
+	if err := utils.UnmarshalResponse(data, &roles); err != nil {
+		us.logger.Error("failed to unmarshal roles data", "error", err)
+		return nil, fmt.Errorf("failed to parse roles data: %w", err)
 	}
-	err = json.Unmarshal(dataBytes, &roles)
-	if err != nil {
-		global.Logger.Error("GetAllRolesIsContact", zap.Error(err))
-		return nil, err
-	}
+
 	return &roles, nil
 }
 
 // GetComboFilter implements user.IUserService.
-func (s *userImplService) GetComboFilter(ctx context.Context, key string) ([]vo.GetUserComboFilterResponse, error) {
-	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, key)
-	if err != nil {
-		return nil, err
+func (us *userImplService) GetComboFilter(ctx context.Context, key string) ([]vo.GetUserComboFilterResponse, error) {
+	// Guard clause: validate input
+	if key == "" {
+		return nil, fmt.Errorf("application key cannot be empty")
 	}
-	url := fmt.Sprintf("%s/internal/users/combo-filter", applicationInfo.Url)
 
+	_, applicationInfo, err := us.appService.GetApplicationByKey(ctx, key)
+	if err != nil {
+		us.logger.Error("failed to get application by key", "key", key, "error", err)
+		return nil, fmt.Errorf("failed to get application: %w", err)
+	}
+
+	url := fmt.Sprintf("%s%s/combo-filter", applicationInfo.Url, UsersEndpoint)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
-		Method: http.MethodGet,
+		Method: HTTPMethodGet,
 	}, applicationInfo.BasicAuth)
 	if err != nil {
-		global.Logger.Error("GetAllRolesIsContact", zap.Error(err))
-		return nil, err
+		us.logger.Error("HTTP request failed", "url", url, "error", err)
+		return nil, fmt.Errorf("HTTP request failed: %w", err)
 	}
 
-	data, err := request.FormatResponse(res, "data")
+	data, err := request.FormatResponse(res, ResponseDataKey)
 	if err != nil {
-		global.Logger.Error("GetAllRolesIsContact", zap.Error(err))
-		return nil, err
+		us.logger.Error("failed to format response", "error", err)
+		return nil, fmt.Errorf("failed to format response: %w", err)
 	}
 
 	comboFilters, err := utils.ConvertTo[[]vo.GetUserComboFilterResponse](data)
 	if err != nil {
-		global.Logger.Error("GetComboFilter", zap.Error(err))
-		return nil, err
+		us.logger.Error("failed to convert combo filter data", "error", err)
+		return nil, fmt.Errorf("failed to parse combo filter data: %w", err)
 	}
 
 	return comboFilters, nil
 }
 
 // GetUserIdsForNotification implements user.IUserService.
-func (s *userImplService) GetUserIdsForNotification(ctx context.Context, req *model.ConditionDto, key string, requiredStr string) ([]uuid.UUID, error) {
-	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, key)
+func (us *userImplService) GetUserIdsForNotification(ctx context.Context, req *model.ConditionDto, key string, requiredStr string) ([]uuid.UUID, error) {
+	// Guard clause: validate input
+	if key == "" {
+		return nil, fmt.Errorf("application key cannot be empty")
+	}
+	if requiredStr == "" {
+		return nil, fmt.Errorf("email or institution slug cannot be empty")
+	}
+	if req == nil {
+		return nil, fmt.Errorf("condition request cannot be nil")
+	}
+
+	_, applicationInfo, err := us.appService.GetApplicationByKey(ctx, key)
 	if err != nil {
-		return nil, err
+		us.logger.Error("failed to get application by key", "key", key, "error", err)
+		return nil, fmt.Errorf("failed to get application: %w", err)
 	}
-	url := ""
 
+	// Build URL with query parameters
+	params := map[string]string{}
 	if strings.Contains(requiredStr, "@") {
-		url = fmt.Sprintf("%s/internal/notifications/user-ids?email=%s", applicationInfo.Url, requiredStr)
+		params[QueryParamEmail] = requiredStr
 	} else {
-		url = fmt.Sprintf("%s/internal/notifications/user-ids?institution_slug=%s", applicationInfo.Url, requiredStr)
+		params[QueryParamInstitutionSlug] = requiredStr
 	}
 
+	url := utils.BuildURL(applicationInfo.Url, NotificationsEndpoint+"/user-ids", params)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
 		Data:   req,
-		Method: http.MethodPost,
+		Method: HTTPMethodPost,
 	}, applicationInfo.BasicAuth)
 	if err != nil {
-		global.Logger.Error("GetUserIdsForNotification", zap.Error(err))
-		return nil, err
+		us.logger.Error("HTTP request failed", "url", url, "error", err)
+		return nil, fmt.Errorf("HTTP request failed: %w", err)
 	}
 
-	data, err := request.FormatResponse(res, "data")
+	data, err := request.FormatResponse(res, ResponseDataKey)
 	if err != nil {
-		global.Logger.Error("GetAllRolesIsContact", zap.Error(err))
-		return nil, err
+		us.logger.Error("failed to format response", "error", err)
+		return nil, fmt.Errorf("failed to format response: %w", err)
 	}
 
 	userIds, err := utils.ConvertTo[[]uuid.UUID](data)
 	if err != nil {
-		global.Logger.Error("GetUserIdsForNotification", zap.Error(err))
-		return nil, err
+		us.logger.Error("failed to convert user IDs data", "error", err)
+		return nil, fmt.Errorf("failed to parse user IDs data: %w", err)
 	}
 
 	return userIds, nil
 }
 
 // GetUserFromComboFilter implements user.IUserService.
-func (s *userImplService) GetUserFromComboFilter(ctx context.Context, req *model.ConditionDto, params *model.PaginationRequest, key string) (*vo.UsersPaginationResponse, error) {
-	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, key)
-	if err != nil {
-		return nil, err
+func (us *userImplService) GetUserFromComboFilter(ctx context.Context, req *model.ConditionDto, params *model.PaginationRequest, key string) (*vo.UsersPaginationResponse, error) {
+	// Guard clause: validate input
+	if key == "" {
+		return nil, fmt.Errorf("application key cannot be empty")
 	}
-	url := fmt.Sprintf("%s/internal/users/combo-filter", applicationInfo.Url)
+	if req == nil {
+		return nil, fmt.Errorf("condition request cannot be nil")
+	}
+
+	_, applicationInfo, err := us.appService.GetApplicationByKey(ctx, key)
+	if err != nil {
+		us.logger.Error("failed to get application by key", "key", key, "error", err)
+		return nil, fmt.Errorf("failed to get application: %w", err)
+	}
+
+	// Build URL with pagination parameters
+	baseURL := fmt.Sprintf("%s%s/combo-filter", applicationInfo.Url, UsersEndpoint)
+	queryParams := map[string]string{}
 
 	if params.Page != nil {
-		url = fmt.Sprintf("%s?page=%d", url, *params.Page)
+		queryParams[QueryParamPage] = fmt.Sprintf("%d", *params.Page)
 	}
 
 	if params.Limit != nil {
-		url = fmt.Sprintf("%s&limit=%d", url, *params.Limit)
+		queryParams[QueryParamLimit] = fmt.Sprintf("%d", *params.Limit)
 	}
 
+	url := utils.BuildURL(baseURL, "", queryParams)
 	res, err := request.CallHttpWithInternal(request.RequestInternal{
 		Url:    url,
 		Data:   req,
-		Method: http.MethodPost,
+		Method: HTTPMethodPost,
 	}, applicationInfo.BasicAuth)
 	if err != nil {
-		global.Logger.Error("GetUserFromComboFilter", zap.Error(err))
-		return nil, err
+		us.logger.Error("HTTP request failed", "url", url, "error", err)
+		return nil, fmt.Errorf("HTTP request failed: %w", err)
 	}
 
-	data, err := request.FormatResponse(res, "data")
+	data, err := request.FormatResponse(res, ResponseDataKey)
 	if err != nil {
-		global.Logger.Error("GetUserFromComboFilter", zap.Error(err))
-		return nil, err
+		us.logger.Error("failed to format response", "error", err)
+		return nil, fmt.Errorf("failed to format response: %w", err)
 	}
 
 	users, err := utils.ConvertTo[vo.UsersPaginationResponse](data)
 	if err != nil {
-		global.Logger.Error("GetUserFromComboFilter", zap.Error(err))
-		return nil, err
+		us.logger.Error("failed to convert users pagination data", "error", err)
+		return nil, fmt.Errorf("failed to parse users pagination data: %w", err)
 	}
 
 	return &users, nil

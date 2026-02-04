@@ -12,6 +12,7 @@ type (
 		GetLogByID(ctx context.Context, logID string) (*model.Log, error)
 		GetLogsByAction(ctx context.Context, req vo.GetLogsByActionReq) ([]model.Log, error)
 		GetLogsPaginated(ctx context.Context, req vo.GetLogsPaginatedReq) (vo.GetLogsPaginatedRes, error)
+		GetLogActions(ctx context.Context) ([]model.LogActionResponse, error)
 	}
 )
 

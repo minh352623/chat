@@ -123,3 +123,32 @@ func (s *logImplService) GetLogsPaginated(ctx context.Context, req vo.GetLogsPag
 
 	return s.logsRepository.GetLogsPaginated(ctx, filter, *req.Page, *req.Limit)
 }
+
+func (s *logImplService) GetLogActions(ctx context.Context) ([]model.LogActionResponse, error) {
+	actions := []model.LogActionResponse{
+		{Slug: string(model.LogActionCreateReel), Name: "Create Reel"},
+		{Slug: string(model.LogActionApproveReel), Name: "Approve Reel"},
+		{Slug: string(model.LogActionRejectReel), Name: "Reject Reel"},
+		{Slug: string(model.LogActionApproveReelsBatch), Name: "Approve Reels Batch"},
+		{Slug: string(model.LogActionRejectReelsBatch), Name: "Reject Reels Batch"},
+		{Slug: string(model.LogActionUpdateReelsStatus), Name: "Update Reels Status"},
+		{Slug: string(model.LogActionPublishedReelsS), Name: "Published Reels"},
+		{Slug: string(model.LogActionCreateReelSchedule), Name: "Create Reel Schedule"},
+		{Slug: string(model.LogActionCreateReelSchedulesBatch), Name: "Create Reel Schedules Batch"},
+		{Slug: string(model.LogActionCreateReelImportsBatch), Name: "Create Reel Imports Batch"},
+		{Slug: string(model.LogActionCreateReelFromImport), Name: "Create Reel From Import"},
+		{Slug: string(model.LogActionUpdateReelSchedule), Name: "Update Reel Schedule"},
+		{Slug: string(model.LogActionDeleteReelSchedule), Name: "Delete Reel Schedule"},
+		{Slug: string(model.LogActionPublishReelFromSchedule), Name: "Publish Reel From Schedule"},
+		{Slug: string(model.LogActionCreateVideoReport), Name: "Create Video Report"},
+		{Slug: string(model.LogActionUpdateVideoHiddenStatus), Name: "Update Video Hidden Status"},
+		{Slug: string(model.LogActionUpdateMultipleVideosHiddenStatus), Name: "Update Multiple Videos Hidden Status"},
+		{Slug: string(model.LogActionUpdateVideoReportStatus), Name: "Update Video Report Status"},
+		{Slug: string(model.LogActionLikeReel), Name: "Like Reel"},
+		{Slug: string(model.LogActionUnlikeReel), Name: "Unlike Reel"},
+		{Slug: string(model.LogActionCreateComment), Name: "Create Comment"},
+		{Slug: string(model.LogActionDeleteComment), Name: "Delete Comment"},
+	}
+	
+	return actions, nil
+}
