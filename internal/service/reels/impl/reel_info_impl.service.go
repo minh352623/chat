@@ -1194,6 +1194,16 @@ func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, re
 					}
 				}
 			}
+		case string(model.ReelApprovingStatusApproved):
+			{
+				reelBaseInfo, err := reel.reelRepo.FindOnePendingByID(ctx, reelID, &bson.M{"status": model.Private, "approving_status": model.ReelApprovingStatusApproved})
+				if err == nil {
+					reelResponse, err = reel.reelRepo.GetReelStatsFromDB(ctx, reelBaseInfo, userID, apiKey, nil)
+					if err != nil {
+						return nil, err
+					}
+				}
+			}
 		case string(model.ReelApprovingStatusScheduled):
 			{
 				scheduledReel, err := reel.reelRepo.FindReelScheduleByReelID(ctx, reelID)
