@@ -12,6 +12,9 @@ type ICrawlerService interface {
 	// MarkVideoAsReviewed marks a video as previewed/reviewed
 	MarkVideoAsReviewed(ctx context.Context, videoID int, req model.MarkVideoPreviewRequest) (*model.MarkVideoPreviewResponse, error)
 
+	// MarkVideoAsApproved marks a video as approved
+	MarkVideoAsApproved(ctx context.Context, videoID int, req model.MarkVideoApprovedRequest) (*model.MarkVideoApprovedResponse, error)
+
 	// GetVideo fetches a single video detail from the crawler API
 	GetVideo(ctx context.Context, videoID int) (*model.CrawledVideo, error)
 

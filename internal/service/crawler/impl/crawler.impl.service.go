@@ -69,6 +69,7 @@ func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVide
 	q.Set("limit", fmt.Sprintf("%d", params.Limit))
 	q.Set("sort_by", params.SortBy)
 	q.Set("sort_order", params.SortOrder)
+	q.Set("approved", fmt.Sprintf("%t", true))
 	q.Set("page", fmt.Sprintf("%d", params.Page))
 	q.Set("page_size", fmt.Sprintf("%d", params.PageSize))
 	q.Set("is_previewed", fmt.Sprintf("%t", isPreviewed))
@@ -307,6 +308,78 @@ func (s *CrawlerService) MarkVideoAsReviewed(ctx context.Context, videoID int, r
 	global.Logger.Info("Successfully marked video as reviewed",
 		zap.Int("video_id", response.VideoID),
 		zap.Bool("is_previewed", response.IsPreviewed),
+	)
+
+	return &response, nil
+}
+
+// MarkVideoAsApproved marks a video as approved
+func (s *CrawlerService) MarkVideoAsApproved(ctx context.Context, videoID int, req model.MarkVideoApprovedRequest) (*model.MarkVideoApprovedResponse, error) {
+	// Build URL
+	url := fmt.Sprintf("%s/api/videos/%d/approved", s.baseURL, videoID)
+
+	global.Logger.Info("Marking video as approved",
+		zap.String("url", url),
+		zap.Int("video_id", videoID),
+		zap.Bool("approved", req.Approved),
+	)
+
+	// Marshal request body
+	jsonData, err := json.Marshal(req)
+	if err != nil {
+		global.Logger.Error("Failed to marshal request body", zap.Error(err))
+		return nil, fmt.Errorf("failed to marshal request: %w", err)
+	}
+
+	// Create HTTP request with context
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPut, url, bytes.NewBuffer(jsonData))
+	if err != nil {
+		global.Logger.Error("Failed to create HTTP request", zap.Error(err))
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+
+	// Set headers
+	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("Accept", "application/json")
+
+	// Execute request
+	resp, err := s.httpClient.Do(httpReq)
+	if err != nil {
+		global.Logger.Error("Failed to execute HTTP request", zap.Error(err))
+		return nil, fmt.Errorf("failed to mark video as approved: %w", err)
+	}
+	defer resp.Body.Close()
+
+	// Check status code
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		global.Logger.Error("Unexpected status code from crawler API",
+			zap.Int("status_code", resp.StatusCode),
+			zap.String("response_body", string(body)),
+		)
+		return nil, fmt.Errorf("unexpected status code %d: %s", resp.StatusCode, string(body))
+	}
+
+	// Read response body
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		global.Logger.Error("Failed to read response body", zap.Error(err))
+		return nil, fmt.Errorf("failed to read response: %w", err)
+	}
+
+	// Parse JSON response
+	var response model.MarkVideoApprovedResponse
+	if err := json.Unmarshal(body, &response); err != nil {
+		global.Logger.Error("Failed to parse JSON response",
+			zap.Error(err),
+			zap.String("response_body", string(body)),
+		)
+		return nil, fmt.Errorf("failed to parse response: %w", err)
+	}
+
+	global.Logger.Info("Successfully marked video as approved",
+		zap.String("video_id", response.VideoID),
+		zap.Bool("approved", response.Approved),
 	)
 
 	return &response, nil

@@ -544,6 +544,8 @@ definitions:
     type: object
   model.CrawledVideo:
     properties:
+      approved:
+        type: boolean
       created_at:
         type: string
       download_attempts:
@@ -1189,6 +1191,22 @@ definitions:
         type: string
       success:
         type: boolean
+    type: object
+  model.MarkVideoApprovedRequest:
+    properties:
+      approved:
+        type: boolean
+    required:
+    - approved
+    type: object
+  model.MarkVideoApprovedResponse:
+    properties:
+      approved:
+        type: boolean
+      message:
+        type: string
+      video_id:
+        type: string
     type: object
   model.MarkVideoPreviewRequest:
     properties:
@@ -4886,6 +4904,41 @@ paths:
           schema:
             $ref: '#/definitions/response.ResponseData'
       summary: Get video detailed information
+      tags:
+      - Admin - Crawler
+  /crawler/videos/{video_id}/approved:
+    put:
+      consumes:
+      - application/json
+      description: Mark a video as approved in the crawler system
+      parameters:
+      - description: Video ID
+        in: path
+        name: video_id
+        required: true
+        type: integer
+      - description: Mark approval request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.MarkVideoApprovedRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.MarkVideoApprovedResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      summary: Mark video as approved
       tags:
       - Admin - Crawler
   /crawler/videos/{video_id}/preview:

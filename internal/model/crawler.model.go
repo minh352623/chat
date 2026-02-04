@@ -11,6 +11,7 @@ type CrawledVideo struct {
 	StorageURL       string           `json:"storage_url"`
 	ThumbnailURL     string           `json:"thumbnail_url"`
 	IsPreviewed      bool             `json:"is_previewed"`
+	Approved         bool             `json:"approved"`
 	IsCreated        bool             `json:"is_created"`
 	DownloadStatus   string           `json:"download_status"`
 	DownloadError    *string          `json:"download_error"`
@@ -117,4 +118,16 @@ type MarkVideoPreviewResponse struct {
 	Message     string `json:"message"`
 	VideoID     int    `json:"video_id"`
 	IsPreviewed bool   `json:"is_previewed"`
+}
+
+// MarkVideoApprovedRequest represents request to mark video as approved
+type MarkVideoApprovedRequest struct {
+	Approved bool `json:"approved" binding:"required"`
+}
+
+// MarkVideoApprovedResponse represents response from marking video as approved
+type MarkVideoApprovedResponse struct {
+	Message  string `json:"message"`
+	VideoID  string `json:"video_id"`
+	Approved bool   `json:"approved"`
 }
