@@ -1989,6 +1989,8 @@ func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Cont
 	if err != nil {
 		errStr := err.Error()
 		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionApproveReel, &reelBaseInfo.ReelBaseInfo, model.LogStatusFailed, &errStr)
+	} else {
+		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionApproveReel, &reelBaseInfo.ReelBaseInfo, model.LogStatusSuccess, nil)
 	}
 
 	if err == nil {
@@ -2007,10 +2009,8 @@ func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Cont
 		}
 	}
 
-	logEntry.Before.(map[string]interface{})["reply_to_id"] = req.ReplyToCommentID
-	logEntry.Before.(map[string]interface{})["content"] = req.Content
-	logEntry.After.(map[string]interface{})["reply_to_id"] = req.ReplyToCommentID
-	logEntry.After.(map[string]interface{})["content"] = req.Content
+	//logEntry.After.(map[string]interface{})["reply_to_id"] = req.ReplyToCommentID
+	logEntry.After.(map[string]interface{})["comment"] = ptComment
 
 	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
 		global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
