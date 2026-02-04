@@ -700,6 +700,9 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 			}
 		}
 	}
+	if reelResponse.ApprovingStatus == model.ReelApprovingStatusApproved && reelResponse.Status == model.Published {
+		reelResponse.ApprovingStatus = model.ReelApprovingStatusPublished
+	}
 
 	_ = reels.ReelCacheService().CacheReelResponse(ctx, reelID, reelResponse)
 
@@ -889,6 +892,10 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 		additionalFilters["tags"] = bson.M{"$in": params.Tags}
 	}
 
+	if len(params.Platforms) > 0 {
+		additionalFilters["platforms"] = bson.M{"$in": params.Platforms}
+	}
+
 	additionalFilters["is_hidden"] = bson.M{"$ne": true}
 
 	type ReelCursorInfo struct {
@@ -920,27 +927,18 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 		filter[k] = v
 	}
 
+	fmt.Println(cursorInfo)
 	if cursorInfo != nil {
 		filter["$or"] = []bson.M{
-			{"updated_at": bson.M{"$lt": cursorInfo.UpdatedAt}},
+			{"created_at": bson.M{"$lt": cursorInfo.UpdatedAt}},
 			{
-				"updated_at": cursorInfo.UpdatedAt,
+				"created_at": cursorInfo.UpdatedAt,
 			},
 		}
 	}
 
-	sortOrder := -1
-	if params.Sorted != nil && *params.Sorted == model.ReelSortedASC {
-		sortOrder = 1
-	}
-
-	sortField := "updated_at"
-	if params.Sort != nil && *params.Sort != "" {
-		sortField = *params.Sort
-	}
-
 	findOptions := options.Find().
-		SetSort(bson.M{sortField: sortOrder}).
+		SetSort(bson.M{"created_at": -1}).
 		SetLimit(int64(limit + 1))
 	collection := reel.db.Collection(reelCollection)
 
@@ -974,7 +972,7 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 		listReels = listReels[:limit]
 	}
 
-	reelResponses := make([]*model.ReelResponse, 0, len(listReels))
+	reelResponses := make([]*model.ReelResponse, len(listReels))
 	wg.Add(len(listReels))
 	for idx, reelInfo := range listReels {
 		start := time.Now()
@@ -984,7 +982,7 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 			if err != nil {
 				return
 			}
-			reelResponses = append(reelResponses, response)
+			reelResponses[idx] = response
 		}(idx, reelInfo)
 		global.Logger.Info("GetReelStatsFromDB", zap.Any("time", time.Since(start)))
 	}
@@ -995,7 +993,7 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 		lastReel := listReels[len(listReels)-1]
 		cursorInfo := ReelCursorInfo{
 			ID:        lastReel.ID,
-			UpdatedAt: lastReel.UpdatedAt,
+			UpdatedAt: lastReel.CreatedAt,
 		}
 
 		data, err := json.Marshal(cursorInfo)

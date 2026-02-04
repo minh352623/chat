@@ -519,7 +519,7 @@ type UpdateReelDTO struct {
 	Media          []string `json:"media,omitempty"`
 	Thumbnail      string   `json:"thumbnail,omitempty"`
 	Title          *string  `json:"title" bson:"title"`
-	Tags           []string `json:"tags" bson:"tags" binding:"omitempty,min=1,max=5,max=30"`
+	Tags           []string `json:"tags" bson:"tags" binding:"omitempty,min=1"`
 	Description    *string  `json:"description" bson:"description"`
 	IsAllowComment *bool    `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
 }
@@ -611,6 +611,7 @@ type ReelCursorParams struct {
 	Sort            *string             `form:"sort" json:"sort,omitempty"`
 	Search          *string             `form:"search" json:"search,omitempty"`
 	Tags            []string            `form:"tags" json:"tags,omitempty"`
+	Platforms       []string            `form:"platforms" json:"platforms,omitempty"`
 	Sorted          *ReelSort           `form:"sorted" json:"sorted,omitempty"`
 }
 

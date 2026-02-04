@@ -2464,7 +2464,6 @@ definitions:
       tags:
         items:
           type: string
-        maxItems: 30
         minItems: 1
         type: array
       thumbnail:
@@ -7277,6 +7276,12 @@ paths:
       - in: query
         name: limit
         type: integer
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: platforms
+        type: array
       - in: query
         name: search
         type: string
@@ -8497,6 +8502,12 @@ paths:
       - in: query
         name: limit
         type: integer
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: platforms
+        type: array
       - in: query
         name: search
         type: string
@@ -9914,6 +9925,12 @@ paths:
       - in: query
         name: limit
         type: integer
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: platforms
+        type: array
       - in: query
         name: search
         type: string
@@ -10021,6 +10038,12 @@ paths:
       - in: query
         name: limit
         type: integer
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: platforms
+        type: array
       - in: query
         name: search
         type: string

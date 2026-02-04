@@ -319,12 +319,12 @@ func (ps *playlistImplService) handleThumbnailUpload(ctx context.Context, playli
 		return nil, fmt.Errorf("failed to upload thumbnail: %w", err)
 	}
 
-	if len(uploadResponses) > 0 {
-		update := bson.M{FieldThumbnail: uploadResponses[0].Url}
-		if updateErr := ps.playlistRepo.UpdatePlaylist(ctx, playlistID, update); updateErr != nil {
-			return nil, fmt.Errorf("failed to update playlist with thumbnail URL: %w", updateErr)
-		}
-	}
+	//if len(uploadResponses) > 0 {
+	//	update := bson.M{FieldThumbnail: uploadResponses[0].Url}
+	//	if updateErr := ps.playlistRepo.UpdatePlaylist(ctx, playlistID, update); updateErr != nil {
+	//		return nil, fmt.Errorf("failed to update playlist with thumbnail URL: %w", updateErr)
+	//	}
+	//}
 
 	return &uploadResponses, nil
 }
