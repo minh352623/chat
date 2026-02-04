@@ -318,14 +318,18 @@ type EngagementMetrics struct {
 }
 
 type ContentMetrics struct {
-	TotalVideos          int64      `json:"total_videos"`
-	TotalArticles        int64      `json:"total_articles"`
-	TotalScheduled       int64      `json:"total_scheduled"`
-	TotalDraft           int64      `json:"total_draft"`
-	TotalPublished       int64      `json:"total_published"`
-	TotalRejected        int64      `json:"total_rejected"`
-	TotalPending         int64      `json:"total_pending"`
-	TotalApproved        int64      `json:"total_approved"`
+	TotalVideos    int64 `json:"total_videos"`
+	TotalArticles  int64 `json:"total_articles"`
+	TotalScheduled int64 `json:"total_scheduled"`
+	TotalDraft     int64 `json:"total_draft"`
+	TotalPublished int64 `json:"total_published"`
+	TotalRejected  int64 `json:"total_rejected"`
+	TotalPending   int64 `json:"total_pending"`
+	TotalApproved  int64 `json:"total_approved"`
+	// Video Report Statistics
+	TotalReportsPending  int64      `json:"total_reports_pending"`
+	TotalReportsResolved int64      `json:"total_reports_resolved"`
+	TotalReportsRejected int64      `json:"total_reports_rejected"`
 	AverageVideoDuration float64    `json:"average_video_duration"`
 	MostUsedTags         []TagStats `json:"most_used_tags"`
 }

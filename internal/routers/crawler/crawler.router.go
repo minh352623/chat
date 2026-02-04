@@ -16,5 +16,6 @@ func (cr *CrawlerRouter) InitCrawlerRouter(Router *gin.RouterGroup) {
 		crawlerRouter.GET("/videos", crawler.Crawler.GetVideos)
 		crawlerRouter.GET("/videos/:video_id", crawler.Crawler.GetVideo)
 		crawlerRouter.PATCH("/videos/:video_id/preview", crawler.Crawler.MarkVideoAsReviewed)
+		crawlerRouter.PUT("/videos/:video_id/approved", crawler.Crawler.MarkVideoAsApproved)
 	}
 }

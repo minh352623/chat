@@ -97,6 +97,44 @@ func (c *CrawlerController) MarkVideoAsReviewed(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusOK, result)
 }
 
+// MarkVideoAsApproved godoc
+// @Summary Mark video as approved
+// @Description Mark a video as approved in the crawler system
+// @Tags Admin - Crawler
+// @Accept json
+// @Produce json
+// @Param video_id path int true "Video ID"
+// @Param request body model.MarkVideoApprovedRequest true "Mark approval request"
+// @Success 200 {object} model.MarkVideoApprovedResponse
+// @Failure 400 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /crawler/videos/{video_id}/approved [put]
+func (c *CrawlerController) MarkVideoAsApproved(ctx *gin.Context) {
+	// Get video ID from path parameter
+	videoIDStr := ctx.Param("video_id")
+	var videoID int
+	if _, err := fmt.Sscanf(videoIDStr, "%d", &videoID); err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, "Invalid video ID")
+		return
+	}
+
+	// Bind and validate request body
+	var req model.MarkVideoApprovedRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	// Call service to mark video as approved
+	result, err := crawler.CrawlerService().MarkVideoAsApproved(ctx, videoID, req)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InternalServerError, "Failed to mark video as approved: "+err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, result)
+}
+
 // GetVideo godoc
 // @Summary Get video detailed information
 // @Description Fetch detailed information for a specific video from the crawler API
