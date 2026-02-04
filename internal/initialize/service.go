@@ -141,7 +141,12 @@ func InitServiceInterface() {
 		global.Logger.Error("Failed to start reel schedule cronjob", zap.Error(err))
 	}
 
-	reels.InitReelService(reelImpl.NewReelInfoServiceImpl(reelRepo, peerTubeRepo, reelsMapper), reelImpl.NewReelHandlerServiceImpl(reelRepo, peerTubeRepo, reelsMapper), reelImpl.NewReelCacheService(redis.RedisService()), reelNotificationService, reelScheduleService, reelImpl.NewReelDashboardInfoServiceImpl(reelRepo, peerTubeRepo, reelsMapper), reelImpl.NewReelDashboardHandlerServiceImpl(reelRepo, peerTubeRepo, reelsMapper))
+	iReelInfoService := reelImpl.NewReelInfoServiceImpl(reelRepo, peerTubeRepo, reelsMapper)
+	iReelHandlerService := reelImpl.NewReelHandlerServiceImpl(reelRepo, peerTubeRepo, reelsMapper)
+	iReelCacheService := reelImpl.NewReelCacheService(redis.RedisService())
+	iReelDashboardService := reelImpl.NewReelDashboardInfoServiceImpl(reelRepo, peerTubeRepo, reelsMapper)
+	iReelDashboardHandler := reelImpl.NewReelDashboardHandlerServiceImpl(reelRepo, peerTubeRepo, reelsMapper)
+	reels.InitReelService(iReelInfoService, iReelHandlerService, iReelCacheService, reelNotificationService, reelScheduleService, iReelDashboardService, iReelDashboardHandler)
 
 	// Initialize Video Report Service
 	videoReportRepo := repo.NewVideoReportRepository(db)
@@ -165,7 +170,7 @@ func InitServiceInterface() {
 
 	// Initialize playlist service
 	playlistRepo := repo.NewPlaylistRepository(db)
-	playlists.InitPlaylistService(playlistImpl.NewPlaylistImplService(playlistRepo, user.UserService(), playlistMapper))
+	playlists.InitPlaylistService(playlistImpl.NewPlaylistImplService(playlistRepo, user.UserService(), playlistMapper, slog.Default()))
 
 	chat.InitGroupChatService(impl.NewGroupChatServiceImpl(chatRoomRepo, chatRoomUserRepo, chatRoomInviteRepo, global.Config.Service.GatewayUrl))
 

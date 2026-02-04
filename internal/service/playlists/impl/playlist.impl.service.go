@@ -10,10 +10,13 @@ import (
 	"ecom/internal/service/application/types"
 	"ecom/internal/service/playlists"
 	"ecom/internal/service/r2"
+	"ecom/internal/service/r2/dtos"
 	"ecom/internal/service/reels"
 	"ecom/internal/service/user"
 	"ecom/pkg/pagination"
+	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"sync"
 	"time"
@@ -22,56 +25,122 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"go.uber.org/zap"
+	"golang.org/x/sync/errgroup"
+)
+
+const (
+	// Default pagination values
+	DefaultPage          = 1
+	DefaultPageSize      = 10
+	DefaultLimit         = 20
+	DefaultVideoPageSize = 20
+
+	// Sort orders
+	SortOrderDESC = -1
+	SortOrderASC  = 1
+
+	// File extensions
+	JPGExtension  = ".jpg"
+	PNGExtension  = ".png"
+	WEBPExtension = ".webp"
+
+	// Image MIME types
+	JPEGPrefix = "image/jpeg"
+	PNGPrefix  = "image/png"
+	WEBPPrefix = "image/webp"
+
+	// Thumbnail patterns
+	ThumbnailKeyPattern = "playlist-thumbnail-%s-%d"
+	ThumbnailDirPattern = "playlist-thumbnails-%s"
+
+	// MongoDB field names
+	FieldName        = "name"
+	FieldDescription = "description"
+	FieldThumbnail   = "thumbnail"
+	FieldVideoCount  = "video_count"
+	FieldUpdatedBy   = "updated_by"
+	FieldCreatedAt   = "created_at"
+	FieldUpdatedAt   = "updated_at"
+	FieldPosition    = "position"
+	FieldTotalViews  = "total_views"
+	FieldTotalLikes  = "total_likes"
+	FieldStatus      = "status"
+	FieldVisibility  = "visibility"
+	FieldCreatedBy   = "created_by"
 )
 
 type playlistImplService struct {
 	playlistRepo   repo.IPlaylistRepository
 	userService    user.IUserService
 	playlistMapper mapper.IPlaylistMapper
+	logger         *slog.Logger
 }
 
-func NewPlaylistImplService(playlistRepo repo.IPlaylistRepository, userService user.IUserService, playlistMapper mapper.IPlaylistMapper) playlists.IPlaylistService {
+func NewPlaylistImplService(
+	playlistRepo repo.IPlaylistRepository,
+	userService user.IUserService,
+	playlistMapper mapper.IPlaylistMapper,
+	logger *slog.Logger,
+) playlists.IPlaylistService {
 	return &playlistImplService{
 		playlistRepo:   playlistRepo,
 		userService:    userService,
 		playlistMapper: playlistMapper,
+		logger:         logger,
 	}
 }
 
-func (s *playlistImplService) MergePlaylists(ctx context.Context, userID string, playlistID string) (*model.PlaylistWithVideos, error) {
-	var (
-		wg           sync.WaitGroup
-		appsInfo     []types.ApplicationDto
-		playlistData *model.PlaylistWithVideos
-		err          error
-	)
-
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
-		_, appsInfo, err = application.ApplicationInfo().GetApplicationInfo(ctx, &types.GetAcademicYearWithPaginationParams{})
-		if err != nil {
-			return
-		}
-	}()
-	go func() {
-		defer wg.Done()
-		playlistData, err = playlists.PlaylistService().GetPlaylistVideosDetail(ctx, playlistID, userID)
-		if err != nil {
-			return
-		}
-	}()
-	wg.Wait()
-
-	if err != nil {
-		return nil, err
+func (ps *playlistImplService) MergePlaylists(ctx context.Context, userID string, playlistID string) (*model.PlaylistWithVideos, error) {
+	// Guard clause: validate input
+	if userID == "" {
+		return nil, fmt.Errorf("user ID cannot be empty")
+	}
+	if playlistID == "" {
+		return nil, fmt.Errorf("playlist ID cannot be empty")
 	}
 
+	// Use errgroup for concurrent operations
+	g, gCtx := errgroup.WithContext(ctx)
+
 	var (
-		platforms      []string
-		mergePlatforms []string
-		reelIds        []string
+		appsInfo     []types.ApplicationDto
+		playlistData *model.PlaylistWithVideos
 	)
+
+	g.Go(func() error {
+		defer func() {
+			if r := recover(); r != nil {
+				ps.logger.Error("panic in getting application info", "error", r)
+			}
+		}()
+		var err error
+		_, appsInfo, err = application.ApplicationInfo().GetApplicationInfo(gCtx, &types.GetAcademicYearWithPaginationParams{})
+		if err != nil {
+			return fmt.Errorf("failed to get application info: %w", err)
+		}
+		return nil
+	})
+
+	g.Go(func() error {
+		defer func() {
+			if r := recover(); r != nil {
+				ps.logger.Error("panic in getting playlist videos detail", "error", r)
+			}
+		}()
+		var err error
+		playlistData, err = playlists.PlaylistService().GetPlaylistVideosDetail(gCtx, playlistID, userID)
+		if err != nil {
+			return fmt.Errorf("failed to get playlist videos detail: %w", err)
+		}
+		return nil
+	})
+
+	if err := g.Wait(); err != nil {
+		return nil, fmt.Errorf("failed to fetch playlist data: %w", err)
+	}
+
+	platforms := make([]string, 0, len(playlistData.Videos))
+	reelIds := make([]string, 0, len(playlistData.Videos))
 
 	for _, videoData := range playlistData.Videos {
 		reelIds = append(reelIds, videoData.VideoID)
@@ -80,12 +149,12 @@ func (s *playlistImplService) MergePlaylists(ctx context.Context, userID string,
 		}
 	}
 
+	var mergePlatforms []string
 	if len(platforms) > 0 {
 		mergePlatforms = reels.ReelHandlerService().GetApiKeyFromReelTags(appsInfo, platforms)
 	}
 
-	mappedAppsInfo := make(map[string]string)
-
+	mappedAppsInfo := make(map[string]string, len(appsInfo))
 	for _, appInfo := range appsInfo {
 		if _, ok := mappedAppsInfo[appInfo.Slug]; !ok {
 			mappedAppsInfo[appInfo.Slug] = appInfo.Slug
@@ -93,12 +162,12 @@ func (s *playlistImplService) MergePlaylists(ctx context.Context, userID string,
 	}
 
 	if len(mergePlatforms) > 0 {
-		err = reels.ReelDashboardHandlerService().MergeReelPlatformsByIDs(ctx, reelIds, mergePlatforms)
+		err := reels.ReelDashboardHandlerService().MergeReelPlatformsByIDs(ctx, reelIds, mergePlatforms)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("failed to merge reel platforms: %w", err)
 		}
 
-		for idx, _ := range playlistData.Videos {
+		for idx := range playlistData.Videos {
 			playlistData.Videos[idx].Video.Platforms = mergePlatforms
 		}
 	}
@@ -107,233 +176,300 @@ func (s *playlistImplService) MergePlaylists(ctx context.Context, userID string,
 }
 
 // CreatePlaylist creates a new playlist
-func (s *playlistImplService) CreatePlaylist(ctx context.Context, userID string, args model.CreatePlaylistArgs) (*model.PlaylistResponse, error) {
+func (ps *playlistImplService) CreatePlaylist(ctx context.Context, userID string, args model.CreatePlaylistArgs) (*model.PlaylistResponse, error) {
+	// Guard clause: validate input
+	if userID == "" {
+		return nil, fmt.Errorf("user ID cannot be empty")
+	}
+	if args.Name == "" {
+		return nil, fmt.Errorf("playlist name cannot be empty")
+	}
+
 	playlist := model.Playlist{
 		Name:        args.Name,
 		Description: args.Description,
 		CreatedBy:   userID,
 		Status:      model.PlaylistStatusActive,
 		Visibility:  model.PlaylistVisibilityPublic,
+		ID:          bson.NewObjectID(),
 	}
 
-	var (
-		wg          sync.WaitGroup
-		mu          sync.Mutex
-		listReels   []model.ReelResponse
-		validateErr error
-	)
+	// Use errgroup for concurrent video validation
+	g, gCtx := errgroup.WithContext(ctx)
+	listReels := make([]model.ReelResponse, 0, len(args.VideoIDs))
+	mu := sync.Mutex{}
 
-	for _, videoID := range args.VideoIDs {
-		wg.Add(1)
-		go func(vid string) {
-			defer wg.Done()
-			reelResponse, err := s.ValidateVideoForPlaylist(ctx, vid)
+	for i, videoID := range args.VideoIDs {
+		vidID := videoID // Create local copy for goroutine
+		idx := i
+		g.Go(func() error {
+			defer func() {
+				if r := recover(); r != nil {
+					ps.logger.Error("panic in video validation", "videoID", vidID, "error", r)
+				}
+			}()
+			reelResponse, err := ps.ValidateVideoForPlaylist(gCtx, vidID)
 			if err != nil {
-				mu.Lock()
-				validateErr = err
-				mu.Unlock()
-				return
+				return fmt.Errorf("failed to validate video %s: %w", vidID, err)
 			}
 			mu.Lock()
-			listReels = append(listReels, *reelResponse)
+			listReels[idx] = *reelResponse
 			mu.Unlock()
-		}(videoID)
+			return nil
+		})
 	}
-	wg.Wait()
 
-	if validateErr != nil {
-		global.Logger.Error("failed to validate video for playlist", zap.Error(validateErr))
-		return nil, validateErr
+	if err := g.Wait(); err != nil {
+		ps.logger.Error("failed to validate videos for playlist", "userID", userID, "error", err)
+		return nil, fmt.Errorf("video validation failed: %w", err)
 	}
 
 	playlist.VideoCount = len(listReels)
-	createdPlaylist, err := s.playlistRepo.CreatePlaylist(ctx, playlist)
+
+	// Handle thumbnail upload
+	uploadResponses, err := ps.handleThumbnailUpload(ctx, playlist.ID.Hex(), args.Thumbnail)
+
+	if err != nil || uploadResponses == nil || len(*uploadResponses) == 0 {
+		ps.logger.Error("failed to handle thumbnail upload", "playlistID", playlist.ID.Hex(), "error", err)
+		return nil, fmt.Errorf("failed to handle thumbnail upload: %w", err)
+	}
+
+	if args.Thumbnail != "" {
+		playlist.Thumbnail = (*uploadResponses)[0].Url
+	} else {
+		playlist.Thumbnail = listReels[0].Thumbnail.URL
+	}
+
+	createdPlaylist, err := ps.playlistRepo.CreatePlaylist(ctx, playlist)
 	if err != nil {
-		global.Logger.Error("failed to create playlist", zap.Error(err))
-		return nil, err
+		ps.logger.Error("failed to create playlist", "userID", userID, "error", err)
+		return nil, fmt.Errorf("failed to create playlist: %w", err)
 	}
 
-	// Upload thumbnail to R2 if provided as base64
-	if args.Thumbnail != "" && strings.HasPrefix(args.Thumbnail, "data:image/") {
-		thumbnailKey := fmt.Sprintf("playlist-thumbnail-%s-%d", createdPlaylist.ID.Hex(), time.Now().Unix())
-
-		fileExtension := ".jpg"
-		if strings.Contains(args.Thumbnail, "image/png") {
-			fileExtension = ".png"
-		} else if strings.Contains(args.Thumbnail, "image/webp") {
-			fileExtension = ".webp"
-		}
-
-		thumbnailKey += fileExtension
-
-		imageDto := model.ImageDto{
-			Key:    thumbnailKey,
-			Base64: args.Thumbnail,
-		}
-
-		_, uploadResponses, err := r2.R2Service().UploadFileBase64(ctx, fmt.Sprintf("playlist-thumbnails-%s", createdPlaylist.ID.Hex()), []model.ImageDto{imageDto})
-		if err != nil {
-		} else if len(uploadResponses) > 0 {
-			_ = s.playlistRepo.UpdatePlaylist(ctx, createdPlaylist.ID.Hex(), bson.M{"thumbnail": uploadResponses[0].Url})
-			createdPlaylist.Thumbnail = uploadResponses[0].Url
-		}
-	} else if args.Thumbnail != "" {
-		_ = s.playlistRepo.UpdatePlaylist(ctx, createdPlaylist.ID.Hex(), bson.M{"thumbnail": args.Thumbnail})
-		createdPlaylist.Thumbnail = args.Thumbnail
-	}
-
-	_, err = s.BatchAddVideosToNewPlaylist(ctx, createdPlaylist.ID.Hex(), userID, listReels)
+	_, err = ps.BatchAddVideosToNewPlaylist(ctx, createdPlaylist.ID.Hex(), userID, listReels)
 	if err != nil {
-		global.Logger.Error("failed to batch add videos to new playlist", zap.Error(err))
-		s.DeletePlaylist(ctx, createdPlaylist.ID.Hex(), userID)
-		return nil, err
+		ps.logger.Error("failed to batch add videos to new playlist", "playlistID", createdPlaylist.ID.Hex(), "error", err)
+		if deleteErr := ps.DeletePlaylist(ctx, createdPlaylist.ID.Hex(), userID); deleteErr != nil {
+			ps.logger.Error("failed to cleanup playlist after video addition failure", "playlistID", createdPlaylist.ID.Hex(), "error", deleteErr)
+		}
+		return nil, fmt.Errorf("failed to add videos to playlist: %w", err)
 	}
 
-	return s.playlistMapper.BuildPlaylistResponse(ctx, createdPlaylist, userID, "", s.userService)
+	return ps.playlistMapper.BuildPlaylistResponse(ctx, createdPlaylist, userID, "", ps.userService)
 }
 
 // GetPlaylistByID retrieves a playlist by ID
-func (s *playlistImplService) GetPlaylistByID(ctx context.Context, playlistID string, userID *string, apiKey string) (*model.PlaylistResponse, error) {
-	playlist, err := s.playlistRepo.GetPlaylistByID(ctx, playlistID)
+func (ps *playlistImplService) GetPlaylistByID(ctx context.Context, playlistID string, userID *string, apiKey string) (*model.PlaylistResponse, error) {
+	// Guard clause: validate input
+	if playlistID == "" {
+		return nil, fmt.Errorf("playlist ID cannot be empty")
+	}
+
+	playlist, err := ps.playlistRepo.GetPlaylistByID(ctx, playlistID)
 	if err != nil {
-		return nil, err
+		if errors.Is(mongo.ErrNoDocuments, err) {
+			return nil, fmt.Errorf("playlist not found")
+		}
+		ps.logger.Error("failed to get playlist by ID", "playlistID", playlistID, "error", err)
+		return nil, fmt.Errorf("failed to get playlist: %w", err)
 	}
 
-	if !s.canAccessPlaylist(&playlist, userID) {
-		return nil, mongo.ErrNoDocuments
+	if !ps.canAccessPlaylist(&playlist, userID) {
+		return nil, fmt.Errorf("access denied to playlist")
 	}
 
-	return s.playlistMapper.BuildPlaylistResponse(ctx, playlist, *userID, apiKey, s.userService)
+	userIDStr := ""
+	if userID != nil {
+		userIDStr = *userID
+	}
+
+	return ps.playlistMapper.BuildPlaylistResponse(ctx, playlist, userIDStr, apiKey, ps.userService)
+}
+
+// Helper method to handle thumbnail upload
+func (ps *playlistImplService) handleThumbnailUpload(ctx context.Context, playlistID string, thumbnail string) (*[]dtos.UploadResponse, error) {
+	if thumbnail == "" {
+		return nil, fmt.Errorf("thumbnail cannot be empty")
+	}
+
+	if !strings.HasPrefix(thumbnail, "data:image/") {
+		return nil, fmt.Errorf("invalid thumbnail format")
+	}
+
+	// Handle base64 image upload
+	thumbnailKey := fmt.Sprintf(ThumbnailKeyPattern, playlistID, time.Now().Unix())
+
+	fileExtension := JPGExtension
+	switch {
+	case strings.Contains(thumbnail, PNGPrefix):
+		fileExtension = PNGExtension
+	case strings.Contains(thumbnail, WEBPPrefix):
+		fileExtension = WEBPExtension
+	}
+
+	thumbnailKey += fileExtension
+
+	imageDto := model.ImageDto{
+		Key:    thumbnailKey,
+		Base64: thumbnail,
+	}
+
+	_, uploadResponses, err := r2.R2Service().UploadFileBase64(ctx, fmt.Sprintf(ThumbnailDirPattern, playlistID), []model.ImageDto{imageDto})
+	if err != nil {
+		return nil, fmt.Errorf("failed to upload thumbnail: %w", err)
+	}
+
+	if len(uploadResponses) > 0 {
+		update := bson.M{FieldThumbnail: uploadResponses[0].Url}
+		if updateErr := ps.playlistRepo.UpdatePlaylist(ctx, playlistID, update); updateErr != nil {
+			return nil, fmt.Errorf("failed to update playlist with thumbnail URL: %w", updateErr)
+		}
+	}
+
+	return &uploadResponses, nil
 }
 
 // UpdatePlaylist updates a playlist
-func (s *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID string, userID string, args model.UpdatePlaylistArgs) (*model.PlaylistWithVideos, error) {
-	playlist, err := s.playlistRepo.GetPlaylistByID(ctx, playlistID)
+func (ps *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID string, userID string, args model.UpdatePlaylistArgs) (*model.PlaylistWithVideos, error) {
+	// Guard clause: validate input
+	if playlistID == "" {
+		return nil, fmt.Errorf("playlist ID cannot be empty")
+	}
+	if userID == "" {
+		return nil, fmt.Errorf("user ID cannot be empty")
+	}
+
+	playlist, err := ps.playlistRepo.GetPlaylistByID(ctx, playlistID)
 	if err != nil {
-		return nil, err
+		if errors.Is(mongo.ErrNoDocuments, err) {
+			return nil, fmt.Errorf("playlist not found")
+		}
+		ps.logger.Error("failed to get playlist by ID", "playlistID", playlistID, "error", err)
+		return nil, fmt.Errorf("failed to get playlist: %w", err)
 	}
 
 	if playlist.CreatedBy != userID {
-		return nil, mongo.ErrNoDocuments
+		return nil, fmt.Errorf("access denied: only playlist owner can update")
 	}
 
 	listReels := make([]model.ReelResponse, len(args.VideoIDs))
 	if len(args.VideoIDs) > 0 {
-		var (
-			wg          sync.WaitGroup
-			mu          sync.Mutex
-			validateErr error
-		)
+		g, gCtx := errgroup.WithContext(ctx)
+		mu := sync.Mutex{}
 
 		for idx, videoID := range args.VideoIDs {
-			wg.Add(1)
-			go func(vid string, idx int) {
-				defer wg.Done()
-				reelResponse, err := s.ValidateVideoForPlaylist(ctx, vid)
+			videoID := videoID // Create local copy for goroutine
+			idx := idx         // Create local copy for goroutine
+			g.Go(func() error {
+				defer func() {
+					if r := recover(); r != nil {
+						ps.logger.Error("panic in video validation during update", "videoID", videoID, "error", r)
+					}
+				}()
+				reelResponse, err := ps.ValidateVideoForPlaylist(gCtx, videoID)
 				if err != nil {
-					mu.Lock()
-					validateErr = err
-					mu.Unlock()
-					return
+					return fmt.Errorf("failed to validate video %s: %w", videoID, err)
 				}
 				mu.Lock()
 				listReels[idx] = *reelResponse
 				mu.Unlock()
-			}(videoID, idx)
-		}
-		wg.Wait()
-
-		if validateErr != nil {
-			return nil, validateErr
+				return nil
+			})
 		}
 
-		_, err = s.playlistRepo.UpdatePlaylistData(ctx, playlistID, listReels, userID)
+		if err := g.Wait(); err != nil {
+			ps.logger.Error("failed to validate videos for playlist update", "playlistID", playlistID, "error", err)
+			return nil, fmt.Errorf("video validation failed: %w", err)
+		}
+
+		_, err = ps.playlistRepo.UpdatePlaylistData(ctx, playlistID, listReels, userID)
 		if err != nil {
-			return nil, err
+			ps.logger.Error("failed to update playlist data", "playlistID", playlistID, "error", err)
+			return nil, fmt.Errorf("failed to update playlist data: %w", err)
 		}
 	}
 
+	// Build update document
 	update := bson.M{}
 	if args.Name != nil {
-		update["name"] = *args.Name
+		update[FieldName] = *args.Name
 	}
 	if args.Description != nil {
-		update["description"] = *args.Description
+		update[FieldDescription] = *args.Description
 	}
 	if args.Thumbnail != nil {
-		if strings.HasPrefix(*args.Thumbnail, "data:image/") {
-			thumbnailKey := fmt.Sprintf("playlist-thumbnail-%s-%d", playlistID, time.Now().Unix())
+		uploadResponses, err := ps.handleThumbnailUpload(ctx, playlistID, *args.Thumbnail)
 
-			base64Data := *args.Thumbnail
-
-			fileExtension := ".jpg"
-			if strings.Contains(*args.Thumbnail, "image/png") {
-				fileExtension = ".png"
-			} else if strings.Contains(*args.Thumbnail, "image/webp") {
-				fileExtension = ".webp"
-			}
-
-			thumbnailKey += fileExtension
-
-			imageDto := model.ImageDto{
-				Key:    thumbnailKey,
-				Base64: base64Data,
-			}
-
-			_, uploadResponses, err := r2.R2Service().UploadFileBase64(ctx, fmt.Sprintf("playlist-thumbnails-%s", playlistID), []model.ImageDto{imageDto})
-			if err != nil {
-				return nil, fmt.Errorf("failed to upload thumbnail to R2: %w", err)
-			}
-
-			if len(uploadResponses) > 0 {
-				update["thumbnail"] = uploadResponses[0].Url
-			}
-		} else {
-			return nil, fmt.Errorf("thumbnail is invalid base64")
+		if err != nil || uploadResponses == nil || len(*uploadResponses) == 0 {
+			ps.logger.Error("failed to handle thumbnail upload during update", "playlistID", playlistID, "error", err)
+			return nil, fmt.Errorf("failed to handle thumbnail: %w", err)
 		}
+
+		update[FieldThumbnail] = (*uploadResponses)[0].Url
 	}
 
-	update["video_count"] = len(listReels)
-	update["updated_by"] = userID
+	update[FieldVideoCount] = len(listReels)
+	update[FieldUpdatedBy] = userID
 
-	err = s.playlistRepo.UpdatePlaylist(ctx, playlistID, update)
+	err = ps.playlistRepo.UpdatePlaylist(ctx, playlistID, update)
 	if err != nil {
-		return nil, err
+		ps.logger.Error("failed to update playlist", "playlistID", playlistID, "error", err)
+		return nil, fmt.Errorf("failed to update playlist: %w", err)
 	}
 
 	if args.IsMergedPlatforms != nil && *args.IsMergedPlatforms {
-		_, err = s.MergePlaylists(ctx, userID, playlistID)
+		_, err = ps.MergePlaylists(ctx, userID, playlistID)
 		if err != nil {
-			return nil, err
+			ps.logger.Error("failed to merge platforms", "playlistID", playlistID, "error", err)
+			return nil, fmt.Errorf("failed to merge platforms: %w", err)
 		}
 	}
 
-	updatedPlaylist, err := s.GetPlaylistVideosDetail(ctx, playlistID, userID)
+	updatedPlaylist, err := ps.GetPlaylistVideosDetail(ctx, playlistID, userID)
 	if err != nil {
-		return nil, err
+		ps.logger.Error("failed to get updated playlist details", "playlistID", playlistID, "error", err)
+		return nil, fmt.Errorf("failed to get updated playlist details: %w", err)
 	}
 
 	return updatedPlaylist, nil
 }
 
 // DeletePlaylist deletes a playlist
-func (s *playlistImplService) DeletePlaylist(ctx context.Context, playlistID string, userID string) error {
-	playlist, err := s.playlistRepo.GetPlaylistByID(ctx, playlistID)
+func (ps *playlistImplService) DeletePlaylist(ctx context.Context, playlistID string, userID string) error {
+	// Guard clause: validate input
+	if playlistID == "" {
+		return fmt.Errorf("playlist ID cannot be empty")
+	}
+	if userID == "" {
+		return fmt.Errorf("user ID cannot be empty")
+	}
+
+	playlist, err := ps.playlistRepo.GetPlaylistByID(ctx, playlistID)
 	if err != nil {
-		return err
+		if err == mongo.ErrNoDocuments {
+			return fmt.Errorf("playlist not found")
+		}
+		ps.logger.Error("failed to get playlist by ID", "playlistID", playlistID, "error", err)
+		return fmt.Errorf("failed to get playlist: %w", err)
 	}
 
 	if playlist.CreatedBy != userID {
-		return mongo.ErrNoDocuments
+		return fmt.Errorf("access denied: only playlist owner can delete")
 	}
 
-	return s.playlistRepo.DeletePlaylist(ctx, playlistID)
+	err = ps.playlistRepo.DeletePlaylist(ctx, playlistID)
+	if err != nil {
+		ps.logger.Error("failed to delete playlist", "playlistID", playlistID, "error", err)
+		return fmt.Errorf("failed to delete playlist: %w", err)
+	}
+
+	return nil
 }
 
 // GetPlaylistsWithPagination gets playlists with pagination
-func (s *playlistImplService) GetPlaylistsWithPagination(ctx context.Context, params model.PlaylistPaginationParams, userID *string, apiKey string) (*model.PlaylistPaginationResponse, error) {
-	page := 1
-	pageSize := 10
+func (ps *playlistImplService) GetPlaylistsWithPagination(ctx context.Context, params model.PlaylistPaginationParams, userID *string, apiKey string) (*model.PlaylistPaginationResponse, error) {
+	page := DefaultPage
+	pageSize := DefaultPageSize
 	if params.Page != nil {
 		page = *params.Page
 	}
@@ -341,11 +477,12 @@ func (s *playlistImplService) GetPlaylistsWithPagination(ctx context.Context, pa
 		pageSize = *params.PageSize
 	}
 
-	filter := s.buildPlaylistFilter(params, userID)
+	filter := ps.buildPlaylistFilter(params, userID)
 
-	total, err := s.playlistRepo.CountPlaylists(ctx, filter)
+	total, err := ps.playlistRepo.CountPlaylists(ctx, filter)
 	if err != nil {
-		return nil, err
+		ps.logger.Error("failed to count playlists", "error", err)
+		return nil, fmt.Errorf("failed to count playlists: %w", err)
 	}
 
 	opts := options.Find().
@@ -353,22 +490,23 @@ func (s *playlistImplService) GetPlaylistsWithPagination(ctx context.Context, pa
 		SetLimit(int64(pageSize))
 
 	if params.Sort != nil && *params.Sort != "" {
-		sortOrder := -1 // Default DESC
-		opts.SetSort(bson.M{*params.Sort: sortOrder})
+		opts.SetSort(bson.M{*params.Sort: SortOrderDESC})
 	} else {
-		opts.SetSort(bson.M{"created_at": -1})
+		opts.SetSort(bson.M{FieldCreatedAt: SortOrderDESC})
 	}
 
-	playlists, err := s.playlistRepo.FindPlaylistsWithPagination(ctx, filter, opts)
+	playlistsData, err := ps.playlistRepo.FindPlaylistsWithPagination(ctx, filter, opts)
 	if err != nil {
-		return nil, err
+		ps.logger.Error("failed to find playlists with pagination", "error", err)
+		return nil, fmt.Errorf("failed to find playlists: %w", err)
 	}
 
-	// Build response
-	var playlistResponses []model.PlaylistResponse
-	for _, playlist := range playlists {
-		response, err := s.playlistMapper.BuildPlaylistResponse(ctx, playlist, "", apiKey, s.userService)
+	// Build response with pre-allocation
+	playlistResponses := make([]model.PlaylistResponse, 0, len(playlistsData))
+	for _, playlist := range playlistsData {
+		response, err := ps.playlistMapper.BuildPlaylistResponse(ctx, playlist, "", apiKey, ps.userService)
 		if err != nil {
+			ps.logger.Error("failed to build playlist response", "playlistID", playlist.ID.Hex(), "error", err)
 			continue
 		}
 		playlistResponses = append(playlistResponses, *response)
@@ -661,21 +799,16 @@ func (s *playlistImplService) GetPlaylistVideosDetail(ctx context.Context, playl
 
 func (s *playlistImplService) BatchAddVideosToNewPlaylist(ctx context.Context, playlistID string, userID string, listReels []model.ReelResponse) ([]model.PlaylistVideoResponse, error) {
 	var (
-		wg           sync.WaitGroup
 		playlistInfo model.Playlist
 		err          error
 	)
 	global.Logger.Info("BatchAddVideosToNewPlaylist request", zap.Any("playlistID", playlistID), zap.Any("userID", userID), zap.Any("listReels", listReels))
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		playlistInfo, err = s.playlistRepo.GetPlaylistByID(ctx, playlistID)
-		if err != nil {
-			global.Logger.Error("failed to get playlist by id", zap.Error(err))
-			return
-		}
-	}()
-	wg.Wait()
+
+	playlistInfo, err = s.playlistRepo.GetPlaylistByID(ctx, playlistID)
+	if err != nil {
+		global.Logger.Error("failed to get playlist by id", zap.Error(err))
+		return []model.PlaylistVideoResponse{}, fmt.Errorf("failed to get playlist by id: %w", err)
+	}
 
 	if playlistInfo.CreatedBy != userID {
 		return nil, mongo.ErrNoDocuments
@@ -701,43 +834,49 @@ func (s *playlistImplService) BatchAddVideosToNewPlaylist(ctx context.Context, p
 // BatchAddVideosToPlaylist adds multiple videos to a playlist
 func (s *playlistImplService) BatchAddVideosToPlaylist(ctx context.Context, playlistID string, userID string, args model.BatchAddVideosToPlaylistArgs) ([]model.PlaylistVideoResponse, error) {
 	var (
-		wg           sync.WaitGroup
 		mu           sync.Mutex
-		listReels    []model.ReelResponse
 		playlistInfo model.Playlist
-		playlistErr  error
 	)
 
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
-		info, err := s.playlistRepo.GetPlaylistByID(ctx, playlistID)
+	listReels := make([]model.ReelResponse, len(args.VideoIDs))
+
+	g, gCtx := errgroup.WithContext(ctx)
+	for i, videoID := range args.VideoIDs {
+		vidID := videoID
+		idx := i
+		g.Go(func() error {
+			defer func() {
+				if r := recover(); r != nil {
+					s.logger.Error("panic in video validation", "videoID", vidID, "error", r)
+				}
+			}()
+			reelResponse, err := s.ValidateVideoForPlaylist(gCtx, vidID)
+			if err != nil {
+				return fmt.Errorf("failed to validate video %s: %w", videoID, err)
+			}
+			mu.Lock()
+			listReels[idx] = *reelResponse
+			mu.Unlock()
+			return nil
+		})
+	}
+	g.Go(func() error {
+		defer func() {
+			if r := recover(); r != nil {
+				s.logger.Error("panic in getting playlist videos detail", "error", r)
+			}
+		}()
+		var err error
+		info, err := s.playlistRepo.GetPlaylistByID(gCtx, playlistID)
 		if err != nil {
-			global.Logger.Error("failed to get playlist by id", zap.Error(err))
-			playlistErr = err
-			return
+			return fmt.Errorf("failed to get playlist by id %w", err)
 		}
 		playlistInfo = info
-	}()
-	go func() {
-		defer wg.Done()
-		for _, videoID := range args.VideoIDs {
-			reelResponse, err := s.ValidateVideoForPlaylist(ctx, videoID)
-			if err == nil {
-				mu.Lock()
-				listReels = append(listReels, *reelResponse)
-				mu.Unlock()
-			} else {
-				global.Logger.Error("failed to validate video for playlist", zap.Error(err))
-			}
-		}
-	}()
-	wg.Wait()
+		return nil
+	})
 
-	// Check for playlist fetch error
-	if playlistErr != nil {
-		global.Logger.Error("failed to get playlist by id", zap.Error(playlistErr))
-		return nil, playlistErr
+	if err := g.Wait(); err != nil {
+		return nil, fmt.Errorf("failed to fetch playlist data: %w", err)
 	}
 
 	// Check ownership
@@ -745,7 +884,6 @@ func (s *playlistImplService) BatchAddVideosToPlaylist(ctx context.Context, play
 		return nil, mongo.ErrNoDocuments
 	}
 
-	// If no valid videos found, return empty slice
 	if len(listReels) == 0 {
 		return []model.PlaylistVideoResponse{}, nil
 	}
@@ -823,20 +961,32 @@ func (s *playlistImplService) IncrementPlaylistLikes(ctx context.Context, playli
 }
 
 // GetPlaylistsByVideoID gets all playlists that contain a specific video
-func (s *playlistImplService) GetPlaylistsByVideoID(ctx context.Context, videoID string, userID *string, apiKey string) ([]model.PlaylistResponse, error) {
-	playlistsData, err := s.playlistRepo.GetPlaylistsByVideoID(ctx, videoID)
-	if err != nil {
-		return nil, err
+func (ps *playlistImplService) GetPlaylistsByVideoID(ctx context.Context, videoID string, userID *string, apiKey string) ([]model.PlaylistResponse, error) {
+	// Guard clause: validate input
+	if videoID == "" {
+		return nil, fmt.Errorf("video ID cannot be empty")
 	}
 
-	var responses []model.PlaylistResponse
+	playlistsData, err := ps.playlistRepo.GetPlaylistsByVideoID(ctx, videoID)
+	if err != nil {
+		ps.logger.Error("failed to get playlists by video ID", "videoID", videoID, "error", err)
+		return nil, fmt.Errorf("failed to get playlists by video ID: %w", err)
+	}
+
+	responses := make([]model.PlaylistResponse, 0, len(playlistsData))
 	for _, playlist := range playlistsData {
-		if !s.canAccessPlaylist(&playlist, userID) {
+		if !ps.canAccessPlaylist(&playlist, userID) {
 			continue
 		}
 
-		response, err := s.playlistMapper.BuildPlaylistResponse(ctx, playlist, *userID, apiKey, s.userService)
+		userIDStr := ""
+		if userID != nil {
+			userIDStr = *userID
+		}
+
+		response, err := ps.playlistMapper.BuildPlaylistResponse(ctx, playlist, userIDStr, apiKey, ps.userService)
 		if err != nil {
+			ps.logger.Error("failed to build playlist response", "playlistID", playlist.ID.Hex(), "error", err)
 			continue
 		}
 		responses = append(responses, *response)
@@ -846,11 +996,17 @@ func (s *playlistImplService) GetPlaylistsByVideoID(ctx context.Context, videoID
 }
 
 // ValidateVideoForPlaylist validates if a video can be added to a playlist
-func (s *playlistImplService) ValidateVideoForPlaylist(ctx context.Context, videoID string) (*model.ReelResponse, error) {
+func (ps *playlistImplService) ValidateVideoForPlaylist(ctx context.Context, videoID string) (*model.ReelResponse, error) {
+	// Guard clause: validate input
+	if videoID == "" {
+		return nil, fmt.Errorf("video ID cannot be empty")
+	}
+
 	strStatus := string(model.Published)
 	isExists, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, videoID, nil, "", &strStatus)
 	if err != nil {
-		return nil, err
+		ps.logger.Error("failed to get reel for validation", "videoID", videoID, "error", err)
+		return nil, fmt.Errorf("failed to get reel: %w", err)
 	}
 	if isExists.ApprovingStatus != model.ReelApprovingStatusApproved || isExists.Status != model.Published {
 		return nil, fmt.Errorf("reel is not available to add into a playlist")
@@ -860,16 +1016,33 @@ func (s *playlistImplService) ValidateVideoForPlaylist(ctx context.Context, vide
 }
 
 // GetPlaylistVideoByID gets a playlist video by its ID
-func (s *playlistImplService) GetPlaylistVideoByID(ctx context.Context, playlistVideoID string) (*model.PlaylistVideo, error) {
-	return s.playlistRepo.GetPlaylistVideoByID(ctx, playlistVideoID)
+func (ps *playlistImplService) GetPlaylistVideoByID(ctx context.Context, playlistVideoID string) (*model.PlaylistVideo, error) {
+	// Guard clause: validate input
+	if playlistVideoID == "" {
+		return nil, fmt.Errorf("playlist video ID cannot be empty")
+	}
+
+	video, err := ps.playlistRepo.GetPlaylistVideoByID(ctx, playlistVideoID)
+	if err != nil {
+		ps.logger.Error("failed to get playlist video by ID", "playlistVideoID", playlistVideoID, "error", err)
+		return nil, fmt.Errorf("failed to get playlist video: %w", err)
+	}
+
+	return video, nil
 }
 
 // GetReelDetailForDashboard gets reel detail for dashboard (no API key required)
-func (s *playlistImplService) GetReelDetailForDashboard(ctx context.Context, videoID string) (*model.ReelResponse, error) {
+func (ps *playlistImplService) GetReelDetailForDashboard(ctx context.Context, videoID string) (*model.ReelResponse, error) {
+	// Guard clause: validate input
+	if videoID == "" {
+		return nil, fmt.Errorf("video ID cannot be empty")
+	}
+
 	strStatus := string(model.Published)
 	reelDetail, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, videoID, nil, "", &strStatus)
 	if err != nil {
-		return nil, err
+		ps.logger.Error("failed to get reel detail for dashboard", "videoID", videoID, "error", err)
+		return nil, fmt.Errorf("failed to get reel detail: %w", err)
 	}
 
 	if reelDetail.ApprovingStatus != model.ReelApprovingStatusApproved || reelDetail.Status != model.Published {

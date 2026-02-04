@@ -1870,13 +1870,6 @@ func (reel *reelInfoServiceImpl) findReelsByApprovingStatus(ctx context.Context,
 		listReels []model.ReelBaseInfo
 	)
 	switch approvingStatus {
-	case model.ReelApprovingStatusRejected, model.ReelApprovingStatusPending:
-		res, err := reel.reelRepo.FindPendingReelsWithPagination(ctx, filter, opts)
-		if err != nil {
-			return nil, err
-		}
-		listReels = append(listReels, res...)
-		break
 	case model.ReelApprovingStatusScheduled:
 		scheduledReels, err := reel.reelRepo.FindReelSchedules(ctx, filter, opts)
 		if err != nil {
