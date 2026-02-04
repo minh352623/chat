@@ -11,7 +11,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"strings"
 	"time"
 
 	"go.uber.org/zap"
@@ -387,12 +386,6 @@ func (s *CrawlerService) MarkVideoAsApproved(ctx context.Context, videoID int, r
 
 // CountVideos counts all videos with the same filter logic as GetVideos but returns only the count
 func (s *CrawlerService) CountVideos(ctx context.Context, params model.CrawlerVideoParams) (int, error) {
-	pendingCrawlerIDs, err := s.reelRepo.GetUniqueCrawlerIDsFromPendingReels(ctx)
-	if err != nil {
-		global.Logger.Error("Failed to get unique crawler IDs from pending reels", zap.Error(err))
-		pendingCrawlerIDs = []string{}
-	}
-
 	isPreviewed := false
 	if params.IsPreviewed {
 		isPreviewed = true
@@ -401,7 +394,7 @@ func (s *CrawlerService) CountVideos(ctx context.Context, params model.CrawlerVi
 	q := url.Values{}
 
 	q.Set("limit", "1")
-
+	q.Set("approved", fmt.Sprintf("%t", false))
 	filterIdx := 0
 	q.Set(fmt.Sprintf("filter[_and][%d][is_previewed][_eq]", filterIdx), fmt.Sprintf("%t", isPreviewed))
 	filterIdx++
@@ -410,19 +403,12 @@ func (s *CrawlerService) CountVideos(ctx context.Context, params model.CrawlerVi
 		q.Set("search", params.Search)
 	}
 
-	if len(pendingCrawlerIDs) > 0 {
-		q.Set(fmt.Sprintf("filter[_and][%d][video_id][_nin]", filterIdx), strings.Join(pendingCrawlerIDs, ","))
-		filterIdx++
-	}
-
 	requestURL := fmt.Sprintf("%s/api/videos?%s", s.baseURL, q.Encode())
 
 	global.Logger.Info("Counting videos from crawler API",
 		zap.String("url", requestURL),
 		zap.Bool("is_previewed", isPreviewed),
-		zap.String("search", params.Search),
-		zap.Int("excluded_pending_count", len(pendingCrawlerIDs)),
-	)
+		zap.String("search", params.Search))
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, requestURL, nil)
 	if err != nil {
