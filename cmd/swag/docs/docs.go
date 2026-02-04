@@ -13097,6 +13097,16 @@ const docTemplate = `{
                 "total_rejected": {
                     "type": "integer"
                 },
+                "total_reports_pending": {
+                    "description": "Video Report Statistics",
+                    "type": "integer"
+                },
+                "total_reports_rejected": {
+                    "type": "integer"
+                },
+                "total_reports_resolved": {
+                    "type": "integer"
+                },
                 "total_scheduled": {
                     "type": "integer"
                 },

@@ -48,6 +48,9 @@ type IVideoReportRepository interface {
 	UpdateVideoReportStatus(ctx context.Context, reportID bson.ObjectID, status model.ReportStatus) error
 	UpdateMultipleReportsStatus(ctx context.Context, reportIDs []string, status model.ReportStatus) (*model.MarkReportsReviewedResponse, error)
 	UpdateReportStatusByVideoIDs(ctx context.Context, videoIDs []string, status model.ReportStatus) error
+
+	// Statistics
+	CountVideoReportsByStatus(ctx context.Context, status model.ReportStatus, startDate, endDate *time.Time) (int64, error)
 }
 
 type videoReportRepository struct {
@@ -551,4 +554,11 @@ func (r *videoReportRepository) UpdateReportStatusByVideoIDs(ctx context.Context
 		},
 	)
 	return err
+}
+
+// CountVideoReportsByStatus counts video reports by status within a date range
+func (r *videoReportRepository) CountVideoReportsByStatus(ctx context.Context, status model.ReportStatus, startDate, endDate *time.Time) (int64, error) {
+	filter := bson.M{"status": status}
+
+	return r.db.Collection(videoReportCollection).CountDocuments(ctx, filter)
 }
