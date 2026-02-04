@@ -69,7 +69,7 @@ func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVide
 	q.Set("limit", fmt.Sprintf("%d", params.Limit))
 	q.Set("sort_by", params.SortBy)
 	q.Set("sort_order", params.SortOrder)
-	q.Set("approved", fmt.Sprintf("%t", true))
+	q.Set("approved", fmt.Sprintf("%t", false))
 	q.Set("page", fmt.Sprintf("%d", params.Page))
 	q.Set("page_size", fmt.Sprintf("%d", params.PageSize))
 	q.Set("is_previewed", fmt.Sprintf("%t", isPreviewed))
