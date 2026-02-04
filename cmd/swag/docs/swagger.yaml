@@ -135,6 +135,10 @@ definitions:
         type: boolean
       lastName:
         type: string
+      permissions:
+        items:
+          type: string
+        type: array
       roleId:
         type: string
       ssoId:
@@ -652,6 +656,20 @@ definitions:
       post_id:
         type: string
     type: object
+  model.CreatePermissionRequest:
+    properties:
+      description:
+        type: string
+      module:
+        type: string
+      name:
+        type: string
+      slug:
+        type: string
+    required:
+    - name
+    - slug
+    type: object
   model.CreatePlaylistArgs:
     properties:
       description:
@@ -870,6 +888,22 @@ definitions:
     required:
     - title
     type: object
+  model.CreateRoleRequest:
+    properties:
+      description:
+        type: string
+      name:
+        type: string
+      permissions:
+        items:
+          type: string
+        type: array
+      slug:
+        type: string
+    required:
+    - name
+    - slug
+    type: object
   model.CreateVideoReportArgs:
     properties:
       description:
@@ -1010,6 +1044,8 @@ definitions:
       id:
         type: string
       ip_address:
+        type: string
+      reason:
         type: string
       status:
         $ref: '#/definitions/model.LogStatus'
@@ -1300,6 +1336,43 @@ definitions:
     - privacy
     - tags
     - targetUrl
+    type: object
+  model.Permission:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      module:
+        description: Grouping, e.g., "reels", "users"
+        type: string
+      name:
+        type: string
+      slug:
+        description: e.g., "reels.approve"
+        type: string
+      updated_at:
+        type: string
+    required:
+    - name
+    - slug
+    type: object
+  model.PermissionCursorResponse:
+    properties:
+      has_next:
+        type: boolean
+      limit:
+        type: integer
+      next_cursor:
+        type: string
+      permissions:
+        items:
+          $ref: '#/definitions/model.Permission'
+        type: array
+      total:
+        type: integer
     type: object
   model.Playlist:
     properties:
@@ -2337,6 +2410,48 @@ definitions:
       username:
         type: string
     type: object
+  model.Role:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      is_system:
+        description: System roles cannot be deleted
+        type: boolean
+      name:
+        type: string
+      permissions:
+        description: List of Permission Slugs
+        items:
+          type: string
+        type: array
+      slug:
+        description: e.g., "super_admin"
+        type: string
+      updated_at:
+        type: string
+    required:
+    - name
+    - slug
+    type: object
+  model.RoleCursorResponse:
+    properties:
+      has_next:
+        type: boolean
+      limit:
+        type: integer
+      next_cursor:
+        type: string
+      roles:
+        items:
+          $ref: '#/definitions/model.Role'
+        type: array
+      total:
+        type: integer
+    type: object
   model.SearchHistoryCursorResponse:
     properties:
       cursor:
@@ -2413,6 +2528,17 @@ definitions:
         type: string
     required:
     - content
+    type: object
+  model.UpdatePermissionRequest:
+    properties:
+      description:
+        type: string
+      module:
+        type: string
+      name:
+        type: string
+      slug:
+        type: string
     type: object
   model.UpdatePlaylistArgs:
     properties:
@@ -2493,6 +2619,19 @@ definitions:
       is_active:
         type: boolean
       title:
+        type: string
+    type: object
+  model.UpdateRoleRequest:
+    properties:
+      description:
+        type: string
+      name:
+        type: string
+      permissions:
+        items:
+          type: string
+        type: array
+      slug:
         type: string
     type: object
   model.UpdateVideoHiddenStatusArgs:
@@ -4675,25 +4814,48 @@ paths:
       - application/json
       description: Get logs with pagination and optional filters
       parameters:
-      - description: Filter by start date (RFC3339 format)
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: actions
+        type: array
+      - description: Filter by created_at
         in: query
         name: from_date
         type: string
-      - description: Filter by end date (RFC3339 format)
-        in: query
-        name: to_date
-        type: string
-      - description: Page number
-        in: query
-        minimum: 1
-        name: page
-        type: integer
-      - description: Items per page
-        in: query
+      - in: query
         maximum: 100
         minimum: 1
         name: limit
         type: integer
+      - in: query
+        minimum: 1
+        name: page
+        type: integer
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: platforms
+        type: array
+      - description: Search in after.title, after.description, after.items.title,
+          after.items.description
+        in: query
+        name: search
+        type: string
+      - description: Filter by created_at
+        in: query
+        name: to_date
+        type: string
+      - description: Filter by updated_at
+        in: query
+        name: updated_from_date
+        type: string
+      - description: Filter by updated_at
+        in: query
+        name: updated_to_date
+        type: string
       produces:
       - application/json
       responses:
@@ -10085,6 +10247,379 @@ paths:
       summary: Trigger cache refresh
       tags:
       - Dashboard - Settings
+  /system/permissions:
+    get:
+      consumes:
+      - application/json
+      description: Get permissions with cursor-based pagination
+      parameters:
+      - in: query
+        name: cursor
+        type: string
+      - in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PermissionCursorResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: List permissions
+      tags:
+      - Dashboard - Permissions
+    post:
+      consumes:
+      - application/json
+      description: Create a new permission
+      parameters:
+      - description: Create Permission Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreatePermissionRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Create permission
+      tags:
+      - Dashboard - Permissions
+  /system/permissions/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete an existing permission
+      parameters:
+      - description: Permission ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Delete permission
+      tags:
+      - Dashboard - Permissions
+    put:
+      consumes:
+      - application/json
+      description: Update an existing permission
+      parameters:
+      - description: Permission ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Update Permission Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.UpdatePermissionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Update permission
+      tags:
+      - Dashboard - Permissions
+  /system/roles:
+    get:
+      consumes:
+      - application/json
+      description: Get roles with cursor-based pagination
+      parameters:
+      - in: query
+        name: cursor
+        type: string
+      - in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.RoleCursorResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: List roles
+      tags:
+      - Dashboard - Roles
+    post:
+      consumes:
+      - application/json
+      description: Create a new role
+      parameters:
+      - description: Create Role Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreateRoleRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Create role
+      tags:
+      - Dashboard - Roles
+  /system/roles/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete an existing role
+      parameters:
+      - description: Role ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Delete role
+      tags:
+      - Dashboard - Roles
+    put:
+      consumes:
+      - application/json
+      description: Update an existing role
+      parameters:
+      - description: Role ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Update Role Request
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.UpdateRoleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Update role
+      tags:
+      - Dashboard - Roles
+  /system/users/{id}/roles:
+    get:
+      consumes:
+      - application/json
+      description: Get all roles assigned to a user
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/model.Role'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get user roles
+      tags:
+      - Dashboard - Roles
+    post:
+      consumes:
+      - application/json
+      description: Assign a role to a user
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Assign Role Request
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            role_id:
+              type: string
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Assign role to user
+      tags:
+      - Dashboard - Roles
+  /system/users/{id}/roles/{role_id}:
+    delete:
+      consumes:
+      - application/json
+      description: Revoke a role from a user
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Role ID
+        in: path
+        name: role_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Revoke role from user
+      tags:
+      - Dashboard - Roles
   /users/login:
     post:
       consumes:

@@ -41,7 +41,7 @@ func CreateLogEntryFromReel(userInfo model.JwtPayloadKc, action model.LogActions
 		afterMap[k] = v
 	}
 	if reason != nil {
-		afterMap["reason"] = *reason
+		logEntry.Reason = reason
 	}
 	logEntry.After = afterMap
 

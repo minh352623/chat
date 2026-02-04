@@ -360,12 +360,15 @@ func (s *videoReportServiceImpl) UpdateVideoHiddenStatus(ctx context.Context, vi
 	}
 
 	err = s.videoReportRepo.UpdateVideoHiddenStatus(ctx, videoID, isHidden)
+	logEntry := model.Log{}
 	if err != nil {
 		global.Logger.Error("Failed to update video hidden status", zap.Error(err))
-		return err
-	}
+		errStr := err.Error()
+		logEntry = utils.CreateLogEntryFromReel(model.JwtPayloadKc{Sub: uuid.MustParse(userID)}, model.LogActionUpdateVideoHiddenStatus, &video, model.LogStatusFailed, &errStr)
+	} else {
+		logEntry = utils.CreateLogEntryFromReel(model.JwtPayloadKc{Sub: uuid.MustParse(userID)}, model.LogActionUpdateVideoHiddenStatus, &video, model.LogStatusSuccess, nil)
 
-	logEntry := utils.CreateLogEntryFromReel(model.JwtPayloadKc{Sub: uuid.MustParse(userID)}, model.LogActionUpdateVideoHiddenStatus, &video, model.LogStatusSuccess, nil)
+	}
 
 	logEntry.Before.(map[string]interface{})["is_hidden"] = video.IsHidden
 	logEntry.After.(map[string]interface{})["is_hidden"] = isHidden
@@ -374,7 +377,7 @@ func (s *videoReportServiceImpl) UpdateVideoHiddenStatus(ctx context.Context, vi
 		global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
 	}
 
-	return nil
+	return err
 }
 
 func (s *videoReportServiceImpl) UpdateMultipleVideosHiddenStatus(ctx context.Context, args model.UpdateVideoHiddenStatusArgs, userID string) ([]model.UpdateVideoHiddenStatusResponse, error) {

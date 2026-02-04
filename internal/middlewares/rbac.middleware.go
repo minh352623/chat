@@ -4,6 +4,7 @@ import (
 	"context"
 	"ecom/global"
 	"ecom/internal/repo"
+	"ecom/internal/utils/auth"
 	"ecom/pkg/response"
 	"net/http"
 
@@ -14,8 +15,9 @@ import (
 // RequirePermission creates a middleware that checks if the authenticated user has the required permission
 func RequirePermission(requiredPerm string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		userID := c.GetString("user_id")
-		if userID == "" {
+		userInfo, err := auth.BindInternalUser(c)
+
+		if err != nil {
 			response.ErrorResponse(c, http.StatusUnauthorized, "Unauthorized")
 			c.Abort()
 			return
@@ -25,7 +27,7 @@ func RequirePermission(requiredPerm string) gin.HandlerFunc {
 		roleRepo := repo.NewRoleRepository(global.MongoDB.Database(global.Config.MongoDB.DBName))
 
 		// 1. Get User Roles
-		userRoles, err := roleRepo.FindUserRoles(context.Background(), userID)
+		userRoles, err := roleRepo.FindUserRoles(context.Background(), userInfo.Sub.String())
 		if err != nil {
 			global.Logger.Error("Failed to fetch user roles", zap.Error(err))
 			response.ErrorResponse(c, http.StatusInternalServerError, "Internal Server Error")
