@@ -51,21 +51,18 @@ func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVide
 	if params.PageSize == 0 {
 		params.PageSize = 50
 	}
-	isPreviewed := false
-	if params.IsPreviewed {
-		isPreviewed = true
-	}
 
 	// Build URL with query parameters
 	q := url.Values{}
 
+	if params.IsPreviewed != nil {
+		q.Set("is_previewed", fmt.Sprintf("%t", *params.IsPreviewed))
+	}
 	q.Set("limit", fmt.Sprintf("%d", params.PageSize))
 	q.Set("sort_by", params.SortBy)
+	q.Set("offset", fmt.Sprintf("%d", (params.Page-1)*params.PageSize))
 	q.Set("sort_order", params.SortOrder)
 	q.Set("approved", fmt.Sprintf("%t", false))
-	q.Set("page", fmt.Sprintf("%d", params.Page))
-	q.Set("page_size", fmt.Sprintf("%d", params.PageSize))
-	q.Set("is_previewed", fmt.Sprintf("%t", isPreviewed))
 
 	if params.Search != "" {
 		q.Set("search", params.Search)
@@ -368,18 +365,14 @@ func (s *CrawlerService) MarkVideoAsApproved(ctx context.Context, videoID int, r
 
 // CountVideos counts all videos with the same filter logic as GetVideos but returns only the count
 func (s *CrawlerService) CountVideos(ctx context.Context, params model.CrawlerVideoParams) (int, error) {
-	isPreviewed := false
-	if params.IsPreviewed {
-		isPreviewed = true
-	}
 
 	q := url.Values{}
 
+	if params.IsPreviewed != nil {
+		q.Set("is_previewed", fmt.Sprintf("%t", *params.IsPreviewed))
+	}
 	q.Set("limit", "1")
 	q.Set("approved", fmt.Sprintf("%t", false))
-	filterIdx := 0
-	q.Set(fmt.Sprintf("filter[_and][%d][is_previewed][_eq]", filterIdx), fmt.Sprintf("%t", isPreviewed))
-	filterIdx++
 
 	if params.Search != "" {
 		q.Set("search", params.Search)
@@ -389,7 +382,6 @@ func (s *CrawlerService) CountVideos(ctx context.Context, params model.CrawlerVi
 
 	global.Logger.Info("Counting videos from crawler API",
 		zap.String("url", requestURL),
-		zap.Bool("is_previewed", isPreviewed),
 		zap.String("search", params.Search))
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, requestURL, nil)
