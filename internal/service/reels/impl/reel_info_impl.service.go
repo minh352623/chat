@@ -360,7 +360,7 @@ func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period s
 
 	go func() {
 		defer wg.Done()
-		totalPublished, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Published), startDate, endDate, userID, bson.M{})
+		totalPublished, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Published), startDate, endDate, userID, bson.M{"scheduled_at": nil})
 	}()
 
 	go func() {
@@ -1893,6 +1893,7 @@ func (reel *reelInfoServiceImpl) CountReelsByApprovingStatus(ctx context.Context
 	case model.ReelApprovingStatusPublished:
 		filter["status"] = model.Published
 		filter["approving_status"] = model.ReelApprovingStatusApproved
+		filter["scheduled_at"] = nil
 		return reel.reelRepo.CountReels(ctx, filter)
 	case model.ReelApprovingStatusApproved:
 		filter["status"] = model.Private
@@ -1920,6 +1921,7 @@ func (reel *reelInfoServiceImpl) findReelsByApprovingStatus(ctx context.Context,
 	case model.ReelApprovingStatusPublished:
 		filter["status"] = model.Published
 		filter["approving_status"] = model.ReelApprovingStatusApproved
+		filter["scheduled_at"] = nil
 		res, err := reel.reelRepo.FindReelsWithPagination(ctx, filter, opts)
 		if err != nil {
 			return nil, err
