@@ -592,7 +592,9 @@ func (reel *reelHandlerServiceImpl) createReelBaseInfoRecord(ctx context.Context
 	}
 
 	reelBaseInfo.PeerTubeVideoUUID = &peerTubeVideoUUID
-	reelBaseInfo.ID = peerTubeVideoUUID
+	if reelBaseInfo.ID == "" {
+		reelBaseInfo.ID = uuid.NewString()
+	}
 
 	wg.Add(2)
 	go func() {
@@ -785,7 +787,7 @@ func (reel *reelHandlerServiceImpl) MigratePeerTubeVideosToMongo(ctx context.Con
 				continue
 			}
 
-			_, err = reel.createReelBaseInfoRecord(ctx, reelResp.ReelBaseInfo, reelResp.ID)
+			_, err = reel.createReelBaseInfoRecord(ctx, reelResp.ReelBaseInfo, *reelResp.PeerTubeVideoUUID)
 
 			err = reel.reelRepo.UpdateReelBaseStats(ctx, model.ReelBaseStats{
 				ReelID:        reelResp.ID,
@@ -954,7 +956,6 @@ func (reel *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Contex
 			Type: "image",
 		}
 
-		reelBaseInfo.ID = videoDetails.UUID
 		reelBaseInfo.Status = model.Published
 		reelResponse, err = reel.createReelBaseInfoRecord(ctx, reelBaseInfo, videoDetails.UUID)
 		if err != nil {

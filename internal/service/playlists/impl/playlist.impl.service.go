@@ -224,17 +224,17 @@ func (ps *playlistImplService) CreatePlaylist(ctx context.Context, userID string
 		return nil, fmt.Errorf("video validation failed: %w", err)
 	}
 
-	playlist.VideoCount = len(listReels)
-
-	// Handle thumbnail upload
-	uploadResponses, err := ps.handleThumbnailUpload(ctx, playlist.ID.Hex(), args.Thumbnail)
-
-	if err != nil || uploadResponses == nil || len(*uploadResponses) == 0 {
-		ps.logger.Error("failed to handle thumbnail upload", "playlistID", playlist.ID.Hex(), "error", err)
-		return nil, fmt.Errorf("failed to handle thumbnail upload: %w", err)
-	}
-
 	if args.Thumbnail != "" {
+		playlist.VideoCount = len(listReels)
+
+		// Handle thumbnail upload
+		uploadResponses, err := ps.handleThumbnailUpload(ctx, playlist.ID.Hex(), args.Thumbnail)
+
+		if err != nil || uploadResponses == nil || len(*uploadResponses) == 0 {
+			ps.logger.Error("failed to handle thumbnail upload", "playlistID", playlist.ID.Hex(), "error", err)
+			return nil, fmt.Errorf("failed to handle thumbnail upload: %w", err)
+		}
+
 		playlist.Thumbnail = (*uploadResponses)[0].Url
 	} else {
 		playlist.Thumbnail = listReels[0].Thumbnail.URL
