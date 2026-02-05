@@ -643,6 +643,7 @@ type ReelBaseInfo struct {
 	Tags               []string               `json:"tags" bson:"tags"`
 	Status             ReelStatus             `bson:"status" json:"status"`
 	ApprovingStatus    ReelApprovingStatus    `bson:"approving_status" json:"approving_status"`
+	Reason             *string                `bson:"reason" json:"reason" binding:"omitempty"`
 	Participants       []string               `json:"participants" bson:"participants"`
 	IsAllowComment     bool                   `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
 	IsHidden           bool                   `json:"is_hidden" bson:"is_hidden"`

@@ -15315,6 +15315,9 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "reason": {
+                    "type": "string"
+                },
                 "scheduled_at": {
                     "type": "string"
                 },
@@ -15559,6 +15562,9 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                },
+                "reason": {
+                    "type": "string"
                 },
                 "scheduled_at": {
                     "type": "string"
