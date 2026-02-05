@@ -1432,11 +1432,15 @@ func (c *ReelController) ApproveReel(ctx *gin.Context) {
 		UpdateReels:     approveArgs.UpdateReels,
 	}
 
-	reelBaseInfo, approveRecord, err := reels.ReelDashboardHandlerService().ApprovingReelStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
+	reelResponse := &model.ReelResponse{
+		ReelBaseInfo: model.ReelBaseInfo{},
+	}
+
+	reelResponse, approveRecord, err := reels.ReelDashboardHandlerService().ApprovingReelStatusForDashboard(ctx, userInfo.Sub.String(), approvedArgs)
 	logEntry := model.Log{}
 	if err != nil {
 		errStr := err.Error()
-		logEntry = utils.CreateLogEntryFromReel(*userInfo, model.LogActionApproveReel, &model.ReelBaseInfo{}, model.LogStatusFailed, &errStr)
+		logEntry = utils.CreateLogEntryFromReel(*userInfo, model.LogActionApproveReel, &reelResponse.ReelBaseInfo, model.LogStatusFailed, &errStr)
 		logEntry.Before.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusPending
 		if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
 			global.Logger.Error("Failed to create log entry for approve reel", zap.Error(err))
@@ -1446,14 +1450,14 @@ func (c *ReelController) ApproveReel(ctx *gin.Context) {
 	}
 
 	// Create log entry for approval action
-	logEntry = utils.CreateLogEntryFromReel(*userInfo, model.LogActionApproveReel, &reelBaseInfo.ReelBaseInfo, model.LogStatusSuccess, nil)
+	logEntry = utils.CreateLogEntryFromReel(*userInfo, model.LogActionApproveReel, &reelResponse.ReelBaseInfo, model.LogStatusSuccess, nil)
 	logEntry.Before.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusPending
 	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
 		global.Logger.Error("Failed to create log entry for approve reel", zap.Error(err))
 	}
 
 	response.SuccessResponse(ctx, http.StatusOK, map[string]interface{}{
-		"reel":     reelBaseInfo,
+		"reel":     reelResponse,
 		"approval": approveRecord,
 	})
 }
