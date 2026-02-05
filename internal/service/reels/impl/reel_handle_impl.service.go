@@ -931,48 +931,141 @@ func (reel *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Contex
 	if err != nil || reelBaseInfo.ID == "" || reelBaseInfo.Status == model.Published {
 		return &reelBaseInfo, fmt.Errorf("reel %s is already published %s", reelID, reelBaseInfo.ApprovingStatus)
 	}
+	_, appInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, reelBaseInfo.Platforms[0])
+	if err != nil {
+		return &reelBaseInfo, err
+	}
 
-	importResp, err := peertube.PeerTubeService().ImportVideoByURL(ctx, *reelBaseInfo.Metadata, tokenResp.AccessToken)
+	importResp := &model.PeerTubeImportResponse{}
+	peertubeVideoUUID := ""
+
+	switch reelBaseInfo.Type {
+	case model.PostArticleType:
+		{
+			userMapping, err := peertube.PeerTubeService().GetPeerTubeUserMapping(ctx, reelBaseInfo.OwnerID)
+			if err != nil {
+				return &reelBaseInfo, fmt.Errorf("failed to get PeerTube user mapping: %w", err)
+			}
+
+			userToken, err := httpclient.NewPeerTubeClient().GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword, userMapping.UserID)
+			if err != nil {
+				return &reelBaseInfo, fmt.Errorf("failed to get admin token: %w", err)
+			}
+
+			importReq := model.PeerTubeImportRequest{
+				TargetURL: fmt.Sprintf("%s/assets/%s", global.Config.Directus.Url, *appInfo.DefaultMedia),
+				ChannelID: userMapping.PeerTubeChannelIDs[0],
+				Name:      reelBaseInfo.Title,
+				Privacy:   int(model.PTPublic),
+				NSFW:      false,
+			}
+			importResp, err = peertube.PeerTubeService().ImportVideoByURL(ctx, importReq, userToken.AccessToken)
+			if err != nil {
+				return &reelBaseInfo, fmt.Errorf("failed to get admin token: %w", err)
+			}
+
+			var imageDtos []dtos.R2UploadFromURLDto
+			for i, mediaURL := range reelBaseInfo.Media {
+				if !utils.IsImageURL(mediaURL.URL) {
+					global.Logger.Error("Invalid image URL in article media", zap.String("url", mediaURL.URL))
+					continue
+				}
+				imageDtos = append(imageDtos, dtos.R2UploadFromURLDto{
+					URL:  mediaURL.URL,
+					Name: fmt.Sprintf("article_%s_%d_%s", reelBaseInfo.Title, i, strings.ReplaceAll(time.Now().String(), " ", "")),
+				})
+			}
+
+			if len(imageDtos) > 0 {
+				_, uploadResponse, err := r2.R2Service().UploadFromURL(ctx, fmt.Sprintf("articles-%s", strings.ReplaceAll(time.Now().String(), " ", "")), imageDtos)
+				if err != nil {
+					global.Logger.Error("Failed to upload article images to R2", zap.Error(err))
+					return &reelBaseInfo, err
+				}
+
+				var updatedMedia []model.Media
+				for i, image := range uploadResponse {
+					updatedMedia = append(updatedMedia, model.Media{
+						URL:  image.Url,
+						Type: "image",
+					})
+					if i < len(reelBaseInfo.Media) {
+						reelBaseInfo.Media[i].URL = image.Url
+					}
+				}
+				reelBaseInfo.Media = updatedMedia
+			}
+
+			if reelBaseInfo.Thumbnail.URL != "" && utils.IsImageURL(reelBaseInfo.Thumbnail.URL) {
+				var thumbArgs []dtos.R2UploadFromURLDto
+				thumbArgs = append(thumbArgs, dtos.R2UploadFromURLDto{
+					URL:  reelBaseInfo.Thumbnail.URL,
+					Name: fmt.Sprintf("article_thumbnail_%s_%s", reelBaseInfo.Title, strings.ReplaceAll(time.Now().String(), " ", "")),
+				})
+				_, uploadThumbnailResponse, err := r2.R2Service().UploadFromURL(ctx, fmt.Sprintf("articles-%s", strings.ReplaceAll(time.Now().String(), " ", "")), thumbArgs)
+				if err != nil {
+					global.Logger.Error("Failed to upload article thumbnail to R2", zap.Error(err))
+					return &reelBaseInfo, err
+				}
+				if len(uploadThumbnailResponse) > 0 {
+					reelBaseInfo.Thumbnail.URL = uploadThumbnailResponse[0].Url
+					reelBaseInfo.Thumbnail.Type = "image"
+				}
+			} else {
+				reelBaseInfo.Thumbnail.URL = reelBaseInfo.Media[0].URL
+				reelBaseInfo.Thumbnail.Type = reelBaseInfo.Media[0].Type
+			}
+			peertubeVideoUUID = importResp.Video.UUID
+		}
+		break
+	default:
+		{
+			importResp, err = peertube.PeerTubeService().ImportVideoByURL(ctx, *reelBaseInfo.Metadata, tokenResp.AccessToken)
+			videoDetails, err := peertube.PeerTubeService().WaitForVideoReady(ctx, importResp.Video.UUID, tokenResp.AccessToken)
+
+			if err != nil {
+				return &reelBaseInfo, fmt.Errorf("failed to wait for video ready in ApprovingReelStatusForDashboard: %w", err)
+			}
+
+			downloadURL := ""
+			if videoDetails != nil && len(videoDetails.StreamingPlaylists) > 0 && len(videoDetails.StreamingPlaylists[0].Files) > 0 {
+				downloadURL = videoDetails.StreamingPlaylists[0].Files[0].FileDownloadURL
+				reelBaseInfo.Media = []model.Media{
+					{
+						URL:         videoDetails.PlaylistURL,
+						Type:        "video",
+						Duration:    &videoDetails.Duration,
+						Poster:      fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.PreviewPath),
+						DownloadURL: fmt.Sprintf("%s", downloadURL),
+					},
+				}
+				reelBaseInfo.Thumbnail = model.Media{
+					URL:  fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.ThumbnailPath),
+					Type: "image",
+				}
+				peertubeVideoUUID = importResp.Video.UUID
+			}
+		}
+		break
+	}
+
 	if err != nil {
 		global.Logger.Error("Failed to import video", zap.Error(err))
 		return &reelBaseInfo, err
 	}
 
-	videoDetails, err := peertube.PeerTubeService().WaitForVideoReady(ctx, importResp.Video.UUID, tokenResp.AccessToken)
-
+	reelBaseInfo.Status = model.Published
+	reelBaseInfo.UpdatedAt = time.Now()
+	reelResponse, err = reel.createReelBaseInfoRecord(ctx, reelBaseInfo, peertubeVideoUUID)
 	if err != nil {
-		return &reelBaseInfo, fmt.Errorf("failed to wait for video ready in ApprovingReelStatusForDashboard: %w", err)
+		global.Logger.Error("failed to create reel base info", zap.Error(err))
 	}
-
-	downloadURL := ""
-	if videoDetails != nil && len(videoDetails.StreamingPlaylists) > 0 && len(videoDetails.StreamingPlaylists[0].Files) > 0 {
-		downloadURL = videoDetails.StreamingPlaylists[0].Files[0].FileDownloadURL
-		reelBaseInfo.Media = []model.Media{
-			{
-				URL:         videoDetails.PlaylistURL,
-				Type:        "video",
-				Duration:    &videoDetails.Duration,
-				Poster:      fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.PreviewPath),
-				DownloadURL: fmt.Sprintf("%s", downloadURL),
-			},
-		}
-		reelBaseInfo.Thumbnail = model.Media{
-			URL:  fmt.Sprintf("%s%s", global.Config.PeerTube.BaseURL, videoDetails.ThumbnailPath),
-			Type: "image",
-		}
-
-		reelBaseInfo.Status = model.Published
-		reelResponse, err = reel.createReelBaseInfoRecord(ctx, reelBaseInfo, videoDetails.UUID)
-		if err != nil {
-			global.Logger.Error("failed to create reel base info", zap.Error(err))
-		}
-		err = reel.reelRepo.UpdatePendingReelForDashboard(ctx, reelID, reelBaseInfo)
-		reel.reelRepo.UpdateReelScheduleByReelID(ctx, reelID, bson.M{"status": model.ReelScheduleStatusPublished, "updated_at": time.Now()})
-		if err != nil {
-			return &reelBaseInfo, err
-		}
-		reelBaseInfo = reelResponse.ReelBaseInfo
+	err = reel.reelRepo.UpdatePendingReelForDashboard(ctx, reelID, reelBaseInfo)
+	reel.reelRepo.UpdateReelScheduleByReelID(ctx, reelID, bson.M{"status": model.ReelScheduleStatusPublished, "updated_at": time.Now()})
+	if err != nil {
+		return &reelBaseInfo, err
 	}
+	reelBaseInfo = reelResponse.ReelBaseInfo
 
 	return &reelBaseInfo, nil
 }
