@@ -2067,7 +2067,7 @@ func (reel *reelHandlerServiceImpl) DeleteReelComment(ctx context.Context, reelI
 		return err
 	}
 
-	reelBaseInfo, err := reel.reelRepo.GetReelResponseFromDB(ctx, reelID, &userID, apiKey, userMapping)
+	reelBaseInfo, err := reel.reelRepo.FindOneByID(ctx, reelID, &bson.M{})
 	if err != nil {
 		return err
 	}
@@ -2125,9 +2125,9 @@ func (reel *reelHandlerServiceImpl) DeleteReelComment(ctx context.Context, reelI
 	logEntry := model.Log{}
 
 	if err = ptClient.DeleteComment(ctx, *reelBaseInfo.PeerTubeVideoUUID, commentID, tokenResp.AccessToken); err != nil {
-		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionDeleteComment, &reelBaseInfo.ReelBaseInfo, model.LogStatusFailed, nil)
+		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionDeleteComment, &reelBaseInfo, model.LogStatusFailed, nil)
 	} else {
-		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionDeleteComment, &reelBaseInfo.ReelBaseInfo, model.LogStatusSuccess, nil)
+		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionDeleteComment, &reelBaseInfo, model.LogStatusSuccess, nil)
 	}
 	logEntry.Before.(map[string]interface{})["comment_id"] = commentID
 	logEntry.After.(map[string]interface{})["comment_id"] = commentID
