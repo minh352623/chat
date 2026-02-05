@@ -617,7 +617,6 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 				return
 			}
 		} else {
-			return
 		}
 	}()
 	go func() {
@@ -700,9 +699,6 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 				Avatar:    owner.Avatar,
 			}
 		}
-	}
-	if reelResponse.ApprovingStatus == model.ReelApprovingStatusApproved && reelResponse.Status == model.Published {
-		reelResponse.ApprovingStatus = model.ReelApprovingStatusPublished
 	}
 
 	_ = reels.ReelCacheService().CacheReelResponse(ctx, reelID, reelResponse)

@@ -918,21 +918,23 @@ func (reel *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Contex
 		return nil, err
 	}
 
-	reelBaseInfo, err := reel.reelRepo.FindOnePendingByID(ctx, reelID, &bson.M{"approving_status": model.ReelApprovingStatusApproved, "status": model.Private})
-	if err != nil || reelBaseInfo.ID == "" {
-		return nil, fmt.Errorf("reel %s is already update %s", reelID, reelBaseInfo.ApprovingStatus)
+	reelBaseInfo := model.ReelBaseInfo{}
+
+	reelBaseInfo, err = reel.reelRepo.FindOnePendingByID(ctx, reelID, &bson.M{"approving_status": model.ReelApprovingStatusApproved})
+	if err != nil || reelBaseInfo.ID == "" || reelBaseInfo.Status == model.Published {
+		return &reelBaseInfo, fmt.Errorf("reel %s is already published %s", reelID, reelBaseInfo.ApprovingStatus)
 	}
 
 	importResp, err := peertube.PeerTubeService().ImportVideoByURL(ctx, *reelBaseInfo.Metadata, tokenResp.AccessToken)
 	if err != nil {
 		global.Logger.Error("Failed to import video", zap.Error(err))
-		return nil, err
+		return &reelBaseInfo, err
 	}
 
 	videoDetails, err := peertube.PeerTubeService().WaitForVideoReady(ctx, importResp.Video.UUID, tokenResp.AccessToken)
 
 	if err != nil {
-		return nil, fmt.Errorf("failed to wait for video ready in ApprovingReelStatusForDashboard: %w", err)
+		return &reelBaseInfo, fmt.Errorf("failed to wait for video ready in ApprovingReelStatusForDashboard: %w", err)
 	}
 
 	downloadURL := ""
@@ -961,7 +963,7 @@ func (reel *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Contex
 		err = reel.reelRepo.UpdatePendingReelForDashboard(ctx, reelID, reelBaseInfo)
 		reel.reelRepo.UpdateReelScheduleByReelID(ctx, reelID, bson.M{"status": model.ReelScheduleStatusPublished, "updated_at": time.Now()})
 		if err != nil {
-			return nil, err
+			return &reelBaseInfo, err
 		}
 		reelBaseInfo = reelResponse.ReelBaseInfo
 	}
