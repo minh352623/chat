@@ -43,7 +43,7 @@ func SeedPermissionsAndRoles() {
 		allPermSlugs = append(allPermSlugs, p.Slug)
 		existing, _ := pRepo.FindBySlug(ctx, p.Slug)
 		if existing == nil {
-			p.ID = bson.NewObjectID().Hex()
+			p.ID = bson.NewObjectID()
 			p.CreatedAt = time.Now()
 			p.UpdatedAt = time.Now()
 			if err := pRepo.Create(ctx, &p); err != nil {
