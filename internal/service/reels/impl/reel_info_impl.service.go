@@ -1899,7 +1899,7 @@ func (reel *reelInfoServiceImpl) CountReelsByApprovingStatus(ctx context.Context
 		filter["approving_status"] = model.ReelApprovingStatusApproved
 		return reel.reelRepo.CountPendingReels(ctx, filter)
 	default:
-		return reel.reelRepo.CountReels(ctx, filter)
+		return reel.reelRepo.CountPendingReels(ctx, filter)
 	}
 }
 

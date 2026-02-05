@@ -817,8 +817,10 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		wg               sync.WaitGroup
 		err              error
 		newApproveRecord model.ApprovedReelsBaseInfo
-		reelResponse     model.ReelResponse
 	)
+	reelResponse := model.ReelResponse{
+		ReelBaseInfo: model.ReelBaseInfo{},
+	}
 
 	totalReels := int64(0)
 
@@ -833,24 +835,24 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 	wg.Wait()
 
 	if err != nil {
-		return nil, nil, err
+		return &reelResponse, nil, err
 	}
 
-	reelBaseInfo, err := reel.reelRepo.FindOnePendingByID(ctx, args.ReelID, &bson.M{"approving_status": model.ReelApprovingStatusPending, "status": model.Private})
-	if err != nil || reelBaseInfo.ID == "" {
-		return nil, nil, fmt.Errorf("reel %s is already update %s", args.ReelID, reelBaseInfo.ApprovingStatus)
+	reelResponse.ReelBaseInfo, err = reel.reelRepo.FindOnePendingByID(ctx, args.ReelID, &bson.M{})
+	if err != nil || reelResponse.ReelBaseInfo.ID == "" || reelResponse.ReelBaseInfo.ApprovingStatus != model.ReelApprovingStatusPending || reelResponse.ReelBaseInfo.Status != model.Private {
+		return &reelResponse, nil, fmt.Errorf("reel %s is already update %s", args.ReelID, reelResponse.ReelBaseInfo.ApprovingStatus)
 	}
 
 	if args.UpdateReels != nil {
-		res, err := reel.UpdatePendingReel(ctx, userID, *args.UpdateReels, reelBaseInfo.Platforms[0], args.ReelID, bson.M{})
+		res, err := reel.UpdatePendingReel(ctx, userID, *args.UpdateReels, reelResponse.ReelBaseInfo.Platforms[0], args.ReelID, bson.M{})
 		if err != nil {
-			return nil, nil, err
+			return &reelResponse, nil, err
 		}
-		reelBaseInfo = res.ReelBaseInfo
+		reelResponse.ReelBaseInfo = res.ReelBaseInfo
 	}
 
 	approvedReelStatusArgs := model.ApprovedReelsBaseInfo{
-		ReelID:          reelBaseInfo.ID,
+		ReelID:          reelResponse.ReelBaseInfo.ID,
 		ApprovingStatus: args.ApprovingStatus,
 		ApprovedBy:      userID,
 		CreatedAt:       time.Now(),
@@ -858,10 +860,10 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		ID:              bson.NewObjectID(),
 	}
 
-	reelBaseInfo.ApprovingStatus = args.ApprovingStatus
+	reelResponse.ReelBaseInfo.ApprovingStatus = args.ApprovingStatus
 	isInternalOwner := true
-	approvedReelStatusArgs.ReelID = reelBaseInfo.ID
-	reelBaseInfo.IsInternalOwner = &isInternalOwner
+	approvedReelStatusArgs.ReelID = reelResponse.ReelBaseInfo.ID
+	reelResponse.ReelBaseInfo.IsInternalOwner = &isInternalOwner
 
 	wg.Add(2)
 	go func() {
@@ -874,9 +876,9 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 	go func() {
 		defer wg.Done()
 		if args.Reason != nil {
-			reelBaseInfo.Reason = args.Reason
+			reelResponse.ReelBaseInfo.Reason = args.Reason
 		}
-		err = reel.reelRepo.UpdatePendingReelForDashboard(ctx, args.ReelID, reelBaseInfo)
+		err = reel.reelRepo.UpdatePendingReelForDashboard(ctx, args.ReelID, reelResponse.ReelBaseInfo)
 		if err != nil {
 			return
 		}
@@ -884,10 +886,9 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 	wg.Wait()
 
 	if err != nil {
-		return nil, nil, err
+		return &reelResponse, nil, err
 	}
 
-	reelResponse.ReelBaseInfo = reelBaseInfo
 	return &reelResponse, &newApproveRecord, nil
 }
 

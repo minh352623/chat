@@ -65,7 +65,7 @@ func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVide
 	// Build URL with query parameters
 	q := url.Values{}
 
-	q.Set("limit", fmt.Sprintf("%d", params.Limit))
+	q.Set("limit", fmt.Sprintf("%d", params.PageSize))
 	q.Set("sort_by", params.SortBy)
 	q.Set("sort_order", params.SortOrder)
 	q.Set("approved", fmt.Sprintf("%t", false))
