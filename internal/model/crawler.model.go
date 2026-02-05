@@ -103,7 +103,7 @@ type CrawlerVideoParams struct {
 	Page        int    `form:"page" binding:"omitempty,min=1"`
 	PageSize    int    `form:"page_size" binding:"omitempty,min=1,max=100"`
 	Search      string `form:"search" binding:"omitempty"`
-	IsPreviewed bool   `form:"is_previewed" binding:"omitempty"`
+	IsPreviewed *bool  `form:"is_previewed" binding:"omitempty"`
 }
 
 // MarkVideoPreviewRequest represents request to mark video as previewed/reviewed
