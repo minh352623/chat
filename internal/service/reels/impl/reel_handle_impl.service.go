@@ -1584,7 +1584,12 @@ func (reel *reelHandlerServiceImpl) UpdateReelForAdmin(ctx context.Context, user
 		break
 	}
 
-	if err := reel.peerTubeService.UpdateVideoInPeerTube(ctx, reelID, updateReq, userMapping); err != nil {
+	reelBaseInfo, err := reel.reelRepo.GetReelResponseFromDB(ctx, reelID, &userID, apiKey, userMapping)
+	if err != nil {
+		return err
+	}
+
+	if err := reel.peerTubeService.UpdateVideoInPeerTube(ctx, *reelBaseInfo.PeerTubeVideoUUID, updateReq, userMapping); err != nil {
 		return fmt.Errorf("failed to update video in PeerTube: %w", err)
 	}
 
@@ -1688,7 +1693,12 @@ func (reel *reelHandlerServiceImpl) UpdateReelForUser(ctx context.Context, userI
 
 	updateReq := reel.BuildPeerTubeUpdateRequest(args)
 
-	if err := reel.peerTubeService.UpdateVideoInPeerTube(ctx, reelID, updateReq, userMapping); err != nil {
+	reelResponse, err := reel.reelRepo.GetReelResponseFromDB(ctx, reelID, &userID, apiKey, nil)
+	if err != nil {
+		return err
+	}
+
+	if err := reel.peerTubeService.UpdateVideoInPeerTube(ctx, *reelResponse.PeerTubeVideoUUID, updateReq, userMapping); err != nil {
 		return fmt.Errorf("failed to update video in PeerTube: %w", err)
 	}
 
@@ -1985,14 +1995,14 @@ func (reel *reelHandlerServiceImpl) BuildPeerTubeUpdateRequest(args model.Update
 	return updateReq
 }
 
-func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Context, videoUUID string, req *model.CreateReelCommentRequest, userID string, apiKey string, userInfo model.JwtPayloadKc) (*model.PeerTubeComment, error) {
+func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Context, reelID string, req *model.CreateReelCommentRequest, userID string, apiKey string, userInfo model.JwtPayloadKc) (*model.PeerTubeComment, error) {
 	var (
 		ptComment    *model.PeerTubeComment
 		reelBaseInfo *model.ReelResponse
 		err          error
 	)
 
-	reelBaseInfo, err = reels.ReelInfoService().GetReelByID(ctx, videoUUID, userID, apiKey, userInfo)
+	reelBaseInfo, err = reels.ReelInfoService().GetReelByID(ctx, reelID, userID, apiKey, userInfo)
 	if err != nil {
 		return nil, err
 	}
@@ -2017,7 +2027,7 @@ func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Cont
 		InReplyToID: req.ReplyToCommentID,
 	}
 
-	ptComment, err = ptClient.CreateComment(ctx, videoUUID, createReq, tokenResp.AccessToken)
+	ptComment, err = ptClient.CreateComment(ctx, *reelBaseInfo.PeerTubeVideoUUID, createReq, tokenResp.AccessToken)
 	logEntry := model.Log{}
 	if err != nil {
 		errStr := err.Error()
@@ -2027,8 +2037,8 @@ func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Cont
 	}
 
 	if err == nil {
-		if _, err = reel.reelRepo.IncReelBaseStats(ctx, videoUUID, bson.M{"total_comments": 1}); err != nil {
-			global.Logger.Error("failed to update reel stats", zap.String("reel_id", videoUUID), zap.Error(err))
+		if _, err = reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"total_comments": 1}); err != nil {
+			global.Logger.Error("failed to update reel stats", zap.String("reel_id", reelID), zap.Error(err))
 			errStr := err.Error()
 			logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionApproveReel, &reelBaseInfo.ReelBaseInfo, model.LogStatusFailed, &errStr)
 		}
@@ -2114,7 +2124,7 @@ func (reel *reelHandlerServiceImpl) DeleteReelComment(ctx context.Context, reelI
 
 	logEntry := model.Log{}
 
-	if err = ptClient.DeleteComment(ctx, reelID, commentID, tokenResp.AccessToken); err != nil {
+	if err = ptClient.DeleteComment(ctx, *reelBaseInfo.PeerTubeVideoUUID, commentID, tokenResp.AccessToken); err != nil {
 		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionDeleteComment, &reelBaseInfo.ReelBaseInfo, model.LogStatusFailed, nil)
 	} else {
 		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionDeleteComment, &reelBaseInfo.ReelBaseInfo, model.LogStatusSuccess, nil)

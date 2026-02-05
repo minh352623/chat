@@ -988,6 +988,7 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 		reelComment  []model.ReelComment
 		token        *model.PeerTubeTokenResponse
 		ptComments   *model.PeerTubeFlattenedCommentsResponse
+		reelBaseInfo model.ReelBaseInfo
 	)
 
 	if limit != 0 {
@@ -1017,10 +1018,19 @@ func (reel *reelInfoServiceImpl) ListCommentsByReelID(ctx context.Context, reelI
 		}
 	}
 
+	reelBaseInfo, err = reel.reelRepo.FindOneByID(ctx, reelID, &bson.M{})
+	if err != nil {
+		return nil, err
+	}
+
+	if reelBaseInfo.PeerTubeVideoUUID == nil {
+		return nil, fmt.Errorf("reel %s is not published on peer tube", reelID)
+	}
+
 	if token != nil {
-		ptComments, err = httpclient.NewPeerTubeClient().GetFlattenedComments(ctx, reelID, &token.AccessToken, start, count)
+		ptComments, err = httpclient.NewPeerTubeClient().GetFlattenedComments(ctx, *reelBaseInfo.PeerTubeVideoUUID, &token.AccessToken, start, count)
 	} else {
-		ptComments, err = httpclient.NewPeerTubeClient().GetFlattenedComments(ctx, reelID, nil, start, count)
+		ptComments, err = httpclient.NewPeerTubeClient().GetFlattenedComments(ctx, *reelBaseInfo.PeerTubeVideoUUID, nil, start, count)
 	}
 
 	if err != nil {
