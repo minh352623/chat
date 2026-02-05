@@ -35,12 +35,6 @@ func NewCrawlerService(reelRepo repo.IReelRepository) *CrawlerService {
 
 // GetVideos fetches videos from the crawler API
 func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVideoParams) (*model.CrawlerVideosResponse, error) {
-	pendingCrawlerIDs, err := s.reelRepo.GetUniqueCrawlerIDsFromPendingReels(ctx)
-	if err != nil {
-		global.Logger.Error("Failed to get unique crawler IDs from pending reels", zap.Error(err))
-		pendingCrawlerIDs = []string{}
-	}
-
 	// Set default values
 	if params.Limit == 0 {
 		params.Limit = 50
@@ -86,7 +80,6 @@ func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVide
 		zap.String("sort_order", params.SortOrder),
 		zap.Int("page", params.Page),
 		zap.Int("page_size", params.PageSize),
-		zap.Int("excluded_pending_count", len(pendingCrawlerIDs)),
 	)
 
 	// Create HTTP request with context
@@ -137,17 +130,6 @@ func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVide
 			zap.String("response_body", string(body)),
 		)
 		return nil, fmt.Errorf("failed to parse response: %w", err)
-	}
-
-	pendingCrawlerIDMap := make(map[string]bool)
-	for _, crawlerID := range pendingCrawlerIDs {
-		pendingCrawlerIDMap[crawlerID] = true
-	}
-
-	for i := range apiResponse.Videos {
-		if pendingCrawlerIDMap[apiResponse.Videos[i].VideoID] {
-			apiResponse.Videos[i].IsCreated = true
-		}
 	}
 
 	// Calculate total pages
