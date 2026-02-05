@@ -83,9 +83,9 @@ type IReelRepository interface {
 
 	// Enhanced stats methods
 	GetTotalCommentsForAllReels(ctx context.Context) (int64, error)
-	CountReelsByTypeAndStatus(ctx context.Context, reelType string, status string, startDate, endDate time.Time) (int64, error)
+	CountReelsByTypeAndStatus(ctx context.Context, reelType string, status string, startDate, endDate time.Time, filter bson.M) (int64, error)
 	CountScheduledReels(ctx context.Context, status string, startDate, endDate time.Time, userID string) (int64, error)
-	CountReelsByStatus(ctx context.Context, status string, startDate, endDate time.Time, userID string) (int64, error)
+	CountReelsByStatus(ctx context.Context, status string, startDate, endDate time.Time, userID string, filter bson.M) (int64, error)
 	GetMostUsedTags(ctx context.Context, limit int, startDate, endDate time.Time) ([]model.TagStats, error)
 	GetAverageVideoDuration(ctx context.Context, startDate, endDate time.Time) (float64, error)
 	CountReelsByDateRange(ctx context.Context, startDate, endDate time.Time) (int64, error)
@@ -1460,11 +1460,7 @@ func (reel *reelRepository) CountScheduledReels(ctx context.Context, status stri
 	return reel.db.Collection(reelScheduleCollection).CountDocuments(ctx, filter)
 }
 
-func (reel *reelRepository) CountReelsByTypeAndStatus(ctx context.Context, reelType string, status string, startDate, endDate time.Time) (int64, error) {
-	filter := bson.M{
-		"created_at": bson.M{"$gte": startDate, "$lte": endDate},
-	}
-
+func (reel *reelRepository) CountReelsByTypeAndStatus(ctx context.Context, reelType string, status string, startDate, endDate time.Time, filter bson.M) (int64, error) {
 	if reelType != "" {
 		filter["type"] = reelType
 	}
@@ -1475,11 +1471,7 @@ func (reel *reelRepository) CountReelsByTypeAndStatus(ctx context.Context, reelT
 	return reel.db.Collection(reelCollection).CountDocuments(ctx, filter)
 }
 
-func (reel *reelRepository) CountReelsByStatus(ctx context.Context, status string, startDate, endDate time.Time, userID string) (int64, error) {
-	filter := bson.M{
-		//"created_at": bson.M{"$gte": startDate, "$lte": endDate},
-	}
-
+func (reel *reelRepository) CountReelsByStatus(ctx context.Context, status string, startDate, endDate time.Time, userID string, filter bson.M) (int64, error) {
 	if status != "" {
 		switch status {
 		case string(model.ReelApprovingStatusPending):

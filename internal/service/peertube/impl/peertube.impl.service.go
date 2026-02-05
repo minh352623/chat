@@ -318,7 +318,7 @@ func (s *peerTubeService) GetPeerTubeUserMapping(ctx context.Context, userID str
 }
 
 func (s *peerTubeService) WaitForVideoReady(ctx context.Context, videoUUID, token string) (*model.VideoDetailsResponse, error) {
-	const maxRetries = 30
+	const maxRetries = 150
 	const retryInterval = 2 * time.Second
 
 	for i := 0; i < maxRetries; i++ {
