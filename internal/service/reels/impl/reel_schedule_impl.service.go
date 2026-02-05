@@ -7,6 +7,7 @@ import (
 	"ecom/internal/httpclient"
 	"ecom/internal/model"
 	"ecom/internal/repo"
+	"ecom/internal/service/application"
 	"ecom/internal/service/logs"
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/r2"
@@ -415,10 +416,36 @@ func (s *reelScheduleServiceImpl) importFromSchedule(ctx context.Context, import
 }
 
 func (s *reelScheduleServiceImpl) publishArticle(ctx context.Context, schedule model.ReelSchedule) error {
-	reelBaseInfo, err := s.reelRepo.FindOneByID(ctx, schedule.ReelID, &bson.M{"type": model.PostArticleType, "status": model.Private})
+	reelBaseInfo, err := s.reelRepo.FindOnePendingByID(ctx, schedule.ReelID, &bson.M{"type": model.PostArticleType, "status": model.Private})
 	if err != nil {
 		global.Logger.Error("Failed to update PeerTube video privacy", zap.Error(err))
 	} else {
+		_, appInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, reelBaseInfo.Platforms[0])
+
+		userMapping, err := s.peertube.GetPeerTubeUserMapping(ctx, schedule.CreatedBy)
+		if err != nil {
+			return fmt.Errorf("failed to get PeerTube user mapping: %w", err)
+		}
+
+		userToken, err := httpclient.NewPeerTubeClient().GetUserToken(ctx, userMapping.PeerTubeUsername, userMapping.PeerTubePassword, userMapping.UserID)
+		if err != nil {
+			return fmt.Errorf("failed to get admin token: %w", err)
+		}
+
+		importReq := model.PeerTubeImportRequest{
+			TargetURL: *appInfo.DefaultMedia,
+			ChannelID: userMapping.PeerTubeChannelIDs[0],
+			Name:      schedule.Metadata.Title,
+			Privacy:   int(model.PTPublic),
+			NSFW:      false,
+		}
+
+		importResp, err := s.peertube.ImportVideoByURL(ctx, importReq, userToken.AccessToken)
+		if err != nil {
+			global.Logger.Error("Failed to import video", zap.Error(err))
+			return nil
+		}
+
 		var imageDtos []dtos.R2UploadFromURLDto
 		for i, mediaURL := range reelBaseInfo.Media {
 			if !utils.IsImageURL(mediaURL.URL) {
@@ -474,6 +501,8 @@ func (s *reelScheduleServiceImpl) publishArticle(ctx context.Context, schedule m
 		reelBaseInfo.Status = model.Published
 		reelBaseInfo.UpdatedAt = time.Now()
 		reelBaseInfo.ScheduledAt = &schedule.ScheduledAt
+		vidID := importResp.Video.UUID
+		reelBaseInfo.PeerTubeVideoUUID = &vidID
 
 		err = s.reelRepo.UpdateReelByID(ctx, schedule.ReelID, reelBaseInfo)
 		logEntry := model.Log{}
