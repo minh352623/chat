@@ -873,6 +873,9 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 	}()
 	go func() {
 		defer wg.Done()
+		if args.Reason != nil {
+			reelBaseInfo.Reason = args.Reason
+		}
 		err = reel.reelRepo.UpdatePendingReelForDashboard(ctx, args.ReelID, reelBaseInfo)
 		if err != nil {
 			return

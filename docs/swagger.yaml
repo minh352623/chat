@@ -1991,6 +1991,8 @@ definitions:
         items:
           type: string
         type: array
+      reason:
+        type: string
       scheduled_at:
         type: string
       sound:
@@ -2153,6 +2155,8 @@ definitions:
         items:
           type: string
         type: array
+      reason:
+        type: string
       scheduled_at:
         type: string
       sound:
