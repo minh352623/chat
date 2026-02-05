@@ -1257,7 +1257,7 @@ func (reel *reelRepository) CreateReelSchedule(ctx context.Context, schedule mod
 		return model.ReelSchedule{}, err
 	}
 
-	_, err := reel.db.Collection(reelCollection).UpdateOne(
+	_, err := reel.db.Collection(pendingReelCollection).UpdateOne(
 		ctx,
 		bson.M{"_id": schedule.ReelID},
 		bson.M{"$set": bson.M{"scheduled_at": schedule.ScheduledAt}},
