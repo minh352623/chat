@@ -65,9 +65,12 @@ func NewPlaylistRepository(db *mongo.Database) IPlaylistRepository {
 
 // CreatePlaylist creates a new playlist
 func (r *playlistRepository) CreatePlaylist(ctx context.Context, playlist model.Playlist) (model.Playlist, error) {
-	playlist.ID = bson.NewObjectID()
 	playlist.CreatedAt = time.Now()
 	playlist.UpdatedAt = time.Now()
+
+	if playlist.ID.IsZero() {
+		playlist.ID = bson.NewObjectID()
+	}
 
 	_, err := r.db.Collection(playlistCollection).InsertOne(ctx, playlist)
 	if err != nil {
