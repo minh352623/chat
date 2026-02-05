@@ -1897,6 +1897,7 @@ func (reel *reelInfoServiceImpl) CountReelsByApprovingStatus(ctx context.Context
 	case model.ReelApprovingStatusApproved:
 		filter["status"] = model.Private
 		filter["approving_status"] = model.ReelApprovingStatusApproved
+		filter["scheduled_at"] = nil
 		return reel.reelRepo.CountPendingReels(ctx, filter)
 	default:
 		return reel.reelRepo.CountPendingReels(ctx, filter)
@@ -1928,6 +1929,7 @@ func (reel *reelInfoServiceImpl) findReelsByApprovingStatus(ctx context.Context,
 	case model.ReelApprovingStatusApproved:
 		filter["status"] = model.Private
 		filter["approving_status"] = model.ReelApprovingStatusApproved
+		filter["scheduled_at"] = nil
 		res, err := reel.reelRepo.FindPendingReelsWithPagination(ctx, filter, opts)
 		if err != nil {
 			return nil, err
