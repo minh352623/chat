@@ -363,7 +363,7 @@ func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period s
 
 	go func() {
 		defer wg.Done()
-		totalPublished, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Published), startDate, endDate, userID, bson.M{"scheduled_at": nil})
+		totalPublished, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Published), startDate, endDate, userID, bson.M{"status": model.Published})
 	}()
 
 	go func() {
