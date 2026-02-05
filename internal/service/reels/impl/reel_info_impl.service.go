@@ -1889,7 +1889,6 @@ func (reel *reelInfoServiceImpl) getPaginatedUserLikedReels(ctx context.Context,
 
 	if len(reelsResponse.Reels) > 0 {
 		if reelsResponse.Total-params.Start > len(reelsResponse.Reels) {
-			reelsResponse.Total = reelsResponse.Total
 			reelsResponse.TotalPage = (reelsResponse.Total + limit - 1) / limit
 		}
 	}
