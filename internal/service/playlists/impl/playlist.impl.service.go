@@ -196,7 +196,7 @@ func (ps *playlistImplService) CreatePlaylist(ctx context.Context, userID string
 
 	// Use errgroup for concurrent video validation
 	g, gCtx := errgroup.WithContext(ctx)
-	listReels := make([]model.ReelResponse, 0, len(args.VideoIDs))
+	listReels := make([]model.ReelResponse, len(args.VideoIDs))
 	mu := sync.Mutex{}
 
 	for i, videoID := range args.VideoIDs {
@@ -246,7 +246,7 @@ func (ps *playlistImplService) CreatePlaylist(ctx context.Context, userID string
 		return nil, fmt.Errorf("failed to create playlist: %w", err)
 	}
 
-	_, err = ps.BatchAddVideosToNewPlaylist(ctx, createdPlaylist.ID.Hex(), userID, listReels)
+	_, err = ps.BatchAddVideosToNewPlaylist(ctx, playlist.ID.Hex(), userID, listReels)
 	if err != nil {
 		ps.logger.Error("failed to batch add videos to new playlist", "playlistID", createdPlaylist.ID.Hex(), "error", err)
 		if deleteErr := ps.DeletePlaylist(ctx, createdPlaylist.ID.Hex(), userID); deleteErr != nil {
@@ -802,7 +802,7 @@ func (s *playlistImplService) BatchAddVideosToNewPlaylist(ctx context.Context, p
 		playlistInfo model.Playlist
 		err          error
 	)
-	global.Logger.Info("BatchAddVideosToNewPlaylist request", zap.Any("playlistID", playlistID), zap.Any("userID", userID), zap.Any("listReels", listReels))
+	//global.Logger.Info("BatchAddVideosToNewPlaylist request", zap.Any("playlistID", playlistID), zap.Any("userID", userID), zap.Any("listReels", listReels))
 
 	playlistInfo, err = s.playlistRepo.GetPlaylistByID(ctx, playlistID)
 	if err != nil {
