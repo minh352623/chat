@@ -658,6 +658,7 @@ func (reel *reelRepository) GetReelResponseFromDB(ctx context.Context, reelID st
 			Thumbnail:          videoDetails.Thumbnail,
 			ScheduledAt:        videoDetails.ScheduledAt,
 			Platforms:          videoDetails.Platforms,
+			PeerTubeVideoUUID:  videoDetails.PeerTubeVideoUUID,
 		},
 		Likes:         reelStats.Likes,
 		TotalComments: reelStats.TotalComments,
