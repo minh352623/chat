@@ -28,6 +28,7 @@ import (
 	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.uber.org/zap"
+	"golang.org/x/sync/errgroup"
 )
 
 type reelHandlerServiceImpl struct {
@@ -1321,12 +1322,35 @@ func (reel *reelHandlerServiceImpl) UnLikeReel(ctx context.Context, reelID strin
 
 func (reel *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string, userID string, key string, userInfo model.JwtPayloadKc) error {
 	totalLikes := int64(0)
+	var (
+		err      error
+		logEntry model.Log
+	)
+	reelBaseInfo := model.ReelBaseInfo{}
 
-	err := reels.ReelCacheService().GetTotalLikes(ctx, &totalLikes)
+	g, _ := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		return reels.ReelCacheService().GetTotalLikes(ctx, &totalLikes)
+	})
+	g.Go(func() error {
+		reelBaseInfo, err = reel.reelRepo.FindOneByID(ctx, reelID, &bson.M{})
+		return err
+	})
+
+	if err = g.Wait(); err != nil {
+		errStr := err.Error()
+		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionLikeReel, &reelBaseInfo, model.LogStatusFailed, &errStr)
+		logs.LogService().CreateLog(ctx, logEntry)
+		return err
+	}
 
 	if err != nil {
+		errStr := err.Error()
+		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionLikeReel, &reelBaseInfo, model.LogStatusFailed, &errStr)
+		logs.LogService().CreateLog(ctx, logEntry)
 		return fmt.Errorf("failed to get PeerTube user: %w", err)
 	}
+
 	isLike := false
 	cachedIsLiked := map[string]interface{}{}
 	if err := reels.ReelCacheService().GetCachedIsLiked(ctx, reelID, userID, &cachedIsLiked); err == nil {
@@ -1345,19 +1369,17 @@ func (reel *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string,
 	}
 	err = reels.ReelCacheService().CacheTotalLikes(ctx, totalLikes)
 	if err != nil {
+		errStr := err.Error()
+		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionLikeReel, &reelBaseInfo, model.LogStatusFailed, &errStr)
+		logs.LogService().CreateLog(ctx, logEntry)
 		return err
 	}
 
 	// Log the like action for stats dashboard
-	logs.LogService().CreateLog(ctx, model.Log{
-		Who:    userID,
-		Action: model.LogActionLikeReel,
-		After: map[string]interface{}{
-			"reel_id": reelID,
-			"action":  "like",
-		},
-		Email: userInfo.Email,
-	})
+	logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionLikeReel, &reelBaseInfo, model.LogStatusSuccess, nil)
+	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+		global.Logger.Error("Failed to create log entry for approve reel", zap.Error(err))
+	}
 
 	return nil
 }
@@ -1707,20 +1729,89 @@ func (reel *reelHandlerServiceImpl) UpdateReelForUser(ctx context.Context, userI
 
 func (reel *reelHandlerServiceImpl) UpdatePendingReel(ctx context.Context, userID string, args model.UpdateReelDTO, apiKey string, reelID string, b bson.M) (*model.ReelResponse, error) {
 	var (
-		reelResponse *model.ReelResponse
-		reelBaseInfo model.ReelBaseInfo
-		err          error
+		reelResponse     *model.ReelResponse
+		reelBaseInfo     model.ReelBaseInfo
+		err              error
+		categories       []dtos2.Category
+		applicationInfo  *types.ApplicationDto
+		applicationInfos []types.ApplicationDto
+		platforms        []string
+		listCategory     []string
+		tags             []string
 	)
 
-	_, applicationInfo, err := application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
-	if err != nil {
+	g, _ := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		res, _ := categories2.CategoryInfo().GetAllCategoriesActive(ctx, &dtos2.CategoryPaginationParams{})
+		if err != nil {
+			return err
+		}
+		categories = res.Categories
+		return nil
+	})
+	g.Go(func() error {
+		_, applicationInfo, err = application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
+		return err
+	})
+	g.Go(func() error {
+		reelBaseInfo, err = reel.reelRepo.FindOnePendingByID(ctx, reelID, &b)
+		return err
+	})
+	g.Go(func() error {
+		_, applicationInfos, err = application.ApplicationInfo().GetApplicationInfo(ctx, &types.GetAcademicYearWithPaginationParams{})
+		return err
+	})
+	if err = g.Wait(); err != nil {
 		return nil, err
 	}
 
-	reelBaseInfo, err = reel.reelRepo.FindOnePendingByID(ctx, reelID, &b)
+	mappedApplications := make(map[string]types.ApplicationDto)
+	mappedCategories := make(map[string]dtos2.Category)
+	for _, item := range applicationInfos {
+		if _, ok := mappedApplications[item.ApiKey]; !ok {
+			mappedApplications[item.ApiKey] = item
+		}
+	}
+	for _, item := range categories {
+		if _, ok := mappedCategories[item.Slug]; !ok {
+			mappedCategories[item.Slug] = item
+		}
+	}
 
-	if err != nil {
-		return nil, err
+	mappedExistedPlatforms := make(map[string]bool)
+	mappedExistedCategories := make(map[string]bool)
+	mappedExistedTags := make(map[string]bool)
+
+	if len(args.Platforms) > 0 {
+		for _, item := range args.Platforms {
+			if _, ok := mappedApplications[item]; ok {
+				if _, exists := mappedExistedPlatforms[item]; !exists {
+					platforms = append(platforms, item)
+					mappedExistedPlatforms[item] = true
+				}
+			}
+		}
+		reelBaseInfo.Platforms = platforms
+	}
+	if len(args.Categories) > 0 {
+		for _, item := range args.Categories {
+			if _, ok := mappedCategories[item]; ok {
+				if _, exists := mappedExistedCategories[item]; !exists {
+					listCategory = append(listCategory, item)
+					mappedExistedCategories[item] = true
+				}
+			}
+		}
+		reelBaseInfo.Categories = listCategory
+	}
+	if len(args.Tags) > 0 {
+		for _, item := range args.Tags {
+			if _, exists := mappedExistedTags[item]; !exists {
+				tags = append(tags, strings.ReplaceAll(item, "#", ""))
+				mappedExistedTags[item] = true
+			}
+		}
+		reelBaseInfo.Tags = tags
 	}
 
 	if reelBaseInfo.ApprovingStatus == model.ReelApprovingStatusApproved {

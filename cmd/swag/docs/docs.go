@@ -16263,6 +16263,13 @@ const docTemplate = `{
         "model.UpdateReelDTO": {
             "type": "object",
             "properties": {
+                "categories": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "content": {
                     "type": "string"
                 },
@@ -16275,6 +16282,13 @@ const docTemplate = `{
                 },
                 "media": {
                     "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "platforms": {
+                    "type": "array",
+                    "minItems": 1,
                     "items": {
                         "type": "string"
                     }

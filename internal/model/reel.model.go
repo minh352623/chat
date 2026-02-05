@@ -526,6 +526,8 @@ type UpdateReelDTO struct {
 	Tags           []string `json:"tags" bson:"tags" binding:"omitempty,min=1"`
 	Description    *string  `json:"description" bson:"description"`
 	IsAllowComment *bool    `json:"is_allow_comment" bson:"is_allow_comment" binding:"omitempty" default:"true"`
+	Categories     []string `json:"categories" bson:"categories" binding:"omitempty,min=1"`
+	Platforms      []string `json:"platforms" bson:"platforms" binding:"omitempty,min=1"`
 }
 
 type FileUpload struct {
