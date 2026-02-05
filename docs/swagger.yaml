@@ -2630,6 +2630,11 @@ definitions:
     type: object
   model.UpdateReelDTO:
     properties:
+      categories:
+        items:
+          type: string
+        minItems: 1
+        type: array
       content:
         type: string
       description:
@@ -2640,6 +2645,11 @@ definitions:
       media:
         items:
           type: string
+        type: array
+      platforms:
+        items:
+          type: string
+        minItems: 1
         type: array
       tags:
         items:
