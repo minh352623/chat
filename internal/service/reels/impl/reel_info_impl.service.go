@@ -174,6 +174,8 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 				bson.M{"status": model.ReelScheduleStatusPending},
 			}
 		}
+	} else {
+		filter["owner_id"] = userID
 	}
 
 	opts := options.Find().
@@ -251,6 +253,9 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 			if listReels[idx].ID != "" {
 				if listReels[idx].Status == model.Published && listReels[idx].ApprovingStatus == model.ReelApprovingStatusApproved {
 					listReels[idx].ApprovingStatus = model.ReelApprovingStatusPublished
+				}
+				if listReels[idx].ScheduledAt == nil {
+					listReels[idx].ApprovingStatus = model.ReelApprovingStatusScheduled
 				}
 				validReels[idx] = listReels[idx]
 			}
