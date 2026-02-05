@@ -254,7 +254,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 				if listReels[idx].Status == model.Published && listReels[idx].ApprovingStatus == model.ReelApprovingStatusApproved {
 					listReels[idx].ApprovingStatus = model.ReelApprovingStatusPublished
 				}
-				if listReels[idx].ScheduledAt == nil {
+				if listReels[idx].ScheduledAt != nil {
 					listReels[idx].ApprovingStatus = model.ReelApprovingStatusScheduled
 				}
 				validReels[idx] = listReels[idx]
