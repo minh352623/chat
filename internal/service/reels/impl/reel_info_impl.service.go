@@ -339,12 +339,12 @@ func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period s
 	wg.Add(12)
 	go func() {
 		defer wg.Done()
-		totalVideos, _ = reel.reelRepo.CountReelsByTypeAndStatus(ctx, string(model.PostReelType), "", startDate, endDate)
+		totalVideos, _ = reel.reelRepo.CountReelsByTypeAndStatus(ctx, string(model.PostReelType), "", startDate, endDate, bson.M{})
 	}()
 
 	go func() {
 		defer wg.Done()
-		totalArticles, _ = reel.reelRepo.CountReelsByTypeAndStatus(ctx, string(model.PostArticleType), "", startDate, endDate)
+		totalArticles, _ = reel.reelRepo.CountReelsByTypeAndStatus(ctx, string(model.PostArticleType), "", startDate, endDate, bson.M{})
 	}()
 
 	go func() {
@@ -360,22 +360,22 @@ func (reel *reelInfoServiceImpl) GetContentMetrics(ctx context.Context, period s
 
 	go func() {
 		defer wg.Done()
-		totalPublished, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Published), startDate, endDate, userID)
+		totalPublished, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Published), startDate, endDate, userID, bson.M{})
 	}()
 
 	go func() {
 		defer wg.Done()
-		totalRejected, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Rejected), startDate, endDate, userID)
+		totalRejected, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Rejected), startDate, endDate, userID, bson.M{})
 	}()
 
 	go func() {
 		defer wg.Done()
-		totalPending, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Pending), startDate, endDate, userID)
+		totalPending, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.Pending), startDate, endDate, userID, bson.M{})
 	}()
 
 	go func() {
 		defer wg.Done()
-		totalApproved, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.ReelApprovingStatusApproved), startDate, endDate, userID)
+		totalApproved, _ = reel.reelRepo.CountReelsByStatus(ctx, string(model.ReelApprovingStatusApproved), startDate, endDate, userID, bson.M{"scheduled_at": nil})
 	}()
 
 	go func() {
