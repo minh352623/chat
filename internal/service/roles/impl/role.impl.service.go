@@ -119,6 +119,15 @@ func (s *roleImplService) UpdateRole(ctx context.Context, id string, req model.U
 }
 
 func (s *roleImplService) DeleteRole(ctx context.Context, id string) error {
+	role, err := s.roleRepo.FindByID(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	if role.IsSystem {
+		return errors.New("system role cannot be deleted")
+	}
+
 	return s.roleRepo.Delete(ctx, id)
 }
 
