@@ -11006,7 +11006,7 @@ paths:
       - bearerToken: []
       summary: Get list of users with pagination
       tags:
-      - User - Account
+      - User - Dashboard
   /users/login:
     post:
       consumes:

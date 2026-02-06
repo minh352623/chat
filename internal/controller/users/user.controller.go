@@ -103,7 +103,7 @@ func (uc *UserController) GetUserProfile(c *gin.Context) {
 // ListUsers godoc
 // @Summary Get list of users with pagination
 // @Description Get a paginated list of all users
-// @Tags User - Account
+// @Tags User - Dashboard
 // @Accept json
 // @Produce json
 // @Security bearerToken
