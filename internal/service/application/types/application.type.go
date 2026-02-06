@@ -14,6 +14,7 @@ type ApplicationDto struct {
 	IsGetAllReels bool       `json:"is_get_all_reels"`
 	SortReels     string     `json:"sort_reels"`
 	BasicAuth     string     `json:"basic_auth"`
+	TargetUrl     string     `json:"target_url"`
 	DateCreated   time.Time  `json:"date_created"`
 	DateUpdated   *time.Time `json:"date_updated"`
 	MaxFileSize   int        `json:"max_file_size"`

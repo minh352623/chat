@@ -6,6 +6,7 @@ import (
 	"ecom/global"
 	"ecom/internal/model"
 	"ecom/internal/repo"
+	"ecom/internal/service/application"
 	"ecom/internal/service/chat"
 	"ecom/internal/service/r2"
 	"ecom/internal/vo"
@@ -22,23 +23,26 @@ import (
 )
 
 type groupChatServiceImpl struct {
-	roomRepo      repo.IChatRoomRepository
-	roomUserRepo  repo.IChatRoomUserRepository
-	inviteRepo    repo.IChatRoomInviteRepository
-	baseInviteURL string
+	roomRepo        repo.IChatRoomRepository
+	roomUserRepo    repo.IChatRoomUserRepository
+	inviteRepo      repo.IChatRoomInviteRepository
+	applicationInfo application.IApplicationInfo
+	baseInviteURL   string
 }
 
 func NewGroupChatServiceImpl(
 	roomRepo repo.IChatRoomRepository,
 	roomUserRepo repo.IChatRoomUserRepository,
 	inviteRepo repo.IChatRoomInviteRepository,
+	applicationInfo application.IApplicationInfo,
 	baseInviteURL string,
 ) chat.IGroupChatService {
 	return &groupChatServiceImpl{
-		roomRepo:      roomRepo,
-		roomUserRepo:  roomUserRepo,
-		inviteRepo:    inviteRepo,
-		baseInviteURL: baseInviteURL,
+		roomRepo:        roomRepo,
+		roomUserRepo:    roomUserRepo,
+		inviteRepo:      inviteRepo,
+		applicationInfo: applicationInfo,
+		baseInviteURL:   baseInviteURL,
 	}
 }
 
@@ -190,7 +194,7 @@ func (s *groupChatServiceImpl) GenerateInviteLink(ctx context.Context, roomID st
 	}
 
 	// Generate invite link using external service
-	inviteLink, err := s.createShortLink(ctx, room, createdInvite)
+	inviteLink, err := s.createShortLink(ctx, room, createdInvite, apiKey)
 	if err != nil {
 		global.Logger.Error("Failed to create short link", zap.Error(err))
 		return nil, "", fmt.Errorf("failed to create short link: %w", err)
@@ -206,7 +210,7 @@ func (s *groupChatServiceImpl) GenerateInviteLink(ctx context.Context, roomID st
 	return createdInvite, inviteLink, nil
 }
 
-func (s *groupChatServiceImpl) createShortLink(ctx context.Context, room *model.ChatRoom, invite *model.ChatRoomInvite) (string, error) {
+func (s *groupChatServiceImpl) createShortLink(ctx context.Context, room *model.ChatRoom, invite *model.ChatRoomInvite, apiKey string) (string, error) {
 	// 1. Prepare data for base64
 	inviteData := vo.RoomInviteData{
 		Type:       "room-invite",
@@ -222,7 +226,15 @@ func (s *groupChatServiceImpl) createShortLink(ctx context.Context, room *model.
 	}
 
 	base64Data := base64.StdEncoding.EncodeToString(jsonData)
-	target := fmt.Sprintf("yaah://callback??data=%s", base64Data)
+
+	// Get TargetUrl from Application config
+	targetURL := "yaah://callback"
+	_, app, err := s.applicationInfo.GetApplicationByKey(ctx, apiKey)
+	if err == nil && app != nil && app.TargetUrl != "" {
+		targetURL = app.TargetUrl
+	}
+
+	target := fmt.Sprintf("%s?data=%s", targetURL, base64Data)
 
 	// 2. Prepare request for Short Link API
 	reqBody := vo.CreateShortLinkReq{

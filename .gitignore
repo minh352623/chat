@@ -6,3 +6,4 @@ storage/logs/app.log
 .idea
 .air.toml
 tmp
+.agent
