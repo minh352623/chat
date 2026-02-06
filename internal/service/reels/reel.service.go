@@ -92,7 +92,7 @@ type (
 
 	IReelScheduleService interface {
 		CreateSchedule(ctx context.Context, userID string, args model.CreateReelScheduleArgs) (*model.ReelBaseInfo, *model.ReelSchedule, error)
-		CreateSchedulesBatch(ctx context.Context, userID string, args model.CreateReelSchedulesBatchArgs) (*model.CreateReelSchedulesBatchResponse, error)
+		CreateSchedulesBatch(ctx context.Context, userInfo model.JwtPayloadKc, args model.CreateReelSchedulesBatchArgs) (*model.CreateReelSchedulesBatchResponse, error)
 		CreateReelImportsBatch(ctx context.Context, userID string, args model.CreateReelImportsBatchArgs) (*model.CreateReelImportsBatchResponse, error)
 		UpdateSchedule(ctx context.Context, userID string, scheduleID string, args model.UpdateReelScheduleArgs) (*model.ReelSchedule, error)
 		DeleteSchedule(ctx context.Context, userID string, scheduleID string) error
