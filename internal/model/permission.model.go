@@ -1,16 +1,20 @@
 package model
 
-import "time"
+import (
+	"time"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
+)
 
 // Permission represents a granular permission in the system
 type Permission struct {
-	ID          string    `json:"id" bson:"_id,omitempty"`
-	Slug        string    `json:"slug" bson:"slug" binding:"required"` // e.g., "reels.approve"
-	Name        string    `json:"name" bson:"name" binding:"required"`
-	Description string    `json:"description" bson:"description"`
-	Module      string    `json:"module" bson:"module"` // Grouping, e.g., "reels", "users"
-	CreatedAt   time.Time `json:"created_at" bson:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at" bson:"updated_at"`
+	ID          bson.ObjectID `json:"id" bson:"_id,omitempty"`
+	Slug        string        `json:"slug" bson:"slug" binding:"required"` // e.g., "reels.approve"
+	Name        string        `json:"name" bson:"name" binding:"required"`
+	Description string        `json:"description" bson:"description"`
+	Module      string        `json:"module" bson:"module"` // Grouping, e.g., "reels", "users"
+	CreatedAt   time.Time     `json:"created_at" bson:"created_at"`
+	UpdatedAt   time.Time     `json:"updated_at" bson:"updated_at"`
 }
 
 type CreatePermissionRequest struct {

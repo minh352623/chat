@@ -55,8 +55,8 @@ func (s *permissionImplService) GetPermissionsWithCursor(ctx context.Context, pa
 	var nextCursor string
 	if hasNext && len(permissions) > 0 {
 		lastItem := permissions[len(permissions)-1]
-		// Convert String ID to ObjectID for CursorInfo
-		oid, _ := bson.ObjectIDFromHex(lastItem.ID)
+		// ID is already ObjectID
+		oid := lastItem.ID
 		cursorInfo := pagination.CursorInfo{
 			ID:        oid,
 			CreatedAt: lastItem.CreatedAt,
@@ -82,7 +82,7 @@ func (s *permissionImplService) CreatePermission(ctx context.Context, req model.
 	}
 
 	permission := &model.Permission{
-		ID:          bson.NewObjectID().Hex(),
+		ID:          bson.NewObjectID(),
 		Slug:        req.Slug,
 		Name:        req.Name,
 		Description: req.Description,
