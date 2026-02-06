@@ -72,11 +72,7 @@ func (r *roleRepository) Update(ctx context.Context, role *model.Role) error {
 }
 
 func (r *roleRepository) Delete(ctx context.Context, id string) error {
-	oid, err := bson.ObjectIDFromHex(id)
-	if err != nil {
-		return err
-	}
-	_, err = r.roleColl.DeleteOne(ctx, bson.M{"_id": oid})
+	_, err := r.roleColl.DeleteOne(ctx, bson.M{"_id": id})
 	return err
 }
 
