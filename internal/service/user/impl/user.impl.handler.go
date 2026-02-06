@@ -283,25 +283,40 @@ func (h *userImplHandler) ListUsers(ctx context.Context, page, limit int64) (*vo
 		return nil, ErrDatabaseError
 	}
 
-	userDtos := make([]vo.UserDto, 0, len(users))
+	userDtos := make([]dtos.UserBaseInfo, 0, len(users))
 	for _, u := range users {
-		id, _ := uuid.Parse(u.ID)
-		var roleID uuid.UUID
-		if u.RoleID != nil {
-			roleID, _ = uuid.Parse(*u.RoleID)
+		var role *model.Role
+
+		userRoles, err := h.roleRepo.FindUserRoles(ctx, u.ID)
+		if err == nil && len(userRoles) > 0 {
+			userRole := userRoles[0]
+
+			roleInfo, err := h.roleRepo.FindByID(ctx, userRole.RoleID)
+			if err == nil {
+				role = roleInfo
+			} else {
+				global.Logger.Error("Failed to fetch role info", zap.String("roleID", userRole.RoleID), zap.Error(err))
+			}
+		} else if err != nil {
+			global.Logger.Error("Failed to fetch user roles", zap.String("userID", u.ID), zap.Error(err))
 		}
 
-		genderStr := string(u.Gender)
-		userDtos = append(userDtos, vo.UserDto{
-			ID:        id,
-			Email:     u.Email,
-			FirstName: u.FirstName,
-			LastName:  u.LastName,
-			RoleID:    roleID,
-			Avatar:    u.Avatar,
-			Gender:    &genderStr,
-			CreatedAt: u.CreatedAt,
-			UpdatedAt: u.UpdatedAt,
+		userDtos = append(userDtos, dtos.UserBaseInfo{
+			ID:          u.ID,
+			Username:    u.Username,
+			Password:    u.Password,
+			Email:       u.Email,
+			SSOId:       u.SSOId,
+			IsDeleted:   u.IsDeleted,
+			RoleID:      u.RoleID,
+			Avatar:      u.Avatar,
+			FirstName:   u.FirstName,
+			LastName:    u.LastName,
+			Gender:      u.Gender,
+			CreatedAt:   u.CreatedAt,
+			UpdatedAt:   u.UpdatedAt,
+			Permissions: u.Permissions,
+			Role:        role,
 		})
 	}
 

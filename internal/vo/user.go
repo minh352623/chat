@@ -2,6 +2,7 @@ package vo
 
 import (
 	"ecom/internal/model"
+	"ecom/internal/service/user/dtos"
 	"time"
 
 	"github.com/google/uuid"
@@ -71,7 +72,7 @@ type DepartmentDto struct {
 
 type UsersPaginationResponse struct {
 	Pagination model.PaginationResponse `json:"pagination"`
-	Users      []UserDto                `json:"users"`
+	Users      []dtos.UserBaseInfo      `json:"users"`
 }
 
 type GetUserComboFilterResponse struct {
