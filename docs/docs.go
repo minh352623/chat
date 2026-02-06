@@ -11880,7 +11880,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/users": {
+        "/users/dashboard": {
             "get": {
                 "security": [
                     {

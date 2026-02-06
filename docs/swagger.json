@@ -11869,7 +11869,7 @@
                 }
             }
         },
-        "/users": {
+        "/users/dashboard": {
             "get": {
                 "security": [
                     {

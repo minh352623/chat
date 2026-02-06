@@ -10963,7 +10963,7 @@ paths:
       summary: Revoke role from user
       tags:
       - Dashboard - Roles
-  /users:
+  /users/dashboard:
     get:
       consumes:
       - application/json
