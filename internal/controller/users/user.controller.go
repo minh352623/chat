@@ -1,9 +1,11 @@
 package users
 
 import (
+	"ecom/internal/model"
 	"ecom/internal/service/user"
 	"ecom/internal/service/user/dtos"
 	"ecom/internal/service/user/impl"
+	"ecom/internal/utils/auth"
 	"ecom/pkg/response"
 	"errors"
 	"net/http"
@@ -96,6 +98,50 @@ func (uc *UserController) GetUserProfile(c *gin.Context) {
 	}
 
 	response.SuccessResponse(c, http.StatusOK, profile)
+}
+
+// ListUsers godoc
+// @Summary Get list of users with pagination
+// @Description Get a paginated list of all users
+// @Tags User - Account
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Param Authorization header string true "Access token"
+// @Param page query int false "Page number (default 1)"
+// @Param limit query int false "Page size (default 10)"
+// @Success 200 {object} response.ResponseData{data=vo.UsersPaginationResponse}
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /users/dashboard [get]
+func (uc *UserController) ListUsers(c *gin.Context) {
+	_, err := auth.BindInternalUser(c)
+	if err != nil {
+		response.ErrorResponse(c, http.StatusUnauthorized, "User not authenticated")
+		return
+	}
+	var pagination model.PaginationRequest
+	if err := c.ShouldBindQuery(&pagination); err != nil {
+		response.ErrorResponse(c, http.StatusBadRequest, "Invalid query parameters")
+		return
+	}
+
+	page := int64(1)
+	if pagination.Page != nil {
+		page = *pagination.Page
+	}
+	limit := int64(10)
+	if pagination.Limit != nil {
+		limit = *pagination.Limit
+	}
+
+	res, err := user.UserHandler().ListUsers(c.Request.Context(), page, limit)
+	if err != nil {
+		response.ErrorResponse(c, http.StatusInternalServerError, "Failed to get user list")
+		return
+	}
+
+	response.SuccessResponse(c, http.StatusOK, res)
 }
 
 // UpdateUserProfile godoc
