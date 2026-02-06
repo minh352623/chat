@@ -11895,7 +11895,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "User - Account"
+                    "User - Dashboard"
                 ],
                 "summary": "Get list of users with pagination",
                 "parameters": [
