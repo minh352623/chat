@@ -173,7 +173,7 @@ func InitServiceInterface() {
 	playlistRepo := repo.NewPlaylistRepository(db)
 	playlists.InitPlaylistService(playlistImpl.NewPlaylistImplService(playlistRepo, user.UserService(), playlistMapper, slog.Default()))
 
-	chat.InitGroupChatService(impl.NewGroupChatServiceImpl(chatRoomRepo, chatRoomUserRepo, chatRoomInviteRepo, global.Config.Service.GatewayUrl))
+	chat.InitGroupChatService(impl.NewGroupChatServiceImpl(chatRoomRepo, chatRoomUserRepo, chatRoomInviteRepo, iApplicationInfo, global.Config.Service.GatewayUrl))
 
 	permissionRepo := repo.NewPermissionRepository(db)
 	roleRepo := repo.NewRoleRepository(db)
