@@ -8,6 +8,7 @@ import (
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 const userCollection = "users"
@@ -18,6 +19,7 @@ type IUserRepository interface {
 	FindByEmail(ctx context.Context, email string) (*dtos.UserBaseInfo, error)
 	FindByID(ctx context.Context, id string) (*dtos.UserBaseInfo, error)
 	Update(ctx context.Context, id string, update *dtos.UpdateProfileDTO) error
+	FindAllWithPagination(ctx context.Context, page, limit int64) ([]dtos.UserBaseInfo, int64, error)
 }
 
 type userRepository struct {
@@ -109,4 +111,29 @@ func (r *userRepository) Update(ctx context.Context, id string, update *dtos.Upd
 	})
 
 	return err
+}
+
+func (r *userRepository) FindAllWithPagination(ctx context.Context, page, limit int64) ([]dtos.UserBaseInfo, int64, error) {
+	skip := (page - 1) * limit
+	opts := options.Find().SetSkip(skip).SetLimit(limit).SetSort(bson.M{"created_at": -1})
+
+	filter := bson.M{"is_deleted": false}
+
+	total, err := r.db.Collection(userCollection).CountDocuments(ctx, filter)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	cursor, err := r.db.Collection(userCollection).Find(ctx, filter, opts)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer cursor.Close(ctx)
+
+	var users []dtos.UserBaseInfo
+	if err = cursor.All(ctx, &users); err != nil {
+		return nil, 0, err
+	}
+
+	return users, total, nil
 }

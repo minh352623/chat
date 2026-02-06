@@ -38,5 +38,11 @@ func (ur *UserRouter) InitUserRouter(Router *gin.RouterGroup) {
 			userAuth.PUT("/me/profile", users.User.UpdateUserProfile)
 			userAuth.GET("/me/profile", users.User.GetUserProfile)
 		}
+
+		userDashboard := userRouter.Group("/dashboard")
+		userDashboard.Use(middlewares.JWTAuth())
+		{
+			userDashboard.GET("", users.User.ListUsers)
+		}
 	}
 }

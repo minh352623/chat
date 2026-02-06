@@ -9,6 +9,7 @@ import (
 	"ecom/internal/service/r2"
 	"ecom/internal/service/user"
 	"ecom/internal/service/user/dtos"
+	"ecom/internal/vo"
 	"errors"
 	"regexp"
 	"strings"
@@ -273,6 +274,50 @@ func (h *userImplHandler) UpdateUserProfile(ctx context.Context, userID string, 
 
 	global.Logger.Info("User profile updated successfully", zap.String("userID", userID))
 	return userInfo, nil
+}
+
+func (h *userImplHandler) ListUsers(ctx context.Context, page, limit int64) (*vo.UsersPaginationResponse, error) {
+	users, total, err := h.userRepo.FindAllWithPagination(ctx, page, limit)
+	if err != nil {
+		global.Logger.Error("Failed to list users", zap.Error(err))
+		return nil, ErrDatabaseError
+	}
+
+	userDtos := make([]vo.UserDto, 0, len(users))
+	for _, u := range users {
+		id, _ := uuid.Parse(u.ID)
+		var roleID uuid.UUID
+		if u.RoleID != nil {
+			roleID, _ = uuid.Parse(*u.RoleID)
+		}
+
+		genderStr := string(u.Gender)
+		userDtos = append(userDtos, vo.UserDto{
+			ID:        id,
+			Email:     u.Email,
+			FirstName: u.FirstName,
+			LastName:  u.LastName,
+			RoleID:    roleID,
+			Avatar:    u.Avatar,
+			Gender:    &genderStr,
+			CreatedAt: u.CreatedAt,
+			UpdatedAt: u.UpdatedAt,
+		})
+	}
+
+	totalPages := (total + limit - 1) / limit
+
+	return &vo.UsersPaginationResponse{
+		Pagination: model.PaginationResponse{
+			PaginationRequest: model.PaginationRequest{
+				Page:  &page,
+				Limit: &limit,
+			},
+			TotalPages:   totalPages,
+			TotalRecords: total,
+		},
+		Users: userDtos,
+	}, nil
 }
 
 func (h *userImplHandler) uploadAvatar(ctx context.Context, avatarBase64 string) (string, error) {

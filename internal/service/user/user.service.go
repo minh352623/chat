@@ -24,6 +24,7 @@ type (
 		Register(ctx context.Context, req *dtos.RegisterDTO) (*dtos.RegisterResDTO, error)
 		GetUserProfile(ctx context.Context, userID string) (*dtos.UserBaseInfo, error)
 		UpdateUserProfile(ctx context.Context, userID string, req *dtos.UpdateProfileDTO) (*dtos.UserBaseInfo, error)
+		ListUsers(ctx context.Context, page, limit int64) (*vo.UsersPaginationResponse, error)
 	}
 
 	ITokenHandler interface {

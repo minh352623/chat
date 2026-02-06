@@ -1346,6 +1346,17 @@ definitions:
       total_page:
         type: integer
     type: object
+  model.PaginationResponse:
+    properties:
+      limit:
+        type: integer
+      page:
+        type: integer
+      totalPages:
+        type: integer
+      totalRecords:
+        type: integer
+    type: object
   model.PeerTubeImportRequest:
     properties:
       channelId:
@@ -3150,6 +3161,21 @@ definitions:
       user_id:
         type: string
     type: object
+  vo.RoleDto:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      logo:
+        type: string
+      name:
+        type: string
+      slug:
+        type: string
+    type: object
   vo.SaveChannel:
     properties:
       active:
@@ -3227,6 +3253,40 @@ definitions:
         type: integer
       message_permission:
         type: integer
+    type: object
+  vo.UserDto:
+    properties:
+      avatar:
+        type: string
+      created_at:
+        type: string
+      email:
+        type: string
+      external_id:
+        type: string
+      first_name:
+        type: string
+      gender:
+        type: string
+      id:
+        type: string
+      last_name:
+        type: string
+      role:
+        $ref: '#/definitions/vo.RoleDto'
+      role_id:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  vo.UsersPaginationResponse:
+    properties:
+      pagination:
+        $ref: '#/definitions/model.PaginationResponse'
+      users:
+        items:
+          $ref: '#/definitions/vo.UserDto'
+        type: array
     type: object
 info:
   contact: {}
@@ -10903,6 +10963,50 @@ paths:
       summary: Revoke role from user
       tags:
       - Dashboard - Roles
+  /users:
+    get:
+      consumes:
+      - application/json
+      description: Get a paginated list of all users
+      parameters:
+      - description: Access token
+        in: header
+        name: Authorization
+        required: true
+        type: string
+      - description: Page number (default 1)
+        in: query
+        name: page
+        type: integer
+      - description: Page size (default 10)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/vo.UsersPaginationResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get list of users with pagination
+      tags:
+      - User - Account
   /users/login:
     post:
       consumes:
