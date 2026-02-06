@@ -8,11 +8,13 @@ import (
 	"ecom/internal/repo"
 	"ecom/internal/service/application"
 	"ecom/internal/service/application/types"
+	"ecom/internal/service/logs"
 	"ecom/internal/service/playlists"
 	"ecom/internal/service/r2"
 	"ecom/internal/service/r2/dtos"
 	"ecom/internal/service/reels"
 	"ecom/internal/service/user"
+	"ecom/internal/utils"
 	"ecom/pkg/pagination"
 	"errors"
 	"fmt"
@@ -176,15 +178,18 @@ func (ps *playlistImplService) MergePlaylists(ctx context.Context, userID string
 }
 
 // CreatePlaylist creates a new playlist
-func (ps *playlistImplService) CreatePlaylist(ctx context.Context, userID string, args model.CreatePlaylistArgs) (*model.PlaylistResponse, error) {
+func (ps *playlistImplService) CreatePlaylist(ctx context.Context, userInfo *model.JwtPayloadKc, args model.CreatePlaylistArgs) (*model.PlaylistResponse, error) {
 	// Guard clause: validate input
-	if userID == "" {
+	if userInfo == nil {
 		return nil, fmt.Errorf("user ID cannot be empty")
 	}
 	if args.Name == "" {
 		return nil, fmt.Errorf("playlist name cannot be empty")
 	}
 
+	userID := userInfo.Sub.String()
+	before := make(map[string]interface{})
+	after := make(map[string]interface{})
 	playlist := model.Playlist{
 		Name:        args.Name,
 		Description: args.Description,
@@ -209,8 +214,33 @@ func (ps *playlistImplService) CreatePlaylist(ctx context.Context, userID string
 				}
 			}()
 			reelResponse, err := ps.ValidateVideoForPlaylist(gCtx, vidID)
+			logEntry := utils.CreateLogEntryFromReel(*userInfo, model.LogActionCreatePlaylist, &reelResponse.ReelBaseInfo, model.LogStatusSuccess, nil)
 			if err != nil {
+				errStr := err.Error()
+				logEntry = utils.CreateLogEntryFromReel(*userInfo, model.LogActionCreatePlaylist, &reelResponse.ReelBaseInfo, model.LogStatusFailed, &errStr)
+				if _, ok := before["items"]; !ok {
+					before["items"] = []interface{}{logEntry.Before}
+				} else {
+					before["items"] = append(before["items"].([]interface{}), logEntry.Before)
+				}
+				logEntry.After.(map[string]interface{})["playlist_id"] = playlist.ID.Hex()
+				if _, ok := after["items"]; !ok {
+					after["items"] = []interface{}{logEntry.After}
+				} else {
+					after["items"] = append(after["items"].([]interface{}), logEntry.After)
+				}
 				return fmt.Errorf("failed to validate video %s: %w", vidID, err)
+			}
+			if _, ok := before["items"]; !ok {
+				before["items"] = []interface{}{logEntry.Before}
+			} else {
+				before["items"] = append(before["items"].([]interface{}), logEntry.Before)
+			}
+			logEntry.After.(map[string]interface{})["playlist_id"] = playlist.ID.Hex()
+			if _, ok := after["items"]; !ok {
+				after["items"] = []interface{}{logEntry.After}
+			} else {
+				after["items"] = append(after["items"].([]interface{}), logEntry.After)
 			}
 			mu.Lock()
 			listReels[idx] = *reelResponse
@@ -221,6 +251,16 @@ func (ps *playlistImplService) CreatePlaylist(ctx context.Context, userID string
 
 	if err := g.Wait(); err != nil {
 		ps.logger.Error("failed to validate videos for playlist", "userID", userID, "error", err)
+		if err := logs.LogService().CreateLog(ctx, model.Log{
+			Before: before,
+			After:  after,
+			Action: model.LogActionCreatePlaylist,
+			Status: model.LogStatusFailed,
+			Email:  userInfo.Email,
+			Who:    userInfo.Sub.String(),
+		}); err != nil {
+			global.Logger.Error("Failed to create log entry for approve reels batch", zap.Error(err))
+		}
 		return nil, fmt.Errorf("video validation failed: %w", err)
 	}
 
@@ -249,10 +289,31 @@ func (ps *playlistImplService) CreatePlaylist(ctx context.Context, userID string
 	_, err = ps.BatchAddVideosToNewPlaylist(ctx, playlist.ID.Hex(), userID, listReels)
 	if err != nil {
 		ps.logger.Error("failed to batch add videos to new playlist", "playlistID", createdPlaylist.ID.Hex(), "error", err)
-		if deleteErr := ps.DeletePlaylist(ctx, createdPlaylist.ID.Hex(), userID); deleteErr != nil {
+		if deleteErr := ps.DeletePlaylist(ctx, createdPlaylist.ID.Hex(), userInfo); deleteErr != nil {
 			ps.logger.Error("failed to cleanup playlist after video addition failure", "playlistID", createdPlaylist.ID.Hex(), "error", deleteErr)
 		}
+		if err := logs.LogService().CreateLog(ctx, model.Log{
+			Before: before,
+			After:  after,
+			Action: model.LogActionCreatePlaylist,
+			Status: model.LogStatusFailed,
+			Email:  userInfo.Email,
+			Who:    userInfo.Sub.String(),
+		}); err != nil {
+			global.Logger.Error("Failed to create log entry for approve reels batch", zap.Error(err))
+		}
 		return nil, fmt.Errorf("failed to add videos to playlist: %w", err)
+	}
+
+	if err := logs.LogService().CreateLog(ctx, model.Log{
+		Before: before,
+		After:  after,
+		Action: model.LogActionCreatePlaylist,
+		Status: model.LogStatusSuccess,
+		Email:  userInfo.Email,
+		Who:    userInfo.Sub.String(),
+	}); err != nil {
+		global.Logger.Error("Failed to create log entry for approve reels batch", zap.Error(err))
 	}
 
 	return ps.playlistMapper.BuildPlaylistResponse(ctx, createdPlaylist, userID, "", ps.userService)
@@ -330,14 +391,18 @@ func (ps *playlistImplService) handleThumbnailUpload(ctx context.Context, playli
 }
 
 // UpdatePlaylist updates a playlist
-func (ps *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID string, userID string, args model.UpdatePlaylistArgs) (*model.PlaylistWithVideos, error) {
+func (ps *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID string, userInfo *model.JwtPayloadKc, args model.UpdatePlaylistArgs) (*model.PlaylistWithVideos, error) {
 	// Guard clause: validate input
+	if userInfo == nil {
+		return nil, fmt.Errorf("user info cannot be empty")
+	}
 	if playlistID == "" {
 		return nil, fmt.Errorf("playlist ID cannot be empty")
 	}
-	if userID == "" {
-		return nil, fmt.Errorf("user ID cannot be empty")
-	}
+
+	userID := userInfo.Sub.String()
+	before := make(map[string]interface{})
+	after := make(map[string]interface{})
 
 	playlist, err := ps.playlistRepo.GetPlaylistByID(ctx, playlistID)
 	if err != nil {
@@ -353,6 +418,7 @@ func (ps *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID st
 	}
 
 	listReels := make([]model.ReelResponse, len(args.VideoIDs))
+	logEntry := utils.CreateLogEntryFromReel(*userInfo, model.LogActionUpdatePlaylist, &model.ReelBaseInfo{Title: playlist.Name}, model.LogStatusSuccess, nil)
 	if len(args.VideoIDs) > 0 {
 		g, gCtx := errgroup.WithContext(ctx)
 		mu := sync.Mutex{}
@@ -367,8 +433,33 @@ func (ps *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID st
 					}
 				}()
 				reelResponse, err := ps.ValidateVideoForPlaylist(gCtx, videoID)
+				logEntry = utils.CreateLogEntryFromReel(*userInfo, model.LogActionUpdatePlaylist, &reelResponse.ReelBaseInfo, model.LogStatusSuccess, nil)
 				if err != nil {
+					errStr := err.Error()
+					logEntry = utils.CreateLogEntryFromReel(*userInfo, model.LogActionUpdatePlaylist, &reelResponse.ReelBaseInfo, model.LogStatusFailed, &errStr)
+					if _, ok := before["items"]; !ok {
+						before["items"] = []interface{}{logEntry.Before}
+					} else {
+						before["items"] = append(before["items"].([]interface{}), logEntry.Before)
+					}
+					logEntry.After.(map[string]interface{})["playlist_id"] = playlistID
+					if _, ok := after["items"]; !ok {
+						after["items"] = []interface{}{logEntry.After}
+					} else {
+						after["items"] = append(after["items"].([]interface{}), logEntry.After)
+					}
 					return fmt.Errorf("failed to validate video %s: %w", videoID, err)
+				}
+				if _, ok := before["items"]; !ok {
+					before["items"] = []interface{}{logEntry.Before}
+				} else {
+					before["items"] = append(before["items"].([]interface{}), logEntry.Before)
+				}
+				logEntry.After.(map[string]interface{})["playlist_id"] = playlistID
+				if _, ok := after["items"]; !ok {
+					after["items"] = []interface{}{logEntry.After}
+				} else {
+					after["items"] = append(after["items"].([]interface{}), logEntry.After)
 				}
 				mu.Lock()
 				listReels[idx] = *reelResponse
@@ -379,14 +470,40 @@ func (ps *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID st
 
 		if err := g.Wait(); err != nil {
 			ps.logger.Error("failed to validate videos for playlist update", "playlistID", playlistID, "error", err)
+			if err := logs.LogService().CreateLog(ctx, model.Log{
+				Before: before,
+				After:  after,
+				Action: model.LogActionUpdatePlaylist,
+				Status: model.LogStatusFailed,
+				Email:  userInfo.Email,
+				Who:    userInfo.Sub.String(),
+			}); err != nil {
+				global.Logger.Error("Failed to create log entry for update playlist", zap.Error(err))
+			}
 			return nil, fmt.Errorf("video validation failed: %w", err)
 		}
 
 		_, err = ps.playlistRepo.UpdatePlaylistData(ctx, playlistID, listReels, userID)
 		if err != nil {
 			ps.logger.Error("failed to update playlist data", "playlistID", playlistID, "error", err)
+			if err := logs.LogService().CreateLog(ctx, model.Log{
+				Before: before,
+				After:  after,
+				Action: model.LogActionUpdatePlaylist,
+				Status: model.LogStatusFailed,
+				Email:  userInfo.Email,
+				Who:    userInfo.Sub.String(),
+			}); err != nil {
+				global.Logger.Error("Failed to create log entry for update playlist", zap.Error(err))
+			}
 			return nil, fmt.Errorf("failed to update playlist data: %w", err)
 		}
+	} else {
+		logEntry.Before.(map[string]interface{})["Title"] = playlist.Name
+		logEntry.Before.(map[string]interface{})["Description"] = playlist.Description
+		logEntry.Before.(map[string]interface{})["Thumbnail"] = playlist.Thumbnail
+		logEntry.Before.(map[string]interface{})["VideoCount"] = playlist.VideoCount
+		logEntry.Before.(map[string]interface{})["UpdatedBy"] = playlist.UpdatedBy
 	}
 
 	// Build update document
@@ -414,6 +531,16 @@ func (ps *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID st
 	err = ps.playlistRepo.UpdatePlaylist(ctx, playlistID, update)
 	if err != nil {
 		ps.logger.Error("failed to update playlist", "playlistID", playlistID, "error", err)
+		if err := logs.LogService().CreateLog(ctx, model.Log{
+			Before: before,
+			After:  after,
+			Action: model.LogActionUpdatePlaylist,
+			Status: model.LogStatusFailed,
+			Email:  userInfo.Email,
+			Who:    userInfo.Sub.String(),
+		}); err != nil {
+			global.Logger.Error("Failed to create log entry for update playlist", zap.Error(err))
+		}
 		return nil, fmt.Errorf("failed to update playlist: %w", err)
 	}
 
@@ -428,39 +555,161 @@ func (ps *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID st
 	updatedPlaylist, err := ps.GetPlaylistVideosDetail(ctx, playlistID, userID)
 	if err != nil {
 		ps.logger.Error("failed to get updated playlist details", "playlistID", playlistID, "error", err)
+		if err := logs.LogService().CreateLog(ctx, model.Log{
+			Before: before,
+			After:  after,
+			Action: model.LogActionUpdatePlaylist,
+			Status: model.LogStatusFailed,
+			Email:  userInfo.Email,
+			Who:    userInfo.Sub.String(),
+		}); err != nil {
+			global.Logger.Error("Failed to create log entry for update playlist", zap.Error(err))
+		}
 		return nil, fmt.Errorf("failed to get updated playlist details: %w", err)
+	}
+
+	logEntry.After.(map[string]interface{})["Title"] = updatedPlaylist.Playlist.Name
+	logEntry.After.(map[string]interface{})["Description"] = updatedPlaylist.Playlist.Description
+	logEntry.After.(map[string]interface{})["Thumbnail"] = updatedPlaylist.Playlist.Thumbnail
+	logEntry.After.(map[string]interface{})["VideoCount"] = updatedPlaylist.Playlist.VideoCount
+	logEntry.After.(map[string]interface{})["UpdatedBy"] = updatedPlaylist.Playlist.UpdatedBy
+
+	if _, ok := after["items"]; !ok {
+		if _, ok := before["items"]; !ok {
+			before["items"] = []interface{}{logEntry.Before}
+		} else {
+			before["items"] = append(before["items"].([]interface{}), logEntry.Before)
+		}
+		logEntry.After.(map[string]interface{})["playlist_id"] = playlistID
+		if _, ok := after["items"]; !ok {
+			after["items"] = []interface{}{logEntry.After}
+		} else {
+			after["items"] = append(after["items"].([]interface{}), logEntry.After)
+		}
+	}
+
+	if err := logs.LogService().CreateLog(ctx, model.Log{
+		Before: before,
+		After:  after,
+		Action: model.LogActionUpdatePlaylist,
+		Status: model.LogStatusSuccess,
+		Email:  userInfo.Email,
+		Who:    userInfo.Sub.String(),
+	}); err != nil {
+		global.Logger.Error("Failed to create log entry for update playlist", zap.Error(err))
 	}
 
 	return updatedPlaylist, nil
 }
 
 // DeletePlaylist deletes a playlist
-func (ps *playlistImplService) DeletePlaylist(ctx context.Context, playlistID string, userID string) error {
-	// Guard clause: validate input
+func (ps *playlistImplService) DeletePlaylist(ctx context.Context, playlistID string, userInfo *model.JwtPayloadKc) error {
+	if userInfo == nil {
+		return fmt.Errorf("user info cannot be empty")
+	}
 	if playlistID == "" {
 		return fmt.Errorf("playlist ID cannot be empty")
 	}
-	if userID == "" {
-		return fmt.Errorf("user ID cannot be empty")
-	}
+
+	userID := userInfo.Sub.String()
+	before := make(map[string]interface{})
+	after := make(map[string]interface{})
 
 	playlist, err := ps.playlistRepo.GetPlaylistByID(ctx, playlistID)
 	if err != nil {
-		if err == mongo.ErrNoDocuments {
+		errStr := err.Error()
+		logEntry := utils.CreateLogEntryFromReel(*userInfo, model.LogActionUpdatePlaylist, &model.ReelBaseInfo{Title: playlistID}, model.LogStatusFailed, &errStr)
+		if _, ok := before["items"]; !ok {
+			before["items"] = []interface{}{logEntry.Before}
+		} else {
+			before["items"] = append(before["items"].([]interface{}), logEntry.Before)
+		}
+		logEntry.After.(map[string]interface{})["playlist_id"] = playlistID
+		if _, ok := after["items"]; !ok {
+			after["items"] = []interface{}{logEntry.After}
+		} else {
+			after["items"] = append(after["items"].([]interface{}), logEntry.After)
+		}
+
+		if errors.Is(mongo.ErrNoDocuments, err) {
+			if err := logs.LogService().CreateLog(ctx, model.Log{
+				Before: before,
+				After:  after,
+				Action: model.LogActionDeletePlaylist,
+				Status: model.LogStatusFailed,
+				Email:  userInfo.Email,
+				Who:    userInfo.Sub.String(),
+			}); err != nil {
+				global.Logger.Error("Failed to create log entry for delete playlist", zap.Error(err))
+			}
 			return fmt.Errorf("playlist not found")
 		}
 		ps.logger.Error("failed to get playlist by ID", "playlistID", playlistID, "error", err)
+		if err := logs.LogService().CreateLog(ctx, model.Log{
+			Before: before,
+			After:  after,
+			Action: model.LogActionDeletePlaylist,
+			Status: model.LogStatusFailed,
+			Email:  userInfo.Email,
+			Who:    userInfo.Sub.String(),
+		}); err != nil {
+			global.Logger.Error("Failed to create log entry for delete playlist", zap.Error(err))
+		}
 		return fmt.Errorf("failed to get playlist: %w", err)
 	}
 
 	if playlist.CreatedBy != userID {
+		if err := logs.LogService().CreateLog(ctx, model.Log{
+			Before: before,
+			After:  after,
+			Action: model.LogActionDeletePlaylist,
+			Status: model.LogStatusFailed,
+			Email:  userInfo.Email,
+			Who:    userInfo.Sub.String(),
+		}); err != nil {
+			global.Logger.Error("Failed to create log entry for delete playlist", zap.Error(err))
+		}
 		return fmt.Errorf("access denied: only playlist owner can delete")
+	}
+
+	logEntry := utils.CreateLogEntryFromReel(*userInfo, model.LogActionUpdatePlaylist, &model.ReelBaseInfo{Title: playlist.Name}, model.LogStatusFailed, nil)
+	if _, ok := before["items"]; !ok {
+		before["items"] = []interface{}{logEntry.Before}
+	} else {
+		before["items"] = append(before["items"].([]interface{}), logEntry.Before)
+	}
+	logEntry.After.(map[string]interface{})["playlist_id"] = playlistID
+	if _, ok := after["items"]; !ok {
+		after["items"] = []interface{}{logEntry.After}
+	} else {
+		after["items"] = append(after["items"].([]interface{}), logEntry.After)
 	}
 
 	err = ps.playlistRepo.DeletePlaylist(ctx, playlistID)
 	if err != nil {
 		ps.logger.Error("failed to delete playlist", "playlistID", playlistID, "error", err)
+		if err := logs.LogService().CreateLog(ctx, model.Log{
+			Before: before,
+			After:  after,
+			Action: model.LogActionDeletePlaylist,
+			Status: model.LogStatusFailed,
+			Email:  userInfo.Email,
+			Who:    userInfo.Sub.String(),
+		}); err != nil {
+			global.Logger.Error("Failed to create log entry for delete playlist", zap.Error(err))
+		}
 		return fmt.Errorf("failed to delete playlist: %w", err)
+	}
+
+	if err := logs.LogService().CreateLog(ctx, model.Log{
+		Before: before,
+		After:  after,
+		Action: model.LogActionDeletePlaylist,
+		Status: model.LogStatusSuccess,
+		Email:  userInfo.Email,
+		Who:    userInfo.Sub.String(),
+	}); err != nil {
+		global.Logger.Error("Failed to create log entry for delete playlist", zap.Error(err))
 	}
 
 	return nil
