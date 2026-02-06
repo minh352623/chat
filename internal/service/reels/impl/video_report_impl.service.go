@@ -112,7 +112,7 @@ func (s *videoReportServiceImpl) ListReportReasons(ctx context.Context, params m
 
 func (s *videoReportServiceImpl) CreateVideoReport(ctx context.Context, userInfo *model.JwtPayloadKc, args model.CreateVideoReportArgs) (*model.VideoReport, error) {
 	// Validate that the video exists
-	_, err := s.reelRepo.FindOneByID(ctx, args.VideoID, &bson.M{})
+	reelBaseInfo, err := s.reelRepo.FindOneByID(ctx, args.VideoID, &bson.M{})
 	if err != nil {
 		return nil, fmt.Errorf("video not found: %w", err)
 	}
@@ -163,16 +163,14 @@ func (s *videoReportServiceImpl) CreateVideoReport(ctx context.Context, userInfo
 	}
 
 	// Log the action
-	logs.LogService().CreateLog(ctx, model.Log{
-		Who:    userID,
-		Action: model.LogActionCreateVideoReport,
-		After: map[string]interface{}{
-			"video_id":      args.VideoID,
-			"reason_id":     args.ReasonID,
-			"report_id":     created.ID.Hex(),
-			"reporter_info": created.ReporterInfo,
-		},
-	})
+	logEntry := utils.CreateLogEntryFromReel(*userInfo, model.LogActionCreateVideoReport, &reelBaseInfo, model.LogStatusSuccess, nil)
+	logEntry.After.(map[string]interface{})["video_id"] = args.VideoID
+	logEntry.After.(map[string]interface{})["reason_id"] = args.ReasonID
+	logEntry.After.(map[string]interface{})["report_id"] = created.ID.Hex()
+	logEntry.After.(map[string]interface{})["reporter_info"] = created.ReporterInfo
+	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
+		global.Logger.Error("Failed to create log entry for create video", zap.Error(err))
+	}
 
 	return &created, nil
 }
