@@ -110,7 +110,7 @@ func (c *ReelScheduleController) CreateReelSchedulesBatch(ctx *gin.Context) {
 		return
 	}
 
-	result, err := reels.ReelScheduleService().CreateSchedulesBatch(ctx, userInfo.Sub.String(), req)
+	result, err := reels.ReelScheduleService().CreateSchedulesBatch(ctx, *userInfo, req)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InternalServerError, err.Error())
 		return

@@ -65,15 +65,17 @@ func (s *reelScheduleServiceImpl) CreateSchedule(ctx context.Context, userID str
 	return &reelBaseInfo, &result, nil
 }
 
-func (s *reelScheduleServiceImpl) CreateSchedulesBatch(ctx context.Context, userID string, args model.CreateReelSchedulesBatchArgs) (*model.CreateReelSchedulesBatchResponse, error) {
+func (s *reelScheduleServiceImpl) CreateSchedulesBatch(ctx context.Context, userInfo model.JwtPayloadKc, args model.CreateReelSchedulesBatchArgs) (*model.CreateReelSchedulesBatchResponse, error) {
 	response := &model.CreateReelSchedulesBatchResponse{
 		Successful: []model.ReelSchedule{},
 		Failed:     []model.BatchScheduleError{},
 		Total:      len(args.Schedules),
 	}
+	before := make(map[string]interface{})
+	after := make(map[string]interface{})
 
 	for _, scheduleItem := range args.Schedules {
-		reelBaseInfo, err := s.reelRepo.FindOnePendingByID(ctx, scheduleItem.ReelID, &bson.M{"approving_status": model.ReelApprovingStatusApproved, "status": model.Private, "owner_id": userID})
+		reelBaseInfo, err := s.reelRepo.FindOnePendingByID(ctx, scheduleItem.ReelID, &bson.M{"approving_status": model.ReelApprovingStatusApproved, "status": model.Private, "owner_id": userInfo.Sub.String()})
 		if err != nil {
 			return nil, err
 		}
@@ -96,7 +98,7 @@ func (s *reelScheduleServiceImpl) CreateSchedulesBatch(ctx context.Context, user
 			Status:      model.ReelScheduleStatusPending,
 			CreatedAt:   time.Now(),
 			UpdatedAt:   time.Now(),
-			CreatedBy:   userID,
+			CreatedBy:   userInfo.Sub.String(),
 		}
 
 		result, err := s.reelRepo.CreateReelSchedule(ctx, schedule)
@@ -108,27 +110,42 @@ func (s *reelScheduleServiceImpl) CreateSchedulesBatch(ctx context.Context, user
 				Error:       err.Error(),
 			})
 			errStr := err.Error()
-			logEntry = utils.CreateLogEntryFromReel(model.JwtPayloadKc{Sub: uuid.MustParse(userID)}, model.LogActionCreateReelSchedulesBatch, &reelBaseInfo, model.LogStatusSuccess, &errStr)
+			logEntry = utils.CreateLogEntryFromReel(model.JwtPayloadKc{Sub: userInfo.Sub}, model.LogActionCreateReelSchedulesBatch, &reelBaseInfo, model.LogStatusFailed, &errStr)
 		} else {
 			response.Successful = append(response.Successful, result)
-			logEntry = utils.CreateLogEntryFromReel(model.JwtPayloadKc{Sub: uuid.MustParse(userID)}, model.LogActionCreateReelSchedulesBatch, &reelBaseInfo, model.LogStatusSuccess, nil)
+			logEntry = utils.CreateLogEntryFromReel(model.JwtPayloadKc{Sub: userInfo.Sub}, model.LogActionCreateReelSchedulesBatch, &reelBaseInfo, model.LogStatusSuccess, nil)
 		}
 
 		logEntry.After.(map[string]interface{})["scheduled_id"] = schedule.ID.Hex()
 		logEntry.After.(map[string]interface{})["scheduled_at"] = schedule.ScheduledAt
 		logEntry.After.(map[string]interface{})["approving_status"] = model.ReelApprovingStatusScheduled
 
-		if err = logs.LogService().CreateLog(ctx, logEntry); err != nil {
-			global.Logger.Error("Failed to create log entry for article approval", zap.Error(err))
+		if _, ok := before["items"]; !ok {
+			before["items"] = []interface{}{logEntry.Before}
+		} else {
+			before["items"] = append(before["items"].([]interface{}), logEntry.Before)
 		}
 
-		if err != nil {
-			return nil, err
+		if _, ok := after["items"]; !ok {
+			after["items"] = []interface{}{logEntry.After}
+		} else {
+			after["items"] = append(after["items"].([]interface{}), logEntry.After)
 		}
 	}
 
 	response.SuccessCount = len(response.Successful)
 	response.FailureCount = len(response.Failed)
+
+	if err := logs.LogService().CreateLog(ctx, model.Log{
+		Before: before,
+		After:  after,
+		Action: model.LogActionCreateReelSchedulesBatch,
+		Status: model.LogStatusSuccess,
+		Email:  userInfo.Email,
+		Who:    userInfo.Sub.String(),
+	}); err != nil {
+		global.Logger.Error("Failed to create log entry for approve reels batch", zap.Error(err))
+	}
 
 	return response, nil
 }
