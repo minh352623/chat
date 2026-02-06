@@ -12634,6 +12634,9 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "role": {
+                    "$ref": "#/definitions/model.Role"
+                },
                 "roleId": {
                     "type": "string"
                 },
@@ -17140,29 +17143,6 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.RoleDto": {
-            "type": "object",
-            "properties": {
-                "created_at": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "logo": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "slug": {
-                    "type": "string"
-                }
-            }
-        },
         "vo.SaveChannel": {
             "type": "object",
             "properties": {
@@ -17280,44 +17260,6 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.UserDto": {
-            "type": "object",
-            "properties": {
-                "avatar": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "email": {
-                    "type": "string"
-                },
-                "external_id": {
-                    "type": "string"
-                },
-                "first_name": {
-                    "type": "string"
-                },
-                "gender": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "last_name": {
-                    "type": "string"
-                },
-                "role": {
-                    "$ref": "#/definitions/vo.RoleDto"
-                },
-                "role_id": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
         "vo.UsersPaginationResponse": {
             "type": "object",
             "properties": {
@@ -17327,7 +17269,7 @@ const docTemplate = `{
                 "users": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/vo.UserDto"
+                        "$ref": "#/definitions/dtos.UserBaseInfo"
                     }
                 }
             }

@@ -139,6 +139,8 @@ definitions:
         items:
           type: string
         type: array
+      role:
+        $ref: '#/definitions/model.Role'
       roleId:
         type: string
       ssoId:
@@ -3161,21 +3163,6 @@ definitions:
       user_id:
         type: string
     type: object
-  vo.RoleDto:
-    properties:
-      created_at:
-        type: string
-      description:
-        type: string
-      id:
-        type: string
-      logo:
-        type: string
-      name:
-        type: string
-      slug:
-        type: string
-    type: object
   vo.SaveChannel:
     properties:
       active:
@@ -3254,38 +3241,13 @@ definitions:
       message_permission:
         type: integer
     type: object
-  vo.UserDto:
-    properties:
-      avatar:
-        type: string
-      created_at:
-        type: string
-      email:
-        type: string
-      external_id:
-        type: string
-      first_name:
-        type: string
-      gender:
-        type: string
-      id:
-        type: string
-      last_name:
-        type: string
-      role:
-        $ref: '#/definitions/vo.RoleDto'
-      role_id:
-        type: string
-      updated_at:
-        type: string
-    type: object
   vo.UsersPaginationResponse:
     properties:
       pagination:
         $ref: '#/definitions/model.PaginationResponse'
       users:
         items:
-          $ref: '#/definitions/vo.UserDto'
+          $ref: '#/definitions/dtos.UserBaseInfo'
         type: array
     type: object
 info:
