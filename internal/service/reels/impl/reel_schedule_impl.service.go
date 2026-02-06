@@ -93,6 +93,7 @@ func (s *reelScheduleServiceImpl) CreateSchedulesBatch(ctx context.Context, user
 		}
 
 		schedule := model.ReelSchedule{
+			Type:        reelBaseInfo.Type,
 			ReelID:      scheduleItem.ReelID,
 			ScheduledAt: scheduleItem.ScheduledAt,
 			Status:      model.ReelScheduleStatusPending,
