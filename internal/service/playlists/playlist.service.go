@@ -8,10 +8,10 @@ import (
 type (
 	IPlaylistService interface {
 		// Playlist CRUD operations
-		CreatePlaylist(ctx context.Context, userID string, args model.CreatePlaylistArgs) (*model.PlaylistResponse, error)
+		CreatePlaylist(ctx context.Context, userInfo *model.JwtPayloadKc, args model.CreatePlaylistArgs) (*model.PlaylistResponse, error)
 		GetPlaylistByID(ctx context.Context, playlistID string, userID *string, apiKey string) (*model.PlaylistResponse, error)
-		UpdatePlaylist(ctx context.Context, playlistID string, userID string, args model.UpdatePlaylistArgs) (*model.PlaylistWithVideos, error)
-		DeletePlaylist(ctx context.Context, playlistID string, userID string) error
+		UpdatePlaylist(ctx context.Context, playlistID string, userInfo *model.JwtPayloadKc, args model.UpdatePlaylistArgs) (*model.PlaylistWithVideos, error)
+		DeletePlaylist(ctx context.Context, playlistID string, userInfo *model.JwtPayloadKc) error
 
 		// Playlist listing
 		GetPlaylistsWithPagination(ctx context.Context, params model.PlaylistPaginationParams, userID *string, apiKey string) (*model.PlaylistPaginationResponse, error)

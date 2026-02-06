@@ -44,7 +44,7 @@ func (c *PlaylistController) CreatePlaylist(ctx *gin.Context) {
 		return
 	}
 
-	playlist, err := playlists.PlaylistService().CreatePlaylist(ctx, userInfo.Sub.String(), args)
+	playlist, err := playlists.PlaylistService().CreatePlaylist(ctx, userInfo, args)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InternalServerError, err.Error())
 		return
@@ -117,7 +117,7 @@ func (c *PlaylistController) UpdatePlaylist(ctx *gin.Context) {
 		return
 	}
 
-	playlist, err := playlists.PlaylistService().UpdatePlaylist(ctx, playlistID, userInfo.Sub.String(), args)
+	playlist, err := playlists.PlaylistService().UpdatePlaylist(ctx, playlistID, userInfo, args)
 	if err != nil {
 		if err.Error() == "mongo: no documents in result" {
 			response.ErrorResponse(ctx, response.NotFound, "Playlist not found or permission denied")
@@ -150,7 +150,7 @@ func (c *PlaylistController) DeletePlaylist(ctx *gin.Context) {
 		return
 	}
 
-	err = playlists.PlaylistService().DeletePlaylist(ctx, playlistID, userInfo.Sub.String())
+	err = playlists.PlaylistService().DeletePlaylist(ctx, playlistID, userInfo)
 	if err != nil {
 		if err.Error() == "mongo: no documents in result" {
 			response.ErrorResponse(ctx, response.NotFound, "Playlist not found or permission denied")

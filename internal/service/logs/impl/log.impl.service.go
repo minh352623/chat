@@ -148,7 +148,10 @@ func (s *logImplService) GetLogActions(ctx context.Context) ([]model.LogActionRe
 		{Slug: string(model.LogActionUnlikeReel), Name: "Unlike Reel"},
 		{Slug: string(model.LogActionCreateComment), Name: "Create Comment"},
 		{Slug: string(model.LogActionDeleteComment), Name: "Delete Comment"},
+		{Slug: string(model.LogActionCreatePlaylist), Name: "Create Playlist"},
+		{Slug: string(model.LogActionDeletePlaylist), Name: "Delete Playlist"},
+		{Slug: string(model.LogActionUpdatePlaylist), Name: "Update Playlist"},
 	}
-	
+
 	return actions, nil
 }

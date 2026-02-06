@@ -34,6 +34,11 @@ const (
 	// Comment actions
 	LogActionCreateComment LogActions = "create_comment"
 	LogActionDeleteComment LogActions = "delete_comment"
+
+	// Playlist actions
+	LogActionCreatePlaylist LogActions = "create_playlist"
+	LogActionDeletePlaylist LogActions = "delete_playlist"
+	LogActionUpdatePlaylist LogActions = "update_playlist"
 )
 
 // LogActionResponse represents a log action with slug and name
