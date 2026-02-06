@@ -872,6 +872,45 @@ func (reel *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Contex
 				reelBaseInfo.Media = updatedMedia
 			}
 
+			if reelBaseInfo.Sound.URL != "" {
+				contentType, err := utils.ValidateBase64Audio(reelBaseInfo.Sound.URL)
+				if err != nil {
+					return &reelBaseInfo, fmt.Errorf("invalid sound file: %w", err)
+				}
+
+				soundImageDto := model.ImageDto{
+					Key:    fmt.Sprintf("article_sound_%s_%s", strings.ReplaceAll(reelBaseInfo.Title, " ", "_"), strings.ReplaceAll(time.Now().String(), " ", "")),
+					Base64: reelBaseInfo.Sound.URL,
+				}
+
+				var fileExtension string
+				switch contentType {
+				case "audio/mpeg", "audio/mp3":
+					fileExtension = ".mp3"
+				case "audio/wav", "audio/wave", "audio/x-wav":
+					fileExtension = ".wav"
+				case "audio/ogg":
+					fileExtension = ".ogg"
+				case "audio/webm":
+					fileExtension = ".webm"
+				default:
+					fileExtension = ".mp3"
+				}
+
+				soundImageDto.Key += fileExtension
+
+				_, uploadResponse, err := r2.R2Service().UploadFileBase64(ctx, fmt.Sprintf("article-sounds-%s", strings.ReplaceAll(time.Now().String(), " ", "")), []model.ImageDto{soundImageDto})
+				if err != nil {
+					global.Logger.Error("Failed to upload article sound to R2", zap.Error(err))
+					return &reelBaseInfo, fmt.Errorf("failed to upload sound: %w", err)
+				}
+
+				if len(uploadResponse) > 0 {
+					reelBaseInfo.Sound.URL = uploadResponse[0].Url
+					reelBaseInfo.Sound.Type = "audio"
+				}
+			}
+
 			if reelBaseInfo.Thumbnail.URL != "" && utils.IsImageURL(reelBaseInfo.Thumbnail.URL) {
 				var thumbArgs []dtos.R2UploadFromURLDto
 				thumbArgs = append(thumbArgs, dtos.R2UploadFromURLDto{
