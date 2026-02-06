@@ -539,7 +539,7 @@ type FileUpload struct {
 type CreateReelForDashboardArgs struct {
 	Content        string     `json:"content" binding:"omitempty"`
 	Media          []string   `json:"media" binding:"required"`
-	Thumbnail      string     `json:"thumbnail" binding:"omitempty,url"`
+	Thumbnail      *string    `json:"thumbnail" binding:"omitempty,url"`
 	Types          *PostTypes `json:"type" binding:"omitempty"`
 	Sound          string     `json:"sound" binding:"omitempty"`
 	Title          string     `json:"title" binding:"required"`
