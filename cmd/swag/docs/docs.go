@@ -16787,6 +16787,9 @@ const docTemplate = `{
                 "sort_reels": {
                     "type": "string"
                 },
+                "target_url": {
+                    "type": "string"
+                },
                 "url": {
                     "type": "string"
                 }
