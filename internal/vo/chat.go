@@ -185,6 +185,10 @@ type ApproveMemberReq struct {
 	MemberID string `json:"member_id" binding:"required"`
 }
 
+type AssignOwnerReq struct {
+	NewOwnerID string `json:"new_owner_id" binding:"required"`
+}
+
 type GetGroupRoomRes struct {
 	Room         *model.ChatRoom       `json:"room"`
 	Members      []*GroupRoomMemberRes `json:"members"`

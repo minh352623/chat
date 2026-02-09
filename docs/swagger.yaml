@@ -178,6 +178,8 @@ definitions:
         type: array
       room_type:
         type: integer
+      status:
+        type: integer
       updated_at:
         type: string
     required:
@@ -2944,6 +2946,13 @@ definitions:
       username:
         type: string
     type: object
+  ecom_internal_vo.AssignOwnerReq:
+    properties:
+      new_owner_id:
+        type: string
+    required:
+    - new_owner_id
+    type: object
   ecom_internal_vo.ChannelsRes:
     properties:
       channels:
@@ -3719,6 +3728,42 @@ paths:
       security:
       - bearerToken: []
       summary: Approve member
+      tags:
+      - Group Chat
+  /chat/groups/{id}/assign-owner:
+    put:
+      consumes:
+      - application/json
+      description: Transfer group ownership to another active member
+      parameters:
+      - description: Room ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      - description: New owner info
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/ecom_internal_vo.AssignOwnerReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - bearerToken: []
+      summary: Assign new owner
       tags:
       - Group Chat
   /chat/groups/{id}/invite:

@@ -29,6 +29,7 @@ type IGroupChatService interface {
 	RejectMember(ctx context.Context, roomID string, ownerID string, memberID string, apiKey string) error
 	KickMember(ctx context.Context, roomID string, ownerID string, memberID string, apiKey string) error
 	LeaveRoom(ctx context.Context, roomID string, userID string, apiKey string) error
+	AssignOwner(ctx context.Context, roomID string, currentOwnerID string, newOwnerID string, apiKey string) error
 
 	// Permission check
 	CanUserSendMessage(ctx context.Context, roomID string, userID string, apiKey string) (bool, error)

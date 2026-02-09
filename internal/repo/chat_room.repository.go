@@ -29,6 +29,8 @@ type IChatRoomRepository interface {
 	SearchGroupRooms(query string, apiKey string) ([]*model.ChatRoom, error)
 	GetRoomsByParticipant(userID string, apiKey string) ([]*model.ChatRoom, error)
 	UpdateInviteLink(roomID string, inviteLink string) error
+	UpdateRoomStatus(roomID string, status int) error
+	UpdateOwner(ctx context.Context, roomID, ownerID string) error
 }
 
 type chatRoomRepository struct {
@@ -67,6 +69,7 @@ func (r *chatRoomRepository) CreateGroupRoom(chatRoom *model.ChatRoom) (*model.C
 	chatRoom.RoomType = model.RoomTypeGroup
 	chatRoom.CreatedAt = time.Now()
 	chatRoom.UpdatedAt = time.Now()
+	chatRoom.Status = model.RoomStatusActive
 
 	_, err := r.db.Collection(ChatRoomCollection).InsertOne(context.TODO(), chatRoom)
 	if err != nil {
@@ -176,6 +179,7 @@ func (r *chatRoomRepository) GetRoomsByParticipant(userID string, apiKey string)
 	filter := bson.M{
 		"room_type":    model.RoomTypeGroup,
 		"participants": userID,
+		"status":       model.RoomStatusActive,
 	}
 	if apiKey != "" {
 		filter["api_key"] = apiKey
@@ -198,6 +202,7 @@ func (r *chatRoomRepository) SearchGroupRooms(query string, apiKey string) ([]*m
 		"room_type": model.RoomTypeGroup,
 		"name":      bson.M{"$regex": query, "$options": "i"},
 		"api_key":   apiKey,
+		"status":    model.RoomStatusActive,
 	}
 	// Limit to 20 results for performance
 	opts := options.Find().SetLimit(20).SetSort(bson.M{"updated_at": -1})
@@ -221,5 +226,28 @@ func (r *chatRoomRepository) UpdateInviteLink(roomID string, inviteLink string) 
 		},
 	}
 	_, err := r.db.Collection(ChatRoomCollection).UpdateOne(context.TODO(), filter, update)
+	return err
+}
+func (r *chatRoomRepository) UpdateRoomStatus(roomID string, status int) error {
+	filter := bson.M{"_id": roomID}
+	update := bson.M{
+		"$set": bson.M{
+			"status":     status,
+			"updated_at": time.Now(),
+		},
+	}
+	_, err := r.db.Collection(ChatRoomCollection).UpdateOne(context.TODO(), filter, update)
+	return err
+}
+
+func (r *chatRoomRepository) UpdateOwner(ctx context.Context, roomID, ownerID string) error {
+	filter := bson.M{"_id": roomID}
+	update := bson.M{
+		"$set": bson.M{
+			"owner_id":   ownerID,
+			"updated_at": time.Now(),
+		},
+	}
+	_, err := r.db.Collection(ChatRoomCollection).UpdateOne(ctx, filter, update)
 	return err
 }
