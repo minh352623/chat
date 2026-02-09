@@ -14067,7 +14067,10 @@ const docTemplate = `{
                 "like_reel",
                 "unlike_reel",
                 "create_comment",
-                "delete_comment"
+                "delete_comment",
+                "create_playlist",
+                "delete_playlist",
+                "update_playlist"
             ],
             "x-enum-varnames": [
                 "LogActionCreateReel",
@@ -14091,7 +14094,10 @@ const docTemplate = `{
                 "LogActionLikeReel",
                 "LogActionUnlikeReel",
                 "LogActionCreateComment",
-                "LogActionDeleteComment"
+                "LogActionDeleteComment",
+                "LogActionCreatePlaylist",
+                "LogActionDeletePlaylist",
+                "LogActionUpdatePlaylist"
             ]
         },
         "model.LogStatus": {
@@ -16779,6 +16785,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "sort_reels": {
+                    "type": "string"
+                },
+                "target_url": {
                     "type": "string"
                 },
                 "url": {
