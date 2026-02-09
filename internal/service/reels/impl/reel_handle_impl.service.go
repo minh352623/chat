@@ -1306,7 +1306,8 @@ func (rhs *reelHandlerServiceImpl) MarkCommentNotificationAsRead(ctx context.Con
 
 func (rhs *reelHandlerServiceImpl) UnLikeReel(ctx context.Context, reelID string, userID string, key string, userInfo model.JwtPayloadKc) error {
 	totalLikes := int64(0)
-	reelBaseInfo, err := rhs.reelRepo.FindOneByID(ctx, reelID, &bson.M{})
+	approvingStatus := string(model.ReelApprovingStatusPublished)
+	reelBaseInfo, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, reelID, &userID, key, &approvingStatus)
 
 	if err != nil {
 		return err
@@ -1345,7 +1346,7 @@ func (rhs *reelHandlerServiceImpl) UnLikeReel(ctx context.Context, reelID string
 		}
 	}
 
-	logEntry := utils.CreateLogEntryFromReel(userInfo, model.LogActionUnlikeReel, &reelBaseInfo, model.LogStatusSuccess, nil)
+	logEntry := utils.CreateLogEntryFromReel(userInfo, model.LogActionUnlikeReel, &reelBaseInfo.ReelBaseInfo, model.LogStatusSuccess, nil)
 	logEntry.After.(map[string]interface{})["is_liked"] = false
 	logs.LogService().CreateLog(ctx, logEntry)
 
@@ -1358,27 +1359,28 @@ func (rhs *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string, 
 		err      error
 		logEntry model.Log
 	)
-	reelBaseInfo := model.ReelBaseInfo{}
+	reelBaseInfo := &model.ReelResponse{}
 
 	g, _ := errgroup.WithContext(ctx)
 	g.Go(func() error {
 		return reels.ReelCacheService().GetTotalLikes(ctx, &totalLikes)
 	})
 	g.Go(func() error {
-		reelBaseInfo, err = rhs.reelRepo.FindOneByID(ctx, reelID, &bson.M{})
+		approvingStatus := string(model.ReelApprovingStatusPublished)
+		reelBaseInfo, err = reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, reelID, &userID, key, &approvingStatus)
 		return err
 	})
 
 	if err = g.Wait(); err != nil {
 		errStr := err.Error()
-		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionLikeReel, &reelBaseInfo, model.LogStatusFailed, &errStr)
+		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionLikeReel, &reelBaseInfo.ReelBaseInfo, model.LogStatusFailed, &errStr)
 		logs.LogService().CreateLog(ctx, logEntry)
 		return err
 	}
 
 	if err != nil {
 		errStr := err.Error()
-		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionLikeReel, &reelBaseInfo, model.LogStatusFailed, &errStr)
+		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionLikeReel, &reelBaseInfo.ReelBaseInfo, model.LogStatusFailed, &errStr)
 		logs.LogService().CreateLog(ctx, logEntry)
 		return fmt.Errorf("failed to get PeerTube user: %w", err)
 	}
@@ -1402,13 +1404,13 @@ func (rhs *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string, 
 	err = reels.ReelCacheService().CacheTotalLikes(ctx, totalLikes)
 	if err != nil {
 		errStr := err.Error()
-		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionLikeReel, &reelBaseInfo, model.LogStatusFailed, &errStr)
+		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionLikeReel, &reelBaseInfo.ReelBaseInfo, model.LogStatusFailed, &errStr)
 		logs.LogService().CreateLog(ctx, logEntry)
 		return err
 	}
 
 	// Log the like action for stats dashboard
-	logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionLikeReel, &reelBaseInfo, model.LogStatusSuccess, nil)
+	logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionLikeReel, &reelBaseInfo.ReelBaseInfo, model.LogStatusSuccess, nil)
 	logEntry.After.(map[string]interface{})["is_liked"] = true
 	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
 		global.Logger.Error("Failed to create log entry for approve reel", zap.Error(err))
