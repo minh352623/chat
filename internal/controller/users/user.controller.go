@@ -110,7 +110,7 @@ func (uc *UserController) GetUserProfile(c *gin.Context) {
 // @Param Authorization header string true "Access token"
 // @Param page query int false "Page number (default 1)"
 // @Param limit query int false "Page size (default 10)"
-// @Success 200 {object} response.ResponseData{data=vo.UsersPaginationResponse}
+// @Success 200 {object} response.ResponseData{data=model.PaginationRequest}
 // @Failure 401 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /users/dashboard [get]

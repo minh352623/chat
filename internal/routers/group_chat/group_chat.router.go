@@ -19,6 +19,7 @@ func (r *GroupChatRouter) InitGroupChatRouter(Router *gin.RouterGroup) {
 		groupChatPublic.GET("/search", groupchat.GroupChat.SearchGroupRooms)
 		groupChatPublic.GET("/my", groupchat.GroupChat.GetMyGroupRooms)
 		groupChatPublic.GET("/:id", groupchat.GroupChat.GetGroupRoom)
+		groupChatPublic.POST("/:id/join", groupchat.GroupChat.JoinGroup)
 		groupChatPublic.PUT("/:id/settings", groupchat.GroupChat.UpdateRoomSettings)
 		groupChatPublic.POST("/:id/leave", groupchat.GroupChat.LeaveRoom)
 

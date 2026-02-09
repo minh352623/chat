@@ -21,6 +21,7 @@ type IGroupChatService interface {
 
 	// Join flow
 	JoinByInviteCode(ctx context.Context, inviteCode string, userID string, apiKey string) (*model.ChatRoom, string, error)
+	JoinGroup(ctx context.Context, roomID string, userID string, apiKey string) (*model.ChatRoom, string, error)
 
 	// Member management
 	GetPendingMembers(ctx context.Context, roomID string, userID string, apiKey string) ([]*model.ChatRoomUser, error)
