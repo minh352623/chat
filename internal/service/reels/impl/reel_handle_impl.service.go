@@ -53,13 +53,13 @@ type reelHandlerServiceImpl struct {
 func NewReelHandlerServiceImpl(
 	reelRepo repo.IReelRepository,
 	peerTubeService peertube.IPeerTubeService,
+	userRepo repo.IUserRepository,
 	reelsMapper mapper.IReelsMapper,
 ) reels.IReelHandlerService {
-	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
 	return &reelHandlerServiceImpl{
 		reelRepo:        reelRepo,
 		peerTubeService: peerTubeService,
-		userRepo:        repo.NewUserRepository(db),
+		userRepo:        userRepo,
 		reelsMapper:     reelsMapper,
 	}
 }
@@ -67,18 +67,18 @@ func NewReelHandlerServiceImpl(
 func NewReelDashboardHandlerServiceImpl(
 	reelRepo repo.IReelRepository,
 	peerTubeService peertube.IPeerTubeService,
+	userRepo repo.IUserRepository,
 	reelsMapper mapper.IReelsMapper,
 ) reels.IReelDashboardHandlerService {
-	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
 	return &reelHandlerServiceImpl{
 		reelRepo:        reelRepo,
 		peerTubeService: peerTubeService,
-		userRepo:        repo.NewUserRepository(db),
+		userRepo:        userRepo,
 		reelsMapper:     reelsMapper,
 	}
 }
 
-func (s *reelHandlerServiceImpl) CreateArticleForUser(ctx context.Context, owner model.JwtPayloadKc, args model.CreateArticleForUserArgs, apiKey string) (*model.ReelResponse, error) {
+func (rhs *reelHandlerServiceImpl) CreateArticleForUser(ctx context.Context, owner model.JwtPayloadKc, args model.CreateArticleForUserArgs, apiKey string) (*model.ReelResponse, error) {
 	g, gCtx := errgroup.WithContext(ctx)
 
 	var (
@@ -107,7 +107,7 @@ func (s *reelHandlerServiceImpl) CreateArticleForUser(ctx context.Context, owner
 
 	g.Go(func() error {
 		var err error
-		ownerMapping, err = s.peerTubeService.GetOrCreatePeerTubeUser(gCtx, owner)
+		ownerMapping, err = rhs.peerTubeService.GetOrCreatePeerTubeUser(gCtx, owner)
 		if err != nil {
 			return fmt.Errorf("failed to get or create PeerTube user: %w", err)
 		}
@@ -119,24 +119,24 @@ func (s *reelHandlerServiceImpl) CreateArticleForUser(ctx context.Context, owner
 		return nil, err
 	}
 
-	tags, err := s.processTagsForReel(args.Tags, []*types.ApplicationDto{applicationInfo}, []dtos2.Category{})
+	tags, err := rhs.processTagsForReel(args.Tags, []*types.ApplicationDto{applicationInfo}, []dtos2.Category{})
 	if err != nil {
 		return nil, fmt.Errorf("failed to process tags: %w", err)
 	}
 
 	if args.Thumbnail != nil {
-		if err := s.validateMediaURLs(args.Media, *args.Thumbnail); err != nil {
+		if err := rhs.validateMediaURLs(args.Media, *args.Thumbnail); err != nil {
 			return nil, fmt.Errorf("media validation failed: %w", err)
 		}
 	}
 
-	if err := s.validateSound(args.Sound, applicationInfo.MaxFileSize); err != nil {
+	if err := rhs.validateSound(args.Sound, applicationInfo.MaxFileSize); err != nil {
 		return nil, fmt.Errorf("sound validation failed: %w", err)
 	}
 
-	reelBaseInfo := s.buildArticleBaseInfo(ownerMapping.UserID, args, tags)
+	reelBaseInfo := rhs.buildArticleBaseInfo(ownerMapping.UserID, args, tags)
 
-	mediaItems, err := s.buildMediaItems(args.Media)
+	mediaItems, err := rhs.buildMediaItems(args.Media)
 	if err != nil {
 		return nil, fmt.Errorf("failed to build media items: %w", err)
 	}
@@ -161,7 +161,7 @@ func (s *reelHandlerServiceImpl) CreateArticleForUser(ctx context.Context, owner
 		}
 	}
 
-	result, err := s.createReelBaseInfoPendingRecord(ctx, reelBaseInfo)
+	result, err := rhs.createReelBaseInfoPendingRecord(ctx, reelBaseInfo)
 	if err != nil {
 		slog.Error("failed to create pending article reel",
 			"error", err,
@@ -171,7 +171,7 @@ func (s *reelHandlerServiceImpl) CreateArticleForUser(ctx context.Context, owner
 		return nil, fmt.Errorf("failed to create reel record: %w", err)
 	}
 
-	if err := s.createReelLogEntry(ctx, owner, reelBaseInfo); err != nil {
+	if err := rhs.createReelLogEntry(ctx, owner, reelBaseInfo); err != nil {
 		slog.Warn("failed to create log entry for article",
 			"error", err,
 			"user_id", owner.Sub,
@@ -187,7 +187,7 @@ func (s *reelHandlerServiceImpl) CreateArticleForUser(ctx context.Context, owner
 	return &result, nil
 }
 
-func (s *reelHandlerServiceImpl) CreateArticle(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKey string) (*model.ReelResponse, error) {
+func (rhs *reelHandlerServiceImpl) CreateArticle(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKey string) (*model.ReelResponse, error) {
 	g, gCtx := errgroup.WithContext(ctx)
 
 	var (
@@ -215,7 +215,7 @@ func (s *reelHandlerServiceImpl) CreateArticle(ctx context.Context, owner model.
 
 	g.Go(func() error {
 		var err error
-		ownerMapping, err = s.peerTubeService.GetOrCreatePeerTubeUser(gCtx, owner)
+		ownerMapping, err = rhs.peerTubeService.GetOrCreatePeerTubeUser(gCtx, owner)
 		if err != nil {
 			return fmt.Errorf("failed to get or create PeerTube user: %w", err)
 		}
@@ -229,7 +229,7 @@ func (s *reelHandlerServiceImpl) CreateArticle(ctx context.Context, owner model.
 
 	userID := ownerMapping.UserID
 
-	tags, err := s.processTagsForReel(args.Tags, []*types.ApplicationDto{applicationInfo}, []dtos2.Category{})
+	tags, err := rhs.processTagsForReel(args.Tags, []*types.ApplicationDto{applicationInfo}, []dtos2.Category{})
 	if err != nil {
 		return nil, fmt.Errorf("failed to process tags: %w", err)
 	}
@@ -259,9 +259,9 @@ func (s *reelHandlerServiceImpl) CreateArticle(ctx context.Context, owner model.
 		}
 	}
 
-	reelBaseInfo := s.buildReelBaseInfoForDashboard(userID, args, model.PostArticleType, tags, []string{apiKey}, []string{})
+	reelBaseInfo := rhs.buildReelBaseInfoForDashboard(userID, args, model.PostArticleType, tags, []string{apiKey}, []string{})
 
-	mediaItems, err := s.buildMediaItems(args.Media)
+	mediaItems, err := rhs.buildMediaItems(args.Media)
 	if err != nil {
 		return nil, fmt.Errorf("failed to build media items: %w", err)
 	}
@@ -286,7 +286,7 @@ func (s *reelHandlerServiceImpl) CreateArticle(ctx context.Context, owner model.
 		}
 	}
 
-	result, err := s.createReelBaseInfoPendingRecord(ctx, reelBaseInfo)
+	result, err := rhs.createReelBaseInfoPendingRecord(ctx, reelBaseInfo)
 	if err != nil {
 		slog.Error("failed to create pending article reel",
 			"error", err,
@@ -296,7 +296,7 @@ func (s *reelHandlerServiceImpl) CreateArticle(ctx context.Context, owner model.
 		return nil, fmt.Errorf("failed to create reel record: %w", err)
 	}
 
-	if err := s.createReelLogEntry(ctx, owner, reelBaseInfo); err != nil {
+	if err := rhs.createReelLogEntry(ctx, owner, reelBaseInfo); err != nil {
 		slog.Warn("failed to create log entry for article",
 			"error", err,
 			"user_id", owner.Sub,
@@ -312,7 +312,7 @@ func (s *reelHandlerServiceImpl) CreateArticle(ctx context.Context, owner model.
 	return &result, nil
 }
 
-func (s *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKeys []string) (*model.ReelResponse, error) {
+func (rhs *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelForDashboardArgs, apiKeys []string) (*model.ReelResponse, error) {
 	var (
 		reelBaseInfo     model.ReelBaseInfo
 		applicationInfos []*types.ApplicationDto
@@ -340,6 +340,13 @@ func (s *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, own
 
 		for _, key := range apiKeys {
 			go func(apiKey string) {
+				defer func() {
+					if r := recover(); r != nil {
+						slog.Error("recovered from panic in application info goroutine",
+							"error", r,
+							"api_key", apiKey)
+					}
+				}()
 				_, appInfo, err := application.ApplicationInfo().GetApplicationByKey(gCtx, apiKey)
 				appResults <- struct {
 					appInfo *types.ApplicationDto
@@ -398,7 +405,7 @@ func (s *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, own
 
 	userID := owner.Sub.String()
 
-	tags, err := s.processTagsForReel(args.Tags, applicationInfos, categories)
+	tags, err := rhs.processTagsForReel(args.Tags, applicationInfos, categories)
 	if err != nil {
 		return nil, fmt.Errorf("failed to process tags: %w", err)
 	}
@@ -413,15 +420,15 @@ func (s *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, own
 		return nil, fmt.Errorf("thumbnail is not a valid url")
 	}
 
-	platforms := s.buildPlatformsList(applicationInfos)
-	listCategories := s.buildCategoriesList(args.Categories, categories)
-	reelBaseInfo = s.buildReelBaseInfoForDashboard(userID, args, model.PostReelType, tags, platforms, listCategories)
+	platforms := rhs.buildPlatformsList(applicationInfos)
+	listCategories := rhs.buildCategoriesList(args.Categories, categories)
+	reelBaseInfo = rhs.buildReelBaseInfoForDashboard(userID, args, model.PostReelType, tags, platforms, listCategories)
 
 	if args.CrawlerID != nil {
 		reelBaseInfo.CrawlerID = args.CrawlerID
 	}
 
-	importReq := s.buildPeerTubeImportRequest(args, tags, ownerMapping)
+	importReq := rhs.buildPeerTubeImportRequest(args, tags, ownerMapping)
 	reelBaseInfo.Metadata = &importReq
 
 	reelBaseInfo.Media = []model.Media{{
@@ -436,7 +443,7 @@ func (s *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, own
 		}
 	}
 
-	result, err := s.createReelBaseInfoPendingRecord(ctx, reelBaseInfo)
+	result, err := rhs.createReelBaseInfoPendingRecord(ctx, reelBaseInfo)
 	if err != nil {
 		slog.Error("failed to create pending reel",
 			"error", err,
@@ -457,7 +464,7 @@ func (s *reelHandlerServiceImpl) CreateReelForDashboard(ctx context.Context, own
 	return &result, nil
 }
 
-func (reel *reelHandlerServiceImpl) createReelBaseInfoRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo, peerTubeVideoUUID string) (model.ReelResponse, error) {
+func (rhs *reelHandlerServiceImpl) createReelBaseInfoRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo, peerTubeVideoUUID string) (model.ReelResponse, error) {
 	var (
 		reelStats model.ReelBaseStats
 		wg        sync.WaitGroup
@@ -475,15 +482,27 @@ func (reel *reelHandlerServiceImpl) createReelBaseInfoRecord(ctx context.Context
 
 	wg.Add(2)
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("recovered from panic in create reel base info goroutine", "error", r)
+				err = fmt.Errorf("panic in create reel base info: %v", r)
+			}
+		}()
 		defer wg.Done()
-		reelBaseInfo, err = reel.reelRepo.CreateReelBaseInfo(ctx, reelBaseInfo)
+		reelBaseInfo, err = rhs.reelRepo.CreateReelBaseInfo(ctx, reelBaseInfo)
 		if err != nil {
 			return
 		}
 	}()
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("recovered from panic in create reel base stats goroutine", "error", r)
+				err = fmt.Errorf("panic in create reel base stats: %v", r)
+			}
+		}()
 		defer wg.Done()
-		reelStats, err = reel.reelRepo.CreateReelBaseStats(ctx, model.ReelBaseStats{
+		reelStats, err = rhs.reelRepo.CreateReelBaseStats(ctx, model.ReelBaseStats{
 			ReelID:        peerTubeVideoUUID,
 			Likes:         0,
 			Dislikes:      0,
@@ -509,7 +528,7 @@ func (reel *reelHandlerServiceImpl) createReelBaseInfoRecord(ctx context.Context
 	}, nil
 }
 
-func (reel *reelHandlerServiceImpl) createArticleBaseInfoRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo) (model.ReelResponse, error) {
+func (rhs *reelHandlerServiceImpl) createArticleBaseInfoRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo) (model.ReelResponse, error) {
 	var (
 		reelStats model.ReelBaseStats
 		wg        sync.WaitGroup
@@ -523,15 +542,27 @@ func (reel *reelHandlerServiceImpl) createArticleBaseInfoRecord(ctx context.Cont
 
 	wg.Add(2)
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("recovered from panic in create article base info goroutine", "error", r)
+				err = fmt.Errorf("panic in create article base info: %v", r)
+			}
+		}()
 		defer wg.Done()
-		reelBaseInfo, err = reel.reelRepo.CreateReelBaseInfo(ctx, reelBaseInfo)
+		reelBaseInfo, err = rhs.reelRepo.CreateReelBaseInfo(ctx, reelBaseInfo)
 		if err != nil {
 			return
 		}
 	}()
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("recovered from panic in create article base stats goroutine", "error", r)
+				err = fmt.Errorf("panic in create article base stats: %v", r)
+			}
+		}()
 		defer wg.Done()
-		reelStats, err = reel.reelRepo.CreateReelBaseStats(ctx, model.ReelBaseStats{
+		reelStats, err = rhs.reelRepo.CreateReelBaseStats(ctx, model.ReelBaseStats{
 			ReelID:        reelBaseInfo.ID,
 			Likes:         0,
 			Dislikes:      0,
@@ -557,7 +588,7 @@ func (reel *reelHandlerServiceImpl) createArticleBaseInfoRecord(ctx context.Cont
 	}, nil
 }
 
-func (reel *reelHandlerServiceImpl) createReelBaseInfoPendingRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo) (model.ReelResponse, error) {
+func (rhs *reelHandlerServiceImpl) createReelBaseInfoPendingRecord(ctx context.Context, reelBaseInfo model.ReelBaseInfo) (model.ReelResponse, error) {
 	var (
 		reelStats model.ReelBaseStats
 		wg        sync.WaitGroup
@@ -571,15 +602,27 @@ func (reel *reelHandlerServiceImpl) createReelBaseInfoPendingRecord(ctx context.
 
 	wg.Add(2)
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("recovered from panic in create pending reel info goroutine", "error", r)
+				err = fmt.Errorf("panic in create pending reel info: %v", r)
+			}
+		}()
 		defer wg.Done()
-		reelBaseInfo, err = reel.reelRepo.CreateReelBaseInfoPendingRecord(ctx, reelBaseInfo)
+		reelBaseInfo, err = rhs.reelRepo.CreateReelBaseInfoPendingRecord(ctx, reelBaseInfo)
 		if err != nil {
 			return
 		}
 	}()
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("recovered from panic in create pending reel stats goroutine", "error", r)
+				err = fmt.Errorf("panic in create pending reel stats: %v", r)
+			}
+		}()
 		defer wg.Done()
-		reelStats, err = reel.reelRepo.CreateReelBaseStats(ctx, model.ReelBaseStats{
+		reelStats, err = rhs.reelRepo.CreateReelBaseStats(ctx, model.ReelBaseStats{
 			ReelID:        reelBaseInfo.ID,
 			Likes:         0,
 			Dislikes:      0,
@@ -628,7 +671,7 @@ func (reel *reelHandlerServiceImpl) createReelBaseInfoPendingRecord(ctx context.
 	}, nil
 }
 
-func (reel *reelHandlerServiceImpl) MigratePeerTubeVideosToMongo(ctx context.Context, apiKey string) (int, int, error) {
+func (rhs *reelHandlerServiceImpl) MigratePeerTubeVideosToMongo(ctx context.Context, apiKey string) (int, int, error) {
 	const pageSize = 100
 
 	migrated := 0
@@ -643,7 +686,7 @@ func (reel *reelHandlerServiceImpl) MigratePeerTubeVideosToMongo(ctx context.Con
 			Sort:  "-createdAt",
 		}
 
-		listResp, err := reel.peerTubeService.ListVideos(ctx, nil, params, apiKey)
+		listResp, err := rhs.peerTubeService.ListVideos(ctx, nil, params, apiKey)
 		if err != nil {
 			return migrated, failed, err
 		}
@@ -657,16 +700,16 @@ func (reel *reelHandlerServiceImpl) MigratePeerTubeVideosToMongo(ctx context.Con
 		}
 
 		for _, video := range listResp.Data {
-			reelResp, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, video.UUID, nil, apiKey, nil)
+			reelResp, err := rhs.reelRepo.GetReelResponseFromPeerTube(ctx, video.UUID, nil, apiKey, nil)
 			if err != nil {
 				failed += 1
 				global.Logger.Error("failed to get reel response from peertube", zap.String("uuid", video.UUID), zap.Error(err))
 				continue
 			}
 
-			_, err = reel.createReelBaseInfoRecord(ctx, reelResp.ReelBaseInfo, *reelResp.PeerTubeVideoUUID)
+			_, err = rhs.createReelBaseInfoRecord(ctx, reelResp.ReelBaseInfo, *reelResp.PeerTubeVideoUUID)
 
-			err = reel.reelRepo.UpdateReelBaseStats(ctx, model.ReelBaseStats{
+			err = rhs.reelRepo.UpdateReelBaseStats(ctx, model.ReelBaseStats{
 				ReelID:        reelResp.ID,
 				Likes:         reelResp.Likes,
 				Dislikes:      reelResp.Dislikes,
@@ -689,7 +732,7 @@ func (reel *reelHandlerServiceImpl) MigratePeerTubeVideosToMongo(ctx context.Con
 	return migrated, failed, nil
 }
 
-func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelResponse, *model.ApprovedReelsBaseInfo, error) {
+func (rhs *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelResponse, *model.ApprovedReelsBaseInfo, error) {
 	var (
 		err              error
 		newApproveRecord model.ApprovedReelsBaseInfo
@@ -705,7 +748,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 		return reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
 	})
 	g.Go(func() error {
-		reelResponse.ReelBaseInfo, err = reel.reelRepo.FindOnePendingByID(ctx, args.ReelID, &bson.M{})
+		reelResponse.ReelBaseInfo, err = rhs.reelRepo.FindOnePendingByID(ctx, args.ReelID, &bson.M{})
 		if err != nil || reelResponse.ReelBaseInfo.ID == "" || reelResponse.ReelBaseInfo.ApprovingStatus != model.ReelApprovingStatusPending || reelResponse.ReelBaseInfo.Status != model.Private {
 			return fmt.Errorf("reel %s is already update %s", args.ReelID, reelResponse.ReelBaseInfo.ApprovingStatus)
 		}
@@ -716,7 +759,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 	}
 
 	if args.UpdateReels != nil {
-		res, err := reel.UpdatePendingReel(ctx, userID, *args.UpdateReels, reelResponse.ReelBaseInfo.Platforms[0], args.ReelID, bson.M{})
+		res, err := rhs.UpdatePendingReel(ctx, userID, *args.UpdateReels, reelResponse.ReelBaseInfo.Platforms[0], args.ReelID, bson.M{})
 		if err != nil {
 			return &reelResponse, nil, err
 		}
@@ -739,14 +782,14 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 
 	g2, _ := errgroup.WithContext(ctx)
 	g2.Go(func() error {
-		newApproveRecord, err = reel.reelRepo.NewApprovedReelRecord(ctx, approvedReelStatusArgs)
+		newApproveRecord, err = rhs.reelRepo.NewApprovedReelRecord(ctx, approvedReelStatusArgs)
 		return err
 	})
 	g2.Go(func() error {
 		if args.Reason != nil {
 			reelResponse.ReelBaseInfo.Reason = args.Reason
 		}
-		return reel.reelRepo.UpdatePendingReelForDashboard(ctx, args.ReelID, reelResponse.ReelBaseInfo)
+		return rhs.reelRepo.UpdatePendingReelForDashboard(ctx, args.ReelID, reelResponse.ReelBaseInfo)
 	})
 	if err = g2.Wait(); err != nil {
 		return &reelResponse, nil, err
@@ -759,7 +802,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 	return &reelResponse, &newApproveRecord, nil
 }
 
-func (reel *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Context, reelID string) (*model.ReelBaseInfo, error) {
+func (rhs *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Context, reelID string) (*model.ReelBaseInfo, error) {
 	var (
 		tokenResp    *model.PeerTubeTokenResponse
 		err          error
@@ -779,7 +822,7 @@ func (reel *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Contex
 		return reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
 	})
 	g.Go(func() error {
-		reelBaseInfo, err = reel.reelRepo.FindOnePendingByID(ctx, reelID, &bson.M{"approving_status": model.ReelApprovingStatusApproved})
+		reelBaseInfo, err = rhs.reelRepo.FindOnePendingByID(ctx, reelID, &bson.M{"approving_status": model.ReelApprovingStatusApproved})
 		return err
 	})
 	if err = g.Wait(); err != nil {
@@ -953,12 +996,12 @@ func (reel *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Contex
 
 	reelBaseInfo.Status = model.Published
 	reelBaseInfo.UpdatedAt = time.Now()
-	reelResponse, err = reel.createReelBaseInfoRecord(ctx, reelBaseInfo, peertubeVideoUUID)
+	reelResponse, err = rhs.createReelBaseInfoRecord(ctx, reelBaseInfo, peertubeVideoUUID)
 	if err != nil {
 		global.Logger.Error("failed to create reel base info", zap.Error(err))
 	}
-	err = reel.reelRepo.UpdatePendingReelForDashboard(ctx, reelID, reelBaseInfo)
-	reel.reelRepo.UpdateReelScheduleByReelID(ctx, reelID, bson.M{"status": model.ReelScheduleStatusPublished, "updated_at": time.Now()})
+	err = rhs.reelRepo.UpdatePendingReelForDashboard(ctx, reelID, reelBaseInfo)
+	rhs.reelRepo.UpdateReelScheduleByReelID(ctx, reelID, bson.M{"status": model.ReelScheduleStatusPublished, "updated_at": time.Now()})
 	if err != nil {
 		return &reelBaseInfo, err
 	}
@@ -967,7 +1010,7 @@ func (reel *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Contex
 	return &reelBaseInfo, nil
 }
 
-func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error) {
+func (rhs *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error) {
 	var (
 		wg               sync.WaitGroup
 		err              error
@@ -986,7 +1029,7 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 		return reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
 	})
 	g.Go(func() error {
-		reelBaseInfo, err = reel.reelRepo.FindOnePendingByID(ctx, args.ReelID, &bson.M{"approving_status": model.ReelApprovingStatusPending, "type": model.PostArticleType})
+		reelBaseInfo, err = rhs.reelRepo.FindOnePendingByID(ctx, args.ReelID, &bson.M{"approving_status": model.ReelApprovingStatusPending, "type": model.PostArticleType})
 		return err
 	})
 	g.Go(func() error {
@@ -1123,7 +1166,7 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 		reelBaseInfo.Media = updatedMedia
 	}
 
-	apiKeys := reel.GetApiKeyFromReelTags(applicationInfo, reelBaseInfo.Tags)
+	apiKeys := rhs.GetApiKeyFromReelTags(applicationInfo, reelBaseInfo.Tags)
 	reelBaseInfo.Platforms = apiKeys
 
 	if reelBaseInfo.Thumbnail.URL != "" && utils.IsImageURL(reelBaseInfo.Thumbnail.URL) {
@@ -1189,7 +1232,7 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 	reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusApproved
 	reelBaseInfo.IsInternalOwner = &isInternalOwner
 
-	_, err = reel.createArticleBaseInfoRecord(ctx, reelBaseInfo)
+	_, err = rhs.createArticleBaseInfoRecord(ctx, reelBaseInfo)
 	if err != nil {
 		global.Logger.Error("failed to create approved article reel", zap.Error(err))
 		return nil, nil, err
@@ -1206,22 +1249,40 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 
 	wg.Add(3)
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("recovered from panic in cache total reels goroutine", "error", r)
+				err = fmt.Errorf("panic in cache total reels: %v", r)
+			}
+		}()
 		defer wg.Done()
 		err = reels.ReelCacheService().CacheTotalReels(ctx, totalReels)
 		if err != nil {
-			fmt.Println(err)
+			slog.Error("failed to cache total reels", "error", err)
 		}
 	}()
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("recovered from panic in new approved reel record goroutine", "error", r)
+				err = fmt.Errorf("panic in new approved reel record: %v", r)
+			}
+		}()
 		defer wg.Done()
-		newApproveRecord, err = reel.reelRepo.NewApprovedReelRecord(ctx, approvedReelStatusArgs)
+		newApproveRecord, err = rhs.reelRepo.NewApprovedReelRecord(ctx, approvedReelStatusArgs)
 		if err != nil {
 			return
 		}
 	}()
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("recovered from panic in update pending reel goroutine", "error", r)
+				err = fmt.Errorf("panic in update pending reel: %v", r)
+			}
+		}()
 		defer wg.Done()
-		err = reel.reelRepo.UpdatePendingReelForDashboard(ctx, args.ReelID, reelBaseInfo)
+		err = rhs.reelRepo.UpdatePendingReelForDashboard(ctx, args.ReelID, reelBaseInfo)
 		if err != nil {
 			return
 		}
@@ -1235,17 +1296,17 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 	return &reelBaseInfo, &newApproveRecord, nil
 }
 
-func (reel *reelHandlerServiceImpl) MarkAllReelNotificationsAsRead(ctx context.Context, reelID string, userID string) (int64, error) {
-	return reel.reelRepo.MarkAllReelNotificationsAsRead(ctx, reelID, userID)
+func (rhs *reelHandlerServiceImpl) MarkAllReelNotificationsAsRead(ctx context.Context, reelID string, userID string) (int64, error) {
+	return rhs.reelRepo.MarkAllReelNotificationsAsRead(ctx, reelID, userID)
 }
 
-func (reel *reelHandlerServiceImpl) MarkCommentNotificationAsRead(ctx context.Context, commentIDs []int, userID string) error {
-	return reel.reelRepo.MarkCommentNotificationAsRead(ctx, commentIDs, userID)
+func (rhs *reelHandlerServiceImpl) MarkCommentNotificationAsRead(ctx context.Context, commentIDs []int, userID string) error {
+	return rhs.reelRepo.MarkCommentNotificationAsRead(ctx, commentIDs, userID)
 }
 
-func (reel *reelHandlerServiceImpl) UnLikeReel(ctx context.Context, reelID string, userID string, key string, userInfo model.JwtPayloadKc) error {
+func (rhs *reelHandlerServiceImpl) UnLikeReel(ctx context.Context, reelID string, userID string, key string, userInfo model.JwtPayloadKc) error {
 	totalLikes := int64(0)
-	reelBaseInfo, err := reel.reelRepo.FindOneByID(ctx, reelID, &bson.M{})
+	reelBaseInfo, err := rhs.reelRepo.FindOneByID(ctx, reelID, &bson.M{})
 
 	if err != nil {
 		return err
@@ -1268,7 +1329,7 @@ func (reel *reelHandlerServiceImpl) UnLikeReel(ctx context.Context, reelID strin
 	err = reels.ReelCacheService().CachedIsLiked(ctx, reelID, false, userID)
 
 	totalLikes -= 1
-	if _, err := reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"likes": -1}); err != nil {
+	if _, err := rhs.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"likes": -1}); err != nil {
 		global.Logger.Error("failed to update reel stats", zap.String("reel_id", reelID), zap.Error(err))
 		return err
 	}
@@ -1291,7 +1352,7 @@ func (reel *reelHandlerServiceImpl) UnLikeReel(ctx context.Context, reelID strin
 	return nil
 }
 
-func (reel *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string, userID string, key string, userInfo model.JwtPayloadKc) error {
+func (rhs *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string, userID string, key string, userInfo model.JwtPayloadKc) error {
 	totalLikes := int64(0)
 	var (
 		err      error
@@ -1304,7 +1365,7 @@ func (reel *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string,
 		return reels.ReelCacheService().GetTotalLikes(ctx, &totalLikes)
 	})
 	g.Go(func() error {
-		reelBaseInfo, err = reel.reelRepo.FindOneByID(ctx, reelID, &bson.M{})
+		reelBaseInfo, err = rhs.reelRepo.FindOneByID(ctx, reelID, &bson.M{})
 		return err
 	})
 
@@ -1335,7 +1396,7 @@ func (reel *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string,
 	err = reels.ReelCacheService().CachedIsLiked(ctx, reelID, true, userID)
 
 	totalLikes += 1
-	if _, err := reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"likes": 1}); err != nil {
+	if _, err := rhs.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"likes": 1}); err != nil {
 		global.Logger.Error("failed to update reel stats", zap.String("reel_id", reelID), zap.Error(err))
 	}
 	err = reels.ReelCacheService().CacheTotalLikes(ctx, totalLikes)
@@ -1356,7 +1417,7 @@ func (reel *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string,
 	return nil
 }
 
-func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelArgs, apiKey string) (*model.ReelResponse, error) {
+func (rhs *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelArgs, apiKey string) (*model.ReelResponse, error) {
 	var (
 		reelBaseInfo    model.ReelBaseInfo
 		wg              sync.WaitGroup
@@ -1369,6 +1430,12 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 
 	wg.Add(3)
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("recovered from panic in get application info goroutine", "error", r)
+				err = fmt.Errorf("panic in get application info: %v", r)
+			}
+		}()
 		defer wg.Done()
 		_, applicationInfo, err = application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
 		if err != nil {
@@ -1376,6 +1443,12 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		}
 	}()
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("recovered from panic in get total reels goroutine", "error", r)
+				err = fmt.Errorf("panic in get total reels: %v", r)
+			}
+		}()
 		defer wg.Done()
 		err := reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
 		if err != nil {
@@ -1383,8 +1456,14 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		}
 	}()
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("recovered from panic in get or create peerTube user goroutine", "error", r)
+				err = fmt.Errorf("panic in get or create peerTube user: %v", r)
+			}
+		}()
 		defer wg.Done()
-		ownerMapping, err = reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, owner)
+		ownerMapping, err = rhs.peerTubeService.GetOrCreatePeerTubeUser(ctx, owner)
 		if err != nil {
 			return
 		}
@@ -1492,10 +1571,10 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		return nil, fmt.Errorf("media is required")
 	}
 
-	if uploadResp, err := reel.UploadToPeerTube(context.Background(), baseReq, owner); err == nil {
+	if uploadResp, err := rhs.UploadToPeerTube(ctx, baseReq, owner); err == nil {
 		totalReels += 1
 		//time.Sleep(7 * time.Second)
-		result, err := reel.reelRepo.GetReelResponseFromPeerTube(ctx, uploadResp.Video.UUID, &userID, apiKey, ownerMapping)
+		result, err := rhs.reelRepo.GetReelResponseFromPeerTube(ctx, uploadResp.Video.UUID, &userID, apiKey, ownerMapping)
 		if err != nil {
 			return nil, err
 		}
@@ -1507,7 +1586,7 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 		result.ReelBaseInfo.Thumbnail = result.Thumbnail
 		result.ReelBaseInfo.Title = result.Title
 		result.ReelBaseInfo.Description = result.Description
-		_, err = reel.createReelBaseInfoRecord(ctx, result.ReelBaseInfo, uploadResp.Video.UUID)
+		_, err = rhs.createReelBaseInfoRecord(ctx, result.ReelBaseInfo, uploadResp.Video.UUID)
 		if err != nil {
 			global.Logger.Error("failed to create reel base info", zap.Error(err))
 			//return nil, err
@@ -1525,8 +1604,8 @@ func (reel *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.
 	}
 }
 
-func (reel *reelHandlerServiceImpl) UploadToPeerTube(ctx context.Context, baseReq model.PeerTubeBaseVideoUploadRequest, owner model.JwtPayloadKc) (*model.VideoUploadResponse, error) {
-	userMapping, err := reel.peerTubeService.GetOrCreatePeerTubeUser(ctx, owner)
+func (rhs *reelHandlerServiceImpl) UploadToPeerTube(ctx context.Context, baseReq model.PeerTubeBaseVideoUploadRequest, owner model.JwtPayloadKc) (*model.VideoUploadResponse, error) {
+	userMapping, err := rhs.peerTubeService.GetOrCreatePeerTubeUser(ctx, owner)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get PeerTube user: %w", err)
 	}
@@ -1555,7 +1634,7 @@ func (reel *reelHandlerServiceImpl) UploadToPeerTube(ctx context.Context, baseRe
 		uploadReq.ThumbnailFile = baseReq.ThumbnailFile
 	}
 
-	videoResp, err := reel.peerTubeService.UploadVideoPeerTube(ctx, baseReq.Video, userMapping, uploadReq)
+	videoResp, err := rhs.peerTubeService.UploadVideoPeerTube(ctx, baseReq.Video, userMapping, uploadReq)
 	if err != nil {
 		return nil, fmt.Errorf("failed to upload to PeerTube: %w", err)
 	}
@@ -1563,13 +1642,13 @@ func (reel *reelHandlerServiceImpl) UploadToPeerTube(ctx context.Context, baseRe
 	return videoResp, nil
 }
 
-func (reel *reelHandlerServiceImpl) UpdateReelForAdmin(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) error {
-	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID)
+func (rhs *reelHandlerServiceImpl) UpdateReelForAdmin(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) error {
+	userMapping, err := rhs.peerTubeService.GetPeerTubeUserMapping(ctx, userID)
 	if err != nil {
 		return fmt.Errorf("failed to get PeerTube user mapping: %w", err)
 	}
 
-	updateReq := reel.BuildPeerTubeUpdateRequest(args)
+	updateReq := rhs.BuildPeerTubeUpdateRequest(args)
 
 	switch args.Status {
 	case model.Draft:
@@ -1578,20 +1657,20 @@ func (reel *reelHandlerServiceImpl) UpdateReelForAdmin(ctx context.Context, user
 		break
 	}
 
-	reelBaseInfo, err := reel.reelRepo.GetReelResponseFromDB(ctx, reelID, &userID, apiKey, userMapping)
+	reelBaseInfo, err := rhs.reelRepo.GetReelResponseFromDB(ctx, reelID, &userID, apiKey, userMapping)
 	if err != nil {
 		return err
 	}
 
-	if err := reel.peerTubeService.UpdateVideoInPeerTube(ctx, *reelBaseInfo.PeerTubeVideoUUID, updateReq, userMapping); err != nil {
+	if err := rhs.peerTubeService.UpdateVideoInPeerTube(ctx, *reelBaseInfo.PeerTubeVideoUUID, updateReq, userMapping); err != nil {
 		return fmt.Errorf("failed to update video in PeerTube: %w", err)
 	}
 
 	return nil
 }
 
-func (reel *reelHandlerServiceImpl) UpdateReelsStatus(ctx context.Context, userInfo model.JwtPayloadKc, reelIDs []string, status model.ReelStatus) error {
-	userMapping, err := reel.peerTubeService.GetPeerTubeUserMapping(ctx, userInfo.Sub.String())
+func (rhs *reelHandlerServiceImpl) UpdateReelsStatus(ctx context.Context, userInfo model.JwtPayloadKc, reelIDs []string, status model.ReelStatus) error {
+	userMapping, err := rhs.peerTubeService.GetPeerTubeUserMapping(ctx, userInfo.Sub.String())
 	if err != nil {
 		return fmt.Errorf("failed to get PeerTube user mapping: %w", err)
 	}
@@ -1615,11 +1694,11 @@ func (reel *reelHandlerServiceImpl) UpdateReelsStatus(ctx context.Context, userI
 			Privacy: privacy,
 		}
 
-		if err := reel.peerTubeService.UpdateVideoInPeerTube(ctx, reelID, updateReq, userMapping); err != nil {
+		if err := rhs.peerTubeService.UpdateVideoInPeerTube(ctx, reelID, updateReq, userMapping); err != nil {
 			return fmt.Errorf("failed to update video %s in PeerTube: %w", reelID, err)
 		}
 
-		reelBaseInfo, err := reel.reelRepo.FindOneByID(ctx, reelID, &bson.M{})
+		reelBaseInfo, err := rhs.reelRepo.FindOneByID(ctx, reelID, &bson.M{})
 		if err != nil {
 			return fmt.Errorf("failed to find reel %s: %w", reelID, err)
 		}
@@ -1636,7 +1715,7 @@ func (reel *reelHandlerServiceImpl) UpdateReelsStatus(ctx context.Context, userI
 		reelBaseInfo.Status = status
 		reelBaseInfo.UpdatedAt = time.Now()
 
-		if err := reel.reelRepo.UpdateReelByID(ctx, reelID, reelBaseInfo); err != nil {
+		if err := rhs.reelRepo.UpdateReelByID(ctx, reelID, reelBaseInfo); err != nil {
 			return fmt.Errorf("failed to update reel %s in database: %w", reelID, err)
 		}
 	}
@@ -1644,7 +1723,7 @@ func (reel *reelHandlerServiceImpl) UpdateReelsStatus(ctx context.Context, userI
 	return nil
 }
 
-func (reel *reelHandlerServiceImpl) UpdateReelForUser(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) error {
+func (rhs *reelHandlerServiceImpl) UpdateReelForUser(ctx context.Context, userID string, args model.UpdateReelArgs, apiKey string, reelID string) error {
 	var (
 		wg          sync.WaitGroup
 		userMapping *model.PeerTubeUserMapping
@@ -1654,13 +1733,25 @@ func (reel *reelHandlerServiceImpl) UpdateReelForUser(ctx context.Context, userI
 
 	wg.Add(2)
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("recovered from panic in get peerTube user mapping goroutine", "error", r)
+				err = fmt.Errorf("panic in get peerTube user mapping: %v", r)
+			}
+		}()
 		defer wg.Done()
-		userMapping, err = reel.peerTubeService.GetPeerTubeUserMapping(ctx, userID)
+		userMapping, err = rhs.peerTubeService.GetPeerTubeUserMapping(ctx, userID)
 		if err != nil {
 			return
 		}
 	}()
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("recovered from panic in get application info for update goroutine", "error", r)
+				err = fmt.Errorf("panic in get application info for update: %v", r)
+			}
+		}()
 		defer wg.Done()
 		_, appInfo, err = application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
 		if err != nil {
@@ -1685,21 +1776,21 @@ func (reel *reelHandlerServiceImpl) UpdateReelForUser(ctx context.Context, userI
 		}
 	}
 
-	updateReq := reel.BuildPeerTubeUpdateRequest(args)
+	updateReq := rhs.BuildPeerTubeUpdateRequest(args)
 
-	reelResponse, err := reel.reelRepo.GetReelResponseFromDB(ctx, reelID, &userID, apiKey, nil)
+	reelResponse, err := rhs.reelRepo.GetReelResponseFromDB(ctx, reelID, &userID, apiKey, nil)
 	if err != nil {
 		return err
 	}
 
-	if err := reel.peerTubeService.UpdateVideoInPeerTube(ctx, *reelResponse.PeerTubeVideoUUID, updateReq, userMapping); err != nil {
+	if err := rhs.peerTubeService.UpdateVideoInPeerTube(ctx, *reelResponse.PeerTubeVideoUUID, updateReq, userMapping); err != nil {
 		return fmt.Errorf("failed to update video in PeerTube: %w", err)
 	}
 
 	return nil
 }
 
-func (reel *reelHandlerServiceImpl) UpdatePendingReel(ctx context.Context, userID string, args model.UpdateReelDTO, apiKey string, reelID string, b bson.M) (*model.ReelResponse, error) {
+func (rhs *reelHandlerServiceImpl) UpdatePendingReel(ctx context.Context, userID string, args model.UpdateReelDTO, apiKey string, reelID string, b bson.M) (*model.ReelResponse, error) {
 	var (
 		reelResponse     *model.ReelResponse
 		reelBaseInfo     model.ReelBaseInfo
@@ -1714,7 +1805,7 @@ func (reel *reelHandlerServiceImpl) UpdatePendingReel(ctx context.Context, userI
 
 	g, _ := errgroup.WithContext(ctx)
 	g.Go(func() error {
-		res, _ := categories2.CategoryInfo().GetAllCategoriesActive(ctx, &dtos2.CategoryPaginationParams{})
+		res, err := categories2.CategoryInfo().GetAllCategoriesActive(ctx, &dtos2.CategoryPaginationParams{})
 		if err != nil {
 			return err
 		}
@@ -1726,7 +1817,7 @@ func (reel *reelHandlerServiceImpl) UpdatePendingReel(ctx context.Context, userI
 		return err
 	})
 	g.Go(func() error {
-		reelBaseInfo, err = reel.reelRepo.FindOnePendingByID(ctx, reelID, &b)
+		reelBaseInfo, err = rhs.reelRepo.FindOnePendingByID(ctx, reelID, &b)
 		return err
 	})
 	g.Go(func() error {
@@ -1863,7 +1954,7 @@ func (reel *reelHandlerServiceImpl) UpdatePendingReel(ctx context.Context, userI
 	}
 	reelBaseInfo.UpdatedAt = time.Now()
 
-	err = reel.reelRepo.UpdatePendingReelForDashboard(ctx, reelID, reelBaseInfo)
+	err = rhs.reelRepo.UpdatePendingReelForDashboard(ctx, reelID, reelBaseInfo)
 
 	if err != nil {
 		return reelResponse, err
@@ -1876,7 +1967,7 @@ func (reel *reelHandlerServiceImpl) UpdatePendingReel(ctx context.Context, userI
 	return reelResponse, nil
 }
 
-func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error) {
+func (rhs *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelBaseInfo, *model.ApprovedReelsBaseInfo, error) {
 	var (
 		wg               sync.WaitGroup
 		tokenResp        *model.PeerTubeTokenResponse
@@ -1887,6 +1978,12 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 
 	wg.Add(1)
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("recovered from panic in get admin token goroutine", "error", r)
+				err = fmt.Errorf("panic in get admin token: %v", r)
+			}
+		}()
 		defer wg.Done()
 		tokenResp, err = pc.GetAdminToken(ctx)
 		if err != nil {
@@ -1899,7 +1996,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 		return nil, nil, err
 	}
 
-	reelBaseInfo, err := reel.reelRepo.FindOnePendingByID(ctx, args.ReelID, &bson.M{"approving_status": model.ReelApprovingStatusPending, "type": model.PostReelType})
+	reelBaseInfo, err := rhs.reelRepo.FindOnePendingByID(ctx, args.ReelID, &bson.M{"approving_status": model.ReelApprovingStatusPending, "type": model.PostReelType})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -1913,22 +2010,26 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 	}
 
 	if args.ApprovingStatus == model.ReelApprovingStatusApproved {
-		if err := reel.peerTubeService.UpdateVideoStatusInPeerTube(
-			context.Background(),
+		if err := rhs.peerTubeService.UpdateVideoStatusInPeerTube(
+			ctx,
 			args.ReelID,
 			model.PTPublic,
 			tokenResp.AccessToken,
 		); err != nil {
-			fmt.Printf("Failed to update PeerTube status for reel %s: %v\n", args.ReelID, err)
+			slog.Error("failed to update PeerTube status to public",
+				"reel_id", args.ReelID,
+				"error", err)
 		}
 	} else {
-		if err := reel.peerTubeService.UpdateVideoStatusInPeerTube(
-			context.Background(),
+		if err := rhs.peerTubeService.UpdateVideoStatusInPeerTube(
+			ctx,
 			args.ReelID,
 			model.PTPrivate,
 			tokenResp.AccessToken,
 		); err != nil {
-			fmt.Printf("Failed to update PeerTube status for reel %s: %v\n", args.ReelID, err)
+			slog.Error("failed to update PeerTube status to private",
+				"reel_id", args.ReelID,
+				"error", err)
 		}
 	}
 
@@ -1943,15 +2044,27 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 
 	wg.Add(2)
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("recovered from panic in new approved reel record (approval) goroutine", "error", r)
+				err = fmt.Errorf("panic in new approved reel record (approval): %v", r)
+			}
+		}()
 		defer wg.Done()
-		newApproveRecord, err = reel.reelRepo.NewApprovedReelRecord(ctx, approvedReelStatusArgs)
+		newApproveRecord, err = rhs.reelRepo.NewApprovedReelRecord(ctx, approvedReelStatusArgs)
 		if err != nil {
 			return
 		}
 	}()
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("recovered from panic in update reel approving status goroutine", "error", r)
+				err = fmt.Errorf("panic in update reel approving status: %v", r)
+			}
+		}()
 		defer wg.Done()
-		err = reel.reelRepo.UpdateReelApprovingStatus(ctx, args.ReelID, args.ApprovingStatus)
+		err = rhs.reelRepo.UpdateReelApprovingStatus(ctx, args.ReelID, args.ApprovingStatus)
 		if err != nil {
 			return
 		}
@@ -1967,7 +2080,7 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatus(ctx context.Context, use
 	return &reelBaseInfo, &newApproveRecord, nil
 }
 
-func (reel *reelHandlerServiceImpl) GetApiKeyFromReelTags(apps []types.ApplicationDto, tags []string) []string {
+func (rhs *reelHandlerServiceImpl) GetApiKeyFromReelTags(apps []types.ApplicationDto, tags []string) []string {
 	mappedApplication := make(map[string]bool, len(apps))
 	mappedApiKeys := make(map[string]bool)
 	var apiKeys []string
@@ -1989,12 +2102,12 @@ func (reel *reelHandlerServiceImpl) GetApiKeyFromReelTags(apps []types.Applicati
 	return apiKeys
 }
 
-func (reel *reelHandlerServiceImpl) ApprovingReelStatusWithNotify(ctx context.Context, userID string, args model.ApprovedReelStatusArgs, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelBaseInfo, error) {
-	_, reelApprove, err := reel.ApprovingReelStatus(ctx, userID, args)
+func (rhs *reelHandlerServiceImpl) ApprovingReelStatusWithNotify(ctx context.Context, userID string, args model.ApprovedReelStatusArgs, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelBaseInfo, error) {
+	_, reelApprove, err := rhs.ApprovingReelStatus(ctx, userID, args)
 	if err != nil {
 		return nil, err
 	}
-	reelBaseInfo, err := reel.reelRepo.FindOneByID(ctx, args.ReelID, &bson.M{})
+	reelBaseInfo, err := rhs.reelRepo.FindOneByID(ctx, args.ReelID, &bson.M{})
 	if err != nil {
 		return nil, err
 	}
@@ -2008,23 +2121,31 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusWithNotify(ctx context.Co
 	return &reelBaseInfo, nil
 }
 
-func (reel *reelHandlerServiceImpl) DeleteReelForAdmin(ctx context.Context, reelID string, userID string, key string) error {
-	if err := reel.peerTubeService.DeleteVideoFromPeerTube(context.Background(), reelID); err != nil {
-		fmt.Printf("Failed to delete PeerTube video for reel %s: %v\n", reelID, err)
+func (rhs *reelHandlerServiceImpl) DeleteReelForAdmin(ctx context.Context, reelID string, userID string, key string) error {
+	if err := rhs.peerTubeService.DeleteVideoFromPeerTube(ctx, reelID); err != nil {
+		slog.Error("failed to delete PeerTube video for admin",
+			"reel_id", reelID,
+			"user_id", userID,
+			"error", err)
+		return fmt.Errorf("failed to delete PeerTube video: %w", err)
 	}
 
 	return nil
 }
 
-func (reel *reelHandlerServiceImpl) DeleteReel(ctx context.Context, reelID string, userID string, key string) error {
-	if err := reel.peerTubeService.DeleteVideoFromPeerTube(context.Background(), reelID); err != nil {
-		fmt.Printf("Failed to delete PeerTube video for reel %s: %v\n", reelID, err)
+func (rhs *reelHandlerServiceImpl) DeleteReel(ctx context.Context, reelID string, userID string, key string) error {
+	if err := rhs.peerTubeService.DeleteVideoFromPeerTube(ctx, reelID); err != nil {
+		slog.Error("failed to delete PeerTube video",
+			"reel_id", reelID,
+			"user_id", userID,
+			"error", err)
+		return fmt.Errorf("failed to delete PeerTube video: %w", err)
 	}
 
 	return nil
 }
 
-func (reel *reelHandlerServiceImpl) BuildPeerTubeUpdateRequest(args model.UpdateReelArgs) model.PeerTubeVideoUpdateRequest {
+func (rhs *reelHandlerServiceImpl) BuildPeerTubeUpdateRequest(args model.UpdateReelArgs) model.PeerTubeVideoUpdateRequest {
 	updateReq := model.PeerTubeVideoUpdateRequest{}
 
 	if args.Title != nil {
@@ -2058,7 +2179,7 @@ func (reel *reelHandlerServiceImpl) BuildPeerTubeUpdateRequest(args model.Update
 	return updateReq
 }
 
-func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Context, reelID string, req *model.CreateReelCommentRequest, userID string, apiKey string, userInfo model.JwtPayloadKc) (*model.PeerTubeComment, error) {
+func (rhs *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Context, reelID string, req *model.CreateReelCommentRequest, userID string, apiKey string, userInfo model.JwtPayloadKc) (*model.PeerTubeComment, error) {
 	var (
 		ptComment    *model.PeerTubeComment
 		reelBaseInfo *model.ReelResponse
@@ -2100,7 +2221,7 @@ func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Cont
 	}
 
 	if err == nil {
-		if _, err = reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"total_comments": 1}); err != nil {
+		if _, err = rhs.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"total_comments": 1}); err != nil {
 			global.Logger.Error("failed to update reel stats", zap.String("reel_id", reelID), zap.Error(err))
 			errStr := err.Error()
 			logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionApproveReel, &reelBaseInfo.ReelBaseInfo, model.LogStatusFailed, &errStr)
@@ -2124,13 +2245,13 @@ func (reel *reelHandlerServiceImpl) CreateReelCommentInPeerTube(ctx context.Cont
 	return ptComment, nil
 }
 
-func (reel *reelHandlerServiceImpl) DeleteReelComment(ctx context.Context, reelID string, commentID int, userID string, apiKey string, userInfo model.JwtPayloadKc) error {
+func (rhs *reelHandlerServiceImpl) DeleteReelComment(ctx context.Context, reelID string, commentID int, userID string, apiKey string, userInfo model.JwtPayloadKc) error {
 	userMapping, err := peertube.PeerTubeService().GetOrCreatePeerTubeUser(ctx, userInfo)
 	if err != nil {
 		return err
 	}
 
-	reelBaseInfo, err := reel.reelRepo.FindOneByID(ctx, reelID, &bson.M{})
+	reelBaseInfo, err := rhs.reelRepo.FindOneByID(ctx, reelID, &bson.M{})
 	if err != nil {
 		return err
 	}
@@ -2196,7 +2317,7 @@ func (reel *reelHandlerServiceImpl) DeleteReelComment(ctx context.Context, reelI
 	logEntry.After.(map[string]interface{})["comment_id"] = commentID
 
 	if err == nil {
-		if _, err = reel.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"total_comments": -1}); err != nil {
+		if _, err = rhs.reelRepo.IncReelBaseStats(ctx, reelID, bson.M{"total_comments": -1}); err != nil {
 			global.Logger.Error("failed to update reel stats", zap.String("reel_id", reelID), zap.Error(err))
 			logEntry.Status = model.LogStatusFailed
 			errStr := err.Error()
@@ -2211,12 +2332,12 @@ func (reel *reelHandlerServiceImpl) DeleteReelComment(ctx context.Context, reelI
 	return nil
 }
 
-func (s *reelHandlerServiceImpl) MergeReelPlatformsByIDs(ctx context.Context, reelIDs []string, platforms []string) error {
-	err := s.reelRepo.UpdateReelPlatformsByIDs(ctx, reelIDs, platforms)
+func (rhs *reelHandlerServiceImpl) MergeReelPlatformsByIDs(ctx context.Context, reelIDs []string, platforms []string) error {
+	err := rhs.reelRepo.UpdateReelPlatformsByIDs(ctx, reelIDs, platforms)
 	return err
 }
 
-func (s *reelHandlerServiceImpl) validateMediaURLs(media []string, thumbnail string) error {
+func (rhs *reelHandlerServiceImpl) validateMediaURLs(media []string, thumbnail string) error {
 	for _, mediaURL := range media {
 		if !utils.IsImageURL(mediaURL) {
 			return fmt.Errorf("article media must be image URLs, invalid URL: %s", mediaURL)
@@ -2230,7 +2351,7 @@ func (s *reelHandlerServiceImpl) validateMediaURLs(media []string, thumbnail str
 	return nil
 }
 
-func (s *reelHandlerServiceImpl) validateSound(sound string, maxFileSize int) error {
+func (rhs *reelHandlerServiceImpl) validateSound(sound string, maxFileSize int) error {
 	if sound == "" {
 		return nil
 	}
@@ -2246,7 +2367,7 @@ func (s *reelHandlerServiceImpl) validateSound(sound string, maxFileSize int) er
 	return nil
 }
 
-func (s *reelHandlerServiceImpl) buildArticleBaseInfo(userID string, args model.CreateArticleForUserArgs, tags []string) model.ReelBaseInfo {
+func (rhs *reelHandlerServiceImpl) buildArticleBaseInfo(userID string, args model.CreateArticleForUserArgs, tags []string) model.ReelBaseInfo {
 	isInternalOwner := DefaultInternalOwnerValue
 
 	return model.ReelBaseInfo{
@@ -2269,7 +2390,7 @@ func (s *reelHandlerServiceImpl) buildArticleBaseInfo(userID string, args model.
 	}
 }
 
-func (s *reelHandlerServiceImpl) buildMediaItems(mediaURLs []string) ([]model.Media, error) {
+func (rhs *reelHandlerServiceImpl) buildMediaItems(mediaURLs []string) ([]model.Media, error) {
 	mediaItems := make([]model.Media, 0, len(mediaURLs))
 
 	for _, mediaURL := range mediaURLs {
@@ -2282,7 +2403,7 @@ func (s *reelHandlerServiceImpl) buildMediaItems(mediaURLs []string) ([]model.Me
 	return mediaItems, nil
 }
 
-func (s *reelHandlerServiceImpl) createReelLogEntry(ctx context.Context, owner model.JwtPayloadKc, reelBaseInfo model.ReelBaseInfo) error {
+func (rhs *reelHandlerServiceImpl) createReelLogEntry(ctx context.Context, owner model.JwtPayloadKc, reelBaseInfo model.ReelBaseInfo) error {
 	logEntry := utils.CreateLogEntryFromReel(owner, model.LogActionCreateReel, &reelBaseInfo, model.LogStatusSuccess, nil)
 
 	if err := logs.LogService().CreateLog(ctx, logEntry); err != nil {
@@ -2292,7 +2413,7 @@ func (s *reelHandlerServiceImpl) createReelLogEntry(ctx context.Context, owner m
 	return nil
 }
 
-func (s *reelHandlerServiceImpl) processTagsForReel(inputTags []string, applicationInfos []*types.ApplicationDto, categories []dtos2.Category) ([]string, error) {
+func (rhs *reelHandlerServiceImpl) processTagsForReel(inputTags []string, applicationInfos []*types.ApplicationDto, categories []dtos2.Category) ([]string, error) {
 	tagMap := make(map[string]bool)
 
 	for _, tag := range inputTags {
@@ -2324,7 +2445,7 @@ func (s *reelHandlerServiceImpl) processTagsForReel(inputTags []string, applicat
 	return tags, nil
 }
 
-func (s *reelHandlerServiceImpl) buildPlatformsList(applicationInfos []*types.ApplicationDto) []string {
+func (rhs *reelHandlerServiceImpl) buildPlatformsList(applicationInfos []*types.ApplicationDto) []string {
 	platforms := make([]string, 0, len(applicationInfos))
 	for _, appInfo := range applicationInfos {
 		platforms = append(platforms, strings.ToLower(appInfo.ApiKey))
@@ -2332,7 +2453,7 @@ func (s *reelHandlerServiceImpl) buildPlatformsList(applicationInfos []*types.Ap
 	return platforms
 }
 
-func (s *reelHandlerServiceImpl) buildCategoriesList(requestedCategories []string, availableCategories []dtos2.Category) []string {
+func (rhs *reelHandlerServiceImpl) buildCategoriesList(requestedCategories []string, availableCategories []dtos2.Category) []string {
 	if len(requestedCategories) == 0 {
 		return []string{}
 	}
@@ -2352,7 +2473,7 @@ func (s *reelHandlerServiceImpl) buildCategoriesList(requestedCategories []strin
 	return listCategories
 }
 
-func (s *reelHandlerServiceImpl) buildReelBaseInfoForDashboard(userID string, args model.CreateReelForDashboardArgs, reelType model.PostTypes, tags []string, platforms []string, categories []string) model.ReelBaseInfo {
+func (rhs *reelHandlerServiceImpl) buildReelBaseInfoForDashboard(userID string, args model.CreateReelForDashboardArgs, reelType model.PostTypes, tags []string, platforms []string, categories []string) model.ReelBaseInfo {
 	isInternalOwner := DefaultInternalOwnerValue
 
 	return model.ReelBaseInfo{
@@ -2377,7 +2498,7 @@ func (s *reelHandlerServiceImpl) buildReelBaseInfoForDashboard(userID string, ar
 	}
 }
 
-func (s *reelHandlerServiceImpl) buildPeerTubeImportRequest(args model.CreateReelForDashboardArgs, tags []string, ownerMapping *model.PeerTubeUserMapping) model.PeerTubeImportRequest {
+func (rhs *reelHandlerServiceImpl) buildPeerTubeImportRequest(args model.CreateReelForDashboardArgs, tags []string, ownerMapping *model.PeerTubeUserMapping) model.PeerTubeImportRequest {
 	return model.PeerTubeImportRequest{
 		TargetURL:       args.Media[0],
 		ChannelID:       ownerMapping.PeerTubeChannelIDs[0],
