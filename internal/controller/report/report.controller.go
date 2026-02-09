@@ -16,7 +16,7 @@ type ReportController struct{}
 
 // @Summary Report a message
 // @Description Report a message for violation
-// @Tags Report
+// @Tags Admin - Messages
 // @Accept json
 // @Produce json
 // @Param body body model.ReportMessage true "Report data"

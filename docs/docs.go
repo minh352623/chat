@@ -11096,7 +11096,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "Report"
+                    "Admin - Messages"
                 ],
                 "summary": "Report a message",
                 "parameters": [
