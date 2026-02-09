@@ -10442,7 +10442,7 @@ paths:
       - bearerToken: []
       summary: Report a message
       tags:
-      - Report
+      - Admin - Messages
   /search-history:
     delete:
       consumes:
