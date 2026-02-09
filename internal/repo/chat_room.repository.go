@@ -27,6 +27,7 @@ type IChatRoomRepository interface {
 	AddParticipant(roomID string, userID string) error
 	RemoveParticipant(roomID string, userID string) error
 	SearchGroupRooms(query string, apiKey string) ([]*model.ChatRoom, error)
+	GetRoomsByParticipant(userID string, apiKey string) ([]*model.ChatRoom, error)
 	UpdateInviteLink(roomID string, inviteLink string) error
 }
 
@@ -168,6 +169,27 @@ func (r *chatRoomRepository) RemoveParticipant(roomID string, userID string) err
 	}
 	_, err := r.db.Collection(ChatRoomCollection).UpdateOne(context.TODO(), filter, update)
 	return err
+}
+
+func (r *chatRoomRepository) GetRoomsByParticipant(userID string, apiKey string) ([]*model.ChatRoom, error) {
+	chatRooms := []*model.ChatRoom{}
+	filter := bson.M{
+		"room_type":    model.RoomTypeGroup,
+		"participants": userID,
+	}
+	if apiKey != "" {
+		filter["api_key"] = apiKey
+	}
+	opts := options.Find().SetSort(bson.M{"updated_at": -1})
+	cursor, err := r.db.Collection(ChatRoomCollection).Find(context.TODO(), filter, opts)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(context.TODO())
+	if err = cursor.All(context.TODO(), &chatRooms); err != nil {
+		return nil, err
+	}
+	return chatRooms, nil
 }
 
 func (r *chatRoomRepository) SearchGroupRooms(query string, apiKey string) ([]*model.ChatRoom, error) {
