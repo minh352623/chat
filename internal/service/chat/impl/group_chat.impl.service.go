@@ -409,6 +409,10 @@ func (s *groupChatServiceImpl) JoinGroup(ctx context.Context, roomID string, use
 		return nil, "", errors.New("invalid api key")
 	}
 
+	if room.JoinMode != model.JoinModeAuto {
+		return nil, "", errors.New("auto join is not allowed")
+	}
+
 	// Check if user is already a member
 	existingMember, _ := s.roomUserRepo.GetChatRoomUserByRoomIDAndUserID(roomID, userID, apiKey)
 	if existingMember != nil {
@@ -424,7 +428,6 @@ func (s *groupChatServiceImpl) JoinGroup(ctx context.Context, roomID string, use
 	// Determine join status based on room settings
 	var status int
 	var statusStr string
-
 	if room.JoinMode == model.JoinModeAuto {
 		status = model.StatusActive
 		statusStr = "joined"
@@ -432,6 +435,7 @@ func (s *groupChatServiceImpl) JoinGroup(ctx context.Context, roomID string, use
 		if err := s.roomRepo.AddParticipant(room.ID, userID); err != nil {
 			global.Logger.Error("Failed to add participant", zap.Error(err))
 		}
+		room.Participants = append(room.Participants, userID)
 	} else {
 		status = model.StatusPending
 		statusStr = "pending"

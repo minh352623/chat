@@ -106,6 +106,20 @@ func (s *chatInfoImplService) GetMessagesByRoomChat(ctx context.Context, data vo
 	if data.LastTimeMessage.IsZero() {
 		data.LastTimeMessage = time.Now()
 	}
+
+	// Security check for group rooms with JoinModeApproval
+	room, err := s.chatRoomRepo.GetChatRoomByID(ctx, data.RoomChatID)
+	if err != nil {
+		return vo.GetMessagesByRoomChatRes{}, err
+	}
+
+	if room.RoomType == model.RoomTypeGroup && room.JoinMode == model.JoinModeApproval {
+		status, err := s.chatRoomUserRepo.GetMemberStatus(data.RoomChatID, data.UserID)
+		if err != nil || status != model.StatusActive {
+			return vo.GetMessagesByRoomChatRes{}, errors.New("chỉ thành viên trong nhóm mới có quyền xem tin nhắn")
+		}
+	}
+
 	var (
 		messages []*model.Message
 		total    int64
