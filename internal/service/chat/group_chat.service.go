@@ -9,7 +9,7 @@ import (
 type IGroupChatService interface {
 	// Room management
 	CreateGroupRoom(ctx context.Context, req vo.CreateGroupRoomReq) (*model.ChatRoom, error)
-	GetGroupRoom(ctx context.Context, roomID string, apiKey string) (*model.ChatRoom, error)
+	GetGroupRoom(ctx context.Context, roomID string, userID string, apiKey string) (*vo.GetGroupRoomRes, error)
 	UpdateRoomSettings(ctx context.Context, roomID string, userID string, joinMode int, messagePermission int, apiKey string) error
 	GetMyGroupRooms(ctx context.Context, userID string, apiKey string) ([]*model.ChatRoom, error)
 	SearchGroupRooms(ctx context.Context, query string, userID string, apiKey string) ([]*model.ChatRoom, error)
@@ -21,6 +21,7 @@ type IGroupChatService interface {
 
 	// Join flow
 	JoinByInviteCode(ctx context.Context, inviteCode string, userID string, apiKey string) (*model.ChatRoom, string, error)
+	JoinGroup(ctx context.Context, roomID string, userID string, apiKey string) (*model.ChatRoom, string, error)
 
 	// Member management
 	GetPendingMembers(ctx context.Context, roomID string, userID string, apiKey string) ([]*model.ChatRoomUser, error)
@@ -28,6 +29,7 @@ type IGroupChatService interface {
 	RejectMember(ctx context.Context, roomID string, ownerID string, memberID string, apiKey string) error
 	KickMember(ctx context.Context, roomID string, ownerID string, memberID string, apiKey string) error
 	LeaveRoom(ctx context.Context, roomID string, userID string, apiKey string) error
+	AssignOwner(ctx context.Context, roomID string, currentOwnerID string, newOwnerID string, apiKey string) error
 
 	// Permission check
 	CanUserSendMessage(ctx context.Context, roomID string, userID string, apiKey string) (bool, error)

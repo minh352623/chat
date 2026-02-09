@@ -16,6 +16,12 @@ const (
 	JoinModeApproval = 1 // Require owner approval to join
 )
 
+// RoomStatus constants
+const (
+	RoomStatusActive   = 0
+	RoomStatusArchived = 1
+)
+
 // MessagePermission constants
 const (
 	MessagePermissionAll       = 0 // All members can send messages
@@ -32,6 +38,7 @@ type ChatRoom struct {
 	JoinMode          int       `json:"join_mode" bson:"join_mode" binding:"omitempty"`
 	MessagePermission int       `json:"message_permission" bson:"message_permission" binding:"omitempty"`
 	Participants      []string  `json:"participants" bson:"participants" binding:"required"`
+	Status            int       `json:"status" bson:"status" binding:"omitempty"`
 	InviteLink        string    `json:"invite_link" bson:"invite_link" binding:"omitempty"`
 	CreatedAt         time.Time `json:"created_at" bson:"created_at" binding:"omitempty"`
 	UpdatedAt         time.Time `json:"updated_at" bson:"updated_at" binding:"omitempty"`

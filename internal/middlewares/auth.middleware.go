@@ -55,10 +55,7 @@ func JwtAuthMiddleware(isTokenRequireds ...bool) gin.HandlerFunc {
 				codeResult, validationResponse, err := TokenVerification(validationReq)
 				if err != nil {
 					global.Logger.Error("Token verification failed", zap.Error(err))
-					msg := err.Error()
-					if msg == "token stale" {
-						msg = "token_terminated"
-					}
+					msg := "Token verify failed: " + err.Error()
 					response.ErrorResponse(c, codeResult, msg)
 					c.Abort()
 					return

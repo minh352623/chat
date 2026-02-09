@@ -94,8 +94,8 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 	} else {
 		postFilter = baseVisibility
 	}
-
-	chatFilter := pagination.BuildCursorFilterStringID(cursorAct, bson.M{"participants": bson.M{"$in": []string{userID}}})
+	// add filter status != Archived
+	chatFilter := pagination.BuildCursorFilterStringID(cursorAct, bson.M{"participants": bson.M{"$in": []string{userID}}, "status": bson.M{"$ne": model.RoomStatusArchived}})
 
 	opts := options.Find().SetSort(bson.D{{"updated_at", -1}, {"_id", -1}}).SetLimit(int64(limit + 1))
 
