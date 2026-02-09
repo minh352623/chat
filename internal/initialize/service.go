@@ -85,7 +85,8 @@ func InitServiceInterface() {
 	activitiesRepo := repo.NewActivityRepository(db, postRepo, chatRoomUserRepo)
 	notificationRepo := repo.NewNotificationRepositoryImpl(db)
 	reportRepo := repo.NewReportMessageRepository(db)
-	reelRepo := repo.NewReelRepo(db)
+	userRepo := repo.NewUserRepository(db)
+	reelRepo := repo.NewReelRepo(db, userRepo, redis.RedisService())
 	peerTubeRepo := impl2.NewPeerTubeService(httpclient.NewPeerTubeClient(), repo.NewPeerTubeUserRepository(db))
 	reelNotificationService := reelImpl.NewNotificationImpl(reelRepo, peerTubeRepo)
 	searchHistoryRepo := repo.NewSearchHistoryRepository(db)
@@ -98,7 +99,6 @@ func InitServiceInterface() {
 
 	reelsMapper := mapper.NewReelsMapper()
 	playlistMapper := mapper.NewPlaylistMapper()
-	userRepo := repo.NewUserRepository(db)
 
 	iApplicationInfo := applicationImpl.NewApplicationInfoImpl(cmsClient)
 
