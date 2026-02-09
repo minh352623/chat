@@ -362,6 +362,53 @@ func (c *GroupChatController) JoinByInviteCode(ctx *gin.Context) {
 	})
 }
 
+// @Summary Join group
+// @Description Join a group chat room directly (for public rooms or requiring approval)
+// @Tags Group Chat
+// @Accept json
+// @Produce json
+// @Param id path string true "Room ID"
+// @Param api_key query string true "Api key"
+// @Success 200 {object} vo.JoinByInviteCodeRes
+// @Router /chat/groups/{id}/join [post]
+// @Security bearerToken
+func (c *GroupChatController) JoinGroup(ctx *gin.Context) {
+	roomID := ctx.Param("id")
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.BadRequest, err.Error())
+		return
+	}
+
+	room, status, err := chat.GroupChatService().JoinGroup(ctx, roomID, userInfo.Sub.String(), apiKey)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	var message string
+	switch status {
+	case "joined":
+		message = "Đã tham gia nhóm thành công"
+	case "pending":
+		message = "Yêu cầu tham gia đã được gửi, đang chờ phê duyệt"
+	case "already_joined":
+		message = "Bạn đã là thành viên của nhóm này"
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, vo.JoinByInviteCodeRes{
+		Room:    room,
+		Status:  status,
+		Message: message,
+	})
+}
+
 // @Summary Get pending members
 // @Description Get list of members waiting for approval
 // @Tags Group Chat

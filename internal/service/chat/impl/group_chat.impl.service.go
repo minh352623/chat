@@ -399,6 +399,64 @@ func (s *groupChatServiceImpl) JoinByInviteCode(ctx context.Context, inviteCode 
 	return room, statusStr, nil
 }
 
+func (s *groupChatServiceImpl) JoinGroup(ctx context.Context, roomID string, userID string, apiKey string) (*model.ChatRoom, string, error) {
+	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
+	if err != nil {
+		return nil, "", err
+	}
+
+	if room.ApiKey != apiKey {
+		return nil, "", errors.New("invalid api key")
+	}
+
+	// Check if user is already a member
+	existingMember, _ := s.roomUserRepo.GetChatRoomUserByRoomIDAndUserID(roomID, userID, apiKey)
+	if existingMember != nil {
+		if existingMember.Status == model.StatusActive {
+			return room, "already_joined", nil
+		}
+		if existingMember.Status == model.StatusPending {
+			return room, "pending", nil
+		}
+		// If kicked or left, allow rejoin
+	}
+
+	// Determine join status based on room settings
+	var status int
+	var statusStr string
+
+	if room.JoinMode == model.JoinModeAuto {
+		status = model.StatusActive
+		statusStr = "joined"
+		// Add to participants
+		if err := s.roomRepo.AddParticipant(room.ID, userID); err != nil {
+			global.Logger.Error("Failed to add participant", zap.Error(err))
+		}
+	} else {
+		status = model.StatusPending
+		statusStr = "pending"
+	}
+
+	// Create or update member record
+	if existingMember != nil {
+		err = s.roomUserRepo.UpdateMemberStatus(roomID, userID, status)
+	} else {
+		err = s.roomUserRepo.CreateChatRoomUserWithRole(
+			roomID,
+			userID,
+			apiKey,
+			model.RoleMember,
+			status,
+		)
+	}
+
+	if err != nil {
+		return nil, "", err
+	}
+
+	return room, statusStr, nil
+}
+
 // Member management
 
 func (s *groupChatServiceImpl) GetPendingMembers(ctx context.Context, roomID string, userID string, apiKey string) ([]*model.ChatRoomUser, error) {
