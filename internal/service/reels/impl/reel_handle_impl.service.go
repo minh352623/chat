@@ -691,7 +691,6 @@ func (reel *reelHandlerServiceImpl) MigratePeerTubeVideosToMongo(ctx context.Con
 
 func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.Context, userID string, args model.ApprovedReelStatusArgs) (*model.ReelResponse, *model.ApprovedReelsBaseInfo, error) {
 	var (
-		wg               sync.WaitGroup
 		err              error
 		newApproveRecord model.ApprovedReelsBaseInfo
 	)
@@ -701,23 +700,19 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 
 	totalReels := int64(0)
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		err = reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
-		if err != nil {
-			return
+	g, _ := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		return reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
+	})
+	g.Go(func() error {
+		reelResponse.ReelBaseInfo, err = reel.reelRepo.FindOnePendingByID(ctx, args.ReelID, &bson.M{})
+		if err != nil || reelResponse.ReelBaseInfo.ID == "" || reelResponse.ReelBaseInfo.ApprovingStatus != model.ReelApprovingStatusPending || reelResponse.ReelBaseInfo.Status != model.Private {
+			return fmt.Errorf("reel %s is already update %s", args.ReelID, reelResponse.ReelBaseInfo.ApprovingStatus)
 		}
-	}()
-	wg.Wait()
-
-	if err != nil {
+		return nil
+	})
+	if err = g.Wait(); err != nil {
 		return &reelResponse, nil, err
-	}
-
-	reelResponse.ReelBaseInfo, err = reel.reelRepo.FindOnePendingByID(ctx, args.ReelID, &bson.M{})
-	if err != nil || reelResponse.ReelBaseInfo.ID == "" || reelResponse.ReelBaseInfo.ApprovingStatus != model.ReelApprovingStatusPending || reelResponse.ReelBaseInfo.Status != model.Private {
-		return &reelResponse, nil, fmt.Errorf("reel %s is already update %s", args.ReelID, reelResponse.ReelBaseInfo.ApprovingStatus)
 	}
 
 	if args.UpdateReels != nil {
@@ -742,25 +737,20 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 	approvedReelStatusArgs.ReelID = reelResponse.ReelBaseInfo.ID
 	reelResponse.ReelBaseInfo.IsInternalOwner = &isInternalOwner
 
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
+	g2, _ := errgroup.WithContext(ctx)
+	g2.Go(func() error {
 		newApproveRecord, err = reel.reelRepo.NewApprovedReelRecord(ctx, approvedReelStatusArgs)
-		if err != nil {
-			return
-		}
-	}()
-	go func() {
-		defer wg.Done()
+		return err
+	})
+	g2.Go(func() error {
 		if args.Reason != nil {
 			reelResponse.ReelBaseInfo.Reason = args.Reason
 		}
-		err = reel.reelRepo.UpdatePendingReelForDashboard(ctx, args.ReelID, reelResponse.ReelBaseInfo)
-		if err != nil {
-			return
-		}
-	}()
-	wg.Wait()
+		return reel.reelRepo.UpdatePendingReelForDashboard(ctx, args.ReelID, reelResponse.ReelBaseInfo)
+	})
+	if err = g2.Wait(); err != nil {
+		return &reelResponse, nil, err
+	}
 
 	if err != nil {
 		return &reelResponse, nil, err
@@ -771,7 +761,6 @@ func (reel *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.
 
 func (reel *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Context, reelID string) (*model.ReelBaseInfo, error) {
 	var (
-		wg           sync.WaitGroup
 		tokenResp    *model.PeerTubeTokenResponse
 		err          error
 		pc           = httpclient.NewPeerTubeClient()
@@ -779,31 +768,24 @@ func (reel *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Contex
 	)
 
 	totalReels := int64(0)
-
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
-		tokenResp, err = pc.GetAdminToken(ctx)
-		if err != nil {
-			return
-		}
-	}()
-	go func() {
-		defer wg.Done()
-		err := reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
-		if err != nil {
-			return
-		}
-	}()
-	wg.Wait()
-
-	if err != nil {
-		return nil, err
-	}
-
 	reelBaseInfo := model.ReelBaseInfo{}
 
-	reelBaseInfo, err = reel.reelRepo.FindOnePendingByID(ctx, reelID, &bson.M{"approving_status": model.ReelApprovingStatusApproved})
+	g, _ := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		tokenResp, err = pc.GetAdminToken(ctx)
+		return err
+	})
+	g.Go(func() error {
+		return reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
+	})
+	g.Go(func() error {
+		reelBaseInfo, err = reel.reelRepo.FindOnePendingByID(ctx, reelID, &bson.M{"approving_status": model.ReelApprovingStatusApproved})
+		return err
+	})
+	if err = g.Wait(); err != nil {
+		return &reelBaseInfo, err
+	}
+
 	if err != nil || reelBaseInfo.ID == "" || reelBaseInfo.Status == model.Published {
 		return &reelBaseInfo, fmt.Errorf("reel %s is already published %s", reelID, reelBaseInfo.ApprovingStatus)
 	}
@@ -999,53 +981,35 @@ func (reel *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx conte
 
 	totalReels := int64(0)
 
-	wg.Add(6)
-	go func() {
-		defer wg.Done()
-		err := reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
-		if err != nil {
-			return
-		}
-	}()
-	go func() {
-		defer wg.Done()
+	g, _ := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		return reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
+	})
+	g.Go(func() error {
 		reelBaseInfo, err = reel.reelRepo.FindOnePendingByID(ctx, args.ReelID, &bson.M{"approving_status": model.ReelApprovingStatusPending, "type": model.PostArticleType})
-		if err != nil {
-			return
-		}
-	}()
-	go func() {
-		defer wg.Done()
+		return err
+	})
+	g.Go(func() error {
 		listCategories, err := categories2.CategoryInfo().GetAllCategoriesActive(ctx, &dtos2.CategoryPaginationParams{})
-		if err != nil {
-			return
+		if err == nil {
+			categories = listCategories.Categories
+			return nil
 		}
-		categories = listCategories.Categories
-	}()
-	go func() {
-		defer wg.Done()
+		return err
+	})
+	g.Go(func() error {
 		_, applicationInfo, err = application.ApplicationInfo().GetApplicationsWithPagination(ctx, &types.GetAcademicYearWithPaginationParams{})
-		if err != nil {
-			return
-		}
-	}()
-	go func() {
-		defer wg.Done()
+		return err
+	})
+	g.Go(func() error {
 		userMapping, err = peertube.PeerTubeService().GetPeerTubeUserMappingForAdmin(ctx, userID)
-		if err != nil {
-			return
-		}
-	}()
-	go func() {
-		defer wg.Done()
+		return err
+	})
+	g.Go(func() error {
 		userToken, err = httpclient.NewPeerTubeClient().GetAdminToken(ctx)
-		if err != nil {
-			return
-		}
-	}()
-	wg.Wait()
-
-	if err != nil {
+		return err
+	})
+	if err = g.Wait(); err != nil {
 		return nil, nil, err
 	}
 

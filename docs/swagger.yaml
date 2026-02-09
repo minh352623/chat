@@ -1098,6 +1098,9 @@ definitions:
     - unlike_reel
     - create_comment
     - delete_comment
+    - create_playlist
+    - delete_playlist
+    - update_playlist
     type: string
     x-enum-varnames:
     - LogActionCreateReel
@@ -1122,6 +1125,9 @@ definitions:
     - LogActionUnlikeReel
     - LogActionCreateComment
     - LogActionDeleteComment
+    - LogActionCreatePlaylist
+    - LogActionDeletePlaylist
+    - LogActionUpdatePlaylist
   model.LogStatus:
     enum:
     - success
@@ -2924,6 +2930,8 @@ definitions:
       slug:
         type: string
       sort_reels:
+        type: string
+      target_url:
         type: string
       url:
         type: string
