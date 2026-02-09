@@ -594,3 +594,42 @@ func (c *GroupChatController) GetMyGroupRooms(ctx *gin.Context) {
 
 	response.SuccessResponse(ctx, http.StatusOK, rooms)
 }
+
+// @Summary Assign new owner
+// @Description Transfer group ownership to another active member
+// @Tags Group Chat
+// @Accept json
+// @Produce json
+// @Param id path string true "Room ID"
+// @Param api_key query string true "Api key"
+// @Param body body vo.AssignOwnerReq true "New owner info"
+// @Success 200 {object} map[string]string
+// @Router /chat/groups/{id}/assign-owner [put]
+// @Security bearerToken
+func (c *GroupChatController) AssignOwner(ctx *gin.Context) {
+	roomID := ctx.Param("id")
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, http.StatusBadRequest, "Api key is required")
+		return
+	}
+
+	var req vo.AssignOwnerReq
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.ErrorResponse(ctx, http.StatusBadRequest, "Invalid request format: "+err.Error())
+		return
+	}
+
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, http.StatusUnauthorized, "Unauthorized: "+err.Error())
+		return
+	}
+
+	if err := chat.GroupChatService().AssignOwner(ctx, roomID, userInfo.Sub.String(), req.NewOwnerID, apiKey); err != nil {
+		response.ErrorResponse(ctx, http.StatusForbidden, "Failed to assign owner: "+err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, map[string]string{"message": "Ownership transferred successfully"})
+}

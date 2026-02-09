@@ -391,6 +391,10 @@ func (s *groupChatServiceImpl) JoinByInviteCode(ctx context.Context, inviteCode 
 		return nil, "", errors.New("invalid api key")
 	}
 
+	if room.Status == model.RoomStatusArchived {
+		return nil, "", errors.New("cannot join an archived room")
+	}
+
 	// Check if user is already a member
 	existingMember, _ := s.roomUserRepo.GetChatRoomUserByRoomIDAndUserID(invite.RoomID, userID, apiKey)
 	if existingMember != nil {
@@ -452,6 +456,10 @@ func (s *groupChatServiceImpl) JoinGroup(ctx context.Context, roomID string, use
 
 	if room.ApiKey != apiKey {
 		return nil, "", errors.New("invalid api key")
+	}
+
+	if room.Status == model.RoomStatusArchived {
+		return nil, "", errors.New("cannot join an archived room")
 	}
 
 	// Check if room allows direct joining (public room) OR requires approval
@@ -624,16 +632,55 @@ func (s *groupChatServiceImpl) LeaveRoom(ctx context.Context, roomID string, use
 		return errors.New("invalid api key")
 	}
 
-	if room.OwnerID == userID {
-		return errors.New("owner cannot leave the room, transfer ownership first or delete the room")
+	// 1. Get all active members to check counts and roles
+	activeStatus := model.StatusActive
+	members, err := s.roomUserRepo.GetMembersByRoomID(roomID, &activeStatus)
+	if err != nil {
+		return fmt.Errorf("failed to fetch active members: %w", err)
 	}
 
-	// Update status to Left
+	// 2. Check if user is actually in the room
+	var currentUser *model.ChatRoomUser
+	for _, m := range members {
+		if m.UserID == userID {
+			currentUser = m
+			break
+		}
+	}
+	if currentUser == nil {
+		return errors.New("user is not an active member of this room")
+	}
+
+	// 3. Logic for Owner
+	if currentUser.Role == model.RoleOwner {
+		// Case: Last person in group (must be the owner)
+		if len(members) == 1 {
+			// Archive the room
+			if err := s.roomRepo.UpdateRoomStatus(roomID, model.RoomStatusArchived); err != nil {
+				return fmt.Errorf("failed to archive room: %w", err)
+			}
+		} else {
+			// Case: More than 1 person, check if there's another owner
+			hasOtherOwner := false
+			for _, m := range members {
+				if m.UserID != userID && m.Role == model.RoleOwner {
+					hasOtherOwner = true
+					break
+				}
+			}
+
+			if !hasOtherOwner {
+				return errors.New("owner cannot leave the room as the last owner, transfer ownership first or delete the room")
+			}
+		}
+	}
+
+	// 4. Standard Leave Logic: Update status to Left
 	if err := s.roomUserRepo.UpdateMemberStatus(roomID, userID, model.StatusLeft); err != nil {
 		return fmt.Errorf("failed to update member status to left: %w", err)
 	}
 
-	// Remove from participants
+	// 5. Remove from participants
 	if err := s.roomRepo.RemoveParticipant(roomID, userID); err != nil {
 		return fmt.Errorf("failed to remove participant from group: %w", err)
 	}
@@ -664,4 +711,53 @@ func (s *groupChatServiceImpl) CanUserSendMessage(ctx context.Context, roomID st
 	}
 
 	return true, nil
+}
+
+func (s *groupChatServiceImpl) AssignOwner(ctx context.Context, roomID string, currentOwnerID string, newOwnerID string, apiKey string) error {
+	// 1. Fetch room
+	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
+	if err != nil {
+		return fmt.Errorf("failed to fetch room: %w", err)
+	}
+
+	if room.ApiKey != apiKey {
+		return errors.New("invalid api key")
+	}
+
+	// 2. Security Check: Only current owner can assign new owner
+	if room.OwnerID != currentOwnerID {
+		return errors.New("only the current owner can assign a new owner")
+	}
+
+	if currentOwnerID == newOwnerID {
+		return errors.New("you are already the owner of this room")
+	}
+
+	// 3. Check if new owner is an active member of the room
+	status, err := s.roomUserRepo.GetMemberStatus(roomID, newOwnerID)
+	if err != nil {
+		return fmt.Errorf("failed to check new owner membership: %w", err)
+	}
+	if status != model.StatusActive {
+		return errors.New("new owner must be an active member of the room")
+	}
+
+	// 4. Update room owner in chat_rooms collection
+	if err := s.roomRepo.UpdateOwner(ctx, roomID, newOwnerID); err != nil {
+		return fmt.Errorf("failed to update room owner: %w", err)
+	}
+
+	// 5. Update roles in chat_room_users collection
+	// Demote current owner to Member
+	if err := s.roomUserRepo.UpdateMemberRole(roomID, currentOwnerID, model.RoleMember); err != nil {
+		// Log error but continue as the primary owner was updated
+		global.Logger.Error("Failed to demote current owner role", zap.String("roomID", roomID), zap.String("userID", currentOwnerID), zap.Error(err))
+	}
+
+	// Promote new owner to Owner role
+	if err := s.roomUserRepo.UpdateMemberRole(roomID, newOwnerID, model.RoleOwner); err != nil {
+		return fmt.Errorf("failed to promote new owner role: %w", err)
+	}
+
+	return nil
 }

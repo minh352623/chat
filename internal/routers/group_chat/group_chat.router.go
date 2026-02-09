@@ -32,6 +32,7 @@ func (r *GroupChatRouter) InitGroupChatRouter(Router *gin.RouterGroup) {
 		groupChatPublic.POST("/:id/approve/:user_id", groupchat.GroupChat.ApproveMember)
 		groupChatPublic.POST("/:id/reject/:user_id", groupchat.GroupChat.RejectMember)
 		groupChatPublic.POST("/:id/kick/:user_id", groupchat.GroupChat.KickMember)
+		groupChatPublic.PUT("/:id/assign-owner", groupchat.GroupChat.AssignOwner)
 	}
 
 	// Invite routes
