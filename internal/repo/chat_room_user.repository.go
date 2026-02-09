@@ -140,7 +140,7 @@ func (r *chatRoomUserRepository) GetMembersByRoomID(roomID string, statusFilter 
 	if statusFilter != nil {
 		filter["status"] = *statusFilter
 	}
-	opts := options.Find().SetSort(bson.M{"role": -1, "joined_at": 1}) // Owner first, then by join time
+	opts := options.Find().SetSort(bson.D{{Key: "role", Value: -1}, {Key: "joined_at", Value: 1}}) // Owner first, then by join time
 	cursor, err := r.db.Collection(ChatRoomUserCollection).Find(context.TODO(), filter, opts)
 	if err != nil {
 		return nil, err
