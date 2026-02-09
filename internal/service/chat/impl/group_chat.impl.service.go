@@ -92,7 +92,7 @@ func (s *groupChatServiceImpl) CreateGroupRoom(ctx context.Context, req vo.Creat
 	createdRoom, err := s.roomRepo.CreateGroupRoom(room)
 	if err != nil {
 		global.Logger.Error("Failed to create group room", zap.Error(err))
-		return nil, err
+		return nil, fmt.Errorf("failed to create group room in repository: %w", err)
 	}
 
 	// Create owner as member with Owner role
@@ -105,30 +105,62 @@ func (s *groupChatServiceImpl) CreateGroupRoom(ctx context.Context, req vo.Creat
 	)
 	if err != nil {
 		global.Logger.Error("Failed to create owner membership", zap.Error(err))
-		return nil, err
+		return nil, fmt.Errorf("failed to create owner membership: %w", err)
 	}
 
 	return createdRoom, nil
 }
 
-func (s *groupChatServiceImpl) GetGroupRoom(ctx context.Context, roomID string, apiKey string) (*model.ChatRoom, error) {
+func (s *groupChatServiceImpl) GetGroupRoom(ctx context.Context, roomID string, userID string, apiKey string) (*vo.GetGroupRoomRes, error) {
 	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to fetch room: %w", err)
 	}
+
 	if room.RoomType != model.RoomTypeGroup {
 		return nil, errors.New("room is not a group room")
 	}
+
 	if room.ApiKey != apiKey {
 		return nil, errors.New("invalid api key")
 	}
-	return room, nil
+
+	// Security Check: If room is not public, user must be a member to see details
+	status, _ := s.roomUserRepo.GetMemberStatus(roomID, userID)
+	if room.JoinMode != model.JoinModeAuto && (status != model.StatusActive && status != model.StatusPending) && room.OwnerID != userID {
+		return nil, errors.New("you do not have permission to view this group")
+	}
+
+	// Get pending count for owner
+	var pendingCount int
+	if room.OwnerID == userID {
+		pending, _ := s.roomUserRepo.GetPendingMembers(roomID)
+		pendingCount = len(pending)
+	}
+
+	// TODO: Populate members list if needed, currently skipping for performance
+	// but keeping the structure as defined in VO
+
+	return &vo.GetGroupRoomRes{
+		Room:         room,
+		PendingCount: pendingCount,
+		IsOwner:      room.OwnerID == userID,
+		UserRole: func() int {
+			if room.OwnerID == userID {
+				return model.RoleOwner
+			}
+			if status == model.StatusActive {
+				return model.RoleMember
+			}
+			return -1
+		}(),
+	}, nil
 }
 
 func (s *groupChatServiceImpl) UpdateRoomSettings(ctx context.Context, roomID string, userID string, joinMode int, messagePermission int, apiKey string) error {
 	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to fetch room: %w", err)
 	}
 
 	if room.ApiKey != apiKey {
@@ -139,11 +171,16 @@ func (s *groupChatServiceImpl) UpdateRoomSettings(ctx context.Context, roomID st
 		return errors.New("only room owner can update settings")
 	}
 
-	return s.roomRepo.UpdateRoomSettings(roomID, joinMode, messagePermission)
+	if err := s.roomRepo.UpdateRoomSettings(roomID, joinMode, messagePermission); err != nil {
+		return fmt.Errorf("failed to update room settings in repository: %w", err)
+	}
+
+	return nil
 }
 
 func (s *groupChatServiceImpl) GetMyGroupRooms(ctx context.Context, userID string, apiKey string) ([]*model.ChatRoom, error) {
-	return s.roomRepo.GetRoomsByOwner(userID, apiKey)
+	// Should return all rooms where user is an active member (Owner, Admin, or Member)
+	return s.roomRepo.GetRoomsByParticipant(userID, apiKey)
 }
 
 func (s *groupChatServiceImpl) SearchGroupRooms(ctx context.Context, query string, userID string, apiKey string) ([]*model.ChatRoom, error) {
@@ -159,7 +196,7 @@ func (s *groupChatServiceImpl) SearchGroupRooms(ctx context.Context, query strin
 func (s *groupChatServiceImpl) GenerateInviteLink(ctx context.Context, roomID string, userID string, maxUses int, expiresInDays int, apiKey string) (*model.ChatRoomInvite, string, error) {
 	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
-		return nil, "", err
+		return nil, "", fmt.Errorf("failed to fetch room: %w", err)
 	}
 
 	if room.ApiKey != apiKey {
@@ -169,7 +206,7 @@ func (s *groupChatServiceImpl) GenerateInviteLink(ctx context.Context, roomID st
 	// Only owner or admin can generate invite links
 	role, err := s.roomUserRepo.GetMemberRole(roomID, userID)
 	if err != nil {
-		return nil, "", errors.New("user is not a member of this room")
+		return nil, "", fmt.Errorf("failed to check member role: %w", err)
 	}
 	if role != model.RoleOwner && role != model.RoleAdmin {
 		return nil, "", errors.New("only owner or admin can generate invite links")
@@ -190,7 +227,7 @@ func (s *groupChatServiceImpl) GenerateInviteLink(ctx context.Context, roomID st
 
 	createdInvite, err := s.inviteRepo.Create(invite)
 	if err != nil {
-		return nil, "", err
+		return nil, "", fmt.Errorf("failed to create invite record: %w", err)
 	}
 
 	// Generate invite link using external service
@@ -201,8 +238,7 @@ func (s *groupChatServiceImpl) GenerateInviteLink(ctx context.Context, roomID st
 	}
 
 	// Update room with invite link
-	err = s.roomRepo.UpdateInviteLink(roomID, inviteLink)
-	if err != nil {
+	if err := s.roomRepo.UpdateInviteLink(roomID, inviteLink); err != nil {
 		global.Logger.Error("Failed to update room invite link", zap.Error(err))
 		// Log error but don't fail the request as the link was generated successfully
 	}
@@ -282,36 +318,41 @@ func (s *groupChatServiceImpl) createShortLink(ctx context.Context, room *model.
 }
 
 func (s *groupChatServiceImpl) GetInvitesByRoom(ctx context.Context, roomID string, userID string, apiKey string) ([]*model.ChatRoomInvite, error) {
-	// Check if user is owner or admin
-	role, err := s.roomUserRepo.GetMemberRole(roomID, userID)
-	if err != nil {
-		return nil, errors.New("user is not a member of this room")
-	}
-	if role != model.RoleOwner && role != model.RoleAdmin {
-		return nil, errors.New("only owner or admin can view invite links")
-	}
-
 	// Validate API Key by fetching room
 	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to fetch room: %w", err)
 	}
 	if room.ApiKey != apiKey {
 		return nil, errors.New("invalid api key")
 	}
 
-	return s.inviteRepo.GetByRoomID(roomID)
+	// Check if user is owner or admin
+	role, err := s.roomUserRepo.GetMemberRole(roomID, userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to check member role: %w", err)
+	}
+	if role != model.RoleOwner && role != model.RoleAdmin {
+		return nil, errors.New("only owner or admin can view invite links")
+	}
+
+	invites, err := s.inviteRepo.GetByRoomID(roomID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get invites from repository: %w", err)
+	}
+
+	return invites, nil
 }
 
 func (s *groupChatServiceImpl) DisableInvite(ctx context.Context, inviteCode string, userID string, apiKey string) error {
 	invite, err := s.inviteRepo.GetByCode(inviteCode)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to fetch invite by code: %w", err)
 	}
 
 	room, err := s.roomRepo.GetChatRoomByID(ctx, invite.RoomID)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to fetch room: %w", err)
 	}
 	if room.ApiKey != apiKey {
 		return errors.New("invalid api key")
@@ -320,13 +361,17 @@ func (s *groupChatServiceImpl) DisableInvite(ctx context.Context, inviteCode str
 	// Check if user is owner or admin of the room
 	role, err := s.roomUserRepo.GetMemberRole(invite.RoomID, userID)
 	if err != nil {
-		return errors.New("user is not a member of this room")
+		return fmt.Errorf("failed to check member role: %w", err)
 	}
 	if role != model.RoleOwner && role != model.RoleAdmin {
 		return errors.New("only owner or admin can disable invite links")
 	}
 
-	return s.inviteRepo.Disable(inviteCode)
+	if err := s.inviteRepo.Disable(inviteCode); err != nil {
+		return fmt.Errorf("failed to disable invite in repository: %w", err)
+	}
+
+	return nil
 }
 
 // Join flow
@@ -339,7 +384,7 @@ func (s *groupChatServiceImpl) JoinByInviteCode(ctx context.Context, inviteCode 
 
 	room, err := s.roomRepo.GetChatRoomByID(ctx, invite.RoomID)
 	if err != nil {
-		return nil, "", err
+		return nil, "", fmt.Errorf("failed to fetch room: %w", err)
 	}
 
 	if room.ApiKey != apiKey {
@@ -393,7 +438,7 @@ func (s *groupChatServiceImpl) JoinByInviteCode(ctx context.Context, inviteCode 
 	}
 
 	if err != nil {
-		return nil, "", err
+		return nil, "", fmt.Errorf("failed to update/create membership: %w", err)
 	}
 
 	return room, statusStr, nil
@@ -402,16 +447,16 @@ func (s *groupChatServiceImpl) JoinByInviteCode(ctx context.Context, inviteCode 
 func (s *groupChatServiceImpl) JoinGroup(ctx context.Context, roomID string, userID string, apiKey string) (*model.ChatRoom, string, error) {
 	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
-		return nil, "", err
+		return nil, "", fmt.Errorf("failed to fetch room: %w", err)
 	}
 
 	if room.ApiKey != apiKey {
 		return nil, "", errors.New("invalid api key")
 	}
 
-	if room.JoinMode != model.JoinModeAuto {
-		return nil, "", errors.New("auto join is not allowed")
-	}
+	// Check if room allows direct joining (public room) OR requires approval
+	// If it's Private (via invite only), JoinMode might be different, but here we check JoinMode directly
+	// If JoinMode is Auto, anyone can join. If Approval, anyone can request.
 
 	// Check if user is already a member
 	existingMember, _ := s.roomUserRepo.GetChatRoomUserByRoomIDAndUserID(roomID, userID, apiKey)
@@ -455,7 +500,7 @@ func (s *groupChatServiceImpl) JoinGroup(ctx context.Context, roomID string, use
 	}
 
 	if err != nil {
-		return nil, "", err
+		return nil, "", fmt.Errorf("failed to update/create membership: %w", err)
 	}
 
 	return room, statusStr, nil
@@ -466,7 +511,7 @@ func (s *groupChatServiceImpl) JoinGroup(ctx context.Context, roomID string, use
 func (s *groupChatServiceImpl) GetPendingMembers(ctx context.Context, roomID string, userID string, apiKey string) ([]*model.ChatRoomUser, error) {
 	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to fetch room: %w", err)
 	}
 	if room.ApiKey != apiKey {
 		return nil, errors.New("invalid api key")
@@ -476,13 +521,18 @@ func (s *groupChatServiceImpl) GetPendingMembers(ctx context.Context, roomID str
 		return nil, errors.New("only room owner can view pending members")
 	}
 
-	return s.roomUserRepo.GetPendingMembers(roomID)
+	members, err := s.roomUserRepo.GetPendingMembers(roomID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get pending members from repository: %w", err)
+	}
+
+	return members, nil
 }
 
 func (s *groupChatServiceImpl) ApproveMember(ctx context.Context, roomID string, ownerID string, memberID string, apiKey string) error {
 	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to fetch room: %w", err)
 	}
 	if room.ApiKey != apiKey {
 		return errors.New("invalid api key")
@@ -495,7 +545,7 @@ func (s *groupChatServiceImpl) ApproveMember(ctx context.Context, roomID string,
 	// Check member status
 	status, err := s.roomUserRepo.GetMemberStatus(roomID, memberID)
 	if err != nil {
-		return errors.New("member not found")
+		return fmt.Errorf("failed to get member status: %w", err)
 	}
 	if status != model.StatusPending {
 		return errors.New("member is not pending approval")
@@ -503,17 +553,21 @@ func (s *groupChatServiceImpl) ApproveMember(ctx context.Context, roomID string,
 
 	// Update status to Active
 	if err := s.roomUserRepo.UpdateMemberStatus(roomID, memberID, model.StatusActive); err != nil {
-		return err
+		return fmt.Errorf("failed to update member status to active: %w", err)
 	}
 
 	// Add to participants
-	return s.roomRepo.AddParticipant(roomID, memberID)
+	if err := s.roomRepo.AddParticipant(roomID, memberID); err != nil {
+		return fmt.Errorf("failed to add participant to group: %w", err)
+	}
+
+	return nil
 }
 
 func (s *groupChatServiceImpl) RejectMember(ctx context.Context, roomID string, ownerID string, memberID string, apiKey string) error {
 	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to fetch room: %w", err)
 	}
 	if room.ApiKey != apiKey {
 		return errors.New("invalid api key")
@@ -524,13 +578,17 @@ func (s *groupChatServiceImpl) RejectMember(ctx context.Context, roomID string, 
 	}
 
 	// Delete the pending member record
-	return s.roomUserRepo.DeleteMember(roomID, memberID)
+	if err := s.roomUserRepo.DeleteMember(roomID, memberID); err != nil {
+		return fmt.Errorf("failed to delete member record: %w", err)
+	}
+
+	return nil
 }
 
 func (s *groupChatServiceImpl) KickMember(ctx context.Context, roomID string, ownerID string, memberID string, apiKey string) error {
 	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to fetch room: %w", err)
 	}
 	if room.ApiKey != apiKey {
 		return errors.New("invalid api key")
@@ -546,17 +604,21 @@ func (s *groupChatServiceImpl) KickMember(ctx context.Context, roomID string, ow
 
 	// Update status to Kicked
 	if err := s.roomUserRepo.UpdateMemberStatus(roomID, memberID, model.StatusKicked); err != nil {
-		return err
+		return fmt.Errorf("failed to update member status to kicked: %w", err)
 	}
 
 	// Remove from participants
-	return s.roomRepo.RemoveParticipant(roomID, memberID)
+	if err := s.roomRepo.RemoveParticipant(roomID, memberID); err != nil {
+		return fmt.Errorf("failed to remove participant from group: %w", err)
+	}
+
+	return nil
 }
 
 func (s *groupChatServiceImpl) LeaveRoom(ctx context.Context, roomID string, userID string, apiKey string) error {
 	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to fetch room: %w", err)
 	}
 	if room.ApiKey != apiKey {
 		return errors.New("invalid api key")
@@ -568,11 +630,15 @@ func (s *groupChatServiceImpl) LeaveRoom(ctx context.Context, roomID string, use
 
 	// Update status to Left
 	if err := s.roomUserRepo.UpdateMemberStatus(roomID, userID, model.StatusLeft); err != nil {
-		return err
+		return fmt.Errorf("failed to update member status to left: %w", err)
 	}
 
 	// Remove from participants
-	return s.roomRepo.RemoveParticipant(roomID, userID)
+	if err := s.roomRepo.RemoveParticipant(roomID, userID); err != nil {
+		return fmt.Errorf("failed to remove participant from group: %w", err)
+	}
+
+	return nil
 }
 
 // Permission check
@@ -580,7 +646,7 @@ func (s *groupChatServiceImpl) LeaveRoom(ctx context.Context, roomID string, use
 func (s *groupChatServiceImpl) CanUserSendMessage(ctx context.Context, roomID string, userID string, apiKey string) (bool, error) {
 	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
-		return false, err
+		return false, fmt.Errorf("failed to fetch room: %w", err)
 	}
 	if room.ApiKey != apiKey {
 		return false, errors.New("invalid api key")
