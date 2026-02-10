@@ -4,20 +4,20 @@ import (
 	"ecom/internal/model"
 )
 
-type IViewerStatsMapper interface {
-	MapCreateArgsToEntity(args model.CreateViewStatsArgs) model.ViewStats
-	MapUpdateArgsToUpdateDoc(args model.UpdateViewStatsArgs) map[string]interface{}
-	MapEntityToResponse(entity model.ViewStats) model.ViewStats
+type ISubscriberMapper interface {
+	MapCreateArgsToEntity(args model.CreateSubscriberArgs) model.Subscriber
+	MapUpdateArgsToUpdateDoc(args model.UpdateSubscriberArgs) map[string]interface{}
+	MapEntityToResponse(entity model.Subscriber) model.Subscriber
 }
 
-type viewerStatsMapper struct{}
+type subscriberMapper struct{}
 
-func NewViewerStatsMapper() IViewerStatsMapper {
-	return &viewerStatsMapper{}
+func NewSubscriberMapper() ISubscriberMapper {
+	return &subscriberMapper{}
 }
 
-func (m *viewerStatsMapper) MapCreateArgsToEntity(args model.CreateViewStatsArgs) model.ViewStats {
-	return model.ViewStats{
+func (m *subscriberMapper) MapCreateArgsToEntity(args model.CreateSubscriberArgs) model.Subscriber {
+	return model.Subscriber{
 		UserID:              args.UserID,
 		Age:                 args.Age,
 		Gender:              args.Gender,
@@ -29,7 +29,7 @@ func (m *viewerStatsMapper) MapCreateArgsToEntity(args model.CreateViewStatsArgs
 	}
 }
 
-func (m *viewerStatsMapper) MapUpdateArgsToUpdateDoc(args model.UpdateViewStatsArgs) map[string]interface{} {
+func (m *subscriberMapper) MapUpdateArgsToUpdateDoc(args model.UpdateSubscriberArgs) map[string]interface{} {
 	updateDoc := make(map[string]interface{})
 
 	if args.Age != nil {
@@ -57,6 +57,6 @@ func (m *viewerStatsMapper) MapUpdateArgsToUpdateDoc(args model.UpdateViewStatsA
 	return updateDoc
 }
 
-func (m *viewerStatsMapper) MapEntityToResponse(entity model.ViewStats) model.ViewStats {
+func (m *subscriberMapper) MapEntityToResponse(entity model.Subscriber) model.Subscriber {
 	return entity
 }

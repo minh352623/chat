@@ -6,7 +6,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
-type ViewStats struct {
+type Subscriber struct {
 	ID                  bson.ObjectID `bson:"_id,omitempty" json:"id"`
 	UserID              string        `bson:"user_id" json:"user_id"`
 	CreatedAt           time.Time     `bson:"created_at" json:"created_at"`
@@ -20,7 +20,7 @@ type ViewStats struct {
 	UpdatedAt           time.Time     `bson:"updated_at" json:"updated_at"`
 }
 
-type CreateViewStatsArgs struct {
+type CreateSubscriberArgs struct {
 	UserID              string   `json:"user_id" binding:"required"`
 	Age                 int      `json:"age" binding:"required"`
 	Gender              string   `json:"gender" binding:"required"`
@@ -31,7 +31,7 @@ type CreateViewStatsArgs struct {
 	Region              string   `json:"region" binding:"required"`
 }
 
-type UpdateViewStatsArgs struct {
+type UpdateSubscriberArgs struct {
 	Age                 *int      `json:"age,omitempty"`
 	Gender              *string   `json:"gender,omitempty"`
 	Language            *string   `json:"language,omitempty"`
@@ -41,7 +41,7 @@ type UpdateViewStatsArgs struct {
 	Region              *string   `json:"region,omitempty"`
 }
 
-type ViewStatsPaginationParams struct {
+type SubscriberPaginationParams struct {
 	PaginationRequest
 	UserID  *string `form:"user_id,omitempty"`
 	Gender  *string `form:"gender,omitempty"`
@@ -51,12 +51,12 @@ type ViewStatsPaginationParams struct {
 	SortDir *string `form:"sort_dir,omitempty"`
 }
 
-type ViewerStatsPaginationResponse struct {
+type SubscriberPaginationResponse struct {
 	PaginationResponse
-	Data []ViewStats `json:"data"`
+	Data []Subscriber `json:"data"`
 }
 
-type ViewerStatsFilters struct {
+type SubscriberFilters struct {
 	UserID     *string `bson:"user_id,omitempty" json:"user_id,omitempty"`
 	Gender     *string `bson:"gender,omitempty" json:"gender,omitempty"`
 	Language   *string `bson:"language,omitempty" json:"language,omitempty"`
@@ -68,7 +68,7 @@ type ViewerStatsFilters struct {
 	} `bson:"age_range,omitempty" json:"age_range,omitempty"`
 }
 
-type ViewerStatistic struct {
+type SubscriberStatistic struct {
 	TotalUsers             int64            `json:"total_users"`
 	GenderDistribution     map[string]int64 `json:"gender_distribution"`
 	LanguageDistribution   map[string]int64 `json:"language_distribution"`

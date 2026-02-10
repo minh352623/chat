@@ -919,6 +919,35 @@ definitions:
     - name
     - slug
     type: object
+  model.CreateSubscriberArgs:
+    properties:
+      age:
+        type: integer
+      avg_daily_watch_time_ms:
+        type: integer
+      device_type:
+        type: string
+      gender:
+        type: string
+      language:
+        type: string
+      preferred_creators:
+        items:
+          type: string
+        type: array
+      region:
+        type: string
+      user_id:
+        type: string
+    required:
+    - age
+    - avg_daily_watch_time_ms
+    - device_type
+    - gender
+    - language
+    - region
+    - user_id
+    type: object
   model.CreateVideoReportArgs:
     properties:
       description:
@@ -969,35 +998,6 @@ definitions:
         type: integer
       video_id:
         type: string
-    type: object
-  model.CreateViewStatsArgs:
-    properties:
-      age:
-        type: integer
-      avg_daily_watch_time_ms:
-        type: integer
-      device_type:
-        type: string
-      gender:
-        type: string
-      language:
-        type: string
-      preferred_creators:
-        items:
-          type: string
-        type: array
-      region:
-        type: string
-      user_id:
-        type: string
-    required:
-    - age
-    - avg_daily_watch_time_ms
-    - device_type
-    - gender
-    - language
-    - region
-    - user_id
     type: object
   model.DashboardPlaylistStats:
     properties:
@@ -2601,6 +2601,83 @@ definitions:
     type: string
     x-enum-varnames:
     - ReelSearchHistoryType
+  model.Subscriber:
+    properties:
+      age:
+        type: integer
+      avg_daily_watch_time_ms:
+        type: integer
+      created_at:
+        type: string
+      device_type:
+        type: string
+      gender:
+        type: string
+      id:
+        type: string
+      language:
+        type: string
+      preferred_creators:
+        items:
+          type: string
+        type: array
+      region:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  model.SubscriberPaginationResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/model.Subscriber'
+        type: array
+      limit:
+        type: integer
+      page:
+        type: integer
+      totalPages:
+        type: integer
+      totalRecords:
+        type: integer
+    type: object
+  model.SubscriberStatistic:
+    properties:
+      avg_age:
+        type: number
+      avg_daily_watch_time_ms:
+        type: number
+      device_type_distribution:
+        additionalProperties:
+          format: int64
+          type: integer
+        type: object
+      gender_distribution:
+        additionalProperties:
+          format: int64
+          type: integer
+        type: object
+      language_distribution:
+        additionalProperties:
+          format: int64
+          type: integer
+        type: object
+      last_updated:
+        type: string
+      region_distribution:
+        additionalProperties:
+          format: int64
+          type: integer
+        type: object
+      top_preferred_creators:
+        items:
+          type: string
+        type: array
+      total_users:
+        type: integer
+    type: object
   model.TagStats:
     properties:
       count:
@@ -2746,6 +2823,25 @@ definitions:
       slug:
         type: string
     type: object
+  model.UpdateSubscriberArgs:
+    properties:
+      age:
+        type: integer
+      avg_daily_watch_time_ms:
+        type: integer
+      device_type:
+        type: string
+      gender:
+        type: string
+      language:
+        type: string
+      preferred_creators:
+        items:
+          type: string
+        type: array
+      region:
+        type: string
+    type: object
   model.UpdateVideoHiddenStatusArgs:
     properties:
       is_hidden:
@@ -2779,25 +2875,6 @@ definitions:
     required:
     - position
     - video_id
-    type: object
-  model.UpdateViewStatsArgs:
-    properties:
-      age:
-        type: integer
-      avg_daily_watch_time_ms:
-        type: integer
-      device_type:
-        type: string
-      gender:
-        type: string
-      language:
-        type: string
-      preferred_creators:
-        items:
-          type: string
-        type: array
-      region:
-        type: string
     type: object
   model.UserActivityStats:
     properties:
@@ -2940,83 +3017,6 @@ definitions:
         type: array
       video_info:
         $ref: '#/definitions/model.ReelResponse'
-    type: object
-  model.ViewStats:
-    properties:
-      age:
-        type: integer
-      avg_daily_watch_time_ms:
-        type: integer
-      created_at:
-        type: string
-      device_type:
-        type: string
-      gender:
-        type: string
-      id:
-        type: string
-      language:
-        type: string
-      preferred_creators:
-        items:
-          type: string
-        type: array
-      region:
-        type: string
-      updated_at:
-        type: string
-      user_id:
-        type: string
-    type: object
-  model.ViewerStatistic:
-    properties:
-      avg_age:
-        type: number
-      avg_daily_watch_time_ms:
-        type: number
-      device_type_distribution:
-        additionalProperties:
-          format: int64
-          type: integer
-        type: object
-      gender_distribution:
-        additionalProperties:
-          format: int64
-          type: integer
-        type: object
-      language_distribution:
-        additionalProperties:
-          format: int64
-          type: integer
-        type: object
-      last_updated:
-        type: string
-      region_distribution:
-        additionalProperties:
-          format: int64
-          type: integer
-        type: object
-      top_preferred_creators:
-        items:
-          type: string
-        type: array
-      total_users:
-        type: integer
-    type: object
-  model.ViewerStatsPaginationResponse:
-    properties:
-      data:
-        items:
-          $ref: '#/definitions/model.ViewStats'
-        type: array
-      limit:
-        type: integer
-      page:
-        type: integer
-      totalPages:
-        type: integer
-      totalRecords:
-        type: integer
     type: object
   response.ResponseData:
     properties:
@@ -10751,6 +10751,284 @@ paths:
       summary: Trigger cache refresh
       tags:
       - Dashboard - Settings
+  /subscriber:
+    get:
+      consumes:
+      - application/json
+      description: Get subscribers with advanced filtering
+      parameters:
+      - in: query
+        name: device_type
+        type: string
+      - in: query
+        name: gender
+        type: string
+      - in: query
+        name: limit
+        type: integer
+      - in: query
+        name: page
+        type: integer
+      - in: query
+        name: region
+        type: string
+      - in: query
+        name: sort_by
+        type: string
+      - in: query
+        name: sort_dir
+        type: string
+      - in: query
+        name: user_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.SubscriberPaginationResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - basicAuth: []
+      summary: Get subscriber by filters
+      tags:
+      - Subscriber
+    post:
+      consumes:
+      - application/json
+      description: Create a new subscriber record with user preferences
+      parameters:
+      - description: Create Subscriber
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreateSubscriberArgs'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.Subscriber'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - basicAuth: []
+      summary: Create a new subscriber record
+      tags:
+      - Subscriber
+  /subscriber/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete a subscriber record by its ID
+      parameters:
+      - description: Subscriber ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - basicAuth: []
+      summary: Delete subscriber
+      tags:
+      - Subscriber
+    get:
+      consumes:
+      - application/json
+      description: Get a specific subscriber record by its ID
+      parameters:
+      - description: Subscriber ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Subscriber'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - basicAuth: []
+      summary: Get subscriber by ID
+      tags:
+      - Subscriber
+    put:
+      consumes:
+      - application/json
+      description: Update an existing subscriber record
+      parameters:
+      - description: Subscriber ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Update Subscriber
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.UpdateSubscriberArgs'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Subscriber'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - basicAtuh: []
+      summary: Update subscriber
+      tags:
+      - Subscriber
+  /subscriber/stats/{user_id}:
+    get:
+      consumes:
+      - application/json
+      description: Get statistics for subscribers
+      parameters:
+      - description: User ID
+        in: path
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.SubscriberStatistic'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - basicAuth: []
+      summary: Get subscriber statistics
+      tags:
+      - Subscriber
+  /subscriber/user/{user_id}:
+    get:
+      consumes:
+      - application/json
+      description: Get all subscribers for a specific user
+      parameters:
+      - description: User ID
+        in: path
+        name: user_id
+        required: true
+        type: string
+      - in: query
+        name: device_type
+        type: string
+      - in: query
+        name: gender
+        type: string
+      - in: query
+        name: limit
+        type: integer
+      - in: query
+        name: page
+        type: integer
+      - in: query
+        name: region
+        type: string
+      - in: query
+        name: sort_by
+        type: string
+      - in: query
+        name: sort_dir
+        type: string
+      - in: query
+        name: user_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.SubscriberPaginationResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - basicAuth: []
+      summary: Get subscriber by user ID
+      tags:
+      - Subscriber
   /system/permissions:
     get:
       consumes:
@@ -11451,284 +11729,6 @@ paths:
       summary: Validate access token
       tags:
       - User - Authentication
-  /viewer-stats:
-    get:
-      consumes:
-      - application/json
-      description: Get viewer stats with advanced filtering
-      parameters:
-      - in: query
-        name: device_type
-        type: string
-      - in: query
-        name: gender
-        type: string
-      - in: query
-        name: limit
-        type: integer
-      - in: query
-        name: page
-        type: integer
-      - in: query
-        name: region
-        type: string
-      - in: query
-        name: sort_by
-        type: string
-      - in: query
-        name: sort_dir
-        type: string
-      - in: query
-        name: user_id
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/model.ViewerStatsPaginationResponse'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-      security:
-      - basicAuth: []
-      summary: Get viewer stats by filters
-      tags:
-      - Viewer Stats
-    post:
-      consumes:
-      - application/json
-      description: Create a new viewer stats record with user preferences
-      parameters:
-      - description: Create Viewer Stats
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/model.CreateViewStatsArgs'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            $ref: '#/definitions/model.ViewStats'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-      security:
-      - basicAuth: []
-      summary: Create a new viewer stats record
-      tags:
-      - Viewer Stats
-  /viewer-stats/{id}:
-    delete:
-      consumes:
-      - application/json
-      description: Delete a viewer stats record by its ID
-      parameters:
-      - description: Viewer Stats ID
-        in: path
-        name: id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "204":
-          description: No Content
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-      security:
-      - basicAuth: []
-      summary: Delete viewer stats
-      tags:
-      - Viewer Stats
-    get:
-      consumes:
-      - application/json
-      description: Get a specific viewer stats record by its ID
-      parameters:
-      - description: Viewer Stats ID
-        in: path
-        name: id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/model.ViewStats'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-      security:
-      - basicAuth: []
-      summary: Get viewer stats by ID
-      tags:
-      - Viewer Stats
-    put:
-      consumes:
-      - application/json
-      description: Update an existing viewer stats record
-      parameters:
-      - description: Viewer Stats ID
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: Update Viewer Stats
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/model.UpdateViewStatsArgs'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/model.ViewStats'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-      security:
-      - basicAtuh: []
-      summary: Update viewer stats
-      tags:
-      - Viewer Stats
-  /viewer-stats/stats/{user_id}:
-    get:
-      consumes:
-      - application/json
-      description: Get statistics for viewer stats
-      parameters:
-      - description: User ID
-        in: path
-        name: user_id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/model.ViewerStatistic'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-      security:
-      - basicAuth: []
-      summary: Get viewer statistics
-      tags:
-      - Viewer Stats
-  /viewer-stats/user/{user_id}:
-    get:
-      consumes:
-      - application/json
-      description: Get all viewer stats for a specific user
-      parameters:
-      - description: User ID
-        in: path
-        name: user_id
-        required: true
-        type: string
-      - in: query
-        name: device_type
-        type: string
-      - in: query
-        name: gender
-        type: string
-      - in: query
-        name: limit
-        type: integer
-      - in: query
-        name: page
-        type: integer
-      - in: query
-        name: region
-        type: string
-      - in: query
-        name: sort_by
-        type: string
-      - in: query
-        name: sort_dir
-        type: string
-      - in: query
-        name: user_id
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/model.ViewerStatsPaginationResponse'
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/response.ResponseData'
-      security:
-      - basicAuth: []
-      summary: Get viewer stats by user ID
-      tags:
-      - Viewer Stats
 securityDefinitions:
   BasicAuth:
     type: basic

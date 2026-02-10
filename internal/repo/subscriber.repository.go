@@ -13,32 +13,32 @@ import (
 )
 
 const (
-	ViewStatsCollection = "subscriber"
+	SubscriberCollection = "subscriber"
 )
 
-type IViewerStatsRepository interface {
-	Create(ctx context.Context, userRecommendation model.ViewStats) (model.ViewStats, error)
-	FindByID(ctx context.Context, id string) (model.ViewStats, error)
-	FindByUserID(ctx context.Context, userID string) (model.ViewStats, error)
-	Update(ctx context.Context, id string, update model.UpdateViewStatsArgs) (model.ViewStats, error)
+type ISubscriberRepository interface {
+	Create(ctx context.Context, userRecommendation model.Subscriber) (model.Subscriber, error)
+	FindByID(ctx context.Context, id string) (model.Subscriber, error)
+	FindByUserID(ctx context.Context, userID string) (model.Subscriber, error)
+	Update(ctx context.Context, id string, update model.UpdateSubscriberArgs) (model.Subscriber, error)
 	Delete(ctx context.Context, id string) error
-	List(ctx context.Context, filters model.ViewerStatsFilters, pagination model.ViewStatsPaginationParams) ([]model.ViewStats, int64, error)
-	GetStats(ctx context.Context, filters model.ViewerStatsFilters) (model.ViewerStatistic, error)
+	List(ctx context.Context, filters model.SubscriberFilters, pagination model.SubscriberPaginationParams) ([]model.Subscriber, int64, error)
+	GetStats(ctx context.Context, filters model.SubscriberFilters) (model.SubscriberStatistic, error)
 }
 
-type viewerStatsRepositoryImpl struct {
+type subscriberRepositoryImpl struct {
 	db         *mongo.Database
 	collection *mongo.Collection
 }
 
-func NewUserRecommendationRepositoryImpl(db *mongo.Database) IViewerStatsRepository {
-	return &viewerStatsRepositoryImpl{
+func NewSubscriberRepositoryImpl(db *mongo.Database) ISubscriberRepository {
+	return &subscriberRepositoryImpl{
 		db:         db,
-		collection: db.Collection(ViewStatsCollection),
+		collection: db.Collection(SubscriberCollection),
 	}
 }
 
-func (r *viewerStatsRepositoryImpl) Create(ctx context.Context, userRecommendation model.ViewStats) (model.ViewStats, error) {
+func (r *subscriberRepositoryImpl) Create(ctx context.Context, userRecommendation model.Subscriber) (model.Subscriber, error) {
 	userRecommendation.ID = bson.NewObjectID()
 	userRecommendation.CreatedAt = time.Now()
 	userRecommendation.UpdatedAt = time.Now()
@@ -48,53 +48,53 @@ func (r *viewerStatsRepositoryImpl) Create(ctx context.Context, userRecommendati
 		slog.Error("failed to create user recommendation",
 			"error", err,
 			"user_id", userRecommendation.UserID)
-		return model.ViewStats{}, err
+		return model.Subscriber{}, err
 	}
 
 	return userRecommendation, nil
 }
 
-func (r *viewerStatsRepositoryImpl) FindByID(ctx context.Context, id string) (model.ViewStats, error) {
+func (r *subscriberRepositoryImpl) FindByID(ctx context.Context, id string) (model.Subscriber, error) {
 	objectID, err := bson.ObjectIDFromHex(id)
 	if err != nil {
-		return model.ViewStats{}, errors.New("invalid ID format")
+		return model.Subscriber{}, errors.New("invalid ID format")
 	}
 
-	var result model.ViewStats
+	var result model.Subscriber
 	err = r.collection.FindOne(ctx, bson.M{"_id": objectID}).Decode(&result)
 	if err != nil {
 		if errors.Is(mongo.ErrNoDocuments, err) {
-			return model.ViewStats{}, errors.New("user recommendation not found")
+			return model.Subscriber{}, errors.New("user recommendation not found")
 		}
 		slog.Error("failed to find user recommendation by ID",
 			"error", err,
 			"id", id)
-		return model.ViewStats{}, err
+		return model.Subscriber{}, err
 	}
 
 	return result, nil
 }
 
-func (r *viewerStatsRepositoryImpl) FindByUserID(ctx context.Context, userID string) (model.ViewStats, error) {
-	var result model.ViewStats
+func (r *subscriberRepositoryImpl) FindByUserID(ctx context.Context, userID string) (model.Subscriber, error) {
+	var result model.Subscriber
 	err := r.collection.FindOne(ctx, bson.M{"user_id": userID}).Decode(&result)
 	if err != nil {
 		if errors.Is(mongo.ErrNoDocuments, err) {
-			return model.ViewStats{}, errors.New("user recommendation not found")
+			return model.Subscriber{}, errors.New("user recommendation not found")
 		}
 		slog.Error("failed to find user recommendation by user ID",
 			"error", err,
 			"user_id", userID)
-		return model.ViewStats{}, err
+		return model.Subscriber{}, err
 	}
 
 	return result, nil
 }
 
-func (r *viewerStatsRepositoryImpl) Update(ctx context.Context, id string, updateArgs model.UpdateViewStatsArgs) (model.ViewStats, error) {
+func (r *subscriberRepositoryImpl) Update(ctx context.Context, id string, updateArgs model.UpdateSubscriberArgs) (model.Subscriber, error) {
 	objectID, err := bson.ObjectIDFromHex(id)
 	if err != nil {
-		return model.ViewStats{}, errors.New("invalid ID format")
+		return model.Subscriber{}, errors.New("invalid ID format")
 	}
 
 	updateDoc := bson.M{"updated_at": time.Now()}
@@ -124,22 +124,22 @@ func (r *viewerStatsRepositoryImpl) Update(ctx context.Context, id string, updat
 	filter := bson.M{"_id": objectID}
 	update := bson.M{"$set": updateDoc}
 
-	var result model.ViewStats
+	var result model.Subscriber
 	err = r.collection.FindOneAndUpdate(ctx, filter, update, options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&result)
 	if err != nil {
 		if errors.Is(mongo.ErrNoDocuments, err) {
-			return model.ViewStats{}, errors.New("user recommendation not found")
+			return model.Subscriber{}, errors.New("user recommendation not found")
 		}
 		slog.Error("failed to updateArgs user recommendation",
 			"error", err,
 			"id", id)
-		return model.ViewStats{}, err
+		return model.Subscriber{}, err
 	}
 
 	return result, nil
 }
 
-func (r *viewerStatsRepositoryImpl) Delete(ctx context.Context, id string) error {
+func (r *subscriberRepositoryImpl) Delete(ctx context.Context, id string) error {
 	objectID, err := bson.ObjectIDFromHex(id)
 	if err != nil {
 		return errors.New("invalid ID format")
@@ -161,7 +161,7 @@ func (r *viewerStatsRepositoryImpl) Delete(ctx context.Context, id string) error
 	return nil
 }
 
-func (r *viewerStatsRepositoryImpl) List(ctx context.Context, filters model.ViewerStatsFilters, pagination model.ViewStatsPaginationParams) ([]model.ViewStats, int64, error) {
+func (r *subscriberRepositoryImpl) List(ctx context.Context, filters model.SubscriberFilters, pagination model.SubscriberPaginationParams) ([]model.Subscriber, int64, error) {
 	// Build filter
 	filter := bson.M{}
 
@@ -232,7 +232,7 @@ func (r *viewerStatsRepositoryImpl) List(ctx context.Context, filters model.View
 	}
 	defer cursor.Close(ctx)
 
-	var results []model.ViewStats
+	var results []model.Subscriber
 	if err = cursor.All(ctx, &results); err != nil {
 		slog.Error("failed to decode user recommendations",
 			"error", err)
@@ -250,7 +250,7 @@ func (r *viewerStatsRepositoryImpl) List(ctx context.Context, filters model.View
 	return results, total, nil
 }
 
-func (r *viewerStatsRepositoryImpl) GetStats(ctx context.Context, filters model.ViewerStatsFilters) (model.ViewerStatistic, error) {
+func (r *subscriberRepositoryImpl) GetStats(ctx context.Context, filters model.SubscriberFilters) (model.SubscriberStatistic, error) {
 	// Build filter
 	filter := bson.M{}
 
@@ -287,11 +287,11 @@ func (r *viewerStatsRepositoryImpl) GetStats(ctx context.Context, filters model.
 	if err != nil {
 		slog.Error("failed to count user recommendations for stats",
 			"error", err)
-		return model.ViewerStatistic{}, err
+		return model.SubscriberStatistic{}, err
 	}
 
 	// Initialize stats
-	stats := model.ViewerStatistic{
+	stats := model.SubscriberStatistic{
 		TotalUsers:             total,
 		LastUpdated:            time.Now(),
 		GenderDistribution:     make(map[string]int64),
