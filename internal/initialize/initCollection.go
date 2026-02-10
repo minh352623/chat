@@ -68,6 +68,13 @@ func InitCollection() {
 		log.Fatalf("Failed to create messages collection: %v", err)
 	}
 
+	// Tạo regular collection cho message unsend tracking
+	// (Time-series collections do NOT support updating individual documents)
+	err = createCollection(db, "message_unsends")
+	if err != nil {
+		log.Fatalf("Failed to create message_unsends collection: %v", err)
+	}
+
 	// Tạo collection cho chat_rooms
 	err = createCollection(db, "chat_rooms")
 	if err != nil {

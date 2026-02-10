@@ -16,8 +16,9 @@ import (
 )
 
 var (
-	MessageCollection   = "messages"
-	cacheKeyLastMessage = "last_message_%s"
+	MessageCollection        = "messages"
+	MessageUnsendsCollection = "message_unsends"
+	cacheKeyLastMessage      = "last_message_%s"
 )
 
 type IMessageRepository interface {
@@ -27,7 +28,7 @@ type IMessageRepository interface {
 	GetLastMessageByRoomID(roomID string) (*model.Message, error)
 	GetNewMessagesFromPoint(roomID string, point time.Time, order string, limit int) ([]*model.Message, error)
 	GetMessageById(messageID string) (*model.Message, error)
-	UnsendMessage(messageID string) error
+	UnsendMessage(roomID string, messageID string) error
 }
 
 type messageRepository struct {
@@ -44,6 +45,8 @@ func (r *messageRepository) GetMessageById(messageID string) (*model.Message, er
 	if err != nil {
 		return nil, err
 	}
+	// Apply unsent status
+	r.applyUnsentStatus([]*model.Message{message})
 	return message, nil
 }
 
@@ -58,9 +61,6 @@ func (r *messageRepository) CreateMessage(ctx context.Context, message *model.Me
 
 func (r *messageRepository) GetMessagesByRoomID(roomID string, limit int, lastTimeMessage time.Time) ([]*model.Message, error) {
 	messages := []*model.Message{}
-	// order by timestamp desc
-	// limit 10
-	// cursor lastTimeMessage, i want timestamp < lastTimeMessage
 	filter := bson.M{
 		"room_id": roomID,
 	}
@@ -69,7 +69,7 @@ func (r *messageRepository) GetMessagesByRoomID(roomID string, limit int, lastTi
 	}
 
 	findOptions := options.Find().
-		SetSort(bson.M{"timestamp": -1}). // newest first
+		SetSort(bson.M{"timestamp": -1}).
 		SetLimit(int64(limit))
 
 	cursor, err := r.db.Collection(MessageCollection).Find(context.TODO(), filter, findOptions)
@@ -81,6 +81,9 @@ func (r *messageRepository) GetMessagesByRoomID(roomID string, limit int, lastTi
 	if err = cursor.All(context.TODO(), &messages); err != nil {
 		return nil, err
 	}
+
+	// Apply unsent status
+	r.applyUnsentStatus(messages)
 
 	return messages, nil
 }
@@ -102,16 +105,20 @@ func (r *messageRepository) GetLastMessageByRoomID(roomID string) (*model.Messag
 	cacheValue, err := redis.RedisService().Get(context.TODO(), cacheKey)
 	if err == nil && cacheValue != "" {
 		if err := json.Unmarshal([]byte(cacheValue), &message); err == nil {
+			// Apply unsent status even for cached messages
+			r.applyUnsentStatus([]*model.Message{message})
 			return message, nil
 		}
 	}
-	// order by timestamp desc
 	findOneOptions := options.FindOne().
-		SetSort(bson.M{"timestamp": -1}) // newest first
+		SetSort(bson.M{"timestamp": -1})
 	err = r.db.Collection(MessageCollection).FindOne(context.TODO(), bson.M{"room_id": roomID}, findOneOptions).Decode(message)
 	if err != nil {
 		return nil, err
 	}
+
+	// Apply unsent status
+	r.applyUnsentStatus([]*model.Message{message})
 
 	go func() {
 		defer func() {
@@ -141,7 +148,6 @@ func (r *messageRepository) GetNewMessagesFromPoint(roomID string, point time.Ti
 	} else {
 		filter["timestamp"] = bson.M{"$lt": point}
 	}
-	// sort by timestamp asc
 	findOptions := options.Find().
 		SetSort(bson.M{"timestamp": 1}).
 		SetLimit(int64(limit))
@@ -153,18 +159,64 @@ func (r *messageRepository) GetNewMessagesFromPoint(roomID string, point time.Ti
 	if err = cursor.All(context.TODO(), &messages); err != nil {
 		return nil, err
 	}
+
+	// Apply unsent status
+	r.applyUnsentStatus(messages)
+
 	return messages, nil
 }
 
-func (r *messageRepository) UnsendMessage(messageID string) error {
-	filter := bson.M{"_id": messageID}
-	update := bson.M{
-		"$set": bson.M{
-			"content":    "Tin nhắn đã bị thu hồi",
-			"type":       "removed",
-			"updated_at": time.Now(),
-		},
+// UnsendMessage marks a message as unsent by inserting into the separate
+// "message_unsends" collection (regular collection, not time-series).
+// Time-series collections do NOT support updating individual documents.
+func (r *messageRepository) UnsendMessage(roomID string, messageID string) error {
+	doc := bson.M{
+		"_id":       messageID,
+		"room_id":   roomID,
+		"unsent_at": time.Now(),
 	}
-	_, err := r.db.Collection(MessageCollection).UpdateOne(context.TODO(), filter, update)
+	_, err := r.db.Collection(MessageUnsendsCollection).InsertOne(context.TODO(), doc)
+	if mongo.IsDuplicateKeyError(err) {
+		return nil // Already unsent — idempotent
+	}
 	return err
+}
+
+// applyUnsentStatus checks the "message_unsends" collection and modifies
+// messages in-place: setting content to "Tin nhắn đã bị thu hồi" and type to "removed".
+func (r *messageRepository) applyUnsentStatus(messages []*model.Message) {
+	if len(messages) == 0 {
+		return
+	}
+
+	ids := make([]string, len(messages))
+	for i, m := range messages {
+		ids[i] = m.ID
+	}
+
+	cursor, err := r.db.Collection(MessageUnsendsCollection).Find(
+		context.TODO(),
+		bson.M{"_id": bson.M{"$in": ids}},
+	)
+	if err != nil {
+		return // Silently fail — messages will show normally
+	}
+	defer cursor.Close(context.TODO())
+
+	unsentIDs := make(map[string]bool)
+	for cursor.Next(context.TODO()) {
+		var doc bson.M
+		if err := cursor.Decode(&doc); err == nil {
+			if id, ok := doc["_id"].(string); ok {
+				unsentIDs[id] = true
+			}
+		}
+	}
+
+	for _, m := range messages {
+		if unsentIDs[m.ID] {
+			m.Content = "Tin nhắn đã bị thu hồi"
+			m.Type = "removed"
+		}
+	}
 }

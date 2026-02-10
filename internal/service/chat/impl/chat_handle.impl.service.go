@@ -315,7 +315,7 @@ func (c *chatHandleImpl) UnsendMessage(ctx context.Context, messageID string, us
 	}
 
 	// 3. Update message in DB
-	err = c.messageRepo.UnsendMessage(messageID)
+	err = c.messageRepo.UnsendMessage(message.RoomID, messageID)
 	if err != nil {
 		return err
 	}
