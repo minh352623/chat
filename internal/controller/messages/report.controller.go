@@ -1,4 +1,4 @@
-package report
+package messages
 
 import (
 	"ecom/internal/model"
@@ -21,7 +21,7 @@ type ReportController struct{}
 // @Produce json
 // @Param body body model.ReportMessage true "Report data"
 // @Success 201 {object} map[string]string
-// @Router /reports [post]
+// @Router /messages/reports [post]
 // @Security bearerToken
 func (c *ReportController) CreateReport(ctx *gin.Context) {
 	var report model.ReportMessage
