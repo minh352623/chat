@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	ViewStatsCollection = "viewer_stats"
+	ViewStatsCollection = "subscriber"
 )
 
 type IViewerStatsRepository interface {
