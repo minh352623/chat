@@ -11,7 +11,7 @@ type ViewerStatsRouter struct{}
 
 func (urr *ViewerStatsRouter) InitUserRecommendationRouter(Router *gin.RouterGroup) {
 	viewerStatsRouter := Router.Group("viewer-stats")
-	viewerStatsRouter.Use(middlewares.JwtAuthMiddleware())
+	viewerStatsRouter.Use(middlewares.BasicAuthMiddleware())
 	{
 		viewerStatsRouter.POST("", viewer_stats.ViewerStats.CreateViewerStats)
 		viewerStatsRouter.GET("", viewer_stats.ViewerStats.GetViewerStatsByFilters)

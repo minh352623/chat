@@ -12534,7 +12534,7 @@ const docTemplate = `{
             "get": {
                 "security": [
                     {
-                        "bearerToken": []
+                        "basicAuth": []
                     }
                 ],
                 "description": "Get viewer stats with advanced filtering",
@@ -12614,7 +12614,7 @@ const docTemplate = `{
             "post": {
                 "security": [
                     {
-                        "bearerToken": []
+                        "basicAuth": []
                     }
                 ],
                 "description": "Create a new viewer stats record with user preferences",
@@ -12671,7 +12671,7 @@ const docTemplate = `{
             "get": {
                 "security": [
                     {
-                        "bearerToken": []
+                        "basicAuth": []
                     }
                 ],
                 "description": "Get statistics for viewer stats",
@@ -12720,7 +12720,7 @@ const docTemplate = `{
             "get": {
                 "security": [
                     {
-                        "bearerToken": []
+                        "basicAuth": []
                     }
                 ],
                 "description": "Get all viewer stats for a specific user",
@@ -12809,7 +12809,7 @@ const docTemplate = `{
             "get": {
                 "security": [
                     {
-                        "bearerToken": []
+                        "basicAuth": []
                     }
                 ],
                 "description": "Get a specific viewer stats record by its ID",
@@ -12862,7 +12862,7 @@ const docTemplate = `{
             "put": {
                 "security": [
                     {
-                        "bearerToken": []
+                        "basicAtuh": []
                     }
                 ],
                 "description": "Update an existing viewer stats record",
@@ -12924,7 +12924,7 @@ const docTemplate = `{
             "delete": {
                 "security": [
                     {
-                        "bearerToken": []
+                        "basicAuth": []
                     }
                 ],
                 "description": "Delete a viewer stats record by its ID",

@@ -12523,7 +12523,7 @@
             "get": {
                 "security": [
                     {
-                        "bearerToken": []
+                        "basicAuth": []
                     }
                 ],
                 "description": "Get viewer stats with advanced filtering",
@@ -12603,7 +12603,7 @@
             "post": {
                 "security": [
                     {
-                        "bearerToken": []
+                        "basicAuth": []
                     }
                 ],
                 "description": "Create a new viewer stats record with user preferences",
@@ -12660,7 +12660,7 @@
             "get": {
                 "security": [
                     {
-                        "bearerToken": []
+                        "basicAuth": []
                     }
                 ],
                 "description": "Get statistics for viewer stats",
@@ -12709,7 +12709,7 @@
             "get": {
                 "security": [
                     {
-                        "bearerToken": []
+                        "basicAuth": []
                     }
                 ],
                 "description": "Get all viewer stats for a specific user",
@@ -12798,7 +12798,7 @@
             "get": {
                 "security": [
                     {
-                        "bearerToken": []
+                        "basicAuth": []
                     }
                 ],
                 "description": "Get a specific viewer stats record by its ID",
@@ -12851,7 +12851,7 @@
             "put": {
                 "security": [
                     {
-                        "bearerToken": []
+                        "basicAtuh": []
                     }
                 ],
                 "description": "Update an existing viewer stats record",
@@ -12913,7 +12913,7 @@
             "delete": {
                 "security": [
                     {
-                        "bearerToken": []
+                        "basicAuth": []
                     }
                 ],
                 "description": "Delete a viewer stats record by its ID",
