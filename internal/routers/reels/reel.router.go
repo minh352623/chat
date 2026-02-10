@@ -36,6 +36,13 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		reelPublishedRouter.GET("/:id/comments", reels.Reels.ListCommentsByReelID)
 	}
 
+	// Basic Auth routes for reel details
+	reelBasicAuthRouter := Router.Group("reels")
+	reelBasicAuthRouter.Use(middlewares.BasicAuthMiddleware())
+	{
+		reelBasicAuthRouter.GET("/:id/detail", reels.Reels.GetReelByIDWithBasicAuth)
+	}
+
 	reelStatsRouter := Router.Group("reels/dashboard/stats")
 	reelStatsRouter.Use(middlewares.JWTAuth())
 	{

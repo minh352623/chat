@@ -8130,6 +8130,37 @@ paths:
       summary: Detail reels
       tags:
       - User - Reels
+  /reels/{id}/detail:
+    get:
+      consumes:
+      - application/json
+      description: Get reel details using basic authentication instead of API key
+      parameters:
+      - description: Reel id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - BasicAuth: []
+      summary: Detail reels with basic auth
+      tags:
+      - User - Reels
   /reels/{id}/like:
     post:
       consumes:
