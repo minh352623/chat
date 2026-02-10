@@ -15,6 +15,7 @@ type IReportMessageRepository interface {
 	Create(report *model.ReportMessage) error
 	GetByMessageID(messageID string) ([]*model.ReportMessage, error)
 	GetByReporterID(reporterID string) ([]*model.ReportMessage, error)
+	CheckPendingReport(ctx context.Context, messageID, reporterID string) (bool, error)
 }
 
 type reportMessageRepository struct {
@@ -58,4 +59,17 @@ func (r *reportMessageRepository) GetByReporterID(reporterID string) ([]*model.R
 		return nil, err
 	}
 	return reports, nil
+}
+
+func (r *reportMessageRepository) CheckPendingReport(ctx context.Context, messageID, reporterID string) (bool, error) {
+	filter := bson.M{
+		"message_id":  messageID,
+		"reporter_id": reporterID,
+		"status":      model.MessageReportStatusPending,
+	}
+	count, err := r.db.Collection(ReportMessageCollection).CountDocuments(ctx, filter)
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
 }

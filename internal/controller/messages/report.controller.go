@@ -1,10 +1,12 @@
-package report
+package messages
 
 import (
+	"ecom/internal/domain"
 	"ecom/internal/model"
 	"ecom/internal/service/chat"
 	"ecom/internal/utils/auth"
 	"ecom/pkg/response"
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -20,8 +22,9 @@ type ReportController struct{}
 // @Accept json
 // @Produce json
 // @Param body body model.ReportMessage true "Report data"
+// @Param api_key query string true "API Key"
 // @Success 201 {object} map[string]string
-// @Router /reports [post]
+// @Router /messages/reports [post]
 // @Security bearerToken
 func (c *ReportController) CreateReport(ctx *gin.Context) {
 	var report model.ReportMessage
@@ -36,9 +39,17 @@ func (c *ReportController) CreateReport(ctx *gin.Context) {
 		return
 	}
 	report.ReporterID = userInfo.Sub.String()
-
-	err = chat.ReportService().CreateReport(ctx, &report)
+	apiKey := ctx.Query("api_key")
+	err = chat.ReportService().CreateReport(ctx, &report, apiKey)
 	if err != nil {
+		if errors.Is(err, domain.ErrReportPending) {
+			response.ErrorResponse(ctx, http.StatusConflict, err.Error())
+			return
+		}
+		if errors.Is(err, domain.ErrMessageNotFound) {
+			response.ErrorResponse(ctx, http.StatusNotFound, err.Error())
+			return
+		}
 		response.ErrorResponse(ctx, http.StatusInternalServerError, err.Error())
 		return
 	}

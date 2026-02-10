@@ -79,6 +79,7 @@ func InitRouter() *gin.Engine {
 		systemRouter.InitSystemRouter(MainGroup)
 		reportRouter.InitReportRouter(MainGroup)
 		userRecommendationRouter.InitUserRecommendationRouter(MainGroup)
+		messagesRouter.InitReportRouter(MainGroup)
 	}
 
 	return r

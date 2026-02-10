@@ -1,7 +1,7 @@
-package report
+package messages
 
 import (
-	"ecom/internal/controller/report"
+	"ecom/internal/controller/messages"
 	"ecom/internal/middlewares"
 
 	"github.com/gin-gonic/gin"
@@ -10,9 +10,9 @@ import (
 type ReportRouter struct{}
 
 func (ur *ReportRouter) InitReportRouter(Router *gin.RouterGroup) {
-	reportRouter := Router.Group("reports")
+	reportRouter := Router.Group("messages/reports")
 	reportRouter.Use(middlewares.JwtAuthMiddleware())
 	{
-		reportRouter.POST("", report.Report.CreateReport)
+		reportRouter.POST("", messages.Report.CreateReport)
 	}
 }
