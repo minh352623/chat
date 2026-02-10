@@ -19,11 +19,11 @@ func InitRouter() *gin.Engine {
 	docs.SwaggerInfo.BasePath = "/api/v1"
 
 	if global.Config.Server.Mode == "dev" {
-		gin.SetMode((gin.DebugMode))
+		gin.SetMode(gin.DebugMode)
 		gin.ForceConsoleColor()
 		r = gin.Default()
 	} else {
-		gin.SetMode((gin.ReleaseMode))
+		gin.SetMode(gin.ReleaseMode)
 		r = gin.New()
 	}
 
@@ -50,6 +50,7 @@ func InitRouter() *gin.Engine {
 	groupChatRouter := routers.RouterGroupApp.GroupChatRouterGroup
 	systemRouter := routers.RouterGroupApp.SystemRouterGroup
 	reportRouter := routers.RouterGroupApp.ReportRouterGroup
+	userRecommendationRouter := routers.RouterGroupApp.ViewerStatsRouterGroup
 	MainGroup := r.Group("api/v1")
 	{
 		MainGroup.GET("checkStatus", func(ctx *gin.Context) {
@@ -77,6 +78,7 @@ func InitRouter() *gin.Engine {
 		groupChatRouter.InitGroupChatRouter(MainGroup)
 		systemRouter.InitSystemRouter(MainGroup)
 		reportRouter.InitReportRouter(MainGroup)
+		userRecommendationRouter.InitUserRecommendationRouter(MainGroup)
 	}
 
 	return r
