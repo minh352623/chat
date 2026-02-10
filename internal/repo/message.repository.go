@@ -27,7 +27,7 @@ type IMessageRepository interface {
 	GetLastMessageByRoomID(roomID string) (*model.Message, error)
 	GetNewMessagesFromPoint(roomID string, point time.Time, order string, limit int) ([]*model.Message, error)
 	GetMessageById(messageID string) (*model.Message, error)
-	UnsendMessage(messageID string) error
+	UnsendMessage(messageID string, roomID string) error
 }
 
 type messageRepository struct {
@@ -156,8 +156,11 @@ func (r *messageRepository) GetNewMessagesFromPoint(roomID string, point time.Ti
 	return messages, nil
 }
 
-func (r *messageRepository) UnsendMessage(messageID string) error {
-	filter := bson.M{"_id": messageID}
+func (r *messageRepository) UnsendMessage(messageID string, roomID string) error {
+	filter := bson.M{
+		"_id":     messageID,
+		"room_id": roomID, // metaField is required for updates on time-series collections
+	}
 	update := bson.M{
 		"$set": bson.M{
 			"content":    "Tin nhắn đã bị thu hồi",
@@ -165,6 +168,7 @@ func (r *messageRepository) UnsendMessage(messageID string) error {
 			"updated_at": time.Now(),
 		},
 	}
-	_, err := r.db.Collection(MessageCollection).UpdateOne(context.TODO(), filter, update)
+	// Use UpdateMany because UpdateOne is not supported on time-series collections
+	_, err := r.db.Collection(MessageCollection).UpdateMany(context.TODO(), filter, update)
 	return err
 }
