@@ -11497,7 +11497,7 @@ paths:
           schema:
             $ref: '#/definitions/response.ResponseData'
       security:
-      - bearerToken: []
+      - basicAuth: []
       summary: Get viewer stats by filters
       tags:
       - Viewer Stats
@@ -11532,7 +11532,7 @@ paths:
           schema:
             $ref: '#/definitions/response.ResponseData'
       security:
-      - bearerToken: []
+      - basicAuth: []
       summary: Create a new viewer stats record
       tags:
       - Viewer Stats
@@ -11565,7 +11565,7 @@ paths:
           schema:
             $ref: '#/definitions/response.ResponseData'
       security:
-      - bearerToken: []
+      - basicAuth: []
       summary: Delete viewer stats
       tags:
       - Viewer Stats
@@ -11599,7 +11599,7 @@ paths:
           schema:
             $ref: '#/definitions/response.ResponseData'
       security:
-      - bearerToken: []
+      - basicAuth: []
       summary: Get viewer stats by ID
       tags:
       - Viewer Stats
@@ -11639,7 +11639,7 @@ paths:
           schema:
             $ref: '#/definitions/response.ResponseData'
       security:
-      - bearerToken: []
+      - basicAtuh: []
       summary: Update viewer stats
       tags:
       - Viewer Stats
@@ -11670,7 +11670,7 @@ paths:
           schema:
             $ref: '#/definitions/response.ResponseData'
       security:
-      - bearerToken: []
+      - basicAuth: []
       summary: Get viewer statistics
       tags:
       - Viewer Stats
@@ -11725,7 +11725,7 @@ paths:
           schema:
             $ref: '#/definitions/response.ResponseData'
       security:
-      - bearerToken: []
+      - basicAuth: []
       summary: Get viewer stats by user ID
       tags:
       - Viewer Stats

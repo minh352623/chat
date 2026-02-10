@@ -24,7 +24,7 @@ func NewViewerStatsController() *ViewerStatsController {
 // @Tags Viewer Stats
 // @Accept json
 // @Produce json
-// @Security bearerToken
+// @Security basicAuth
 // @Param body body model.CreateViewStatsArgs true "Create Viewer Stats"
 // @Success 201 {object} model.ViewStats
 // @Failure 400 {object} response.ResponseData
@@ -60,7 +60,7 @@ func (c *ViewerStatsController) CreateViewerStats(ctx *gin.Context) {
 // @Tags Viewer Stats
 // @Accept json
 // @Produce json
-// @Security bearerToken
+// @Security basicAuth
 // @Param id path string true "Viewer Stats ID"
 // @Success 200 {object} model.ViewStats
 // @Failure 400 {object} response.ResponseData
@@ -89,7 +89,7 @@ func (c *ViewerStatsController) GetViewerStatsByID(ctx *gin.Context) {
 // @Tags Viewer Stats
 // @Accept json
 // @Produce json
-// @Security bearerToken
+// @Security basicAuth
 // @Param user_id path string true "User ID"
 // @Param query query model.ViewStatsPaginationParams false "Pagination parameters"
 // @Success 200 {object} model.ViewerStatsPaginationResponse
@@ -124,7 +124,7 @@ func (c *ViewerStatsController) GetViewerStatsByUserID(ctx *gin.Context) {
 // @Tags Viewer Stats
 // @Accept json
 // @Produce json
-// @Security bearerToken
+// @Security basicAtuh
 // @Param id path string true "Viewer Stats ID"
 // @Param body body model.UpdateViewStatsArgs true "Update Viewer Stats"
 // @Success 200 {object} model.ViewStats
@@ -160,7 +160,7 @@ func (c *ViewerStatsController) UpdateViewerStats(ctx *gin.Context) {
 // @Tags Viewer Stats
 // @Accept json
 // @Produce json
-// @Security bearerToken
+// @Security basicAuth
 // @Param id path string true "Viewer Stats ID"
 // @Success 204
 // @Failure 400 {object} response.ResponseData
@@ -189,7 +189,7 @@ func (c *ViewerStatsController) DeleteViewerStats(ctx *gin.Context) {
 // @Tags Viewer Stats
 // @Accept json
 // @Produce json
-// @Security bearerToken
+// @Security basicAuth
 // @Param query query model.ViewStatsPaginationParams false "Pagination and filter parameters"
 // @Success 200 {object} model.ViewerStatsPaginationResponse
 // @Failure 400 {object} response.ResponseData
@@ -232,7 +232,7 @@ func (c *ViewerStatsController) GetViewerStatsByFilters(ctx *gin.Context) {
 // @Tags Viewer Stats
 // @Accept json
 // @Produce json
-// @Security bearerToken
+// @Security basicAuth
 // @Param user_id path string true "User ID"
 // @Success 200 {object} model.ViewerStatistic
 // @Failure 400 {object} response.ResponseData
