@@ -18,9 +18,9 @@ import (
 	"ecom/internal/routers/reels"
 	"ecom/internal/routers/search"
 	"ecom/internal/routers/setting"
+	"ecom/internal/routers/subscriber"
 	"ecom/internal/routers/system"
 	"ecom/internal/routers/users"
-	"ecom/internal/routers/viewer_stats"
 )
 
 type RouterGroup struct {
@@ -43,7 +43,7 @@ type RouterGroup struct {
 	CategoryRouterGroup       categories.CategoryRouterGroup
 	GroupChatRouterGroup      groupchat.GroupChatRouterGroup
 	SystemRouterGroup         system.SystemRouterGroup
-	ViewerStatsRouterGroup    viewer_stats.ViewerStatsRouterGroup
+	ViewerStatsRouterGroup    subscriber.SubscriberRouterGroup
 }
 
 var RouterGroupApp = new(RouterGroup)
