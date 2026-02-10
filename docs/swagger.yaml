@@ -5506,7 +5506,7 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/ecom_internal_model.ReportMessage'
+          $ref: '#/definitions/model.ReportMessage'
       - description: API Key
         in: query
         name: api_key
@@ -10573,32 +10573,6 @@ paths:
       summary: Report a video with multiple reasons
       tags:
       - User - Video Reports
-  /reports:
-    post:
-      consumes:
-      - application/json
-      description: Report a message for violation
-      parameters:
-      - description: Report data
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/model.ReportMessage'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - bearerToken: []
-      summary: Report a message
-      tags:
-      - Admin - Messages
   /search-history:
     delete:
       consumes:
