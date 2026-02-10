@@ -68,44 +68,16 @@ func (urs *subscriberServiceImpl) GetSubscriberByID(ctx context.Context, id stri
 	return &result, nil
 }
 
-func (urs *subscriberServiceImpl) GetSubscriberByUserID(ctx context.Context, userID string, pagination model.SubscriberPaginationParams) (*model.SubscriberPaginationResponse, error) {
-	filters := model.SubscriberFilters{
-		UserID: &userID,
-	}
-
-	data, total, err := urs.viewerStatsRepo.List(ctx, filters, pagination)
+func (urs *subscriberServiceImpl) GetSubscriberByUserID(ctx context.Context, userID string, pagination model.SubscriberPaginationParams) (*model.Subscriber, error) {
+	result, err := urs.viewerStatsRepo.FindByUserID(ctx, userID)
 	if err != nil {
-		slog.Error("failed to get user recommendations by user ID",
+		slog.Error("failed to get subscriber by user ID",
 			"error", err,
 			"user_id", userID)
 		return nil, err
 	}
 
-	// Calculate pagination
-	page := int64(1)
-	limit := int64(10)
-	if pagination.Page != nil {
-		page = *pagination.Page
-	}
-	if pagination.Limit != nil {
-		limit = *pagination.Limit
-	}
-
-	totalPages := (total + limit - 1) / limit
-
-	response := model.SubscriberPaginationResponse{
-		PaginationResponse: model.PaginationResponse{
-			PaginationRequest: model.PaginationRequest{
-				Page:  &page,
-				Limit: &limit,
-			},
-			TotalPages:   totalPages,
-			TotalRecords: total,
-		},
-		Data: data,
-	}
-
-	return &response, nil
+	return &result, nil
 }
 
 func (urs *subscriberServiceImpl) UpdateSubscriber(ctx context.Context, id string, args model.UpdateSubscriberArgs) (*model.Subscriber, error) {

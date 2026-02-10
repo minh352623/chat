@@ -11651,7 +11651,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.SubscriberPaginationResponse"
+                            "$ref": "#/definitions/model.Subscriber"
                         }
                     },
                     "400": {

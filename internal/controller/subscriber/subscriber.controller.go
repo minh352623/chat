@@ -92,7 +92,7 @@ func (c *Controller) GetSubscriberByID(ctx *gin.Context) {
 // @Security basicAuth
 // @Param user_id path string true "User ID"
 // @Param query query model.SubscriberPaginationParams false "Pagination parameters"
-// @Success 200 {object} model.SubscriberPaginationResponse
+// @Success 200 {object} model.Subscriber
 // @Failure 400 {object} response.ResponseData
 // @Failure 500 {object} response.ResponseData
 // @Router /subscriber/user/{user_id} [get]

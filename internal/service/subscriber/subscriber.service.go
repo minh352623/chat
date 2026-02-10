@@ -9,7 +9,7 @@ type (
 	ISubscriberService interface {
 		CreateSubscriber(ctx context.Context, args model.CreateSubscriberArgs) (*model.Subscriber, error)
 		GetSubscriberByID(ctx context.Context, id string) (*model.Subscriber, error)
-		GetSubscriberByUserID(ctx context.Context, userID string, pagination model.SubscriberPaginationParams) (*model.SubscriberPaginationResponse, error)
+		GetSubscriberByUserID(ctx context.Context, userID string, pagination model.SubscriberPaginationParams) (*model.Subscriber, error)
 		UpdateSubscriber(ctx context.Context, id string, args model.UpdateSubscriberArgs) (*model.Subscriber, error)
 		DeleteSubscriber(ctx context.Context, id string) error
 		GetSubscriberByFilters(ctx context.Context, filters model.SubscriberFilters, pagination model.SubscriberPaginationParams) (*model.SubscriberPaginationResponse, error)
