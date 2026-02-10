@@ -4,19 +4,19 @@ import (
 	"ecom/internal/model"
 )
 
-type IUserRecommendationMapper interface {
+type IViewerStatsMapper interface {
 	MapCreateArgsToEntity(args model.CreateViewStatsArgs) model.ViewStats
 	MapUpdateArgsToUpdateDoc(args model.UpdateViewStatsArgs) map[string]interface{}
 	MapEntityToResponse(entity model.ViewStats) model.ViewStats
 }
 
-type userRecommendationMapper struct{}
+type viewerStatsMapper struct{}
 
-func NewUserRecommendationMapper() IUserRecommendationMapper {
-	return &userRecommendationMapper{}
+func NewViewerStatsMapper() IViewerStatsMapper {
+	return &viewerStatsMapper{}
 }
 
-func (m *userRecommendationMapper) MapCreateArgsToEntity(args model.CreateViewStatsArgs) model.ViewStats {
+func (m *viewerStatsMapper) MapCreateArgsToEntity(args model.CreateViewStatsArgs) model.ViewStats {
 	return model.ViewStats{
 		UserID:              args.UserID,
 		Age:                 args.Age,
@@ -29,7 +29,7 @@ func (m *userRecommendationMapper) MapCreateArgsToEntity(args model.CreateViewSt
 	}
 }
 
-func (m *userRecommendationMapper) MapUpdateArgsToUpdateDoc(args model.UpdateViewStatsArgs) map[string]interface{} {
+func (m *viewerStatsMapper) MapUpdateArgsToUpdateDoc(args model.UpdateViewStatsArgs) map[string]interface{} {
 	updateDoc := make(map[string]interface{})
 
 	if args.Age != nil {
@@ -57,6 +57,6 @@ func (m *userRecommendationMapper) MapUpdateArgsToUpdateDoc(args model.UpdateVie
 	return updateDoc
 }
 
-func (m *userRecommendationMapper) MapEntityToResponse(entity model.ViewStats) model.ViewStats {
+func (m *viewerStatsMapper) MapEntityToResponse(entity model.ViewStats) model.ViewStats {
 	return entity
 }

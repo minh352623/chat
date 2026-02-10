@@ -49,7 +49,6 @@ func InitRouter() *gin.Engine {
 	categoryRouter := routers.RouterGroupApp.CategoryRouterGroup
 	groupChatRouter := routers.RouterGroupApp.GroupChatRouterGroup
 	systemRouter := routers.RouterGroupApp.SystemRouterGroup
-	reportRouter := routers.RouterGroupApp.ReportRouterGroup
 	userRecommendationRouter := routers.RouterGroupApp.ViewerStatsRouterGroup
 	MainGroup := r.Group("api/v1")
 	{
@@ -77,7 +76,6 @@ func InitRouter() *gin.Engine {
 		categoryRouter.InitCategoryRouter(MainGroup)
 		groupChatRouter.InitGroupChatRouter(MainGroup)
 		systemRouter.InitSystemRouter(MainGroup)
-		reportRouter.InitReportRouter(MainGroup)
 		userRecommendationRouter.InitUserRecommendationRouter(MainGroup)
 		messagesRouter.InitReportRouter(MainGroup)
 	}

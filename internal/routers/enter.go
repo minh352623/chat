@@ -43,7 +43,6 @@ type RouterGroup struct {
 	CategoryRouterGroup       categories.CategoryRouterGroup
 	GroupChatRouterGroup      groupchat.GroupChatRouterGroup
 	SystemRouterGroup         system.SystemRouterGroup
-	ReportRouterGroup         report.ReportRouter
 	ViewerStatsRouterGroup    viewer_stats.ViewerStatsRouterGroup
 }
 
