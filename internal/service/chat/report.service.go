@@ -6,7 +6,7 @@ import (
 )
 
 type IReportService interface {
-	CreateReport(ctx context.Context, report *model.ReportMessage) error
+	CreateReport(ctx context.Context, report *model.ReportMessage, apiKey string) error
 	GetReportsByMessageID(ctx context.Context, messageID string) ([]*model.ReportMessage, error)
 }
 
