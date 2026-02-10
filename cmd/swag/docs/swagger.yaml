@@ -5495,6 +5495,37 @@ paths:
       summary: Get new messages from point
       tags:
       - Admin - Messages
+  /messages/reports:
+    post:
+      consumes:
+      - application/json
+      description: Report a message for violation
+      parameters:
+      - description: Report data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.ReportMessage'
+      - description: API Key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - bearerToken: []
+      summary: Report a message
+      tags:
+      - Admin - Messages
   /messages/room/{room_id}:
     get:
       consumes:
@@ -10542,32 +10573,6 @@ paths:
       summary: Report a video with multiple reasons
       tags:
       - User - Video Reports
-  /reports:
-    post:
-      consumes:
-      - application/json
-      description: Report a message for violation
-      parameters:
-      - description: Report data
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/model.ReportMessage'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      security:
-      - bearerToken: []
-      summary: Report a message
-      tags:
-      - Admin - Messages
   /search-history:
     delete:
       consumes:
