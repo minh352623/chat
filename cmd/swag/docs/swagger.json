@@ -6602,6 +6602,15 @@
                         "in": "query"
                     },
                     {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "playlist",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "name": "search",
                         "in": "query"
@@ -6893,6 +6902,15 @@
                             "type": "string"
                         },
                         "collectionFormat": "csv",
+                        "name": "ignore_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
                         "name": "keywords",
                         "in": "query"
                     },
@@ -6920,6 +6938,15 @@
                         },
                         "collectionFormat": "csv",
                         "name": "platforms",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "playlist",
                         "in": "query"
                     },
                     {
@@ -7681,6 +7708,15 @@
                         },
                         "collectionFormat": "csv",
                         "name": "platforms",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "playlist",
                         "in": "query"
                     },
                     {
@@ -9948,6 +9984,15 @@
                         "in": "query"
                     },
                     {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "playlist",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "name": "search",
                         "in": "query"
@@ -10103,6 +10148,15 @@
                         },
                         "collectionFormat": "csv",
                         "name": "platforms",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "playlist",
                         "in": "query"
                     },
                     {
@@ -14026,6 +14080,12 @@
                         "type": "string"
                     }
                 },
+                "playlist": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "scheduled_at": {
                     "type": "string"
                 },
@@ -14247,6 +14307,12 @@
                     "default": true
                 },
                 "media": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "playlist": {
                     "type": "array",
                     "items": {
                         "type": "string"
@@ -16140,6 +16206,12 @@
                         "type": "string"
                     }
                 },
+                "playlist": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "reason": {
                     "type": "string"
                 },
@@ -16383,6 +16455,12 @@
                     "type": "string"
                 },
                 "platforms": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "playlist": {
                     "type": "array",
                     "items": {
                         "type": "string"

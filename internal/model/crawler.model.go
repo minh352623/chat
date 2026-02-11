@@ -97,13 +97,14 @@ type CrawlerVideosResponse struct {
 
 // CrawlerVideoParams represents query parameters for fetching videos
 type CrawlerVideoParams struct {
-	Limit       int    `form:"limit" binding:"omitempty,min=1,max=100"`
-	SortBy      string `form:"sort_by" binding:"omitempty,oneof=created_at published_at"`
-	SortOrder   string `form:"sort_order" binding:"omitempty,oneof=asc desc"`
-	Page        int    `form:"page" binding:"omitempty,min=1"`
-	PageSize    int    `form:"page_size" binding:"omitempty,min=1,max=100"`
-	Search      string `form:"search" binding:"omitempty"`
-	IsPreviewed *bool  `form:"is_previewed" binding:"omitempty"`
+	Limit       int     `form:"limit" binding:"omitempty,min=1,max=100"`
+	SortBy      string  `form:"sort_by" binding:"omitempty,oneof=created_at published_at"`
+	SortOrder   string  `form:"sort_order" binding:"omitempty,oneof=asc desc"`
+	Page        int     `form:"page" binding:"omitempty,min=1"`
+	PageSize    int     `form:"page_size" binding:"omitempty,min=1,max=100"`
+	Search      string  `form:"search" binding:"omitempty"`
+	IsPreviewed *bool   `form:"is_previewed" binding:"omitempty"`
+	PlaylistID  *string `form:"playlist_id" binding:"omitempty"`
 }
 
 // MarkVideoPreviewRequest represents request to mark video as previewed/reviewed

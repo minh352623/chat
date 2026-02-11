@@ -621,6 +621,10 @@ definitions:
         items:
           type: string
         type: array
+      playlist:
+        items:
+          type: string
+        type: array
       scheduled_at:
         type: string
       sound:
@@ -768,6 +772,10 @@ definitions:
         default: true
         type: boolean
       media:
+        items:
+          type: string
+        type: array
+      playlist:
         items:
           type: string
         type: array
@@ -2054,6 +2062,10 @@ definitions:
         items:
           type: string
         type: array
+      playlist:
+        items:
+          type: string
+        type: array
       reason:
         type: string
       scheduled_at:
@@ -2215,6 +2227,10 @@ definitions:
       peer_tube_video_uuid:
         type: string
       platforms:
+        items:
+          type: string
+        type: array
+      playlist:
         items:
           type: string
         type: array
@@ -7673,6 +7689,12 @@ paths:
           type: string
         name: platforms
         type: array
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: playlist
+        type: array
       - in: query
         name: search
         type: string
@@ -8408,6 +8430,12 @@ paths:
         in: query
         items:
           type: string
+        name: ignore_id
+        type: array
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
         name: keywords
         type: array
       - default: 1
@@ -8426,6 +8454,12 @@ paths:
         items:
           type: string
         name: platforms
+        type: array
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: playlist
         type: array
       - in: query
         name: search
@@ -8929,6 +8963,12 @@ paths:
         items:
           type: string
         name: platforms
+        type: array
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: playlist
         type: array
       - in: query
         name: search
@@ -10353,6 +10393,12 @@ paths:
           type: string
         name: platforms
         type: array
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: playlist
+        type: array
       - in: query
         name: search
         type: string
@@ -10465,6 +10511,12 @@ paths:
         items:
           type: string
         name: platforms
+        type: array
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: playlist
         type: array
       - in: query
         name: search

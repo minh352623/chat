@@ -133,6 +133,14 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 		}
 	}
 
+	if len(cursorParams.Playlist) > 0 {
+		filter["playlist"] = bson.M{"$in": cursorParams.Playlist}
+	}
+
+	if len(cursorParams.IgnoreID) > 0 {
+		filter["_id"] = bson.M{"$nin": cursorParams.IgnoreID}
+	}
+
 	if len(cursorParams.Categories) > 0 {
 		var lowerCaseCategories []string
 		for _, categoryInfo := range cursorParams.Categories {
@@ -170,8 +178,8 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 		} else {
 			filter["created_by"] = userID
 			filter["$or"] = []bson.M{
-				bson.M{"status": model.ReelScheduleStatusPendingImport},
-				bson.M{"status": model.ReelScheduleStatusPending},
+				{"status": model.ReelScheduleStatusPendingImport},
+				{"status": model.ReelScheduleStatusPending},
 			}
 		}
 	} else {
