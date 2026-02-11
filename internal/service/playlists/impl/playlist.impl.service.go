@@ -658,19 +658,19 @@ func (ps *playlistImplService) DeletePlaylist(ctx context.Context, playlistID st
 		return fmt.Errorf("failed to get playlist: %w", err)
 	}
 
-	if playlist.CreatedBy != userID {
-		if err := logs.LogService().CreateLog(ctx, model.Log{
-			Before: before,
-			After:  after,
-			Action: model.LogActionDeletePlaylist,
-			Status: model.LogStatusFailed,
-			Email:  userInfo.Email,
-			Who:    userInfo.Sub.String(),
-		}); err != nil {
-			global.Logger.Error("Failed to create log entry for delete playlist", zap.Error(err))
-		}
-		return fmt.Errorf("access denied: only playlist owner can delete")
-	}
+	//if playlist.CreatedBy != userID {
+	//	if err := logs.LogService().CreateLog(ctx, model.Log{
+	//		Before: before,
+	//		After:  after,
+	//		Action: model.LogActionDeletePlaylist,
+	//		Status: model.LogStatusFailed,
+	//		Email:  userInfo.Email,
+	//		Who:    userInfo.Sub.String(),
+	//	}); err != nil {
+	//		global.Logger.Error("Failed to create log entry for delete playlist", zap.Error(err))
+	//	}
+	//	return fmt.Errorf("access denied: only playlist owner can delete")
+	//}
 
 	logEntry := utils.CreateLogEntryFromReel(*userInfo, model.LogActionUpdatePlaylist, &model.ReelBaseInfo{Title: playlist.Name}, model.LogStatusFailed, nil)
 	if _, ok := before["items"]; !ok {
