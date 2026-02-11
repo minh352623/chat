@@ -361,9 +361,7 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 	}
 
 	if len(realUserIDs) > 0 {
-		global.Logger.Info("list user by ids", zap.Any("user_ids", realUserIDs))
 		pUsers, err := user.UserService().ListUserByIds(ctx, realUserIDs, apiKey)
-		global.Logger.Info("list user by ids result", zap.Any("users", pUsers))
 		if err != nil {
 			global.Logger.Error("failed to list user by ids", zap.Error(err))
 			return nil, err
@@ -384,8 +382,6 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 			}
 		}
 	}
-
-	global.Logger.Info("list user by ids", zap.Any("user_ids", mappedChatMembers))
 
 	// 4. Decoration
 	for i := range items {
