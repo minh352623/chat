@@ -37,7 +37,6 @@ type (
 		GetReelByIDForUser(ctx context.Context, reelID string, userID *string, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelResponse, error)
 		GetReelsWithCursorForAdmin(ctx context.Context, userID string, apiKey string, cursorParams model.ReelPaginationParams, userInfo model.JwtPayloadKc) (*model.ReelPaginationResponse, error)
 		GetReelsWithCursorForUser(ctx context.Context, userID *string, apiKey string, cursorParams model.ReelCursorParams, userInfo *model.JwtPayloadKc) (*model.ReelCursorResponse, error)
-		GetPendingReelsWithPagination(ctx context.Context, apiKey string, paginationParams model.ReelPaginationParams) (*model.ReelPaginationResponse, error)
 		ListCommentsByReelID(ctx context.Context, reelID string, limit int, cursor *string, key string, userInfo *model.JwtPayloadKc) (*model.ReelCommentResponse, error)
 		GetReelCommentByID(ctx context.Context, reelID string, commentID int, apiKey string, userInfo *model.JwtPayloadKc, limit int, cursor *string) (model.ReelCommentRepliesResponse, error)
 		GetMyReelsWithCursor(ctx context.Context, userID string, apiKey string, cursorParams model.ReelCursorParams, userInfo model.JwtPayloadKc) (*model.ReelCursorResponse, error)

@@ -612,50 +612,6 @@ func (c *ReelController) GetTimeSeriesData(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusOK, res)
 }
 
-// GetPendingReels godoc
-// @Summary Get pending reels with pagination
-// @Description Get pending reels from the reels_pending_status collection with pagination support
-// @Tags Dashboard - Reels
-// @Accept json
-// @Produce json
-// @Security bearerToken
-// @Param api_key query string true "Api key"
-// @Param query query model.ReelCursorParams false "Cursor for pagination"
-// @Success 200 {object} model.ReelPaginationResponse
-// @Failure 400 {object} response.ResponseData
-// @Failure 401 {object} response.ResponseData
-// @Failure 500 {object} response.ResponseData
-// @Router /reels/pending [get]
-func (c *ReelController) GetPendingReels(ctx *gin.Context) {
-	_, err := auth.BindInternalUser(ctx)
-	if err != nil {
-		response.ErrorResponse(ctx, response.BadRequest, err.Error())
-		return
-	}
-
-	apiKey := ctx.Query("api_key")
-	if apiKey == "" {
-		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
-		return
-	}
-
-	var paginationParams model.ReelPaginationParams
-
-	if err := ctx.ShouldBindQuery(&paginationParams); err != nil {
-		fmt.Println(err)
-		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
-		return
-	}
-
-	res, err := reels.ReelInfoService().GetPendingReelsWithPagination(ctx, apiKey, paginationParams)
-	if err != nil {
-		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
-		return
-	}
-
-	response.SuccessResponse(ctx, http.StatusOK, res)
-}
-
 // GetCommentByID Detail godoc
 // @Summary Detail reels
 // @Description Cursor-based reels

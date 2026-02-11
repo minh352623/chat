@@ -88,7 +88,6 @@ func (pr *ReelRouter) InitReelRouter(Router *gin.RouterGroup) {
 		sysDashboardRouter.POST("/approve-batch", middlewares.RequirePermission("reels.approve"), reels.Reels.ApproveReels)
 		sysDashboardRouter.POST("/reject-batch", middlewares.RequirePermission("reels.reject"), reels.Reels.RejectReels)
 		sysDashboardRouter.POST("/publish-batch", middlewares.RequirePermission("reels.publish"), reels.Reels.PublishReelsStatus)
-		sysDashboardRouter.GET("/pending", reels.Reels.GetPendingReels)
 		sysDashboardRouter.POST("/article/approve", reels.Reels.ApprovingArticleStatusForDashboard)
 
 		// Video Report Management - Report Reasons
