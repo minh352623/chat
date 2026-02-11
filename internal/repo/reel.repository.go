@@ -1021,27 +1021,10 @@ func (r *reelRepository) GetReelStatsFromDB(ctx context.Context, reelBaseInfo mo
 		OldestUnreadComment: &oldestUnreadCommentID,
 	}
 
-	if reelBaseInfo.OwnerID != "" {
+	if reelBaseInfo.OwnerID != "" && apiKey != "" && (reelBaseInfo.IsInternalOwner == nil || !*reelBaseInfo.IsInternalOwner) {
 		var owner *vo.UserDto
 		var err error
-		if reelBaseInfo.IsInternalOwner != nil && *reelBaseInfo.IsInternalOwner {
-			internalOwner, err := r.userRepo.FindByID(ctx, reelBaseInfo.OwnerID)
-			if err == nil {
-				owner = &vo.UserDto{
-					ID:        uuid.MustParse(internalOwner.ID),
-					Email:     internalOwner.Email,
-					FirstName: internalOwner.FirstName,
-					LastName:  internalOwner.LastName,
-					CreatedAt: internalOwner.CreatedAt,
-					UpdatedAt: internalOwner.UpdatedAt,
-					Avatar:    internalOwner.Avatar,
-				}
-			}
-		} else {
-			if apiKey != "" {
-				owner, err = user.UserService().GetUserByID(ctx, reelBaseInfo.OwnerID, apiKey)
-			}
-		}
+		owner, err = user.UserService().GetUserByID(ctx, reelBaseInfo.OwnerID, apiKey)
 		if err != nil {
 			slog.Warn("failed to fetch owner details", "owner_id", reelBaseInfo.OwnerID, "error", err)
 		}

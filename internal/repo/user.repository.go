@@ -20,6 +20,7 @@ type IUserRepository interface {
 	FindByID(ctx context.Context, id string) (*dtos.UserBaseInfo, error)
 	Update(ctx context.Context, id string, update *dtos.UpdateProfileDTO) error
 	FindAllWithPagination(ctx context.Context, page, limit int64) ([]dtos.UserBaseInfo, int64, error)
+	ListUserByIDs(ctx context.Context, ids []string) ([]dtos.UserBaseInfo, int64, error)
 }
 
 type userRepository struct {
@@ -39,8 +40,8 @@ func (r *userRepository) FindByUsernameAndEmail(ctx context.Context, username st
 	var user dtos.UserBaseInfo
 	err := r.db.Collection(userCollection).FindOne(ctx, bson.M{
 		"$or": []bson.M{
-			bson.M{"username": username, "is_deleted": false},
-			bson.M{"email": username, "is_deleted": false},
+			{"username": username, "is_deleted": false},
+			{"email": username, "is_deleted": false},
 		},
 	}).Decode(&user)
 
@@ -125,6 +126,28 @@ func (r *userRepository) FindAllWithPagination(ctx context.Context, page, limit 
 	}
 
 	cursor, err := r.db.Collection(userCollection).Find(ctx, filter, opts)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer cursor.Close(ctx)
+
+	var users []dtos.UserBaseInfo
+	if err = cursor.All(ctx, &users); err != nil {
+		return nil, 0, err
+	}
+
+	return users, total, nil
+}
+
+func (r *userRepository) ListUserByIDs(ctx context.Context, ids []string) ([]dtos.UserBaseInfo, int64, error) {
+	filter := bson.M{"is_deleted": false, "_id": bson.M{"$in": ids}}
+
+	total, err := r.db.Collection(userCollection).CountDocuments(ctx, filter)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	cursor, err := r.db.Collection(userCollection).Find(ctx, filter)
 	if err != nil {
 		return nil, 0, err
 	}

@@ -11,6 +11,7 @@ import (
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/reels"
 	"ecom/internal/service/user"
+	"ecom/internal/service/user/dtos"
 	"ecom/internal/utils"
 	"ecom/pkg/pagination"
 	"errors"
@@ -29,6 +30,7 @@ import (
 
 type reelInfoServiceImpl struct {
 	reelRepo        repo.IReelRepository
+	userRepo        repo.IUserRepository
 	videoReportRepo repo.IVideoReportRepository
 	peerTubeService peertube.IPeerTubeService
 	reelsMapper     mapper.IReelsMapper
@@ -36,12 +38,14 @@ type reelInfoServiceImpl struct {
 
 func NewReelInfoServiceImpl(
 	reelRepo repo.IReelRepository,
+	userRepo repo.IUserRepository,
 	videoReportRepo repo.IVideoReportRepository,
 	peerTubeService peertube.IPeerTubeService,
 	reelsMapper mapper.IReelsMapper,
 ) reels.IReelInfoService {
 	return &reelInfoServiceImpl{
 		reelRepo:        reelRepo,
+		userRepo:        userRepo,
 		videoReportRepo: videoReportRepo,
 		peerTubeService: peerTubeService,
 		reelsMapper:     reelsMapper,
@@ -50,12 +54,14 @@ func NewReelInfoServiceImpl(
 
 func NewReelDashboardInfoServiceImpl(
 	reelRepo repo.IReelRepository,
+	userRepo repo.IUserRepository,
 	videoReportRepo repo.IVideoReportRepository,
 	peerTubeService peertube.IPeerTubeService,
 	reelsMapper mapper.IReelsMapper,
 ) reels.IReelDashboardInfoService {
 	return &reelInfoServiceImpl{
 		reelRepo:        reelRepo,
+		userRepo:        userRepo,
 		videoReportRepo: videoReportRepo,
 		peerTubeService: peerTubeService,
 		reelsMapper:     reelsMapper,
@@ -236,8 +242,11 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	validReels := make([]model.ReelResponse, len(reels))
 
 	var (
-		reelIDs    []string
-		reelsStats []model.ReelBaseStats
+		reelIDs         []string
+		reelsStats      []model.ReelBaseStats
+		internalUserIDs []string
+		externalUserIDs []string
+		internalUsers   []dtos.UserBaseInfo
 	)
 
 	g2, _ := errgroup.WithContext(ctx)
@@ -287,10 +296,23 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 		if reelInfo.ApprovingStatus == model.ReelApprovingStatusPublished {
 			reelIDs = append(reelIDs, reelInfo.ID)
 		}
+		if reelInfo.IsInternalOwner != nil && *reelInfo.IsInternalOwner {
+			internalUserIDs = append(internalUserIDs, reelInfo.OwnerID)
+		} else {
+			externalUserIDs = append(externalUserIDs, reelInfo.OwnerID)
+		}
 	}
 
-	reelsStats, err = reel.reelRepo.StatsReelsByIDs(ctx, reelIDs, &bson.M{})
-	if err != nil {
+	g3, _ := errgroup.WithContext(ctx)
+	g3.Go(func() error {
+		reelsStats, err = reel.reelRepo.StatsReelsByIDs(ctx, reelIDs, &bson.M{})
+		return err
+	})
+	g3.Go(func() error {
+		internalUsers, _, err = reel.userRepo.ListUserByIDs(ctx, internalUserIDs)
+		return err
+	})
+	if err = g3.Wait(); err != nil {
 		return nil, err
 	}
 
@@ -307,6 +329,24 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 				validReels[idx].TotalComments = reelStats.TotalComments
 				validReels[idx].Dislikes = reelStats.Dislikes
 				validReels[idx].Views = reelStats.Views
+			}
+		}
+	}
+
+	if len(internalUsers) > 0 {
+		mappedInternalUsers := make(map[string]*model.AuthorBaseInfoDto)
+		for _, internalOwner := range internalUsers {
+			mappedInternalUsers[internalOwner.ID] = &model.AuthorBaseInfoDto{
+				ID:        uuid.MustParse(internalOwner.ID),
+				Email:     internalOwner.Email,
+				FirstName: internalOwner.FirstName,
+				LastName:  internalOwner.LastName,
+				Avatar:    internalOwner.Avatar,
+			}
+		}
+		for idx, reelInfo := range validReels {
+			if _, ok := mappedInternalUsers[reelInfo.OwnerID]; ok {
+				validReels[idx].Owner = mappedInternalUsers[reelInfo.OwnerID]
 			}
 		}
 	}
@@ -1331,6 +1371,19 @@ func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, re
 			reelResponse.Dislikes = reelStats.Dislikes
 			reelResponse.Views = reelStats.Views
 		}
+		if reelResponse.IsInternalOwner != nil && *reelResponse.IsInternalOwner {
+			owner, err := reel.userRepo.FindByID(ctx, reelResponse.OwnerID)
+			if err != nil {
+				return nil, err
+			}
+			reelResponse.Owner = &model.AuthorBaseInfoDto{
+				ID:        uuid.MustParse(owner.ID),
+				Email:     owner.Email,
+				FirstName: owner.FirstName,
+				LastName:  owner.LastName,
+				Avatar:    owner.Avatar,
+			}
+		}
 		return reelResponse, nil
 	}
 
@@ -1605,143 +1658,6 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForAdmin(ctx context.Context,
 
 	reelsResponse.Total = listVideos.Total
 	reelsResponse.TotalPage = (reelsResponse.Total + *cursorParams.PageSize - 1) / *cursorParams.PageSize
-
-	return reelsResponse, nil
-}
-
-func (reel *reelInfoServiceImpl) GetPendingReelsWithPagination(ctx context.Context, apiKey string, paginationParams model.ReelPaginationParams) (*model.ReelPaginationResponse, error) {
-	if paginationParams.PageSize == nil {
-		pageSize := 10
-		paginationParams.PageSize = &pageSize
-	}
-
-	if paginationParams.Page == nil {
-		page := 1
-		paginationParams.Page = &page
-	}
-
-	reelsResponse := &model.ReelPaginationResponse{
-		Reels:    make([]model.ReelResponse, 0),
-		Page:     *paginationParams.Page,
-		PageSize: *paginationParams.PageSize,
-	}
-
-	offset := (*paginationParams.Page - 1) * *paginationParams.PageSize
-
-	filter := bson.M{}
-
-	if paginationParams.Search != nil && *paginationParams.Search != "" {
-		filter["$or"] = []bson.M{
-			{"title": bson.M{"$regex": *paginationParams.Search, "$options": "i"}},
-			{"description": bson.M{"$regex": *paginationParams.Search, "$options": "i"}},
-			{"content": bson.M{"$regex": *paginationParams.Search, "$options": "i"}},
-		}
-	}
-
-	if len(paginationParams.Tags) > 0 {
-		filter["tags"] = bson.M{"$in": paginationParams.Tags}
-	}
-
-	filter["approving_status"] = model.ReelApprovingStatusPending
-
-	if paginationParams.Status != "" {
-		filter["status"] = paginationParams.Status
-	}
-
-	opts := options.Find().
-		SetSkip(int64(offset)).
-		SetLimit(int64(*paginationParams.PageSize))
-
-	sortField := "created_at"
-	sortOrder := -1
-
-	if paginationParams.Sort != nil && *paginationParams.Sort != "" {
-		sortField = *paginationParams.Sort
-	}
-
-	if paginationParams.Sorted != nil {
-		if *paginationParams.Sorted == model.ReelSortedASC {
-			sortOrder = 1
-		} else {
-			sortOrder = -1
-		}
-	}
-
-	opts.SetSort(bson.M{sortField: sortOrder})
-
-	var (
-		wg           sync.WaitGroup
-		err          error
-		pendingReels []model.ReelBaseInfo
-	)
-
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
-		total, err := reel.reelRepo.CountPendingReels(ctx, filter)
-		if err != nil {
-			err = fmt.Errorf("failed to count pending reels: %w", err)
-			return
-		}
-		reelsResponse.Total = int(total)
-	}()
-	go func() {
-		defer wg.Done()
-		pendingReels, err = reel.reelRepo.FindPendingReelsWithPagination(ctx, filter, opts)
-		if err != nil {
-			err = fmt.Errorf("failed to fetch pending reels: %w", err)
-			return
-		}
-	}()
-	wg.Wait()
-
-	if err != nil {
-		return nil, err
-	}
-
-	listReels := make([]model.ReelResponse, len(pendingReels))
-
-	wg.Add(len(pendingReels))
-	for idx, pendingReel := range pendingReels {
-		go func(idx int, pendingReel model.ReelBaseInfo) {
-			defer wg.Done()
-
-			reelResponse := &model.ReelResponse{
-				ReelBaseInfo:  pendingReel,
-				Likes:         0,
-				Dislikes:      0,
-				Views:         0,
-				TotalComments: 0,
-				Liked:         false,
-			}
-
-			if pendingReel.OwnerID != "" {
-				owner, err := user.UserService().GetUserByID(ctx, pendingReel.OwnerID, apiKey)
-				if err == nil {
-					reelResponse.Owner = &model.AuthorBaseInfoDto{
-						ID:        owner.ID,
-						Email:     owner.Email,
-						FirstName: owner.FirstName,
-						LastName:  owner.LastName,
-						Avatar:    owner.Avatar,
-					}
-				}
-			}
-
-			listReels[idx] = *reelResponse
-		}(idx, pendingReel)
-	}
-	wg.Wait()
-
-	var validReels []model.ReelResponse
-	for _, reelInfo := range listReels {
-		if reelInfo.ID != "" {
-			validReels = append(validReels, reelInfo)
-		}
-	}
-
-	reelsResponse.Reels = validReels
-	reelsResponse.TotalPage = (reelsResponse.Total + *paginationParams.PageSize - 1) / *paginationParams.PageSize
 
 	return reelsResponse, nil
 }
