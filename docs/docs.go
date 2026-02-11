@@ -5239,19 +5239,14 @@ const docTemplate = `{
         },
         "/playlists/{id}/videos/detail": {
             "get": {
-                "security": [
-                    {
-                        "bearerToken": []
-                    }
-                ],
-                "description": "Get playlist info with full playlist videos for dashboard",
+                "description": "Get playlist videos with cursor-based pagination for users (active, public playlists only)",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "playlists"
                 ],
-                "summary": "Get playlist videos detail",
+                "summary": "Get playlist videos detail with cursor pagination",
                 "parameters": [
                     {
                         "type": "string",
@@ -5266,13 +5261,26 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Cursor for pagination",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Limit per page",
+                        "name": "limit",
+                        "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/ecom_internal_model.PlaylistWithVideos"
+                            "$ref": "#/definitions/model.PlaylistVideosCursorResponse"
                         }
                     },
                     "401": {
@@ -6600,6 +6608,15 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "playlist",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "name": "search",
                         "in": "query"
@@ -6891,6 +6908,15 @@ const docTemplate = `{
                             "type": "string"
                         },
                         "collectionFormat": "csv",
+                        "name": "ignore_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
                         "name": "keywords",
                         "in": "query"
                     },
@@ -6918,6 +6944,15 @@ const docTemplate = `{
                         },
                         "collectionFormat": "csv",
                         "name": "platforms",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "playlist",
                         "in": "query"
                     },
                     {
@@ -7679,6 +7714,15 @@ const docTemplate = `{
                         },
                         "collectionFormat": "csv",
                         "name": "platforms",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "playlist",
                         "in": "query"
                     },
                     {
@@ -9946,6 +9990,15 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "playlist",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
                         "name": "search",
                         "in": "query"
@@ -10101,6 +10154,15 @@ const docTemplate = `{
                         },
                         "collectionFormat": "csv",
                         "name": "platforms",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "name": "playlist",
                         "in": "query"
                     },
                     {
@@ -13798,6 +13860,12 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "playlist": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "scheduled_at": {
                     "type": "string"
                 },
@@ -14019,6 +14087,12 @@ const docTemplate = `{
                     "default": true
                 },
                 "media": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "playlist": {
                     "type": "array",
                     "items": {
                         "type": "string"
@@ -15321,7 +15395,33 @@ const docTemplate = `{
                 }
             }
         },
-        "ecom_internal_model.PlaylistVideosPaginationResponse": {
+        "model.PlaylistVideosCursorResponse": {
+            "type": "object",
+            "properties": {
+                "has_next": {
+                    "type": "boolean"
+                },
+                "limit": {
+                    "type": "integer"
+                },
+                "next_cursor": {
+                    "type": "string"
+                },
+                "playlist": {
+                    "$ref": "#/definitions/model.Playlist"
+                },
+                "total": {
+                    "type": "integer"
+                },
+                "videos": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.PlaylistVideoResponse"
+                    }
+                }
+            }
+        },
+        "model.PlaylistVideosPaginationResponse": {
             "type": "object",
             "properties": {
                 "page": {
@@ -15886,6 +15986,12 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "playlist": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "reason": {
                     "type": "string"
                 },
@@ -16129,6 +16235,12 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "platforms": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "playlist": {
                     "type": "array",
                     "items": {
                         "type": "string"
@@ -17242,6 +17354,12 @@ const docTemplate = `{
                 },
                 "duration": {
                     "type": "integer"
+                },
+                "playlist_id": {
+                    "type": "string"
+                },
+                "playlist_name": {
+                    "type": "string"
                 },
                 "title": {
                     "type": "string"

@@ -24,6 +24,11 @@ type CursorInfoForReels struct {
 	Start int    `json:"int"`
 }
 
+type CursorInfoForPlaylistVideos struct {
+	ID       bson.ObjectID `json:"id"`
+	Position int           `json:"position"`
+}
+
 type CursorRequest struct {
 	Cursor string `json:"cursor" form:"cursor"`
 	Limit  int    `json:"limit" form:"limit"`
@@ -35,6 +40,14 @@ type CursorResponse struct {
 }
 
 func EncodeCursorForReels(info CursorInfoForReels) (string, error) {
+	data, err := json.Marshal(info)
+	if err != nil {
+		return "", fmt.Errorf("failed to marshal cursor info: %w", err)
+	}
+	return base64.URLEncoding.EncodeToString(data), nil
+}
+
+func EncodeCursorForPlaylistVideos(info CursorInfoForPlaylistVideos) (string, error) {
 	data, err := json.Marshal(info)
 	if err != nil {
 		return "", fmt.Errorf("failed to marshal cursor info: %w", err)
@@ -104,6 +117,21 @@ func DecodeReelsCursor(cursor string) (*CursorInfoForReels, error) {
 	return &info, nil
 }
 
+func DecodeCursorForPlaylistVideos(cursor string) (*CursorInfoForPlaylistVideos, error) {
+	if cursor == "" {
+		return nil, nil
+	}
+	data, err := base64.URLEncoding.DecodeString(cursor)
+	if err != nil {
+		return nil, fmt.Errorf("failed to decode cursor: %w", err)
+	}
+	var info CursorInfoForPlaylistVideos
+	if err := json.Unmarshal(data, &info); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal cursor info: %w", err)
+	}
+	return &info, nil
+}
+
 func DecodeActivitiesCursor(cursor string) (*CursorInfoForActivities, error) {
 	if cursor == "" {
 		return nil, nil
@@ -137,10 +165,10 @@ func BuildCursorFilter(cursorInfo *CursorInfo, additionalFilters bson.M) bson.M 
 		}
 
 		return bson.M{"$and": []bson.M{
-			bson.M{"$and": []bson.M{
+			{"$and": []bson.M{
 				filter,
 			}},
-			bson.M{"$or": []bson.M{
+			{"$or": []bson.M{
 				{"updated_at": bson.M{"$lt": cursorInfo.CreatedAt}},
 				{
 					"updated_at": cursorInfo.CreatedAt,

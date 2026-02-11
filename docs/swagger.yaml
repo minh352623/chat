@@ -470,6 +470,10 @@ definitions:
         items:
           type: string
         type: array
+      playlist:
+        items:
+          type: string
+        type: array
       scheduled_at:
         type: string
       sound:
@@ -617,6 +621,10 @@ definitions:
         default: true
         type: boolean
       media:
+        items:
+          type: string
+        type: array
+      playlist:
         items:
           type: string
         type: array
@@ -1502,7 +1510,24 @@ definitions:
       video_title:
         type: string
     type: object
-  ecom_internal_model.PlaylistVideosPaginationResponse:
+  model.PlaylistVideosCursorResponse:
+    properties:
+      has_next:
+        type: boolean
+      limit:
+        type: integer
+      next_cursor:
+        type: string
+      playlist:
+        $ref: '#/definitions/model.Playlist'
+      total:
+        type: integer
+      videos:
+        items:
+          $ref: '#/definitions/model.PlaylistVideoResponse'
+        type: array
+    type: object
+  model.PlaylistVideosPaginationResponse:
     properties:
       page:
         type: integer
@@ -1886,6 +1911,10 @@ definitions:
         items:
           type: string
         type: array
+      playlist:
+        items:
+          type: string
+        type: array
       reason:
         type: string
       scheduled_at:
@@ -2047,6 +2076,10 @@ definitions:
       peer_tube_video_uuid:
         type: string
       platforms:
+        items:
+          type: string
+        type: array
+      playlist:
         items:
           type: string
         type: array
@@ -2795,6 +2828,10 @@ definitions:
         type: string
       duration:
         type: integer
+      playlist_id:
+        type: string
+      playlist_name:
+        type: string
       title:
         type: string
       uploader:
@@ -6092,7 +6129,8 @@ paths:
       - playlists
   /playlists/{id}/videos/detail:
     get:
-      description: Get playlist info with full playlist videos for dashboard
+      description: Get playlist videos with cursor-based pagination for users (active,
+        public playlists only)
       parameters:
       - description: Api key
         in: query
@@ -6104,13 +6142,22 @@ paths:
         name: id
         required: true
         type: string
+      - description: Cursor for pagination
+        in: query
+        name: cursor
+        type: string
+      - default: 20
+        description: Limit per page
+        in: query
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/ecom_internal_model.PlaylistWithVideos'
+            $ref: '#/definitions/model.PlaylistVideosCursorResponse'
         "401":
           description: Unauthorized
           schema:
@@ -6126,9 +6173,7 @@ paths:
           schema:
             additionalProperties: true
             type: object
-      security:
-      - bearerToken: []
-      summary: Get playlist videos detail
+      summary: Get playlist videos detail with cursor pagination
       tags:
       - playlists
   /playlists/dashboard:
@@ -7642,6 +7687,12 @@ paths:
           type: string
         name: platforms
         type: array
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: playlist
+        type: array
       - in: query
         name: search
         type: string
@@ -8377,6 +8428,12 @@ paths:
         in: query
         items:
           type: string
+        name: ignore_id
+        type: array
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
         name: keywords
         type: array
       - default: 1
@@ -8395,6 +8452,12 @@ paths:
         items:
           type: string
         name: platforms
+        type: array
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: playlist
         type: array
       - in: query
         name: search
@@ -8898,6 +8961,12 @@ paths:
         items:
           type: string
         name: platforms
+        type: array
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: playlist
         type: array
       - in: query
         name: search
@@ -10322,6 +10391,12 @@ paths:
           type: string
         name: platforms
         type: array
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: playlist
+        type: array
       - in: query
         name: search
         type: string
@@ -10434,6 +10509,12 @@ paths:
         items:
           type: string
         name: platforms
+        type: array
+      - collectionFormat: csv
+        in: query
+        items:
+          type: string
+        name: playlist
         type: array
       - in: query
         name: search

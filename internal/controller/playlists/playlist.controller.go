@@ -19,14 +19,15 @@ var Playlist = new(PlaylistController)
 type PlaylistController struct{}
 
 // GetPlaylistVideosDetailForUser godoc
-// @Summary Get playlist videos detail
-// @Description Get playlist info with full playlist videos for dashboard
+// @Summary Get playlist videos detail with cursor pagination
+// @Description Get playlist videos with cursor-based pagination for users (active, public playlists only)
 // @Tags playlists
 // @Produce json
-// @Security bearerToken
 // @Param api_key query string true "Api key"
 // @Param id path string true "Playlist ID"
-// @Success 200 {object} model.PlaylistWithVideos
+// @Param cursor query string false "Cursor for pagination"
+// @Param limit query int false "Limit per page" default(20)
+// @Success 200 {object} model.PlaylistVideosCursorResponse
 // @Failure 401 {object} map[string]interface{}
 // @Failure 404 {object} map[string]interface{}
 // @Failure 500 {object} map[string]interface{}
@@ -38,14 +39,20 @@ func (c *PlaylistController) GetPlaylistVideosDetailForUser(ctx *gin.Context) {
 		return
 	}
 
-	userInfo, err := auth.BindUserInfo(ctx)
-	if err != nil {
-		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
-		return
+	var params model.PlaylistVideosCursorParams
+
+	if cursor := ctx.Query("cursor"); cursor != "" {
+		params.Cursor = &cursor
+	}
+
+	if limitStr := ctx.Query("limit"); limitStr != "" {
+		if limit, err := strconv.Atoi(limitStr); err == nil {
+			params.Limit = &limit
+		}
 	}
 
 	playlistID := ctx.Param("id")
-	resp, err := playlists.PlaylistService().GetPlaylistVideosDetail(ctx, playlistID, userInfo.Sub.String())
+	resp, err := playlists.PlaylistService().GetPlaylistVideosWithCursor(ctx, playlistID, params, "", apiKey)
 	if err != nil {
 		if err.Error() == "mongo: no documents in result" {
 			response.ErrorResponse(ctx, response.NotFound, "Playlist not found or access denied")
@@ -302,12 +309,6 @@ func (c *PlaylistController) GetPlaylistsWithPagination(ctx *gin.Context) {
 // @Failure 500 {object} map[string]interface{}
 // @Router /playlists [get]
 func (c *PlaylistController) GetPlaylistsWithCursor(ctx *gin.Context) {
-	userInfo, err := auth.BindUserInfo(ctx)
-	if err != nil {
-		response.ErrorResponse(ctx, response.BadRequest, err.Error())
-		return
-	}
-
 	var params model.PlaylistCursorParams
 
 	if cursor := ctx.Query("cursor"); cursor != "" {
@@ -342,15 +343,13 @@ func (c *PlaylistController) GetPlaylistsWithCursor(ctx *gin.Context) {
 		params.Tags = tags
 	}
 
-	userID := userInfo.Sub.String()
-
 	apiKey := ctx.Query("api_key")
 	if apiKey == "" {
 		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
 		return
 	}
 
-	resp, err := playlists.PlaylistService().GetPlaylistsWithCursor(ctx, params, &userID, apiKey)
+	resp, err := playlists.PlaylistService().GetPlaylistsWithCursor(ctx, params, nil, apiKey)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InternalServerError, err.Error())
 		return
