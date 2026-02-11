@@ -611,7 +611,6 @@ func (ps *playlistImplService) DeletePlaylist(ctx context.Context, playlistID st
 		return fmt.Errorf("playlist ID cannot be empty")
 	}
 
-	userID := userInfo.Sub.String()
 	before := make(map[string]interface{})
 	after := make(map[string]interface{})
 
