@@ -33,7 +33,7 @@ type IPlaylistRepository interface {
 	AddVideoToPlaylist(ctx context.Context, playlistVideo model.PlaylistVideo) (model.PlaylistVideo, error)
 	RemoveVideoFromPlaylist(ctx context.Context, playlistID, videoID string) error
 	UpdateVideoPosition(ctx context.Context, playlistID, videoID string, position int) error
-	GetPlaylistVideos(ctx context.Context, playlistID string, opts *options.FindOptionsBuilder) ([]model.PlaylistVideo, error)
+	GetPlaylistVideos(ctx context.Context, playlistID string, filter bson.M, opts *options.FindOptionsBuilder) ([]model.PlaylistVideo, error)
 	CountPlaylistVideos(ctx context.Context, playlistID string) (int64, error)
 	GetVideoInPlaylist(ctx context.Context, playlistID, videoID string) (model.PlaylistVideo, error)
 	GetPlaylistVideoByID(ctx context.Context, playlistVideoID string) (*model.PlaylistVideo, error)
@@ -287,13 +287,14 @@ func (r *playlistRepository) UpdateVideoPosition(ctx context.Context, playlistID
 }
 
 // GetPlaylistVideos gets all videos in a playlist
-func (r *playlistRepository) GetPlaylistVideos(ctx context.Context, playlistID string, opts *options.FindOptionsBuilder) ([]model.PlaylistVideo, error) {
+func (r *playlistRepository) GetPlaylistVideos(ctx context.Context, playlistID string, filter bson.M, opts *options.FindOptionsBuilder) ([]model.PlaylistVideo, error) {
 	playlistObjectID, err := bson.ObjectIDFromHex(playlistID)
 	if err != nil {
 		return nil, err
 	}
 
-	cursor, err := r.db.Collection(playlistVideoCollection).Find(ctx, bson.M{"playlist_id": playlistObjectID}, opts)
+	filter["playlist_id"] = playlistObjectID
+	cursor, err := r.db.Collection(playlistVideoCollection).Find(ctx, filter, opts)
 	if err != nil {
 		return nil, err
 	}

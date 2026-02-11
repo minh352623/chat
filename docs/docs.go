@@ -5244,14 +5244,14 @@ const docTemplate = `{
                         "bearerToken": []
                     }
                 ],
-                "description": "Get playlist info with full playlist videos for dashboard",
+                "description": "Get playlist videos with cursor-based pagination for users (active, public playlists only)",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "playlists"
                 ],
-                "summary": "Get playlist videos detail",
+                "summary": "Get playlist videos detail with cursor pagination",
                 "parameters": [
                     {
                         "type": "string",
@@ -5266,13 +5266,26 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Cursor for pagination",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Limit per page",
+                        "name": "limit",
+                        "in": "query"
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.PlaylistWithVideos"
+                            "$ref": "#/definitions/model.PlaylistVideosCursorResponse"
                         }
                     },
                     "401": {
@@ -15544,6 +15557,29 @@ const docTemplate = `{
                 },
                 "video_title": {
                     "type": "string"
+                }
+            }
+        },
+        "model.PlaylistVideosCursorResponse": {
+            "type": "object",
+            "properties": {
+                "has_next": {
+                    "type": "boolean"
+                },
+                "limit": {
+                    "type": "integer"
+                },
+                "next_cursor": {
+                    "type": "string"
+                },
+                "total": {
+                    "type": "integer"
+                },
+                "videos": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/model.PlaylistVideoResponse"
+                    }
                 }
             }
         },
