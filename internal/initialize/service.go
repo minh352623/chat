@@ -1,7 +1,7 @@
 package initialize
 
 import (
-	"ecom/internal/service/viewer_stats"
+	"ecom/internal/service/subscriber"
 	"log/slog"
 
 	"ecom/global"
@@ -55,7 +55,7 @@ import (
 	"ecom/internal/service/crawler"
 	crawlerImpl "ecom/internal/service/crawler/impl"
 
-	userRmdImpl "ecom/internal/service/viewer_stats/impl"
+	userRmdImpl "ecom/internal/service/subscriber/impl"
 
 	categoryImpl "ecom/internal/service/categories/impl"
 	"ecom/internal/service/permissions"
@@ -99,13 +99,13 @@ func InitServiceInterface() {
 	newUserProfileRepo := repo.NewUserProfileRepository(db)
 	newSimilarityMatrixRepo := repo.NewSimilarityMatrixRepository(db)
 	newSearchHistoryRepo := repo.NewSearchHistoryRepository(db)
-	newUserRmdRepo := repo.NewUserRecommendationRepositoryImpl(db)
+	newUserRmdRepo := repo.NewSubscriberRepositoryImpl(db)
 
 	reelsMapper := mapper.NewReelsMapper()
 	playlistMapper := mapper.NewPlaylistMapper()
 
 	iApplicationInfo := applicationImpl.NewApplicationInfoImpl(cmsClient)
-	iUserRMD := userRmdImpl.NewViewerStatsServiceImpl(newUserRmdRepo)
+	iUserRMD := userRmdImpl.NewSubscriberServiceImpl(newUserRmdRepo)
 
 	application.InitApplicationInfo(iApplicationInfo)
 	application.InitStatusService(applicationImpl.NewStatusServiceImpl(cmsClient))
@@ -186,5 +186,5 @@ func InitServiceInterface() {
 	roles.InitRoleService(roleImpl.NewRoleImplService(roleRepo))
 
 	chat.InitReportService(impl.NewReportServiceImpl(reportRepo))
-	viewer_stats.InitViewerStatsService(iUserRMD)
+	subscriber.InitSubscriberService(iUserRMD)
 }

@@ -76,7 +76,7 @@ func InitRouter() *gin.Engine {
 		categoryRouter.InitCategoryRouter(MainGroup)
 		groupChatRouter.InitGroupChatRouter(MainGroup)
 		systemRouter.InitSystemRouter(MainGroup)
-		userRecommendationRouter.InitUserRecommendationRouter(MainGroup)
+		userRecommendationRouter.InitSubscriberRouter(MainGroup)
 		messagesRouter.InitReportRouter(MainGroup)
 	}
 

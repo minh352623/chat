@@ -1829,6 +1829,44 @@ func (c *ReelController) GetReelByID(ctx *gin.Context) {
 	response.SuccessResponse(ctx, http.StatusOK, res)
 }
 
+// GetReelByIDWithBasicAuth Detail godoc
+// @Summary Detail reels with basic auth
+// @Description Get reel details using basic authentication instead of API key
+// @Tags User - Reels
+// @Accept json
+// @Produce json
+// @Security BasicAuth
+// @Param id path string true "Reel id"
+// @Failure 400 {object} response.ResponseData
+// @Failure 401 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /reels/{id}/detail [get]
+func (c *ReelController) GetReelByIDWithBasicAuth(ctx *gin.Context) {
+	reelID := ctx.Param("id")
+	if reelID == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Reel ID is required")
+		return
+	}
+
+	var cursorParams model.ReelCursorParams
+
+	if err := ctx.ShouldBindQuery(&cursorParams); err != nil {
+		fmt.Println(err)
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	apiKey := ""
+	statusStr := string(model.ReelApprovingStatusPublished)
+	res, err := reels.ReelDashboardInfoService().GetReelByIDForDashboard(ctx, reelID, nil, apiKey, &statusStr)
+	if err != nil {
+		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, res)
+}
+
 // Lists ListActivities godoc
 // @Summary List reels
 // @Description Cursor-based reels
