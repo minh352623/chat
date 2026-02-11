@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"ecom/global"
 	"ecom/internal/model"
 	chat2 "ecom/internal/service/chat"
 	"ecom/internal/service/post"
@@ -9,10 +10,12 @@ import (
 	"ecom/internal/vo"
 	"ecom/pkg/pagination"
 	"fmt"
+	"sync"
 
 	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.uber.org/zap"
 
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"golang.org/x/sync/errgroup"
@@ -148,6 +151,7 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 	}
 
 	// Process initial data
+	global.Logger.Info("all members", zap.Any("all_members", allMembers))
 	if allMembers != nil {
 		for _, member := range *allMembers {
 			if member.ID != uuid.Nil {
@@ -184,6 +188,7 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 	postIDs := make([]bson.ObjectID, 0)
 	ownerIDs := make([]string, 0)
 	groupRoomIDs := make([]string, 0)
+	directParticipantIDs := make([]string, 0)
 
 	for (pi < len(postDocs) || ci < len(chatDocs)) && len(items) < limit {
 		pickPost := false
@@ -218,6 +223,8 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 			})
 			if c.RoomType == model.RoomTypeGroup {
 				groupRoomIDs = append(groupRoomIDs, c.ID)
+			} else {
+				directParticipantIDs = append(directParticipantIDs, c.Participants...)
 			}
 			ci++
 		}
@@ -233,6 +240,7 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 
 		roomMembersMap    = make(map[string][]*model.ChatRoomUser)
 		allParticipantIDs = make([]string, 0)
+		mu                sync.Mutex
 	)
 
 	eg, egCtx := errgroup.WithContext(ctx)
@@ -242,9 +250,11 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 		eg.Go(func() error {
 			owners, _ := user.UserService().ListUserByIds(egCtx, ownerIDs, apiKey)
 			if owners != nil {
+				mu.Lock()
 				for i := range *owners {
 					mappedPostOwners[(*owners)[i].ID.String()] = &(*owners)[i]
 				}
+				mu.Unlock()
 			}
 			return nil
 		})
@@ -256,9 +266,13 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 			activeStatus := model.StatusActive
 			for _, rid := range groupRoomIDs {
 				rms, _ := r.chatRoomUserRepo.GetMembersByRoomID(rid, &activeStatus)
-				roomMembersMap[rid] = rms
-				for _, m := range rms {
-					allParticipantIDs = append(allParticipantIDs, m.UserID)
+				if len(rms) > 0 {
+					mu.Lock()
+					roomMembersMap[rid] = rms
+					for _, m := range rms {
+						allParticipantIDs = append(allParticipantIDs, m.UserID)
+					}
+					mu.Unlock()
 				}
 			}
 			return nil
@@ -272,18 +286,29 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 			if notiCur != nil {
 				var notis []model.Notification
 				if notiCur.All(egCtx, &notis) == nil {
-					notiIDs := make([]bson.ObjectID, 0)
+					notiIDs := make([]bson.ObjectID, 0, len(notis))
+					localNotis := make(map[string]model.Notification)
 					for _, n := range notis {
-						mappedNotifications[n.PostID.Hex()] = n
+						localNotis[n.PostID.Hex()] = n
 						notiIDs = append(notiIDs, n.ID)
 					}
+
+					mu.Lock()
+					for k, v := range localNotis {
+						mappedNotifications[k] = v
+					}
+					mu.Unlock()
+
 					if len(notiIDs) > 0 {
 						unCur, _ := r.db.Collection("user_notifications").Find(egCtx, bson.M{"notification_id": bson.M{"$in": notiIDs}, "user_id": userID})
 						if unCur != nil {
 							var uns []model.UserNotification
-							_ = unCur.All(egCtx, &uns)
-							for _, un := range uns {
-								mappedUserNotis[un.NotificationID.Hex()] = un
+							if unCur.All(egCtx, &uns) == nil {
+								mu.Lock()
+								for _, un := range uns {
+									mappedUserNotis[un.NotificationID.Hex()] = un
+								}
+								mu.Unlock()
 							}
 						}
 					}
@@ -293,39 +318,74 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 		})
 
 		eg.Go(func() error {
+			localIsLiked := make(map[string]bool)
 			for _, pid := range postIDs {
 				liked := false
 				_ = post.PostCacheService().GetCachedIsLikedPost(egCtx, pid.Hex(), userID, &liked)
-				mappedIsLiked[pid.Hex()] = liked
+				localIsLiked[pid.Hex()] = liked
 			}
+			mu.Lock()
+			for k, v := range localIsLiked {
+				mappedIsLiked[k] = v
+			}
+			mu.Unlock()
 			return nil
 		})
 
 		eg.Go(func() error {
+			localTotalComments := make(map[bson.ObjectID]int64)
 			for _, pid := range postIDs {
-				mappedTotalComments[pid], _ = r.postRepo.GetPostTotalComments(egCtx, pid)
+				localTotalComments[pid], _ = r.postRepo.GetPostTotalComments(egCtx, pid)
 			}
+			mu.Lock()
+			for k, v := range localTotalComments {
+				mappedTotalComments[k] = v
+			}
+			mu.Unlock()
 			return nil
 		})
 	}
 
 	_ = eg.Wait()
 
+	// Merge direct participants
+	allParticipantIDs = append(allParticipantIDs, directParticipantIDs...)
+
 	// 3. Final Batch Fetch for all needed Users (from chat participants)
-	if len(allParticipantIDs) > 0 {
-		pUsers, _ := user.UserService().ListUserByIds(ctx, allParticipantIDs, apiKey)
+	// 3. Final Batch Fetch for all needed Users (from chat participants)
+	var realUserIDs []string
+	for _, id := range allParticipantIDs {
+		if _, err := uuid.Parse(id); err == nil {
+			realUserIDs = append(realUserIDs, id)
+		}
+	}
+
+	if len(realUserIDs) > 0 {
+		global.Logger.Info("list user by ids", zap.Any("user_ids", realUserIDs))
+		pUsers, err := user.UserService().ListUserByIds(ctx, realUserIDs, apiKey)
+		global.Logger.Info("list user by ids result", zap.Any("users", pUsers))
+		if err != nil {
+			global.Logger.Error("failed to list user by ids", zap.Error(err))
+			return nil, err
+		}
 		if pUsers != nil {
 			for i := range *pUsers {
 				u := (*pUsers)[i]
-				mappedChatMembers[u.ID.String()] = &vo.RoleDto{
+				roleDto := &vo.RoleDto{
 					ID:   u.ID,
 					Name: u.FirstName + " " + u.LastName,
 					Slug: u.ID.String(),
 					Logo: u.Avatar,
 				}
+				mappedChatMembers[u.ID.String()] = roleDto
+				if u.ExternalID != nil && *u.ExternalID != "" {
+					mappedChatMembers[*u.ExternalID] = roleDto
+				}
 			}
 		}
 	}
+
+	global.Logger.Info("list user by ids", zap.Any("user_ids", mappedChatMembers))
 
 	// 4. Decoration
 	for i := range items {
@@ -348,15 +408,26 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 		} else {
 			if it.RoomType == model.RoomTypeGroup {
 				if rms, ok := roomMembersMap[it.ID]; ok {
+					// Reset participants slice to avoid duplication from raw data
 					it.Participants = make([]string, 0, len(rms))
 					it.Members = make([]*vo.RoleDto, 0, len(rms))
+
+					seen := make(map[string]bool)
 					for _, m := range rms {
-						it.Participants = append(it.Participants, m.UserID)
+						if !seen[m.UserID] {
+							it.Participants = append(it.Participants, m.UserID)
+							seen[m.UserID] = true
+
+							if userInfo, ok := mappedChatMembers[m.UserID]; ok {
+								it.Members = append(it.Members, userInfo)
+							} else {
+								// Try matching UUID if string case differs or just log
+								global.Logger.Info("member not found in mapped users", zap.String("userID", m.UserID))
+							}
+						}
+
 						if m.UserID == userID {
 							it.UserRole = m.Role
-						}
-						if userInfo, ok := mappedChatMembers[m.UserID]; ok {
-							it.Members = append(it.Members, userInfo)
 						}
 					}
 				}
