@@ -17585,6 +17585,12 @@ const docTemplate = `{
                 "duration": {
                     "type": "integer"
                 },
+                "playlist_id": {
+                    "type": "string"
+                },
+                "playlist_name": {
+                    "type": "string"
+                },
                 "title": {
                     "type": "string"
                 },
