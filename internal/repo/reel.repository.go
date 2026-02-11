@@ -9,6 +9,7 @@ import (
 	redisService "ecom/internal/service/redis"
 	"ecom/internal/service/reels"
 	"ecom/internal/service/user"
+	"ecom/internal/service/user/dtos"
 	"ecom/internal/vo"
 	"encoding/base64"
 	"encoding/json"
@@ -1128,13 +1129,16 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 	}
 
 	var (
-		cursorInfo *ReelCursorInfo
-		totalCount int64
-		wg         sync.WaitGroup
-		err        error
-		listReels  []model.ReelBaseInfo
-		reelIDs    []string
-		reelsStats []model.ReelBaseStats
+		cursorInfo      *ReelCursorInfo
+		totalCount      int64
+		wg              sync.WaitGroup
+		err             error
+		listReels       []model.ReelBaseInfo
+		reelIDs         []string
+		reelsStats      []model.ReelBaseStats
+		internalUserIDs []string
+		externalUserIDs []string
+		internalUsers   []dtos.UserBaseInfo
 	)
 	if params.Cursor != nil && *params.Cursor != "" {
 		data, err := base64.URLEncoding.DecodeString(*params.Cursor)
@@ -1210,10 +1214,28 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 			}
 			reelResponses[idx] = response
 			reelIDs = append(reelIDs, response.ID)
+			if reelInfo.IsInternalOwner != nil && *reelInfo.IsInternalOwner {
+				internalUserIDs = append(internalUserIDs, reelInfo.OwnerID)
+			} else {
+				externalUserIDs = append(externalUserIDs, reelInfo.OwnerID)
+			}
 		}(idx, reelInfo)
 		global.Logger.Info("GetReelStatsFromDB", zap.Any("time", time.Since(start)))
 	}
 	wg.Wait()
+
+	g3, _ := errgroup.WithContext(ctx)
+	g3.Go(func() error {
+		reelsStats, err = reel.StatsReelsByIDs(ctx, reelIDs, &bson.M{})
+		return err
+	})
+	g3.Go(func() error {
+		internalUsers, _, err = reel.userRepo.ListUserByIDs(ctx, internalUserIDs)
+		return err
+	})
+	if err = g3.Wait(); err != nil {
+		return nil, err
+	}
 
 	if len(reelIDs) > 0 {
 		reelsStats, err = reel.StatsReelsByIDs(ctx, reelIDs, &bson.M{})
@@ -1233,6 +1255,24 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 					reelInfo.TotalComments = reelStats.TotalComments
 					reelInfo.Dislikes = reelStats.Dislikes
 					reelInfo.Views = reelStats.Views
+				}
+			}
+		}
+
+		if len(internalUsers) > 0 {
+			mappedInternalUsers := make(map[string]*model.AuthorBaseInfoDto)
+			for _, internalOwner := range internalUsers {
+				mappedInternalUsers[internalOwner.ID] = &model.AuthorBaseInfoDto{
+					ID:        uuid.MustParse(internalOwner.ID),
+					Email:     internalOwner.Email,
+					FirstName: internalOwner.FirstName,
+					LastName:  internalOwner.LastName,
+					Avatar:    internalOwner.Avatar,
+				}
+			}
+			for _, reelInfo := range reelResponses {
+				if _, ok := mappedInternalUsers[reelInfo.OwnerID]; ok {
+					reelInfo.Owner = mappedInternalUsers[reelInfo.OwnerID]
 				}
 			}
 		}
