@@ -10,12 +10,12 @@ import (
 	"ecom/internal/vo"
 	"ecom/pkg/pagination"
 	"fmt"
-	"sync"
 
 	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"golang.org/x/sync/errgroup"
 )
 
 type IActivityRepository interface {
@@ -41,15 +41,12 @@ const (
 func (r *activityRepository) ListActivities(ctx context.Context, cursor string, limit int, userID string, apiKey string, email string) (*vo.ActivitiesResponse, error) {
 	var (
 		allMembers        *[]vo.RoleDto
-		wg                sync.WaitGroup
 		postDocs          []model.Post
 		chatDocs          []vo.ChatRoomResponse
 		err               error
 		mappedChatMembers = make(map[string]*vo.RoleDto)
-		mappedPostOwners  = make(map[string]*vo.UserDto)
 		rawDocs           []model.ChatRoom
 		roomChatData      []vo.GetRoomsChatByUserRes
-		totalComments     int64
 	)
 
 	limit = pagination.GetDefaultLimit(limit, 20, 50)
@@ -99,299 +96,285 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 
 	opts := options.Find().SetSort(bson.D{{"updated_at", -1}, {"_id", -1}}).SetLimit(int64(limit + 1))
 
-	wg.Add(4)
-	go func() {
-		defer wg.Done()
-		allMembers, err = user.UserService().GetAllRolesIsContact(ctx, apiKey, email)
-		if err != nil {
-			return
+	// Parallelize initial data fetching
+	g, gCtx := errgroup.WithContext(ctx)
+
+	// Fetch Contacts if apiKey/email present
+	g.Go(func() error {
+		if apiKey != "" && email != "" {
+			am, e := user.UserService().GetAllRolesIsContact(gCtx, apiKey, email)
+			if e != nil {
+				return e
+			}
+			allMembers = am
 		}
-	}()
-	go func() {
-		defer wg.Done()
-		postFilter = bson.M{"$and": append([]bson.M{}, postFilter, bson.M{"type": bson.M{"$ne": model.PostReelType}})}
-		postCur, err := r.db.Collection(activityPostCollection).Find(ctx, postFilter, opts)
-		if err != nil {
-			return
+		return nil
+	})
+
+	// Fetch Posts
+	g.Go(func() error {
+		pf := bson.M{"$and": append([]bson.M{}, postFilter, bson.M{"type": bson.M{"$ne": model.PostReelType}})}
+		postCur, e := r.db.Collection(activityPostCollection).Find(gCtx, pf, opts)
+		if e != nil {
+			return e
 		}
-		defer postCur.Close(ctx)
-		if err := postCur.All(ctx, &postDocs); err != nil {
-			return
+		defer postCur.Close(gCtx)
+		return postCur.All(gCtx, &postDocs)
+	})
+
+	// Fetch Chat Rooms
+	g.Go(func() error {
+		chatCur, e := r.db.Collection(activityChatRoomCollection).Find(gCtx, chatFilter, opts)
+		if e != nil {
+			return e
 		}
-	}()
-	go func() {
-		defer wg.Done()
-		chatCur, err := r.db.Collection(activityChatRoomCollection).Find(ctx, chatFilter, opts)
-		if err != nil {
-			return
-		}
-		defer chatCur.Close(ctx)
-		if err := chatCur.All(ctx, &rawDocs); err != nil {
-			return
-		}
-	}()
-	go func() {
-		defer wg.Done()
-		roomChatData, _ = chat2.ChatInfo().GetRoomsChatByUser(ctx, vo.GetRoomsChatByUserReq{
+		defer chatCur.Close(gCtx)
+		return chatCur.All(gCtx, &rawDocs)
+	})
+
+	// Fetch Unread Room Data
+	g.Go(func() error {
+		rd, _ := chat2.ChatInfo().GetRoomsChatByUser(gCtx, vo.GetRoomsChatByUserReq{
 			UserID:     userID,
 			OnlyUnread: true,
 			ApiKey:     apiKey,
 		})
-	}()
-	wg.Wait()
+		roomChatData = rd
+		return nil
+	})
 
-	if err != nil {
-		return nil, err
+	if err := g.Wait(); err != nil {
+		return nil, fmt.Errorf("initial fetch failed: %w", err)
 	}
 
+	// Process initial data
 	if allMembers != nil {
 		for _, member := range *allMembers {
-			if _, ok := mappedChatMembers[member.ID.String()]; ok {
-				continue
-			}
 			if member.ID != uuid.Nil {
 				mappedChatMembers[member.Slug] = &member
 			}
 		}
 	}
 
-	if len(rawDocs) > 0 {
-		mappedRoomChat := make(map[string]vo.GetRoomsChatByUserRes)
-		for _, roomChat := range roomChatData {
-			mappedRoomChat[roomChat.ID] = roomChat
-		}
-		for _, raw := range rawDocs {
-			// Build chat doc from raw model data (not from mappedRoomChat which only has unread rooms)
-			chatDoc := vo.ChatRoomResponse{
-				ID:                raw.ID,
-				Name:              raw.Name,
-				Logo:              raw.Logo,
-				Participants:      raw.Participants,
-				CreatedAt:         raw.CreatedAt,
-				UpdatedAt:         raw.UpdatedAt,
-				RoomType:          raw.RoomType,
-				JoinMode:          raw.JoinMode,
-				MessagePermission: raw.MessagePermission,
-				OwnerID:           raw.OwnerID,
-				InviteLink:        raw.InviteLink,
-			}
-			// Enrich with unread count and last message if available
-			if rc, ok := mappedRoomChat[raw.ID]; ok {
-				chatDoc.MessageNewCount = rc.MessageNewCount
-				chatDoc.LastMessage = rc.LastMessage
-				if rc.LastMessage != nil {
-					chatDoc.Description = rc.LastMessage.Content
-				}
-			}
-			chatDocs = append(chatDocs, chatDoc)
-		}
+	mappedRoomChat := make(map[string]vo.GetRoomsChatByUserRes)
+	for _, rc := range roomChatData {
+		mappedRoomChat[rc.ID] = rc
 	}
 
-	items := make([]vo.ActivityItem, 0, len(postDocs)+len(chatDocs))
+	for _, raw := range rawDocs {
+		chatDoc := vo.ChatRoomResponse{
+			ID: raw.ID, Name: raw.Name, Logo: raw.Logo, Participants: raw.Participants,
+			CreatedAt: raw.CreatedAt, UpdatedAt: raw.UpdatedAt, RoomType: raw.RoomType,
+			JoinMode: raw.JoinMode, MessagePermission: raw.MessagePermission,
+			OwnerID: raw.OwnerID, InviteLink: raw.InviteLink,
+		}
+		if rc, ok := mappedRoomChat[raw.ID]; ok {
+			chatDoc.MessageNewCount = rc.MessageNewCount
+			chatDoc.LastMessage = rc.LastMessage
+			if rc.LastMessage != nil {
+				chatDoc.Description = rc.LastMessage.Content
+			}
+		}
+		chatDocs = append(chatDocs, chatDoc)
+	}
+
+	// Merge and limit
+	items := make([]vo.ActivityItem, 0, limit)
 	pi, ci := 0, 0
-	for pi < len(postDocs) || ci < len(chatDocs) {
+	postIDs := make([]bson.ObjectID, 0)
+	ownerIDs := make([]string, 0)
+	groupRoomIDs := make([]string, 0)
+
+	for (pi < len(postDocs) || ci < len(chatDocs)) && len(items) < limit {
 		pickPost := false
 		if ci >= len(chatDocs) {
 			pickPost = true
 		} else if pi < len(postDocs) {
-			p := postDocs[pi]
-			c := chatDocs[ci]
-			pID := p.ID.Hex()
-			cID := c.ID
-			if p.UpdatedAt.After(c.UpdatedAt) || (p.UpdatedAt.Equal(c.UpdatedAt) && pID > cID) {
+			p, c := postDocs[pi], chatDocs[ci]
+			if p.UpdatedAt.After(c.UpdatedAt) || (p.UpdatedAt.Equal(c.UpdatedAt) && p.ID.Hex() > c.ID) {
 				pickPost = true
 			}
 		}
 
-		if pickPost && pi < len(postDocs) {
+		if pickPost {
 			p := postDocs[pi]
-			p.Description = p.Content
-			var (
-				userNotification model.UserNotification
-				notification     model.Notification
-				owner            *vo.UserDto
-			)
-
-			item := vo.ActivityItem{
-				Owner:          &model.AuthorBaseInfoDto{},
-				Category:       vo.ActivityTypePost,
-				ID:             p.ID.Hex(),
-				UpdatedAt:      p.UpdatedAt,
-				Content:        p.Content,
-				Description:    p.Content,
-				Title:          p.Title,
-				Type:           p.Type,
-				Info:           p.Info,
-				Value:          p.Value,
-				OwnerID:        p.OwnerID,
-				Media:          p.Media,
-				Sound:          p.Sound,
-				Likes:          p.Likes,
-				Tags:           p.Tags,
-				Status:         p.Status,
-				NotificationID: "",
-				//Participants:   p.Participants,
-				IsAllowComment: p.IsAllowComment,
-				CreatedAt:      p.CreatedAt,
-			}
-
-			liked := false
-			itemID, _ := bson.ObjectIDFromHex(item.ID)
-
-			wg.Add(4)
-			go func() {
-				defer wg.Done()
-				if _, ok := mappedPostOwners[item.OwnerID]; ok {
-					owner = mappedPostOwners[item.OwnerID]
-				} else {
-					owner, err = user.UserService().GetUserByID(ctx, item.OwnerID, apiKey)
-					if err == nil {
-						mappedPostOwners[item.OwnerID] = owner
-					}
-				}
-
-				if owner != nil {
-					item.Owner = &model.AuthorBaseInfoDto{
-						ID:        owner.ID,
-						Email:     owner.Email,
-						FirstName: owner.FirstName,
-						LastName:  owner.LastName,
-						Avatar:    owner.Avatar,
-					}
-				}
-			}()
-			go func() {
-				defer wg.Done()
-				err = post.PostCacheService().GetCachedIsLikedPost(ctx, item.ID, userID, &liked)
-				if err != nil {
-					return
-				}
-			}()
-			go func() {
-				defer wg.Done()
-				_ = r.db.Collection("notifications").FindOne(ctx, bson.M{"post_id": p.ID}).Decode(&notification)
-			}()
-			go func() {
-				defer wg.Done()
-				totalComments, _ = r.postRepo.GetPostTotalComments(ctx, itemID)
-			}()
-			wg.Wait()
-
-			_ = r.db.Collection("user_notifications").FindOne(ctx, bson.M{"notification_id": notification.ID, "user_id": userID}).Decode(&userNotification)
-
-			fmt.Println(userNotification)
-
-			if !userNotification.NotificationID.IsZero() {
-				item.IsRead = userNotification.Status == model.NotificationStatusRead
-				item.NotificationID = userNotification.NotificationID.Hex()
-			}
-
-			item.TotalComments = int(totalComments)
-			item.Liked = liked
-			items = append(items, item)
-			pi++
-		} else if ci < len(chatDocs) {
-			c := chatDocs[ci]
-			media := make([]model.Media, 0)
-			media = append(media, model.Media{
-				Type: "image",
-				URL:  c.Logo,
+			items = append(items, vo.ActivityItem{
+				Category: vo.ActivityTypePost, ID: p.ID.Hex(), UpdatedAt: p.UpdatedAt, CreatedAt: p.CreatedAt,
+				Content: p.Content, Description: p.Content, Title: p.Title, Type: p.Type, Info: p.Info,
+				Value: p.Value, OwnerID: p.OwnerID, Media: p.Media, Sound: p.Sound, Likes: p.Likes,
+				Tags: p.Tags, Status: p.Status, IsAllowComment: p.IsAllowComment,
 			})
-			members := make([]*vo.RoleDto, 0)
-
-			// Fetch participants from chat_room_users collection for group rooms
-			var participantIDs []string
-			var userRole int
+			postIDs = append(postIDs, p.ID)
+			ownerIDs = append(ownerIDs, p.OwnerID)
+			pi++
+		} else {
+			c := chatDocs[ci]
+			items = append(items, vo.ActivityItem{
+				Category: vo.ActivityTypeChat, ID: c.ID, UpdatedAt: c.UpdatedAt, Name: c.Name,
+				Media: []model.Media{{Type: "image", URL: c.Logo}}, Participants: c.Participants,
+				CreatedAt: c.CreatedAt, MessageNewCount: c.MessageNewCount, LastMessage: c.LastMessage,
+				Description: c.Description, RoomType: c.RoomType, JoinMode: c.JoinMode,
+				MessagePermission: c.MessagePermission, RoomOwnerID: c.OwnerID, InviteLink: c.InviteLink,
+			})
 			if c.RoomType == model.RoomTypeGroup {
-				// Get active members from chat_room_users
-				activeStatus := model.StatusActive
-				roomMembers, fetchErr := r.chatRoomUserRepo.GetMembersByRoomID(c.ID, &activeStatus)
-				if fetchErr == nil && len(roomMembers) > 0 {
-					for _, member := range roomMembers {
-						participantIDs = append(participantIDs, member.UserID)
-						// Get the current user's role
-						if member.UserID == userID {
-							userRole = member.Role
-						}
-						// Fetch user info directly by user ID
-						userInfo, userErr := user.UserService().GetUserByID(ctx, member.UserID, apiKey)
-						if userErr == nil && userInfo != nil {
-							members = append(members, &vo.RoleDto{
-								ID:   userInfo.ID,
-								Name: userInfo.FirstName + " " + userInfo.LastName,
-								Slug: member.UserID,
-								Logo: userInfo.Avatar,
-							})
+				groupRoomIDs = append(groupRoomIDs, c.ID)
+			}
+			ci++
+		}
+	}
+
+	// 2. Parallel Batch Fetching for Enrichment
+	var (
+		mappedPostOwners    = make(map[string]*vo.UserDto)
+		mappedNotifications = make(map[string]model.Notification)
+		mappedUserNotis     = make(map[string]model.UserNotification)
+		mappedTotalComments = make(map[bson.ObjectID]int64)
+		mappedIsLiked       = make(map[string]bool)
+
+		roomMembersMap    = make(map[string][]*model.ChatRoomUser)
+		allParticipantIDs = make([]string, 0)
+	)
+
+	eg, egCtx := errgroup.WithContext(ctx)
+
+	// Fetch Post Owners
+	if len(ownerIDs) > 0 {
+		eg.Go(func() error {
+			owners, _ := user.UserService().ListUserByIds(egCtx, ownerIDs, apiKey)
+			if owners != nil {
+				for i := range *owners {
+					mappedPostOwners[(*owners)[i].ID.String()] = &(*owners)[i]
+				}
+			}
+			return nil
+		})
+	}
+
+	// Fetch Group Members in Batch
+	if len(groupRoomIDs) > 0 {
+		eg.Go(func() error {
+			activeStatus := model.StatusActive
+			for _, rid := range groupRoomIDs {
+				rms, _ := r.chatRoomUserRepo.GetMembersByRoomID(rid, &activeStatus)
+				roomMembersMap[rid] = rms
+				for _, m := range rms {
+					allParticipantIDs = append(allParticipantIDs, m.UserID)
+				}
+			}
+			return nil
+		})
+	}
+
+	// Fetch Post Metadata (Noti, Likes, Comments)
+	if len(postIDs) > 0 {
+		eg.Go(func() error {
+			notiCur, _ := r.db.Collection("notifications").Find(egCtx, bson.M{"post_id": bson.M{"$in": postIDs}})
+			if notiCur != nil {
+				var notis []model.Notification
+				if notiCur.All(egCtx, &notis) == nil {
+					notiIDs := make([]bson.ObjectID, 0)
+					for _, n := range notis {
+						mappedNotifications[n.PostID.Hex()] = n
+						notiIDs = append(notiIDs, n.ID)
+					}
+					if len(notiIDs) > 0 {
+						unCur, _ := r.db.Collection("user_notifications").Find(egCtx, bson.M{"notification_id": bson.M{"$in": notiIDs}, "user_id": userID})
+						if unCur != nil {
+							var uns []model.UserNotification
+							_ = unCur.All(egCtx, &uns)
+							for _, un := range uns {
+								mappedUserNotis[un.NotificationID.Hex()] = un
+							}
 						}
 					}
-				} else {
-					// FALLBACK: Legacy group rooms without chat_room_users records
-					// Use embedded participants and determine role from OwnerID
-					participantIDs = c.Participants
-					if c.OwnerID == userID {
-						userRole = model.RoleOwner
-					}
-					// Fetch user info for each participant
-					for _, memberID := range c.Participants {
-						userInfo, userErr := user.UserService().GetUserByID(ctx, memberID, apiKey)
-						if userErr == nil && userInfo != nil {
-							members = append(members, &vo.RoleDto{
-								ID:   userInfo.ID,
-								Name: userInfo.FirstName + " " + userInfo.LastName,
-								Slug: memberID,
-								Logo: userInfo.Avatar,
-							})
+				}
+			}
+			return nil
+		})
+
+		eg.Go(func() error {
+			for _, pid := range postIDs {
+				liked := false
+				_ = post.PostCacheService().GetCachedIsLikedPost(egCtx, pid.Hex(), userID, &liked)
+				mappedIsLiked[pid.Hex()] = liked
+			}
+			return nil
+		})
+
+		eg.Go(func() error {
+			for _, pid := range postIDs {
+				mappedTotalComments[pid], _ = r.postRepo.GetPostTotalComments(egCtx, pid)
+			}
+			return nil
+		})
+	}
+
+	_ = eg.Wait()
+
+	// 3. Final Batch Fetch for all needed Users (from chat participants)
+	if len(allParticipantIDs) > 0 {
+		pUsers, _ := user.UserService().ListUserByIds(ctx, allParticipantIDs, apiKey)
+		if pUsers != nil {
+			for i := range *pUsers {
+				u := (*pUsers)[i]
+				mappedChatMembers[u.ID.String()] = &vo.RoleDto{
+					ID:   u.ID,
+					Name: u.FirstName + " " + u.LastName,
+					Slug: u.ID.String(),
+					Logo: u.Avatar,
+				}
+			}
+		}
+	}
+
+	// 4. Decoration
+	for i := range items {
+		it := &items[i]
+		if it.Category == vo.ActivityTypePost {
+			if owner, ok := mappedPostOwners[it.OwnerID]; ok {
+				it.Owner = &model.AuthorBaseInfoDto{
+					ID: owner.ID, Email: owner.Email, FirstName: owner.FirstName, LastName: owner.LastName, Avatar: owner.Avatar,
+				}
+			}
+			if noti, ok := mappedNotifications[it.ID]; ok {
+				if un, unOk := mappedUserNotis[noti.ID.Hex()]; unOk {
+					it.IsRead = un.Status == model.NotificationStatusRead
+					it.NotificationID = un.NotificationID.Hex()
+				}
+			}
+			it.Liked = mappedIsLiked[it.ID]
+			pObjID, _ := bson.ObjectIDFromHex(it.ID)
+			it.TotalComments = int(mappedTotalComments[pObjID])
+		} else {
+			if it.RoomType == model.RoomTypeGroup {
+				if rms, ok := roomMembersMap[it.ID]; ok {
+					it.Participants = make([]string, 0, len(rms))
+					it.Members = make([]*vo.RoleDto, 0, len(rms))
+					for _, m := range rms {
+						it.Participants = append(it.Participants, m.UserID)
+						if m.UserID == userID {
+							it.UserRole = m.Role
+						}
+						if userInfo, ok := mappedChatMembers[m.UserID]; ok {
+							it.Members = append(it.Members, userInfo)
 						}
 					}
 				}
 			} else {
-				// For direct rooms, use embedded participants
-				participantIDs = c.Participants
-				for _, member := range c.Participants {
-					if _, ok := mappedChatMembers[member]; ok {
-						members = append(members, mappedChatMembers[member])
+				for _, pID := range it.Participants {
+					if m, ok := mappedChatMembers[pID]; ok {
+						it.Members = append(it.Members, m)
 					}
 				}
 			}
-
-			items = append(items, vo.ActivityItem{
-				Category:        vo.ActivityTypeChat,
-				ID:              c.ID,
-				UpdatedAt:       c.UpdatedAt,
-				Name:            c.Name,
-				Media:           media,
-				Participants:    participantIDs,
-				CreatedAt:       c.CreatedAt,
-				MessageNewCount: c.MessageNewCount,
-				LastMessage:     c.LastMessage,
-				Description:     c.Description,
-				Members:         members,
-				// Group room specific fields
-				RoomType:          c.RoomType,
-				JoinMode:          c.JoinMode,
-				MessagePermission: c.MessagePermission,
-				RoomOwnerID:       c.OwnerID,
-				UserRole:          userRole,
-				InviteLink:        c.InviteLink,
-			})
-			ci++
-		}
-
-		if len(items) > limit+5 {
-			break
 		}
 	}
 
-	hasNext := len(items) > limit
-	if hasNext {
-		items = items[:limit]
-	}
-
+	hasNext := (pi < len(postDocs) || ci < len(chatDocs))
 	var nextCursor string
-	if hasNext && len(items) > 0 {
+	if len(items) > 0 {
 		last := items[len(items)-1]
-		next, _ := pagination.EncodeCursorForActivities(pagination.CursorInfoForActivities{ID: last.ID, CreatedAt: last.UpdatedAt})
-		nextCursor = next
+		nextCursor, _ = pagination.EncodeCursorForActivities(pagination.CursorInfoForActivities{ID: last.ID, CreatedAt: last.UpdatedAt})
 	}
 
 	return &vo.ActivitiesResponse{Items: items, HasNext: hasNext, NextCursor: nextCursor}, nil
