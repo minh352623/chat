@@ -4,7 +4,6 @@ import (
 	"context"
 	"ecom/internal/model"
 	chat2 "ecom/internal/service/chat"
-	_ "ecom/internal/service/notification"
 	"ecom/internal/service/post"
 	"ecom/internal/service/user"
 	"ecom/internal/vo"
@@ -14,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"golang.org/x/sync/errgroup"
 )
@@ -381,156 +381,138 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 }
 
 func (r *activityRepository) GetActivityById(ctx context.Context, id string, userID string, apiKey string) (*vo.ActivityItem, error) {
-	// Try fetch as post first
 	postID, err := bson.ObjectIDFromHex(id)
-	media := make([]model.Media, 0)
 	if err != nil {
-		// If not a post, try chat room by string id
-		var chat model.ChatRoom
-		err = r.db.Collection(activityChatRoomCollection).FindOne(ctx, bson.M{"_id": id}).Decode(&chat)
-		if err == nil {
-			// Enrich chat room with user-specific data
-			roomChatData, _ := chat2.ChatInfo().GetRoomsChatByUser(ctx, vo.GetRoomsChatByUserReq{UserID: userID, OnlyUnread: false})
-			mapped := make(map[string]vo.GetRoomsChatByUserRes)
-			for _, rc := range roomChatData {
-				mapped[rc.ID] = rc
-			}
+		// Not a valid ObjectID, try as a chat room string ID
+		return r.getChatActivityById(ctx, id, userID, apiKey)
+	}
+	return r.getPostActivityById(ctx, postID, userID, apiKey)
+}
 
-			media = append(media, model.Media{
-				Type: "image",
-				URL:  chat.Logo,
-			})
+// getChatActivityById fetches a single chat room activity with batch-optimized member loading.
+func (r *activityRepository) getChatActivityById(ctx context.Context, id string, userID string, apiKey string) (*vo.ActivityItem, error) {
+	var chat model.ChatRoom
+	if err := r.db.Collection(activityChatRoomCollection).FindOne(ctx, bson.M{"_id": id}).Decode(&chat); err != nil {
+		return nil, fmt.Errorf("activity not found")
+	}
 
-			members := make([]*vo.RoleDto, 0)
-			var participantIDs []string
-			var userRole int
+	// Fetch unread data in parallel
+	roomChatData, _ := chat2.ChatInfo().GetRoomsChatByUser(ctx, vo.GetRoomsChatByUserReq{UserID: userID, OnlyUnread: false, ApiKey: apiKey})
+	mappedRC := make(map[string]vo.GetRoomsChatByUserRes)
+	for _, rc := range roomChatData {
+		mappedRC[rc.ID] = rc
+	}
 
-			// Fetch participants from chat_room_users for group rooms
-			if chat.RoomType == model.RoomTypeGroup {
-				activeStatus := model.StatusActive
-				roomMembers, memberErr := r.chatRoomUserRepo.GetMembersByRoomID(chat.ID, &activeStatus)
-				if memberErr == nil && len(roomMembers) > 0 {
-					for _, member := range roomMembers {
-						participantIDs = append(participantIDs, member.UserID)
-						// Get the current user's role
-						if member.UserID == userID {
-							userRole = member.Role
-						}
-						// Fetch user info directly by user ID
-						userInfo, userErr := user.UserService().GetUserByID(ctx, member.UserID, apiKey)
-						if userErr == nil && userInfo != nil {
-							members = append(members, &vo.RoleDto{
-								ID:   userInfo.ID,
-								Name: userInfo.FirstName + " " + userInfo.LastName,
-								Slug: member.UserID,
-								Logo: userInfo.Avatar,
-							})
-						}
-					}
-				} else {
-					// FALLBACK: Legacy group rooms without chat_room_users records
-					participantIDs = chat.Participants
-					if chat.OwnerID == userID {
-						userRole = model.RoleOwner
-					}
-					for _, memberID := range chat.Participants {
-						userInfo, userErr := user.UserService().GetUserByID(ctx, memberID, apiKey)
-						if userErr == nil && userInfo != nil {
-							members = append(members, &vo.RoleDto{
-								ID:   userInfo.ID,
-								Name: userInfo.FirstName + " " + userInfo.LastName,
-								Slug: memberID,
-								Logo: userInfo.Avatar,
-							})
-						}
-					}
+	members := make([]*vo.RoleDto, 0)
+	var participantIDs []string
+	var userRole int
+
+	if chat.RoomType == model.RoomTypeGroup {
+		activeStatus := model.StatusActive
+		roomMembers, memberErr := r.chatRoomUserRepo.GetMembersByRoomID(chat.ID, &activeStatus)
+		if memberErr == nil && len(roomMembers) > 0 {
+			// Collect all member IDs for batch fetch
+			memberIDs := make([]string, 0, len(roomMembers))
+			for _, m := range roomMembers {
+				participantIDs = append(participantIDs, m.UserID)
+				memberIDs = append(memberIDs, m.UserID)
+				if m.UserID == userID {
+					userRole = m.Role
 				}
-			} else {
-				// For direct rooms, use embedded participants
-				participantIDs = chat.Participants
-				for _, member := range chat.Participants {
-					exists, userErr := user.UserService().GetRoleBySlug(ctx, member, apiKey)
-					if userErr == nil {
-						members = append(members, exists)
+			}
+			// Batch fetch user info
+			users, _ := user.UserService().ListUserByIds(ctx, memberIDs, apiKey)
+			if users != nil {
+				userMap := make(map[string]*vo.UserDto)
+				for i := range *users {
+					userMap[(*users)[i].ID.String()] = &(*users)[i]
+				}
+				for _, m := range roomMembers {
+					if u, ok := userMap[m.UserID]; ok {
+						members = append(members, &vo.RoleDto{
+							ID: u.ID, Name: u.FirstName + " " + u.LastName, Slug: m.UserID, Logo: u.Avatar,
+						})
 					}
 				}
 			}
-
-			resp := &vo.ActivityItem{
-				Category:     vo.ActivityTypeChat,
-				ID:           chat.ID,
-				UpdatedAt:    chat.UpdatedAt,
-				CreatedAt:    chat.CreatedAt,
-				Name:         chat.Name,
-				Participants: participantIDs,
-				Media:        media,
-				Members:      members,
-				// Group room specific fields
-				RoomType:          chat.RoomType,
-				JoinMode:          chat.JoinMode,
-				MessagePermission: chat.MessagePermission,
-				RoomOwnerID:       chat.OwnerID,
-				UserRole:          userRole,
-				InviteLink:        chat.InviteLink,
+		} else {
+			participantIDs = chat.Participants
+			if chat.OwnerID == userID {
+				userRole = model.RoleOwner
 			}
-			if rc, ok := mapped[chat.ID]; ok {
-				resp.MessageNewCount = rc.MessageNewCount
-				resp.LastMessage = rc.LastMessage
-				if rc.LastMessage != nil {
-					resp.Description = rc.LastMessage.Content
-				}
-				if rc.Logo != "" {
-					resp.Media = []model.Media{{Type: "image", URL: rc.Logo}}
+			users, _ := user.UserService().ListUserByIds(ctx, chat.Participants, apiKey)
+			if users != nil {
+				for i := range *users {
+					u := (*users)[i]
+					members = append(members, &vo.RoleDto{
+						ID: u.ID, Name: u.FirstName + " " + u.LastName, Slug: u.ID.String(), Logo: u.Avatar,
+					})
 				}
 			}
-
-			return resp, nil
+		}
+	} else {
+		participantIDs = chat.Participants
+		for _, slug := range chat.Participants {
+			if r, err := user.UserService().GetRoleBySlug(ctx, slug, apiKey); err == nil {
+				members = append(members, r)
+			}
 		}
 	}
+
+	resp := &vo.ActivityItem{
+		Category: vo.ActivityTypeChat, ID: chat.ID, UpdatedAt: chat.UpdatedAt, CreatedAt: chat.CreatedAt,
+		Name: chat.Name, Participants: participantIDs,
+		Media: []model.Media{{Type: "image", URL: chat.Logo}}, Members: members,
+		RoomType: chat.RoomType, JoinMode: chat.JoinMode, MessagePermission: chat.MessagePermission,
+		RoomOwnerID: chat.OwnerID, UserRole: userRole, InviteLink: chat.InviteLink,
+	}
+	if rc, ok := mappedRC[chat.ID]; ok {
+		resp.MessageNewCount = rc.MessageNewCount
+		resp.LastMessage = rc.LastMessage
+		if rc.LastMessage != nil {
+			resp.Description = rc.LastMessage.Content
+		}
+		if rc.Logo != "" {
+			resp.Media = []model.Media{{Type: "image", URL: rc.Logo}}
+		}
+	}
+	return resp, nil
+}
+
+// getPostActivityById fetches a single post activity with its metadata.
+func (r *activityRepository) getPostActivityById(ctx context.Context, postID bson.ObjectID, userID string, apiKey string) (*vo.ActivityItem, error) {
 	p, err := r.postRepo.GetPostByID(ctx, postID, userID, apiKey)
-	if err == nil && p != nil && p.ID != "" {
-		if p.Media != nil {
-			media = p.Media
-		}
-
-		var userNotification model.UserNotification
-		var notification model.Notification
-		_ = r.db.Collection("notifications").FindOne(ctx, bson.M{"post_id": p.ID}).Decode(&notification)
-		_ = r.db.Collection("user_notifications").FindOne(ctx, bson.M{"notification_id": notification.ID, "user_id": userID}).Decode(&userNotification)
-
-		item := &vo.ActivityItem{
-			Category:       vo.ActivityTypePost,
-			ID:             p.ID,
-			UpdatedAt:      p.UpdatedAt,
-			CreatedAt:      p.CreatedAt,
-			Content:        p.Content,
-			Description:    p.Description,
-			Title:          p.Title,
-			Type:           p.Type,
-			Info:           p.Info,
-			Value:          p.Value,
-			OwnerID:        p.OwnerID,
-			Media:          media,
-			Sound:          p.Sound,
-			Likes:          p.Likes,
-			Tags:           p.Tags,
-			Status:         p.Status,
-			IsAllowComment: p.IsAllowComment,
-		}
-		if !userNotification.NotificationID.IsZero() {
-			item.IsRead = userNotification.Status == model.NotificationStatusRead
-			item.NotificationID = userNotification.NotificationID.Hex()
-		}
-		if userID != "" {
-			liked := false
-			_ = post.PostCacheService().GetCachedIsLikedPost(ctx, item.ID, userID, &liked)
-			item.Liked = liked
-		}
-		pid, _ := bson.ObjectIDFromHex(item.ID)
-		totalComments, _ := r.postRepo.GetPostTotalComments(ctx, pid)
-		item.TotalComments = int(totalComments)
-		return item, nil
+	if err != nil || p == nil || p.ID == "" {
+		return nil, fmt.Errorf("activity not found")
 	}
 
-	return nil, fmt.Errorf("activity not found")
+	media := p.Media
+	if media == nil {
+		media = make([]model.Media, 0)
+	}
+
+	var userNotification model.UserNotification
+	var notification model.Notification
+	_ = r.db.Collection("notifications").FindOne(ctx, bson.M{"post_id": p.ID}).Decode(&notification)
+	_ = r.db.Collection("user_notifications").FindOne(ctx, bson.M{"notification_id": notification.ID, "user_id": userID}).Decode(&userNotification)
+
+	item := &vo.ActivityItem{
+		Category: vo.ActivityTypePost, ID: p.ID, UpdatedAt: p.UpdatedAt, CreatedAt: p.CreatedAt,
+		Content: p.Content, Description: p.Description, Title: p.Title, Type: p.Type, Info: p.Info,
+		Value: p.Value, OwnerID: p.OwnerID, Media: media, Sound: p.Sound, Likes: p.Likes,
+		Tags: p.Tags, Status: p.Status, IsAllowComment: p.IsAllowComment,
+	}
+	if !userNotification.NotificationID.IsZero() {
+		item.IsRead = userNotification.Status == model.NotificationStatusRead
+		item.NotificationID = userNotification.NotificationID.Hex()
+	}
+	if userID != "" {
+		liked := false
+		_ = post.PostCacheService().GetCachedIsLikedPost(ctx, item.ID, userID, &liked)
+		item.Liked = liked
+	}
+	pid, _ := bson.ObjectIDFromHex(item.ID)
+	totalComments, _ := r.postRepo.GetPostTotalComments(ctx, pid)
+	item.TotalComments = int(totalComments)
+	return item, nil
 }
