@@ -55,6 +55,12 @@ func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVide
 	// Build URL with query parameters
 	q := url.Values{}
 
+	if params.Playlist != nil && len(*params.Playlist) > 0 {
+		for _, playlistID := range *params.Playlist {
+			q.Set("playlist_id", fmt.Sprintf("%s", playlistID))
+		}
+	}
+
 	if params.IsPreviewed != nil {
 		q.Set("is_previewed", fmt.Sprintf("%t", *params.IsPreviewed))
 	}
