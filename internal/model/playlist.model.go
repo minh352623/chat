@@ -172,6 +172,7 @@ type PlaylistVideosCursorParams struct {
 }
 
 type PlaylistVideosCursorResponse struct {
+	Playlist   Playlist                `json:"playlist"`
 	Videos     []PlaylistVideoResponse `json:"videos"`
 	Total      int64                   `json:"total"`
 	HasNext    bool                    `json:"has_next"`
