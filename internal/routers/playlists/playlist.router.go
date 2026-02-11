@@ -23,9 +23,9 @@ func (pr *PlaylistRouter) InitPlaylistRouter(Router *gin.RouterGroup) {
 	dashboardPlaylistRouter := Router.Group("playlists/dashboard")
 	dashboardPlaylistRouter.Use(middlewares.JWTAuth())
 	{
-		dashboardPlaylistRouter.POST("", playlists.Playlist.CreatePlaylist)
+		dashboardPlaylistRouter.POST("", middlewares.RequirePermission("playlist.create"), playlists.Playlist.CreatePlaylist)
 		dashboardPlaylistRouter.PUT("/:id", playlists.Playlist.UpdatePlaylist)
-		dashboardPlaylistRouter.DELETE("/:id", playlists.Playlist.DeletePlaylist)
+		dashboardPlaylistRouter.DELETE("/:id", middlewares.RequirePermission("playlist.delete"), playlists.Playlist.DeletePlaylist)
 		dashboardPlaylistRouter.GET("/my", playlists.Playlist.GetMyPlaylists)
 
 		// Video management
@@ -36,11 +36,11 @@ func (pr *PlaylistRouter) InitPlaylistRouter(Router *gin.RouterGroup) {
 		dashboardPlaylistRouter.DELETE("/:id/videos/batch", playlists.Playlist.BatchRemoveVideosFromPlaylist)
 		dashboardPlaylistRouter.PUT("/:id/videos/reorder", playlists.Playlist.ReorderPlaylistVideos)
 
-		dashboardPlaylistRouter.GET("", playlists.Playlist.GetPlaylistsWithPagination)
+		dashboardPlaylistRouter.GET("", middlewares.RequirePermission("playlist.list"), playlists.Playlist.GetPlaylistsWithPagination)
 		dashboardPlaylistRouter.GET("/stats", playlists.Playlist.GetDashboardStats)
 		dashboardPlaylistRouter.GET("/:id/stats", playlists.Playlist.GetPlaylistStats)
 		dashboardPlaylistRouter.GET("/video/:playlistVideoId", playlists.Playlist.GetReelDetailByPlaylistVideoID)
-		dashboardPlaylistRouter.GET("/:id/videos/detail", playlists.Playlist.GetPlaylistVideosDetail)
+		dashboardPlaylistRouter.GET("/:id/videos/detail", middlewares.RequirePermission("playlist.list"), playlists.Playlist.GetPlaylistVideosDetail)
 
 		dashboardPlaylistRouter.POST("/:id/merge-platforms", playlists.Playlist.MergePlatforms)
 	}
