@@ -52,93 +52,117 @@ func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVide
 		params.PageSize = 50
 	}
 
-	// Build URL with query parameters
-	q := url.Values{}
+	var allVideos []model.CrawledVideo
+	total := 0
+	currentPage := params.Page
+	isAll := params.IsAll != nil && *params.IsAll
 
-	if params.Playlist != nil && len(*params.Playlist) > 0 {
-		for _, playlistID := range *params.Playlist {
-			q.Set("playlist_id", fmt.Sprintf("%s", playlistID))
+	if isAll {
+		currentPage = 1
+		params.PageSize = 100
+	}
+
+	for {
+		// Build URL with query parameters
+		q := url.Values{}
+
+		if params.Playlist != nil && len(*params.Playlist) > 0 {
+			for _, playlistID := range *params.Playlist {
+				q.Set("playlist_id", fmt.Sprintf("%s", playlistID))
+			}
 		}
-	}
 
-	if params.IsPreviewed != nil {
-		q.Set("is_previewed", fmt.Sprintf("%t", *params.IsPreviewed))
-	}
-	q.Set("limit", fmt.Sprintf("%d", params.PageSize))
-	q.Set("sort_by", params.SortBy)
-	q.Set("offset", fmt.Sprintf("%d", (params.Page-1)*params.PageSize))
-	q.Set("sort_order", params.SortOrder)
-	q.Set("approved", fmt.Sprintf("%t", false))
+		if params.IsPreviewed != nil {
+			q.Set("is_previewed", fmt.Sprintf("%t", *params.IsPreviewed))
+		}
+		q.Set("limit", fmt.Sprintf("%d", params.PageSize))
+		q.Set("sort_by", params.SortBy)
+		q.Set("offset", fmt.Sprintf("%d", (currentPage-1)*params.PageSize))
+		q.Set("sort_order", params.SortOrder)
+		q.Set("approved", fmt.Sprintf("%t", false))
 
-	if params.Search != "" {
-		q.Set("search", params.Search)
-	}
+		if params.Search != "" {
+			q.Set("search", params.Search)
+		}
 
-	requestURL := fmt.Sprintf("%s/api/videos?%s", s.baseURL, q.Encode())
+		requestURL := fmt.Sprintf("%s/api/videos?%s", s.baseURL, q.Encode())
 
-	global.Logger.Info("Fetching videos from crawler API",
-		zap.String("url", requestURL),
-		zap.Int("limit", params.Limit),
-		zap.String("sort_by", params.SortBy),
-		zap.String("sort_order", params.SortOrder),
-		zap.Int("page", params.Page),
-		zap.Int("page_size", params.PageSize),
-	)
-
-	// Create HTTP request with context
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, requestURL, nil)
-	if err != nil {
-		global.Logger.Error("Failed to create HTTP request", zap.Error(err))
-		return nil, fmt.Errorf("failed to create request: %w", err)
-	}
-
-	// Set headers
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "application/json")
-
-	// Execute request
-	resp, err := s.httpClient.Do(req)
-	if err != nil {
-		global.Logger.Error("Failed to execute HTTP request", zap.Error(err))
-		return nil, fmt.Errorf("failed to fetch videos: %w", err)
-	}
-	defer resp.Body.Close()
-
-	// Check status code
-	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		global.Logger.Error("Unexpected status code from crawler API",
-			zap.Int("status_code", resp.StatusCode),
-			zap.String("response_body", string(body)),
+		global.Logger.Info("Fetching videos from crawler API",
+			zap.String("url", requestURL),
+			zap.Int("limit", params.PageSize),
+			zap.String("sort_by", params.SortBy),
+			zap.String("sort_order", params.SortOrder),
+			zap.Int("page", currentPage),
+			zap.Int("page_size", params.PageSize),
 		)
-		return nil, fmt.Errorf("unexpected status code %d: %s", resp.StatusCode, string(body))
-	}
 
-	// Read response body
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		global.Logger.Error("Failed to read response body", zap.Error(err))
-		return nil, fmt.Errorf("failed to read response: %w", err)
-	}
+		// Create HTTP request with context
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, requestURL, nil)
+		if err != nil {
+			global.Logger.Error("Failed to create HTTP request", zap.Error(err))
+			return nil, fmt.Errorf("failed to create request: %w", err)
+		}
 
-	// Parse JSON response which matches the external API format
-	var apiResponse struct {
-		Total  int                  `json:"total"`
-		Videos []model.CrawledVideo `json:"videos"`
-	}
+		// Set headers
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "application/json")
 
-	if err := json.Unmarshal(body, &apiResponse); err != nil {
-		global.Logger.Error("Failed to parse JSON response",
-			zap.Error(err),
-			zap.String("response_body", string(body)),
-		)
-		return nil, fmt.Errorf("failed to parse response: %w", err)
+		// Execute request
+		resp, err := s.httpClient.Do(req)
+		if err != nil {
+			global.Logger.Error("Failed to execute HTTP request", zap.Error(err))
+			return nil, fmt.Errorf("failed to fetch videos: %w", err)
+		}
+
+		// Read response body
+		body, err := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if err != nil {
+			global.Logger.Error("Failed to read response body", zap.Error(err))
+			return nil, fmt.Errorf("failed to read response: %w", err)
+		}
+
+		// Check status code
+		if resp.StatusCode != http.StatusOK {
+			global.Logger.Error("Unexpected status code from crawler API",
+				zap.Int("status_code", resp.StatusCode),
+				zap.String("response_body", string(body)),
+			)
+			return nil, fmt.Errorf("unexpected status code %d: %s", resp.StatusCode, string(body))
+		}
+
+		// Parse JSON response which matches the external API format
+		var apiResponse struct {
+			Total  int                  `json:"total"`
+			Videos []model.CrawledVideo `json:"videos"`
+		}
+
+		if err := json.Unmarshal(body, &apiResponse); err != nil {
+			global.Logger.Error("Failed to parse JSON response",
+				zap.Error(err),
+				zap.String("response_body", string(body)),
+			)
+			return nil, fmt.Errorf("failed to parse response: %w", err)
+		}
+
+		allVideos = append(allVideos, apiResponse.Videos...)
+		total = apiResponse.Total
+
+		if !isAll {
+			break
+		}
+
+		if len(allVideos) >= total || len(apiResponse.Videos) == 0 {
+			break
+		}
+
+		currentPage++
 	}
 
 	// Calculate total pages
 	totalPages := 0
 	if params.PageSize > 0 {
-		totalPages = (apiResponse.Total + params.PageSize - 1) / params.PageSize
+		totalPages = (total + params.PageSize - 1) / params.PageSize
 	}
 
 	// Construct the internal response object
@@ -146,10 +170,15 @@ func (s *CrawlerService) GetVideos(ctx context.Context, params model.CrawlerVide
 		Pagination: model.Pagination{
 			Page:      params.Page,
 			PageSize:  params.PageSize,
-			Total:     apiResponse.Total,
+			Total:     total,
 			TotalPage: totalPages,
 		},
-		Videos: apiResponse.Videos,
+		Videos: allVideos,
+	}
+
+	if isAll {
+		response.Pagination.PageSize = len(allVideos)
+		response.Pagination.TotalPage = 1
 	}
 
 	global.Logger.Info("Successfully fetched videos from crawler API",

@@ -107,6 +107,7 @@ type CrawlerVideoParams struct {
 	Search      string    `form:"search" binding:"omitempty"`
 	IsPreviewed *bool     `form:"is_previewed" binding:"omitempty"`
 	Playlist    *[]string `form:"playlist" binding:"omitempty"`
+	IsAll       *bool     `form:"is_all" binding:"omitempty"`
 }
 
 // MarkVideoPreviewRequest represents request to mark video as previewed/reviewed
