@@ -5239,11 +5239,6 @@ const docTemplate = `{
         },
         "/playlists/{id}/videos/detail": {
             "get": {
-                "security": [
-                    {
-                        "bearerToken": []
-                    }
-                ],
                 "description": "Get playlist videos with cursor-based pagination for users (active, public playlists only)",
                 "produces": [
                     "application/json"

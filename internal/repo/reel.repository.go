@@ -971,27 +971,12 @@ func (r *reelRepository) GetReelStatsFromDB(ctx context.Context, reelBaseInfo mo
 	}
 
 	var (
-		reelStats             model.ReelBaseStats
 		isLike                bool
 		totalUnreadComments   int64
 		oldestUnreadCommentID int64
 	)
 
 	g, gCtx := errgroup.WithContext(ctx)
-
-	g.Go(func() error {
-		defer func() {
-			if rec := recover(); rec != nil {
-				slog.Error("recovered from panic in GetReelStatsFromDB - StatsReelByID", "err", rec)
-			}
-		}()
-		var err error
-		reelStats, err = r.StatsReelByID(gCtx, reelBaseInfo.ID, &bson.M{})
-		if err != nil {
-			return fmt.Errorf("failed to get reel stats: %w", err)
-		}
-		return nil
-	})
 
 	g.Go(func() error {
 		defer func() {
@@ -1031,10 +1016,6 @@ func (r *reelRepository) GetReelStatsFromDB(ctx context.Context, reelBaseInfo mo
 
 	reelResponse := &model.ReelResponse{
 		ReelBaseInfo:        reelBaseInfo,
-		Likes:               reelStats.Likes,
-		TotalComments:       reelStats.TotalComments,
-		Dislikes:            reelStats.Dislikes,
-		Views:               reelStats.Views,
 		Liked:               isLike,
 		TotalUnreadComments: totalUnreadComments,
 		OldestUnreadComment: &oldestUnreadCommentID,
@@ -1169,6 +1150,8 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 		wg         sync.WaitGroup
 		err        error
 		listReels  []model.ReelBaseInfo
+		reelIDs    []string
+		reelsStats []model.ReelBaseStats
 	)
 	if params.Cursor != nil && *params.Cursor != "" {
 		data, err := base64.URLEncoding.DecodeString(*params.Cursor)
@@ -1243,10 +1226,34 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 				return
 			}
 			reelResponses[idx] = response
+			reelIDs = append(reelIDs, response.ID)
 		}(idx, reelInfo)
 		global.Logger.Info("GetReelStatsFromDB", zap.Any("time", time.Since(start)))
 	}
 	wg.Wait()
+
+	if len(reelIDs) > 0 {
+		reelsStats, err = reel.StatsReelsByIDs(ctx, reelIDs, &bson.M{})
+		if err != nil {
+			return nil, err
+		}
+
+		if len(reelsStats) > 0 {
+			mappedReelsStats := make(map[string]model.ReelBaseStats)
+			for _, reelStats := range reelsStats {
+				mappedReelsStats[reelStats.ReelID] = reelStats
+			}
+			for _, reelInfo := range reelResponses {
+				if _, ok := mappedReelsStats[reelInfo.ID]; ok {
+					reelStats := mappedReelsStats[reelInfo.ID]
+					reelInfo.Likes = reelStats.Likes
+					reelInfo.TotalComments = reelStats.TotalComments
+					reelInfo.Dislikes = reelStats.Dislikes
+					reelInfo.Views = reelStats.Views
+				}
+			}
+		}
+	}
 
 	var nextCursor string
 	if hasNext && len(listReels) > 0 {

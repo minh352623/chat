@@ -819,7 +819,7 @@ func (s *playlistImplService) GetPlaylistsWithCursor(ctx context.Context, params
 	// Build response
 	playlistResponses := []model.PlaylistResponse{}
 	for _, playlist := range playlistsData {
-		response, err := s.playlistMapper.BuildPlaylistResponse(ctx, playlist, *userID, apiKey, s.userService)
+		response, err := s.playlistMapper.BuildPlaylistResponse(ctx, playlist, "", apiKey, s.userService)
 		if err != nil {
 			continue
 		}
@@ -1090,7 +1090,7 @@ func (s *playlistImplService) GetPlaylistVideosWithCursor(ctx context.Context, p
 
 	videoResponses := make([]model.PlaylistVideoResponse, 0, len(videos))
 	for _, video := range videos {
-		response, err := s.playlistMapper.BuildPlaylistVideoResponse(ctx, video, userID)
+		response, err := s.playlistMapper.BuildPlaylistVideoResponse(ctx, video, "")
 		if err != nil {
 			continue
 		}
