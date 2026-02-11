@@ -1653,6 +1653,21 @@ definitions:
       video_title:
         type: string
     type: object
+  model.PlaylistVideosCursorResponse:
+    properties:
+      has_next:
+        type: boolean
+      limit:
+        type: integer
+      next_cursor:
+        type: string
+      total:
+        type: integer
+      videos:
+        items:
+          $ref: '#/definitions/model.PlaylistVideoResponse'
+        type: array
+    type: object
   model.PlaylistVideosPaginationResponse:
     properties:
       page:
@@ -6096,7 +6111,8 @@ paths:
       - playlists
   /playlists/{id}/videos/detail:
     get:
-      description: Get playlist info with full playlist videos for dashboard
+      description: Get playlist videos with cursor-based pagination for users (active,
+        public playlists only)
       parameters:
       - description: Api key
         in: query
@@ -6108,13 +6124,22 @@ paths:
         name: id
         required: true
         type: string
+      - description: Cursor for pagination
+        in: query
+        name: cursor
+        type: string
+      - default: 20
+        description: Limit per page
+        in: query
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/model.PlaylistWithVideos'
+            $ref: '#/definitions/model.PlaylistVideosCursorResponse'
         "401":
           description: Unauthorized
           schema:
@@ -6132,7 +6157,7 @@ paths:
             type: object
       security:
       - bearerToken: []
-      summary: Get playlist videos detail
+      summary: Get playlist videos detail with cursor pagination
       tags:
       - playlists
   /playlists/dashboard:

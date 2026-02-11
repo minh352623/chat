@@ -19,14 +19,16 @@ var Playlist = new(PlaylistController)
 type PlaylistController struct{}
 
 // GetPlaylistVideosDetailForUser godoc
-// @Summary Get playlist videos detail
-// @Description Get playlist info with full playlist videos for dashboard
+// @Summary Get playlist videos detail with cursor pagination
+// @Description Get playlist videos with cursor-based pagination for users (active, public playlists only)
 // @Tags playlists
 // @Produce json
 // @Security bearerToken
 // @Param api_key query string true "Api key"
 // @Param id path string true "Playlist ID"
-// @Success 200 {object} model.PlaylistWithVideos
+// @Param cursor query string false "Cursor for pagination"
+// @Param limit query int false "Limit per page" default(20)
+// @Success 200 {object} model.PlaylistVideosCursorResponse
 // @Failure 401 {object} map[string]interface{}
 // @Failure 404 {object} map[string]interface{}
 // @Failure 500 {object} map[string]interface{}
@@ -44,8 +46,20 @@ func (c *PlaylistController) GetPlaylistVideosDetailForUser(ctx *gin.Context) {
 		return
 	}
 
+	var params model.PlaylistVideosCursorParams
+
+	if cursor := ctx.Query("cursor"); cursor != "" {
+		params.Cursor = &cursor
+	}
+
+	if limitStr := ctx.Query("limit"); limitStr != "" {
+		if limit, err := strconv.Atoi(limitStr); err == nil {
+			params.Limit = &limit
+		}
+	}
+
 	playlistID := ctx.Param("id")
-	resp, err := playlists.PlaylistService().GetPlaylistVideosDetail(ctx, playlistID, userInfo.Sub.String())
+	resp, err := playlists.PlaylistService().GetPlaylistVideosWithCursor(ctx, playlistID, params, userInfo.Sub.String(), apiKey)
 	if err != nil {
 		if err.Error() == "mongo: no documents in result" {
 			response.ErrorResponse(ctx, response.NotFound, "Playlist not found or access denied")

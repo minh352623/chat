@@ -968,7 +968,7 @@ func (s *playlistImplService) GetPlaylistVideos(ctx context.Context, playlistID 
 	}
 	opts.SetSort(bson.M{"position": sortOrder})
 
-	videos, err := s.playlistRepo.GetPlaylistVideos(ctx, playlistID, opts)
+	videos, err := s.playlistRepo.GetPlaylistVideos(ctx, playlistID, bson.M{}, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -1014,7 +1014,7 @@ func (s *playlistImplService) GetPlaylistVideosDetail(ctx context.Context, playl
 	}
 
 	opts := options.Find().SetSort(bson.M{"position": 1})
-	videos, err := s.playlistRepo.GetPlaylistVideos(ctx, playlistID, opts)
+	videos, err := s.playlistRepo.GetPlaylistVideos(ctx, playlistID, bson.M{}, opts)
 	if err != nil {
 		return nil, err
 	}
@@ -1047,6 +1047,88 @@ func (s *playlistImplService) GetPlaylistVideosDetail(ctx context.Context, playl
 		Videos:   videoResponses,
 		Stats:    stats,
 	}, nil
+}
+
+// GetPlaylistVideosWithCursor gets playlist videos with cursor-based pagination for users
+func (s *playlistImplService) GetPlaylistVideosWithCursor(ctx context.Context, playlistID string, params model.PlaylistVideosCursorParams, userID string, apiKey string) (*model.PlaylistVideosCursorResponse, error) {
+	playlist, err := s.playlistRepo.GetPlaylistByID(ctx, playlistID)
+	if err != nil {
+		return nil, err
+	}
+
+	if playlist.Status != model.PlaylistStatusActive || playlist.Visibility != model.PlaylistVisibilityPublic {
+		return nil, mongo.ErrNoDocuments
+	}
+
+	limit := 20
+	if params.Limit != nil {
+		limit = *params.Limit
+	}
+
+	filter := bson.M{"playlist_id": playlist.ID}
+
+	if params.Cursor != nil && *params.Cursor != "" {
+		cursorInfo, err := pagination.DecodeCursorForPlaylistVideos(*params.Cursor)
+		if err == nil && cursorInfo != nil {
+			filter["position"] = bson.M{"$gt": cursorInfo.Position}
+		}
+	}
+
+	opts := options.Find().
+		SetLimit(int64(limit + 1)).
+		SetSort(bson.M{"position": 1})
+
+	videos, err := s.playlistRepo.GetPlaylistVideos(ctx, playlistID, filter, opts)
+	if err != nil {
+		return nil, err
+	}
+
+	hasNext := len(videos) > limit
+	if hasNext {
+		videos = videos[:limit]
+	}
+
+	videoResponses := make([]model.PlaylistVideoResponse, 0, len(videos))
+	for _, video := range videos {
+		response, err := s.playlistMapper.BuildPlaylistVideoResponse(ctx, video, userID)
+		if err != nil {
+			continue
+		}
+
+		reelDetail, err := s.GetReelDetailForDashboard(ctx, video.VideoID)
+		if err == nil {
+			response.Video = reelDetail
+		} else {
+			global.Logger.Error("failed to get reel detail for dashboard", zap.Error(err))
+		}
+
+		videoResponses = append(videoResponses, *response)
+	}
+
+	var nextCursor string
+	if hasNext && len(videos) > 0 {
+		lastVideo := videos[len(videos)-1]
+		cursorInfo := pagination.CursorInfoForPlaylistVideos{
+			ID:       lastVideo.ID,
+			Position: lastVideo.Position,
+		}
+		fmt.Println(cursorInfo)
+		nextCursor, _ = pagination.EncodeCursorForPlaylistVideos(cursorInfo)
+	}
+
+	total, _ := s.playlistRepo.CountPlaylistVideos(ctx, playlistID)
+
+	res := &model.PlaylistVideosCursorResponse{
+		Videos:  videoResponses,
+		Total:   total,
+		HasNext: hasNext,
+		Limit:   limit,
+	}
+	if nextCursor != "" {
+		res.NextCursor = &nextCursor
+	}
+
+	return res, nil
 }
 
 func (s *playlistImplService) BatchAddVideosToNewPlaylist(ctx context.Context, playlistID string, userID string, listReels []model.ReelResponse) ([]model.PlaylistVideoResponse, error) {

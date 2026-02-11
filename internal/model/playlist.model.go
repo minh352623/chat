@@ -166,6 +166,19 @@ type PlaylistVideosPaginationResponse struct {
 	TotalPages int                     `json:"total_pages"`
 }
 
+type PlaylistVideosCursorParams struct {
+	Cursor *string `form:"cursor" json:"cursor,omitempty"`
+	Limit  *int    `form:"limit" json:"limit,omitempty"`
+}
+
+type PlaylistVideosCursorResponse struct {
+	Videos     []PlaylistVideoResponse `json:"videos"`
+	Total      int64                   `json:"total"`
+	HasNext    bool                    `json:"has_next"`
+	NextCursor *string                 `json:"next_cursor,omitempty"`
+	Limit      int                     `json:"limit"`
+}
+
 type PlaylistStats struct {
 	ID           bson.ObjectID `bson:"_id,omitempty" json:"id"`
 	PlaylistID   bson.ObjectID `bson:"playlist_id" json:"playlist_id"`
