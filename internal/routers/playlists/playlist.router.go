@@ -11,7 +11,7 @@ type PlaylistRouter struct{}
 
 func (pr *PlaylistRouter) InitPlaylistRouter(Router *gin.RouterGroup) {
 	publicPlaylistRouter := Router.Group("playlists")
-	publicPlaylistRouter.Use(middlewares.JwtAuthMiddleware())
+	publicPlaylistRouter.Use(middlewares.JwtAuthMiddleware(false))
 	{
 		publicPlaylistRouter.GET("", playlists.Playlist.GetPlaylistsWithCursor)
 		publicPlaylistRouter.GET("/:id/videos/detail", playlists.Playlist.GetPlaylistVideosDetailForUser)

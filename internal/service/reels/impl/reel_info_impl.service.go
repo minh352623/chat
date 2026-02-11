@@ -235,6 +235,11 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	listReels := make([]model.ReelResponse, len(reels))
 	validReels := make([]model.ReelResponse, len(reels))
 
+	var (
+		reelIDs    []string
+		reelsStats []model.ReelBaseStats
+	)
+
 	g2, _ := errgroup.WithContext(ctx)
 	g2.SetLimit(len(reels))
 
@@ -242,7 +247,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 		g2.Go(func() error {
 			idx, reelInfo := i, reelBaseInfo
 			switch cursorParams.ApprovingStatus {
-			case model.ReelApprovingStatusPending, model.ReelApprovingStatusRejected:
+			case model.ReelApprovingStatusPending, model.ReelApprovingStatusRejected, model.ReelApprovingStatusApproved:
 				listReels[idx].ReelBaseInfo = reelInfo
 				break
 			case model.ReelApprovingStatusScheduled:
@@ -276,6 +281,34 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	}
 	if err = g2.Wait(); err != nil {
 		return nil, err
+	}
+
+	for _, reelInfo := range validReels {
+		if reelInfo.ApprovingStatus == model.ReelApprovingStatusPublished {
+			reelIDs = append(reelIDs, reelInfo.ID)
+		}
+	}
+
+	reelsStats, err = reel.reelRepo.StatsReelsByIDs(ctx, reelIDs, &bson.M{})
+	if err != nil {
+		return nil, err
+	}
+
+	if len(reelsStats) > 0 {
+		mappedReelsStats := make(map[string]model.ReelBaseStats)
+		for _, reelStats := range reelsStats {
+			mappedReelsStats[reelStats.ReelID] = reelStats
+		}
+		for idx, reelInfo := range validReels {
+			if _, ok := mappedReelsStats[reelInfo.ID]; ok {
+				reelStats := mappedReelsStats[reelInfo.ID]
+
+				validReels[idx].Likes = reelStats.Likes
+				validReels[idx].TotalComments = reelStats.TotalComments
+				validReels[idx].Dislikes = reelStats.Dislikes
+				validReels[idx].Views = reelStats.Views
+			}
+		}
 	}
 
 	reelsResponse.Reels = validReels
@@ -1239,6 +1272,7 @@ func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, re
 	var (
 		reelResponse *model.ReelResponse
 		err          error
+		reelStats    model.ReelBaseStats
 	)
 	if status != nil {
 		switch *status {
@@ -1287,6 +1321,16 @@ func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, re
 	}
 
 	if reelResponse != nil {
+		if reelResponse.ApprovingStatus == model.ReelApprovingStatusPublished {
+			reelStats, err = reel.reelRepo.StatsReelByID(ctx, reelResponse.ID, &bson.M{})
+			if err != nil {
+				return nil, err
+			}
+			reelResponse.Likes = reelStats.Likes
+			reelResponse.TotalComments = reelStats.TotalComments
+			reelResponse.Dislikes = reelStats.Dislikes
+			reelResponse.Views = reelStats.Views
+		}
 		return reelResponse, nil
 	}
 

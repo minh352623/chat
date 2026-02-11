@@ -6173,8 +6173,6 @@ paths:
           schema:
             additionalProperties: true
             type: object
-      security:
-      - bearerToken: []
       summary: Get playlist videos detail with cursor pagination
       tags:
       - playlists
