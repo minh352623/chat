@@ -6094,6 +6094,47 @@ paths:
       summary: Get playlist videos
       tags:
       - playlists
+  /playlists/{id}/videos/detail:
+    get:
+      description: Get playlist info with full playlist videos for dashboard
+      parameters:
+      - description: Api key
+        in: query
+        name: api_key
+        required: true
+        type: string
+      - description: Playlist ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.PlaylistWithVideos'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - bearerToken: []
+      summary: Get playlist videos detail
+      tags:
+      - playlists
   /playlists/dashboard:
     get:
       description: Get playlists with pagination for dashboard users

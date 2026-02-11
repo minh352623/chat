@@ -14,6 +14,7 @@ func (pr *PlaylistRouter) InitPlaylistRouter(Router *gin.RouterGroup) {
 	publicPlaylistRouter.Use(middlewares.JwtAuthMiddleware())
 	{
 		publicPlaylistRouter.GET("", playlists.Playlist.GetPlaylistsWithCursor)
+		publicPlaylistRouter.GET("/:id/videos/detail", playlists.Playlist.GetPlaylistVideosDetailForUser)
 		publicPlaylistRouter.GET("/:id", playlists.Playlist.GetPlaylistByID)
 		publicPlaylistRouter.GET("/:id/videos", playlists.Playlist.GetPlaylistVideos)
 	}

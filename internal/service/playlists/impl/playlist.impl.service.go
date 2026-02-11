@@ -839,13 +839,16 @@ func (s *playlistImplService) GetPlaylistsWithCursor(ctx context.Context, params
 
 	total, _ := s.playlistRepo.CountPlaylists(ctx, s.buildPlaylistFilterForCursor(params, userID))
 
-	return &model.PlaylistCursorResponse{
-		Playlists:  playlistResponses,
-		Total:      total,
-		HasNext:    hasNext,
-		NextCursor: nextCursor,
-		Limit:      limit,
-	}, nil
+	res := &model.PlaylistCursorResponse{
+		Playlists: playlistResponses,
+		Total:     total,
+		HasNext:   hasNext,
+		Limit:     limit,
+	}
+	if nextCursor != "" {
+		res.NextCursor = &nextCursor
+	}
+	return res, nil
 }
 
 // GetMyPlaylists gets playlists created by the user
@@ -1350,9 +1353,9 @@ func (s *playlistImplService) buildPlaylistFilterForCursor(params model.Playlist
 		filter["visibility"] = model.PlaylistVisibilityPublic
 	}
 
-	if userID != nil {
-		filter["created_by"] = *userID
-	}
+	//if userID != nil {
+	//	filter["created_by"] = *userID
+	//}
 
 	if params.Search != nil && *params.Search != "" {
 		filter["$or"] = []bson.M{
