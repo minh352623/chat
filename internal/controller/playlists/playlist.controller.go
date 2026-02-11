@@ -18,6 +18,46 @@ var Playlist = new(PlaylistController)
 
 type PlaylistController struct{}
 
+// GetPlaylistVideosDetailForUser godoc
+// @Summary Get playlist videos detail
+// @Description Get playlist info with full playlist videos for dashboard
+// @Tags playlists
+// @Produce json
+// @Security bearerToken
+// @Param api_key query string true "Api key"
+// @Param id path string true "Playlist ID"
+// @Success 200 {object} model.PlaylistWithVideos
+// @Failure 401 {object} map[string]interface{}
+// @Failure 404 {object} map[string]interface{}
+// @Failure 500 {object} map[string]interface{}
+// @Router /playlists/{id}/videos/detail [get]
+func (c *PlaylistController) GetPlaylistVideosDetailForUser(ctx *gin.Context) {
+	apiKey := ctx.Query("api_key")
+	if apiKey == "" {
+		response.ErrorResponse(ctx, response.BadRequest, "Api key is required")
+		return
+	}
+
+	userInfo, err := auth.BindUserInfo(ctx)
+	if err != nil {
+		response.ErrorResponse(ctx, response.Unauthorized, "User not authenticated")
+		return
+	}
+
+	playlistID := ctx.Param("id")
+	resp, err := playlists.PlaylistService().GetPlaylistVideosDetail(ctx, playlistID, userInfo.Sub.String())
+	if err != nil {
+		if err.Error() == "mongo: no documents in result" {
+			response.ErrorResponse(ctx, response.NotFound, "Playlist not found or access denied")
+			return
+		}
+		response.ErrorResponse(ctx, response.InternalServerError, err.Error())
+		return
+	}
+
+	response.SuccessResponse(ctx, http.StatusOK, resp)
+}
+
 // CreatePlaylist godoc
 // @Summary Create a new playlist
 // @Description Create a new playlist with the provided details
