@@ -11,6 +11,7 @@ import (
 	"ecom/internal/service/peertube"
 	"ecom/internal/service/reels"
 	"ecom/internal/service/user"
+	"ecom/internal/service/user/dtos"
 	"ecom/internal/utils"
 	"ecom/pkg/pagination"
 	"errors"
@@ -29,6 +30,7 @@ import (
 
 type reelInfoServiceImpl struct {
 	reelRepo        repo.IReelRepository
+	userRepo        repo.IUserRepository
 	videoReportRepo repo.IVideoReportRepository
 	peerTubeService peertube.IPeerTubeService
 	reelsMapper     mapper.IReelsMapper
@@ -36,12 +38,14 @@ type reelInfoServiceImpl struct {
 
 func NewReelInfoServiceImpl(
 	reelRepo repo.IReelRepository,
+	userRepo repo.IUserRepository,
 	videoReportRepo repo.IVideoReportRepository,
 	peerTubeService peertube.IPeerTubeService,
 	reelsMapper mapper.IReelsMapper,
 ) reels.IReelInfoService {
 	return &reelInfoServiceImpl{
 		reelRepo:        reelRepo,
+		userRepo:        userRepo,
 		videoReportRepo: videoReportRepo,
 		peerTubeService: peerTubeService,
 		reelsMapper:     reelsMapper,
@@ -50,12 +54,14 @@ func NewReelInfoServiceImpl(
 
 func NewReelDashboardInfoServiceImpl(
 	reelRepo repo.IReelRepository,
+	userRepo repo.IUserRepository,
 	videoReportRepo repo.IVideoReportRepository,
 	peerTubeService peertube.IPeerTubeService,
 	reelsMapper mapper.IReelsMapper,
 ) reels.IReelDashboardInfoService {
 	return &reelInfoServiceImpl{
 		reelRepo:        reelRepo,
+		userRepo:        userRepo,
 		videoReportRepo: videoReportRepo,
 		peerTubeService: peerTubeService,
 		reelsMapper:     reelsMapper,
@@ -236,8 +242,11 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	validReels := make([]model.ReelResponse, len(reels))
 
 	var (
-		reelIDs    []string
-		reelsStats []model.ReelBaseStats
+		reelIDs         []string
+		reelsStats      []model.ReelBaseStats
+		internalUserIDs []string
+		externalUserIDs []string
+		internalUsers   []dtos.UserBaseInfo
 	)
 
 	g2, _ := errgroup.WithContext(ctx)
@@ -287,10 +296,23 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 		if reelInfo.ApprovingStatus == model.ReelApprovingStatusPublished {
 			reelIDs = append(reelIDs, reelInfo.ID)
 		}
+		if reelInfo.IsInternalOwner != nil && *reelInfo.IsInternalOwner {
+			internalUserIDs = append(internalUserIDs, reelInfo.OwnerID)
+		} else {
+			externalUserIDs = append(externalUserIDs, reelInfo.OwnerID)
+		}
 	}
 
-	reelsStats, err = reel.reelRepo.StatsReelsByIDs(ctx, reelIDs, &bson.M{})
-	if err != nil {
+	g3, _ := errgroup.WithContext(ctx)
+	g3.Go(func() error {
+		reelsStats, err = reel.reelRepo.StatsReelsByIDs(ctx, reelIDs, &bson.M{})
+		return err
+	})
+	g3.Go(func() error {
+		internalUsers, _, err = reel.userRepo.ListUserByIDs(ctx, internalUserIDs)
+		return err
+	})
+	if err = g3.Wait(); err != nil {
 		return nil, err
 	}
 
@@ -307,6 +329,24 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 				validReels[idx].TotalComments = reelStats.TotalComments
 				validReels[idx].Dislikes = reelStats.Dislikes
 				validReels[idx].Views = reelStats.Views
+			}
+		}
+	}
+
+	if len(internalUsers) > 0 {
+		mappedInternalUsers := make(map[string]*model.AuthorBaseInfoDto)
+		for _, internalOwner := range internalUsers {
+			mappedInternalUsers[internalOwner.ID] = &model.AuthorBaseInfoDto{
+				ID:        uuid.MustParse(internalOwner.ID),
+				Email:     internalOwner.Email,
+				FirstName: internalOwner.FirstName,
+				LastName:  internalOwner.LastName,
+				Avatar:    internalOwner.Avatar,
+			}
+		}
+		for idx, reelInfo := range validReels {
+			if _, ok := mappedInternalUsers[reelInfo.OwnerID]; ok {
+				validReels[idx].Owner = mappedInternalUsers[reelInfo.OwnerID]
 			}
 		}
 	}
@@ -1330,6 +1370,19 @@ func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, re
 			reelResponse.TotalComments = reelStats.TotalComments
 			reelResponse.Dislikes = reelStats.Dislikes
 			reelResponse.Views = reelStats.Views
+		}
+		if reelResponse.IsInternalOwner != nil && *reelResponse.IsInternalOwner {
+			owner, err := reel.userRepo.FindByID(ctx, reelResponse.OwnerID)
+			if err != nil {
+				return nil, err
+			}
+			reelResponse.Owner = &model.AuthorBaseInfoDto{
+				ID:        uuid.MustParse(owner.ID),
+				Email:     owner.Email,
+				FirstName: owner.FirstName,
+				LastName:  owner.LastName,
+				Avatar:    owner.Avatar,
+			}
 		}
 		return reelResponse, nil
 	}

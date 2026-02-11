@@ -148,10 +148,10 @@ func InitServiceInterface() {
 	}
 
 	videoReportRepo := repo.NewVideoReportRepository(db)
-	iReelInfoService := reelImpl.NewReelInfoServiceImpl(reelRepo, videoReportRepo, peerTubeRepo, reelsMapper)
+	iReelInfoService := reelImpl.NewReelInfoServiceImpl(reelRepo, userRepo, videoReportRepo, peerTubeRepo, reelsMapper)
 	iReelHandlerService := reelImpl.NewReelHandlerServiceImpl(reelRepo, peerTubeRepo, userRepo, reelsMapper)
 	iReelCacheService := reelImpl.NewReelCacheService(redis.RedisService())
-	iReelDashboardService := reelImpl.NewReelDashboardInfoServiceImpl(reelRepo, videoReportRepo, peerTubeRepo, reelsMapper)
+	iReelDashboardService := reelImpl.NewReelDashboardInfoServiceImpl(reelRepo, userRepo, videoReportRepo, peerTubeRepo, reelsMapper)
 	iReelDashboardHandler := reelImpl.NewReelDashboardHandlerServiceImpl(reelRepo, peerTubeRepo, userRepo, reelsMapper)
 	reels.InitReelService(iReelInfoService, iReelHandlerService, iReelCacheService, reelNotificationService, reelScheduleService, iReelDashboardService, iReelDashboardHandler)
 
