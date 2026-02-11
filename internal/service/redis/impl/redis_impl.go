@@ -36,6 +36,37 @@ func (r *redisImpl) Del(ctx context.Context, key string) error {
 	return r.client.Del(ctx, key).Err()
 }
 
+func (r *redisImpl) MGet(ctx context.Context, keys ...string) ([]string, error) {
+	results, err := r.client.MGet(ctx, keys...).Result()
+	if err != nil {
+		return nil, err
+	}
+
+	stringResults := make([]string, len(results))
+	for i, result := range results {
+		if result != nil {
+			stringResults[i] = fmt.Sprintf("%v", result)
+		} else {
+			stringResults[i] = ""
+		}
+	}
+	return stringResults, nil
+}
+
+func (r *redisImpl) MSet(ctx context.Context, keyValuePairs map[string]string) error {
+	if len(keyValuePairs) == 0 {
+		return nil
+	}
+
+	// Convert map to slice for Redis MSET
+	pairs := make([]interface{}, 0, len(keyValuePairs)*2)
+	for key, value := range keyValuePairs {
+		pairs = append(pairs, key, value)
+	}
+
+	return r.client.MSet(ctx, pairs...).Err()
+}
+
 func (r *redisImpl) WithDistributedLock(ctx context.Context, key string, ttlSeconds int64, fn func(ctx context.Context) error) error {
 	lockTTL := time.Duration(ttlSeconds) * time.Second
 	var lock *redislock.Lock

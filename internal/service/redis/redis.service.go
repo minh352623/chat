@@ -12,6 +12,8 @@ type (
 		Get(ctx context.Context, key string) (string, error)
 		Set(ctx context.Context, key string, value interface{}, expiration time.Duration) error
 		Del(ctx context.Context, key string) error
+		MGet(ctx context.Context, keys ...string) ([]string, error)
+		MSet(ctx context.Context, keyValuePairs map[string]string) error
 		WithDistributedLock(ctx context.Context, key string, ttlSeconds int64, fn func(ctx context.Context) error) error
 
 		// Set operations

@@ -148,7 +148,7 @@ type PlaylistCursorResponse struct {
 	Playlists  []PlaylistResponse `json:"playlists"`
 	Total      int64              `json:"total"`
 	HasNext    bool               `json:"has_next"`
-	NextCursor string             `json:"next_cursor"`
+	NextCursor *string            `json:"next_cursor"`
 	Limit      int                `json:"limit"`
 }
 
