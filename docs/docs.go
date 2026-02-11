@@ -75,25 +75,25 @@ const docTemplate = `{
                     "200": {
                         "description": "When using page-based pagination",
                         "schema": {
-                            "$ref": "#/definitions/model.ReelPaginationResponse"
+                            "$ref": "#/definitions/ecom_internal_model.ReelPaginationResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -142,13 +142,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -185,19 +185,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -247,13 +247,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dtos.CategoryPaginationResponse"
+                                            "$ref": "#/definitions/ecom_internal_service_categories_dtos.CategoryPaginationResponse"
                                         }
                                     }
                                 }
@@ -263,19 +263,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -301,7 +301,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.ChatRoom"
+                            "$ref": "#/definitions/ecom_internal_model.ChatRoom"
                         }
                     }
                 ],
@@ -309,7 +309,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.ChatRoom"
+                            "$ref": "#/definitions/ecom_internal_model.ChatRoom"
                         }
                     }
                 }
@@ -352,7 +352,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/model.ChatRoom"
+                                "$ref": "#/definitions/ecom_internal_model.ChatRoom"
                             }
                         }
                     }
@@ -400,7 +400,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/vo.CheckLastSeenRoomReq"
+                            "$ref": "#/definitions/ecom_internal_vo.CheckLastSeenRoomReq"
                         }
                     }
                 }
@@ -447,7 +447,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/vo.CheckLastSeenRoomReq"
+                            "$ref": "#/definitions/ecom_internal_vo.CheckLastSeenRoomReq"
                         }
                     }
                 }
@@ -491,7 +491,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/vo.GetDetailParticipantChatByRoomChatReq"
+                            "$ref": "#/definitions/ecom_internal_vo.GetDetailParticipantChatByRoomChatReq"
                         }
                     }
                 }
@@ -522,7 +522,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/vo.GetOrCreateChatRoomReq"
+                            "$ref": "#/definitions/ecom_internal_vo.GetOrCreateChatRoomReq"
                         }
                     }
                 ],
@@ -530,7 +530,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.ChatRoom"
+                            "$ref": "#/definitions/ecom_internal_model.ChatRoom"
                         }
                     }
                 }
@@ -573,7 +573,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/model.ChatRoom"
+                                "$ref": "#/definitions/ecom_internal_model.ChatRoom"
                             }
                         }
                     }
@@ -606,7 +606,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.ChatRoom"
+                            "$ref": "#/definitions/ecom_internal_model.ChatRoom"
                         }
                     }
                 }
@@ -637,7 +637,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/vo.CreateGroupRoomReq"
+                            "$ref": "#/definitions/ecom_internal_vo.CreateGroupRoomReq"
                         }
                     },
                     {
@@ -652,7 +652,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/vo.CreateGroupRoomRes"
+                            "$ref": "#/definitions/ecom_internal_vo.CreateGroupRoomRes"
                         }
                     }
                 }
@@ -742,7 +742,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/vo.JoinByInviteCodeRes"
+                            "$ref": "#/definitions/ecom_internal_vo.JoinByInviteCodeRes"
                         }
                     }
                 }
@@ -780,7 +780,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/model.ChatRoom"
+                                "$ref": "#/definitions/ecom_internal_model.ChatRoom"
                             }
                         }
                     }
@@ -827,7 +827,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/model.ChatRoom"
+                                "$ref": "#/definitions/ecom_internal_model.ChatRoom"
                             }
                         }
                     }
@@ -872,7 +872,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/vo.GetGroupRoomRes"
+                            "$ref": "#/definitions/ecom_internal_vo.GetGroupRoomRes"
                         }
                     }
                 }
@@ -971,7 +971,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/vo.AssignOwnerReq"
+                            "$ref": "#/definitions/ecom_internal_vo.AssignOwnerReq"
                         }
                     }
                 ],
@@ -1027,7 +1027,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/vo.GenerateInviteLinkReq"
+                            "$ref": "#/definitions/ecom_internal_vo.GenerateInviteLinkReq"
                         }
                     }
                 ],
@@ -1035,7 +1035,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/vo.GenerateInviteLinkRes"
+                            "$ref": "#/definitions/ecom_internal_vo.GenerateInviteLinkRes"
                         }
                     }
                 }
@@ -1081,7 +1081,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/model.ChatRoomInvite"
+                                "$ref": "#/definitions/ecom_internal_model.ChatRoomInvite"
                             }
                         }
                     }
@@ -1126,7 +1126,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/vo.JoinByInviteCodeRes"
+                            "$ref": "#/definitions/ecom_internal_vo.JoinByInviteCodeRes"
                         }
                     }
                 }
@@ -1273,7 +1273,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/model.ChatRoomUser"
+                                "$ref": "#/definitions/ecom_internal_model.ChatRoomUser"
                             }
                         }
                     }
@@ -1373,7 +1373,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/vo.UpdateRoomSettingsReq"
+                            "$ref": "#/definitions/ecom_internal_vo.UpdateRoomSettingsReq"
                         }
                     }
                 ],
@@ -1415,7 +1415,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.CreateCommentRequest"
+                            "$ref": "#/definitions/ecom_internal_model.CreateCommentRequest"
                         }
                     },
                     {
@@ -1430,31 +1430,31 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/model.CommentReply"
+                            "$ref": "#/definitions/ecom_internal_model.CommentReply"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -1514,19 +1514,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.CommentCursorResponse"
+                            "$ref": "#/definitions/ecom_internal_model.CommentCursorResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -1564,7 +1564,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.MarkNotificationsReadRequest"
+                            "$ref": "#/definitions/ecom_internal_model.MarkNotificationsReadRequest"
                         }
                     }
                 ],
@@ -1572,31 +1572,31 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -1652,25 +1652,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.CommentListResponse"
+                            "$ref": "#/definitions/ecom_internal_model.CommentListResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -1714,25 +1714,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.Comment"
+                            "$ref": "#/definitions/ecom_internal_model.Comment"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -1795,19 +1795,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.CommentCursorResponse"
+                            "$ref": "#/definitions/ecom_internal_model.CommentCursorResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -1833,7 +1833,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.CreateCommentTreeRequest"
+                            "$ref": "#/definitions/ecom_internal_model.CreateCommentTreeRequest"
                         }
                     }
                 ],
@@ -1841,19 +1841,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.CommentTree"
+                            "$ref": "#/definitions/ecom_internal_model.CommentTree"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -1884,7 +1884,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.CreateCommentRequest"
+                            "$ref": "#/definitions/ecom_internal_model.CreateCommentRequest"
                         }
                     },
                     {
@@ -1899,31 +1899,31 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/model.CommentReply"
+                            "$ref": "#/definitions/ecom_internal_model.CommentReply"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -1961,19 +1961,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.CommentTree"
+                            "$ref": "#/definitions/ecom_internal_model.CommentTree"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -2017,25 +2017,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.CommentReply"
+                            "$ref": "#/definitions/ecom_internal_model.CommentReply"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -2071,7 +2071,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.UpdateCommentRequest"
+                            "$ref": "#/definitions/ecom_internal_model.UpdateCommentRequest"
                         }
                     },
                     {
@@ -2086,31 +2086,31 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.CommentReply"
+                            "$ref": "#/definitions/ecom_internal_model.CommentReply"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -2152,31 +2152,31 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.Comment"
+                            "$ref": "#/definitions/ecom_internal_model.Comment"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -2220,31 +2220,31 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.Comment"
+                            "$ref": "#/definitions/ecom_internal_model.Comment"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -2288,19 +2288,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -2344,25 +2344,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.Comment"
+                            "$ref": "#/definitions/ecom_internal_model.Comment"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -2406,31 +2406,31 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.Comment"
+                            "$ref": "#/definitions/ecom_internal_model.Comment"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -2474,25 +2474,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.Comment"
+                            "$ref": "#/definitions/ecom_internal_model.Comment"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -2528,7 +2528,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/vo.ChannelsRes"
+                            "$ref": "#/definitions/ecom_internal_vo.ChannelsRes"
                         }
                     }
                 }
@@ -2556,7 +2556,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/vo.ChannelsRes"
+                            "$ref": "#/definitions/ecom_internal_vo.ChannelsRes"
                         }
                     }
                 }
@@ -2587,7 +2587,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/vo.SaveChannelsReq"
+                            "$ref": "#/definitions/ecom_internal_vo.SaveChannelsReq"
                         }
                     }
                 ],
@@ -2595,7 +2595,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/vo.ChannelsRes"
+                            "$ref": "#/definitions/ecom_internal_vo.ChannelsRes"
                         }
                     }
                 }
@@ -2671,19 +2671,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.CrawlerVideosResponse"
+                            "$ref": "#/definitions/ecom_internal_model.CrawlerVideosResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -2715,19 +2715,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.CrawledVideo"
+                            "$ref": "#/definitions/ecom_internal_model.CrawledVideo"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -2760,7 +2760,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.MarkVideoApprovedRequest"
+                            "$ref": "#/definitions/ecom_internal_model.MarkVideoApprovedRequest"
                         }
                     }
                 ],
@@ -2768,19 +2768,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.MarkVideoApprovedResponse"
+                            "$ref": "#/definitions/ecom_internal_model.MarkVideoApprovedResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -2813,7 +2813,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.MarkVideoPreviewRequest"
+                            "$ref": "#/definitions/ecom_internal_model.MarkVideoPreviewRequest"
                         }
                     }
                 ],
@@ -2821,19 +2821,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.MarkVideoPreviewResponse"
+                            "$ref": "#/definitions/ecom_internal_model.MarkVideoPreviewResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -2918,7 +2918,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/vo.GetLogsPaginatedRes"
+                            "$ref": "#/definitions/ecom_internal_vo.GetLogsPaginatedRes"
                         }
                     }
                 }
@@ -2942,7 +2942,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.Log"
+                            "$ref": "#/definitions/ecom_internal_model.Log"
                         }
                     }
                 ],
@@ -2950,7 +2950,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.Log"
+                            "$ref": "#/definitions/ecom_internal_model.Log"
                         }
                     }
                 }
@@ -3007,7 +3007,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/model.Log"
+                                "$ref": "#/definitions/ecom_internal_model.Log"
                             }
                         }
                     }
@@ -3032,14 +3032,14 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/model.LogActionResponse"
+                                "$ref": "#/definitions/ecom_internal_model.LogActionResponse"
                             }
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -3070,25 +3070,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.Log"
+                            "$ref": "#/definitions/ecom_internal_model.Log"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -3114,7 +3114,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.Message"
+                            "$ref": "#/definitions/ecom_internal_model.Message"
                         }
                     }
                 ],
@@ -3122,7 +3122,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.Message"
+                            "$ref": "#/definitions/ecom_internal_model.Message"
                         }
                     }
                 }
@@ -3184,7 +3184,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/vo.GetMessagesByRoomChatRes"
+                            "$ref": "#/definitions/ecom_internal_vo.GetMessagesByRoomChatRes"
                         }
                     }
                 }
@@ -3215,7 +3215,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.ReportMessage"
+                            "$ref": "#/definitions/ecom_internal_model.ReportMessage"
                         }
                     },
                     {
@@ -3282,7 +3282,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/vo.GetMessagesByRoomChatRes"
+                            "$ref": "#/definitions/ecom_internal_vo.GetMessagesByRoomChatRes"
                         }
                     }
                 }
@@ -3313,7 +3313,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/vo.SendMessageReq"
+                            "$ref": "#/definitions/ecom_internal_vo.SendMessageReq"
                         }
                     }
                 ],
@@ -3321,7 +3321,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/vo.SendMessageReq"
+                            "$ref": "#/definitions/ecom_internal_vo.SendMessageReq"
                         }
                     }
                 }
@@ -3352,7 +3352,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/vo.SendMessageByAdminReq"
+                            "$ref": "#/definitions/ecom_internal_vo.SendMessageByAdminReq"
                         }
                     },
                     {
@@ -3367,7 +3367,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/vo.SendMessageByAdminReq"
+                            "$ref": "#/definitions/ecom_internal_vo.SendMessageByAdminReq"
                         }
                     }
                 }
@@ -3398,7 +3398,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/vo.SendMessageByAdminAutoReq"
+                            "$ref": "#/definitions/ecom_internal_vo.SendMessageByAdminAutoReq"
                         }
                     },
                     {
@@ -3413,7 +3413,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/vo.SendMessageByAdminReq"
+                            "$ref": "#/definitions/ecom_internal_vo.SendMessageByAdminReq"
                         }
                     }
                 }
@@ -3522,7 +3522,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/vo.GetMessageByIdReq"
+                            "$ref": "#/definitions/ecom_internal_vo.GetMessageByIdReq"
                         }
                     }
                 }
@@ -3612,25 +3612,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.NotificationListResponse"
+                            "$ref": "#/definitions/ecom_internal_model.NotificationListResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -3671,31 +3671,31 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -3726,7 +3726,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.MarkNotificationReadRequest"
+                            "$ref": "#/definitions/ecom_internal_model.MarkNotificationReadRequest"
                         }
                     }
                 ],
@@ -3734,31 +3734,31 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -3786,19 +3786,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -3848,13 +3848,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/types.PaginatedApplicationsResponse"
+                                            "$ref": "#/definitions/ecom_internal_service_application_types.PaginatedApplicationsResponse"
                                         }
                                     }
                                 }
@@ -3864,19 +3864,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -3915,13 +3915,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/types.ApplicationDto"
+                                            "$ref": "#/definitions/ecom_internal_service_application_types.ApplicationDto"
                                         }
                                     }
                                 }
@@ -3931,25 +3931,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -4025,7 +4025,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.PlaylistCursorResponse"
+                            "$ref": "#/definitions/ecom_internal_model.PlaylistCursorResponse"
                         }
                     },
                     "500": {
@@ -4120,7 +4120,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.PlaylistPaginationResponse"
+                            "$ref": "#/definitions/ecom_internal_model.PlaylistPaginationResponse"
                         }
                     },
                     "500": {
@@ -4156,7 +4156,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.CreatePlaylistArgs"
+                            "$ref": "#/definitions/ecom_internal_model.CreatePlaylistArgs"
                         }
                     }
                 ],
@@ -4164,7 +4164,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/model.PlaylistResponse"
+                            "$ref": "#/definitions/ecom_internal_model.PlaylistResponse"
                         }
                     },
                     "400": {
@@ -4265,7 +4265,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.PlaylistCursorResponse"
+                            "$ref": "#/definitions/ecom_internal_model.PlaylistCursorResponse"
                         }
                     },
                     "401": {
@@ -4304,7 +4304,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.DashboardPlaylistStats"
+                            "$ref": "#/definitions/ecom_internal_model.DashboardPlaylistStats"
                         }
                     },
                     "401": {
@@ -4352,7 +4352,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.ReelResponse"
+                            "$ref": "#/definitions/ecom_internal_model.ReelResponse"
                         }
                     },
                     "404": {
@@ -4404,7 +4404,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.BatchAddVideosToPlaylistsArgs"
+                            "$ref": "#/definitions/ecom_internal_model.BatchAddVideosToPlaylistsArgs"
                         }
                     }
                 ],
@@ -4414,7 +4414,7 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/model.PlaylistVideoResponse"
+                                "$ref": "#/definitions/ecom_internal_model.PlaylistVideoResponse"
                             }
                         }
                     },
@@ -4481,7 +4481,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.UpdatePlaylistArgs"
+                            "$ref": "#/definitions/ecom_internal_model.UpdatePlaylistArgs"
                         }
                     }
                 ],
@@ -4489,7 +4489,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.PlaylistResponse"
+                            "$ref": "#/definitions/ecom_internal_model.PlaylistResponse"
                         }
                     },
                     "400": {
@@ -4605,7 +4605,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.PlaylistStats"
+                            "$ref": "#/definitions/ecom_internal_model.PlaylistStats"
                         }
                     },
                     "404": {
@@ -4657,7 +4657,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.AddVideoToPlaylistArgs"
+                            "$ref": "#/definitions/ecom_internal_model.AddVideoToPlaylistArgs"
                         }
                     }
                 ],
@@ -4665,7 +4665,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/model.PlaylistVideoResponse"
+                            "$ref": "#/definitions/ecom_internal_model.PlaylistVideoResponse"
                         }
                     },
                     "400": {
@@ -4738,7 +4738,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.BatchRemoveVideosFromPlaylistArgs"
+                            "$ref": "#/definitions/ecom_internal_model.BatchRemoveVideosFromPlaylistArgs"
                         }
                     }
                 ],
@@ -4809,7 +4809,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.PlaylistWithVideos"
+                            "$ref": "#/definitions/ecom_internal_model.PlaylistWithVideos"
                         }
                     },
                     "401": {
@@ -4868,7 +4868,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.ReorderPlaylistVideosArgs"
+                            "$ref": "#/definitions/ecom_internal_model.ReorderPlaylistVideosArgs"
                         }
                     }
                 ],
@@ -5013,7 +5013,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.UpdateVideoPositionArgs"
+                            "$ref": "#/definitions/ecom_internal_model.UpdateVideoPositionArgs"
                         }
                     }
                 ],
@@ -5086,7 +5086,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.PlaylistResponse"
+                            "$ref": "#/definitions/ecom_internal_model.PlaylistResponse"
                         }
                     },
                     "404": {
@@ -5141,7 +5141,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.PlaylistResponse"
+                            "$ref": "#/definitions/ecom_internal_model.PlaylistResponse"
                         }
                     },
                     "404": {
@@ -5217,7 +5217,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.PlaylistVideosPaginationResponse"
+                            "$ref": "#/definitions/ecom_internal_model.PlaylistVideosPaginationResponse"
                         }
                     },
                     "404": {
@@ -5350,19 +5350,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.CommentCursorResponse"
+                            "$ref": "#/definitions/ecom_internal_model.CommentCursorResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -5391,7 +5391,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.CreatePostRequest"
+                            "$ref": "#/definitions/ecom_internal_model.CreatePostRequest"
                         }
                     },
                     {
@@ -5406,25 +5406,25 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/model.PostResponse"
+                            "$ref": "#/definitions/ecom_internal_model.PostResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -5532,19 +5532,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.PostListResponse"
+                            "$ref": "#/definitions/ecom_internal_model.PostListResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -5588,25 +5588,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.PostResponse"
+                            "$ref": "#/definitions/ecom_internal_model.PostResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -5642,7 +5642,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.UpdatePostRequest"
+                            "$ref": "#/definitions/ecom_internal_model.UpdatePostRequest"
                         }
                     },
                     {
@@ -5657,31 +5657,31 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.PostResponse"
+                            "$ref": "#/definitions/ecom_internal_model.PostResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -5726,25 +5726,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -5818,25 +5818,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.CommentCursorResponse"
+                            "$ref": "#/definitions/ecom_internal_model.CommentCursorResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -5883,25 +5883,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -5945,25 +5945,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.PostWithComments"
+                            "$ref": "#/definitions/ecom_internal_model.PostWithComments"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -6019,25 +6019,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.UserReactToPostCursorResponse"
+                            "$ref": "#/definitions/ecom_internal_model.UserReactToPostCursorResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -6093,25 +6093,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.CommentCursorResponse"
+                            "$ref": "#/definitions/ecom_internal_model.CommentCursorResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -6158,25 +6158,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -6243,25 +6243,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.RecommendationResponse"
+                            "$ref": "#/definitions/ecom_internal_model.RecommendationResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -6307,26 +6307,26 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/model.KeywordRecommendation"
+                                "$ref": "#/definitions/ecom_internal_model.KeywordRecommendation"
                             }
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -6384,26 +6384,26 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/model.KeywordRecommendation"
+                                "$ref": "#/definitions/ecom_internal_model.KeywordRecommendation"
                             }
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -6460,26 +6460,26 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/model.KeywordRecommendation"
+                                "$ref": "#/definitions/ecom_internal_model.KeywordRecommendation"
                             }
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -6518,26 +6518,26 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/model.KeywordRecommendation"
+                                "$ref": "#/definitions/ecom_internal_model.KeywordRecommendation"
                             }
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -6691,13 +6691,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -6829,25 +6829,25 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/model.ReelResponse"
+                            "$ref": "#/definitions/ecom_internal_model.ReelResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -7030,13 +7030,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -7177,25 +7177,25 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/model.ReelResponse"
+                            "$ref": "#/definitions/ecom_internal_model.ReelResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -7225,7 +7225,7 @@ const docTemplate = `{
                         "name": "args",
                         "in": "body",
                         "schema": {
-                            "$ref": "#/definitions/model.ApprovedReelStatusArgs"
+                            "$ref": "#/definitions/ecom_internal_model.ApprovedReelStatusArgs"
                         }
                     },
                     {
@@ -7240,13 +7240,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -7290,13 +7290,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -7405,31 +7405,31 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.PostResponse"
+                            "$ref": "#/definitions/ecom_internal_model.PostResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -7474,25 +7474,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -7523,7 +7523,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.MarkReelCommentNotificationsReadRequest"
+                            "$ref": "#/definitions/ecom_internal_model.MarkReelCommentNotificationsReadRequest"
                         }
                     },
                     {
@@ -7540,7 +7540,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
@@ -7557,19 +7557,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -7600,7 +7600,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.MarkAllReelNotificationsReadRequest"
+                            "$ref": "#/definitions/ecom_internal_model.MarkAllReelNotificationsReadRequest"
                         }
                     },
                     {
@@ -7617,7 +7617,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
@@ -7634,19 +7634,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal server error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -7793,13 +7793,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -7842,7 +7842,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.CreateReelForDashboardArgs"
+                            "$ref": "#/definitions/ecom_internal_model.CreateReelForDashboardArgs"
                         }
                     }
                 ],
@@ -7850,25 +7850,25 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/model.ReelResponse"
+                            "$ref": "#/definitions/ecom_internal_model.ReelResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -7899,7 +7899,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.ApproveReelArgs"
+                            "$ref": "#/definitions/ecom_internal_model.ApproveReelArgs"
                         }
                     }
                 ],
@@ -7907,13 +7907,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -7944,7 +7944,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.ApproveReelsArgs"
+                            "$ref": "#/definitions/ecom_internal_model.ApproveReelsArgs"
                         }
                     }
                 ],
@@ -7952,13 +7952,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -7988,7 +7988,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
@@ -7996,7 +7996,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/model.ApprovingStatusType"
+                                                "$ref": "#/definitions/ecom_internal_model.ApprovingStatusType"
                                             }
                                         }
                                     }
@@ -8007,13 +8007,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -8054,7 +8054,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.CreateReelForDashboardArgs"
+                            "$ref": "#/definitions/ecom_internal_model.CreateReelForDashboardArgs"
                         }
                     }
                 ],
@@ -8062,25 +8062,25 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/model.ReelResponse"
+                            "$ref": "#/definitions/ecom_internal_model.ReelResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -8114,7 +8114,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.ApprovedReelStatusArgs"
+                            "$ref": "#/definitions/ecom_internal_model.ApprovedReelStatusArgs"
                         }
                     }
                 ],
@@ -8124,13 +8124,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/model.ReelBaseInfo"
+                                            "$ref": "#/definitions/ecom_internal_model.ReelBaseInfo"
                                         }
                                     }
                                 }
@@ -8140,19 +8140,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -8196,7 +8196,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
@@ -8204,7 +8204,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/model.ReelResponse"
+                                                "$ref": "#/definitions/ecom_internal_model.ReelResponse"
                                             }
                                         }
                                     }
@@ -8215,19 +8215,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -8258,7 +8258,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.UpdateReelsStatusArgs"
+                            "$ref": "#/definitions/ecom_internal_model.UpdateReelsStatusArgs"
                         }
                     }
                 ],
@@ -8266,13 +8266,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -8303,7 +8303,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.RejectReelArgs"
+                            "$ref": "#/definitions/ecom_internal_model.RejectReelArgs"
                         }
                     }
                 ],
@@ -8311,13 +8311,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -8348,7 +8348,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.RejectReelsArgs"
+                            "$ref": "#/definitions/ecom_internal_model.RejectReelsArgs"
                         }
                     }
                 ],
@@ -8356,13 +8356,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -8412,13 +8412,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/model.ReportReasonCursorResponse"
+                                            "$ref": "#/definitions/ecom_internal_model.ReportReasonCursorResponse"
                                         }
                                     }
                                 }
@@ -8428,19 +8428,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -8469,7 +8469,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.CreateReportReasonArgs"
+                            "$ref": "#/definitions/ecom_internal_model.CreateReportReasonArgs"
                         }
                     }
                 ],
@@ -8479,13 +8479,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/model.ReportReason"
+                                            "$ref": "#/definitions/ecom_internal_model.ReportReason"
                                         }
                                     }
                                 }
@@ -8495,19 +8495,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -8546,13 +8546,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/model.ReportReason"
+                                            "$ref": "#/definitions/ecom_internal_model.ReportReason"
                                         }
                                     }
                                 }
@@ -8562,25 +8562,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -8616,7 +8616,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.UpdateReportReasonArgs"
+                            "$ref": "#/definitions/ecom_internal_model.UpdateReportReasonArgs"
                         }
                     }
                 ],
@@ -8626,13 +8626,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/model.ReportReason"
+                                            "$ref": "#/definitions/ecom_internal_model.ReportReason"
                                         }
                                     }
                                 }
@@ -8642,25 +8642,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -8695,31 +8695,31 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -8769,13 +8769,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/model.ReportedVideosGroupCursorResponse"
+                                            "$ref": "#/definitions/ecom_internal_model.ReportedVideosGroupCursorResponse"
                                         }
                                     }
                                 }
@@ -8785,19 +8785,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -8836,13 +8836,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/model.VideoReportDetailWithVideoInfo"
+                                            "$ref": "#/definitions/ecom_internal_model.VideoReportDetailWithVideoInfo"
                                         }
                                     }
                                 }
@@ -8852,25 +8852,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -8901,7 +8901,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.MarkReportsReviewedArgs"
+                            "$ref": "#/definitions/ecom_internal_model.MarkReportsReviewedArgs"
                         }
                     }
                 ],
@@ -8911,13 +8911,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/model.MarkReportsReviewedResponse"
+                                            "$ref": "#/definitions/ecom_internal_model.MarkReportsReviewedResponse"
                                         }
                                     }
                                 }
@@ -8927,19 +8927,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -8995,25 +8995,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.ReelSchedulePaginationResponse"
+                            "$ref": "#/definitions/ecom_internal_model.ReelSchedulePaginationResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -9042,7 +9042,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.CreateReelScheduleArgs"
+                            "$ref": "#/definitions/ecom_internal_model.CreateReelScheduleArgs"
                         }
                     }
                 ],
@@ -9050,25 +9050,25 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/model.ReelSchedule"
+                            "$ref": "#/definitions/ecom_internal_model.ReelSchedule"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -9099,7 +9099,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.CreateReelSchedulesBatchArgs"
+                            "$ref": "#/definitions/ecom_internal_model.CreateReelSchedulesBatchArgs"
                         }
                     }
                 ],
@@ -9107,25 +9107,25 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/model.CreateReelSchedulesBatchResponse"
+                            "$ref": "#/definitions/ecom_internal_model.CreateReelSchedulesBatchResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -9156,7 +9156,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.CreateReelImportsBatchArgs"
+                            "$ref": "#/definitions/ecom_internal_model.CreateReelImportsBatchArgs"
                         }
                     }
                 ],
@@ -9164,25 +9164,25 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/model.CreateReelImportsBatchResponse"
+                            "$ref": "#/definitions/ecom_internal_model.CreateReelImportsBatchResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -9219,31 +9219,31 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.ReelSchedule"
+                            "$ref": "#/definitions/ecom_internal_model.ReelSchedule"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -9279,7 +9279,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.UpdateReelScheduleArgs"
+                            "$ref": "#/definitions/ecom_internal_model.UpdateReelScheduleArgs"
                         }
                     }
                 ],
@@ -9287,31 +9287,31 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.ReelSchedule"
+                            "$ref": "#/definitions/ecom_internal_model.ReelSchedule"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -9346,31 +9346,31 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -9407,25 +9407,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.ContentMetrics"
+                            "$ref": "#/definitions/ecom_internal_model.ContentMetrics"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -9462,25 +9462,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.GrowthMetrics"
+                            "$ref": "#/definitions/ecom_internal_model.GrowthMetrics"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -9508,13 +9508,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -9553,26 +9553,26 @@ const docTemplate = `{
                         "schema": {
                             "type": "array",
                             "items": {
-                                "$ref": "#/definitions/model.TimeSeriesDataPoint"
+                                "$ref": "#/definitions/ecom_internal_model.TimeSeriesDataPoint"
                             }
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -9609,25 +9609,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.UserActivityStats"
+                            "$ref": "#/definitions/ecom_internal_model.UserActivityStats"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -9658,7 +9658,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.UpdateVideoHiddenStatusArgs"
+                            "$ref": "#/definitions/ecom_internal_model.UpdateVideoHiddenStatusArgs"
                         }
                     }
                 ],
@@ -9668,7 +9668,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
@@ -9676,7 +9676,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/model.UpdateVideoHiddenStatusResponse"
+                                                "$ref": "#/definitions/ecom_internal_model.UpdateVideoHiddenStatusResponse"
                                             }
                                         }
                                     }
@@ -9687,19 +9687,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -9748,31 +9748,31 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -9823,13 +9823,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/model.ReelResponse"
+                                            "$ref": "#/definitions/ecom_internal_model.ReelResponse"
                                         }
                                     }
                                 }
@@ -9839,19 +9839,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -9891,13 +9891,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/model.ReelMappedInfo"
+                                            "$ref": "#/definitions/ecom_internal_model.ReelMappedInfo"
                                         }
                                     }
                                 }
@@ -9907,19 +9907,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -10073,13 +10073,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -10123,13 +10123,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/model.ReportReasonCursorResponse"
+                                            "$ref": "#/definitions/ecom_internal_model.ReportReasonCursorResponse"
                                         }
                                     }
                                 }
@@ -10139,19 +10139,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -10182,7 +10182,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.CreateVideoReportArgs"
+                            "$ref": "#/definitions/ecom_internal_model.CreateVideoReportArgs"
                         }
                     }
                 ],
@@ -10192,13 +10192,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/model.VideoReport"
+                                            "$ref": "#/definitions/ecom_internal_model.VideoReport"
                                         }
                                     }
                                 }
@@ -10208,25 +10208,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -10257,7 +10257,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.CreateVideoReportWithReasonsArgs"
+                            "$ref": "#/definitions/ecom_internal_model.CreateVideoReportWithReasonsArgs"
                         }
                     }
                 ],
@@ -10267,13 +10267,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/model.CreateVideoReportWithReasonsResponse"
+                                            "$ref": "#/definitions/ecom_internal_model.CreateVideoReportWithReasonsResponse"
                                         }
                                     }
                                 }
@@ -10283,25 +10283,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -10345,13 +10345,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -10475,31 +10475,31 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.PostResponse"
+                            "$ref": "#/definitions/ecom_internal_model.PostResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -10544,25 +10544,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -10618,13 +10618,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -10652,7 +10652,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.CreateReelComment"
+                            "$ref": "#/definitions/ecom_internal_model.CreateReelComment"
                         }
                     },
                     {
@@ -10674,31 +10674,31 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/model.CommentReply"
+                            "$ref": "#/definitions/ecom_internal_model.CommentReply"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -10761,13 +10761,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -10814,7 +10814,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
@@ -10831,19 +10831,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -10880,19 +10880,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -10938,7 +10938,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
@@ -10955,25 +10955,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -11018,7 +11018,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.NotifyVideoViewRequest"
+                            "$ref": "#/definitions/ecom_internal_model.NotifyVideoViewRequest"
                         }
                     }
                 ],
@@ -11026,25 +11026,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -11090,7 +11090,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
@@ -11107,25 +11107,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -11195,7 +11195,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.SearchHistoryListResponse"
+                            "$ref": "#/definitions/ecom_internal_model.SearchHistoryListResponse"
                         }
                     }
                 }
@@ -11219,7 +11219,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.RecordSearchRequest"
+                            "$ref": "#/definitions/ecom_internal_model.RecordSearchRequest"
                         }
                     }
                 ],
@@ -11298,7 +11298,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.SearchHistoryCursorResponse"
+                            "$ref": "#/definitions/ecom_internal_model.SearchHistoryCursorResponse"
                         }
                     }
                 }
@@ -11337,7 +11337,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.SearchHistoryResponse"
+                            "$ref": "#/definitions/ecom_internal_model.SearchHistoryResponse"
                         }
                     }
                 }
@@ -11388,7 +11388,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/vo.TriggerCacheRefreshRequest"
+                            "$ref": "#/definitions/ecom_internal_vo.TriggerCacheRefreshRequest"
                         }
                     }
                 ],
@@ -11459,19 +11459,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.SubscriberPaginationResponse"
+                            "$ref": "#/definitions/ecom_internal_model.SubscriberPaginationResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -11500,7 +11500,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.CreateSubscriberArgs"
+                            "$ref": "#/definitions/ecom_internal_model.CreateSubscriberArgs"
                         }
                     }
                 ],
@@ -11508,25 +11508,25 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/model.Subscriber"
+                            "$ref": "#/definitions/ecom_internal_model.Subscriber"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -11563,19 +11563,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.SubscriberStatistic"
+                            "$ref": "#/definitions/ecom_internal_model.SubscriberStatistic"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -11652,19 +11652,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.Subscriber"
+                            "$ref": "#/definitions/ecom_internal_model.Subscriber"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -11701,25 +11701,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.Subscriber"
+                            "$ref": "#/definitions/ecom_internal_model.Subscriber"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -11755,7 +11755,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.UpdateSubscriberArgs"
+                            "$ref": "#/definitions/ecom_internal_model.UpdateSubscriberArgs"
                         }
                     }
                 ],
@@ -11763,25 +11763,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.Subscriber"
+                            "$ref": "#/definitions/ecom_internal_model.Subscriber"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -11819,19 +11819,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -11871,19 +11871,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.PermissionCursorResponse"
+                            "$ref": "#/definitions/ecom_internal_model.PermissionCursorResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -11912,7 +11912,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.CreatePermissionRequest"
+                            "$ref": "#/definitions/ecom_internal_model.CreatePermissionRequest"
                         }
                     }
                 ],
@@ -11920,19 +11920,19 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -11970,7 +11970,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.UpdatePermissionRequest"
+                            "$ref": "#/definitions/ecom_internal_model.UpdatePermissionRequest"
                         }
                     }
                 ],
@@ -11978,19 +11978,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -12025,19 +12025,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -12077,19 +12077,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.RoleCursorResponse"
+                            "$ref": "#/definitions/ecom_internal_model.RoleCursorResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -12118,7 +12118,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.CreateRoleRequest"
+                            "$ref": "#/definitions/ecom_internal_model.CreateRoleRequest"
                         }
                     }
                 ],
@@ -12126,19 +12126,19 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -12176,7 +12176,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/model.UpdateRoleRequest"
+                            "$ref": "#/definitions/ecom_internal_model.UpdateRoleRequest"
                         }
                     }
                 ],
@@ -12184,19 +12184,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -12231,19 +12231,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -12282,7 +12282,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
@@ -12290,7 +12290,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/model.Role"
+                                                "$ref": "#/definitions/ecom_internal_model.Role"
                                             }
                                         }
                                     }
@@ -12301,13 +12301,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -12356,19 +12356,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -12412,19 +12412,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -12475,13 +12475,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/model.PaginationRequest"
+                                            "$ref": "#/definitions/ecom_internal_model.PaginationRequest"
                                         }
                                     }
                                 }
@@ -12491,13 +12491,13 @@ const docTemplate = `{
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -12528,7 +12528,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dtos.LoginRequestDTO"
+                            "$ref": "#/definitions/ecom_internal_service_user_dtos.LoginRequestDTO"
                         }
                     }
                 ],
@@ -12538,13 +12538,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dtos.TokenResponseDTO"
+                                            "$ref": "#/definitions/ecom_internal_service_user_dtos.TokenResponseDTO"
                                         }
                                     }
                                 }
@@ -12554,19 +12554,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -12605,13 +12605,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dtos.UserBaseInfo"
+                                            "$ref": "#/definitions/ecom_internal_service_user_dtos.UserBaseInfo"
                                         }
                                     }
                                 }
@@ -12621,19 +12621,19 @@ const docTemplate = `{
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -12669,7 +12669,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dtos.UpdateProfileDTO"
+                            "$ref": "#/definitions/ecom_internal_service_user_dtos.UpdateProfileDTO"
                         }
                     }
                 ],
@@ -12679,13 +12679,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dtos.UserBaseInfo"
+                                            "$ref": "#/definitions/ecom_internal_service_user_dtos.UserBaseInfo"
                                         }
                                     }
                                 }
@@ -12695,25 +12695,25 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -12744,7 +12744,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dtos.RegisterDTO"
+                            "$ref": "#/definitions/ecom_internal_service_user_dtos.RegisterDTO"
                         }
                     }
                 ],
@@ -12754,13 +12754,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dtos.UserBaseInfo"
+                                            "$ref": "#/definitions/ecom_internal_service_user_dtos.UserBaseInfo"
                                         }
                                     }
                                 }
@@ -12770,19 +12770,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "409": {
                         "description": "Conflict",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -12819,25 +12819,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -12868,7 +12868,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dtos.RefreshTokenRequestDTO"
+                            "$ref": "#/definitions/ecom_internal_service_user_dtos.RefreshTokenRequestDTO"
                         }
                     }
                 ],
@@ -12878,13 +12878,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dtos.TokenResponseDTO"
+                                            "$ref": "#/definitions/ecom_internal_service_user_dtos.TokenResponseDTO"
                                         }
                                     }
                                 }
@@ -12894,19 +12894,19 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "401": {
                         "description": "Unauthorized",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -12945,13 +12945,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/response.ResponseData"
+                                    "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dtos.TokenValidationDTO"
+                                            "$ref": "#/definitions/ecom_internal_service_user_dtos.TokenValidationDTO"
                                         }
                                     }
                                 }
@@ -12961,13 +12961,13 @@ const docTemplate = `{
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/response.ResponseData"
+                            "$ref": "#/definitions/ecom_pkg_response.ResponseData"
                         }
                     }
                 }
@@ -12975,233 +12975,7 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "dtos.Category": {
-            "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "slug": {
-                    "type": "string"
-                }
-            }
-        },
-        "dtos.CategoryPaginationResponse": {
-            "type": "object",
-            "properties": {
-                "categories": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/dtos.Category"
-                    }
-                },
-                "pagination": {
-                    "$ref": "#/definitions/types.PaginationMeta"
-                }
-            }
-        },
-        "dtos.LoginRequestDTO": {
-            "type": "object",
-            "required": [
-                "password",
-                "username"
-            ],
-            "properties": {
-                "password": {
-                    "type": "string"
-                },
-                "username": {
-                    "type": "string"
-                }
-            }
-        },
-        "dtos.RefreshTokenRequestDTO": {
-            "type": "object",
-            "required": [
-                "refreshToken"
-            ],
-            "properties": {
-                "refreshToken": {
-                    "type": "string"
-                }
-            }
-        },
-        "dtos.RegisterDTO": {
-            "type": "object",
-            "required": [
-                "email",
-                "firstName",
-                "lastName",
-                "password",
-                "username"
-            ],
-            "properties": {
-                "email": {
-                    "type": "string"
-                },
-                "firstName": {
-                    "type": "string"
-                },
-                "gender": {
-                    "type": "string",
-                    "enum": [
-                        "male",
-                        "female",
-                        "other"
-                    ]
-                },
-                "lastName": {
-                    "type": "string"
-                },
-                "password": {
-                    "type": "string"
-                },
-                "username": {
-                    "type": "string"
-                }
-            }
-        },
-        "dtos.TokenResponseDTO": {
-            "type": "object",
-            "properties": {
-                "accessToken": {
-                    "type": "string"
-                },
-                "email": {
-                    "type": "string"
-                },
-                "expiresIn": {
-                    "type": "integer"
-                },
-                "familyName": {
-                    "type": "string"
-                },
-                "givenName": {
-                    "type": "string"
-                },
-                "refreshToken": {
-                    "type": "string"
-                },
-                "tokenType": {
-                    "type": "string"
-                },
-                "user": {
-                    "$ref": "#/definitions/dtos.UserBaseInfo"
-                }
-            }
-        },
-        "dtos.TokenValidationDTO": {
-            "type": "object",
-            "properties": {
-                "email": {
-                    "type": "string"
-                },
-                "expiresAt": {
-                    "type": "string"
-                },
-                "familyName": {
-                    "type": "string"
-                },
-                "givenName": {
-                    "type": "string"
-                },
-                "issuedAt": {
-                    "type": "string"
-                },
-                "tokenType": {
-                    "type": "string"
-                },
-                "userId": {
-                    "type": "string"
-                },
-                "username": {
-                    "type": "string"
-                },
-                "valid": {
-                    "type": "boolean"
-                }
-            }
-        },
-        "dtos.UpdateProfileDTO": {
-            "type": "object",
-            "properties": {
-                "avatar": {
-                    "type": "string"
-                },
-                "firstName": {
-                    "type": "string"
-                },
-                "gender": {
-                    "type": "string",
-                    "enum": [
-                        "male",
-                        "female",
-                        "other"
-                    ]
-                },
-                "lastName": {
-                    "type": "string"
-                }
-            }
-        },
-        "dtos.UserBaseInfo": {
-            "type": "object",
-            "properties": {
-                "avatar": {
-                    "type": "string"
-                },
-                "createdAt": {
-                    "type": "string"
-                },
-                "email": {
-                    "type": "string"
-                },
-                "firstName": {
-                    "type": "string"
-                },
-                "gender": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "isDeleted": {
-                    "description": "Provider  *string    ` + "`" + `bson:\"provider\" json:\"provider,omitempty\"` + "`" + `",
-                    "type": "boolean"
-                },
-                "lastName": {
-                    "type": "string"
-                },
-                "permissions": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "role": {
-                    "$ref": "#/definitions/model.Role"
-                },
-                "roleId": {
-                    "type": "string"
-                },
-                "ssoId": {
-                    "type": "string"
-                },
-                "updatedAt": {
-                    "type": "string"
-                },
-                "username": {
-                    "type": "string"
-                }
-            }
-        },
-        "model.AddVideoToPlaylistArgs": {
+        "ecom_internal_model.AddVideoToPlaylistArgs": {
             "type": "object",
             "required": [
                 "video_id"
@@ -13215,7 +12989,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ApproveReelArgs": {
+        "ecom_internal_model.ApproveReelArgs": {
             "type": "object",
             "required": [
                 "reel_id"
@@ -13228,11 +13002,11 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "update_reels": {
-                    "$ref": "#/definitions/model.UpdateReelDTO"
+                    "$ref": "#/definitions/ecom_internal_model.UpdateReelDTO"
                 }
             }
         },
-        "model.ApproveReelCategoriesArgs": {
+        "ecom_internal_model.ApproveReelCategoriesArgs": {
             "type": "object",
             "required": [
                 "reel_id"
@@ -13248,11 +13022,11 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "update_reels": {
-                    "$ref": "#/definitions/model.UpdateReelDTO"
+                    "$ref": "#/definitions/ecom_internal_model.UpdateReelDTO"
                 }
             }
         },
-        "model.ApproveReelsArgs": {
+        "ecom_internal_model.ApproveReelsArgs": {
             "type": "object",
             "required": [
                 "reel_ids"
@@ -13265,19 +13039,19 @@ const docTemplate = `{
                     "type": "array",
                     "minItems": 1,
                     "items": {
-                        "$ref": "#/definitions/model.ApproveReelCategoriesArgs"
+                        "$ref": "#/definitions/ecom_internal_model.ApproveReelCategoriesArgs"
                     }
                 }
             }
         },
-        "model.ApprovedReelStatusArgs": {
+        "ecom_internal_model.ApprovedReelStatusArgs": {
             "type": "object",
             "required": [
                 "reel_id"
             ],
             "properties": {
                 "approving_status": {
-                    "$ref": "#/definitions/model.ReelApprovingStatus"
+                    "$ref": "#/definitions/ecom_internal_model.ReelApprovingStatus"
                 },
                 "categories": {
                     "type": "array",
@@ -13292,11 +13066,11 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "update_reels": {
-                    "$ref": "#/definitions/model.UpdateReelDTO"
+                    "$ref": "#/definitions/ecom_internal_model.UpdateReelDTO"
                 }
             }
         },
-        "model.ApprovingStatusType": {
+        "ecom_internal_model.ApprovingStatusType": {
             "type": "object",
             "properties": {
                 "name": {
@@ -13307,7 +13081,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.AuthorBaseInfoDto": {
+        "ecom_internal_model.AuthorBaseInfoDto": {
             "type": "object",
             "properties": {
                 "avatar": {
@@ -13327,7 +13101,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.BatchAddVideosToPlaylistsArgs": {
+        "ecom_internal_model.BatchAddVideosToPlaylistsArgs": {
             "type": "object",
             "required": [
                 "playlist_ids",
@@ -13352,7 +13126,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.BatchImportError": {
+        "ecom_internal_model.BatchImportError": {
             "type": "object",
             "properties": {
                 "error": {
@@ -13366,7 +13140,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.BatchRemoveVideosFromPlaylistArgs": {
+        "ecom_internal_model.BatchRemoveVideosFromPlaylistArgs": {
             "type": "object",
             "required": [
                 "video_ids"
@@ -13382,7 +13156,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.BatchScheduleError": {
+        "ecom_internal_model.BatchScheduleError": {
             "type": "object",
             "properties": {
                 "error": {
@@ -13396,7 +13170,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.Channel": {
+        "ecom_internal_model.Channel": {
             "type": "object",
             "required": [
                 "channel_slug",
@@ -13432,7 +13206,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ChatRoom": {
+        "ecom_internal_model.ChatRoom": {
             "type": "object",
             "required": [
                 "name",
@@ -13483,7 +13257,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ChatRoomInvite": {
+        "ecom_internal_model.ChatRoomInvite": {
             "type": "object",
             "properties": {
                 "created_at": {
@@ -13519,7 +13293,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ChatRoomUser": {
+        "ecom_internal_model.ChatRoomUser": {
             "type": "object",
             "properties": {
                 "api_key": {
@@ -13554,7 +13328,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.Comment": {
+        "ecom_internal_model.Comment": {
             "type": "object",
             "properties": {
                 "commenter_id": {
@@ -13592,13 +13366,13 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CommentCursorResponse": {
+        "ecom_internal_model.CommentCursorResponse": {
             "type": "object",
             "properties": {
                 "comments": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.CommentReply"
+                        "$ref": "#/definitions/ecom_internal_model.CommentReply"
                     }
                 },
                 "has_next": {
@@ -13615,13 +13389,13 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CommentListResponse": {
+        "ecom_internal_model.CommentListResponse": {
             "type": "object",
             "properties": {
                 "comments": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.CommentReply"
+                        "$ref": "#/definitions/ecom_internal_model.CommentReply"
                     }
                 },
                 "page": {
@@ -13635,11 +13409,11 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CommentReply": {
+        "ecom_internal_model.CommentReply": {
             "type": "object",
             "properties": {
                 "commenter": {
-                    "$ref": "#/definitions/model.AuthorBaseInfoDto"
+                    "$ref": "#/definitions/ecom_internal_model.AuthorBaseInfoDto"
                 },
                 "commenter_id": {
                     "type": "string"
@@ -13672,14 +13446,14 @@ const docTemplate = `{
                 "replied_comments": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.RepliedComment"
+                        "$ref": "#/definitions/ecom_internal_model.RepliedComment"
                     }
                 },
                 "replies": {
                     "type": "integer"
                 },
                 "reply_to_comment": {
-                    "$ref": "#/definitions/model.ReplyToComment"
+                    "$ref": "#/definitions/ecom_internal_model.ReplyToComment"
                 },
                 "reply_to_comment_id": {
                     "type": "string"
@@ -13692,7 +13466,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CommentTree": {
+        "ecom_internal_model.CommentTree": {
             "type": "object",
             "properties": {
                 "comment_left": {
@@ -13730,7 +13504,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ConditionDto": {
+        "ecom_internal_model.ConditionDto": {
             "type": "object",
             "required": [
                 "attribute",
@@ -13752,7 +13526,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ContentMetrics": {
+        "ecom_internal_model.ContentMetrics": {
             "type": "object",
             "properties": {
                 "average_video_duration": {
@@ -13761,7 +13535,7 @@ const docTemplate = `{
                 "most_used_tags": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.TagStats"
+                        "$ref": "#/definitions/ecom_internal_model.TagStats"
                     }
                 },
                 "total_approved": {
@@ -13800,7 +13574,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CrawledVideo": {
+        "ecom_internal_model.CrawledVideo": {
             "type": "object",
             "properties": {
                 "approved": {
@@ -13843,7 +13617,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "publish_metadata": {
-                    "$ref": "#/definitions/model.PublishMetadata"
+                    "$ref": "#/definitions/ecom_internal_model.PublishMetadata"
                 },
                 "published_at": {
                     "type": "string"
@@ -13858,25 +13632,25 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "video_metadata": {
-                    "$ref": "#/definitions/model.VideoMetadata"
+                    "$ref": "#/definitions/ecom_internal_model.VideoMetadata"
                 }
             }
         },
-        "model.CrawlerVideosResponse": {
+        "ecom_internal_model.CrawlerVideosResponse": {
             "type": "object",
             "properties": {
                 "pagination": {
-                    "$ref": "#/definitions/model.Pagination"
+                    "$ref": "#/definitions/ecom_internal_model.Pagination"
                 },
                 "videos": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.CrawledVideo"
+                        "$ref": "#/definitions/ecom_internal_model.CrawledVideo"
                     }
                 }
             }
         },
-        "model.CreateArticleForUserArgs": {
+        "ecom_internal_model.CreateArticleForUserArgs": {
             "type": "object",
             "required": [
                 "media",
@@ -13935,7 +13709,7 @@ const docTemplate = `{
                     ],
                     "allOf": [
                         {
-                            "$ref": "#/definitions/model.ReelStatus"
+                            "$ref": "#/definitions/ecom_internal_model.ReelStatus"
                         }
                     ]
                 },
@@ -13952,11 +13726,11 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "type": {
-                    "$ref": "#/definitions/model.PostTypes"
+                    "$ref": "#/definitions/ecom_internal_model.PostTypes"
                 }
             }
         },
-        "model.CreateCommentRequest": {
+        "ecom_internal_model.CreateCommentRequest": {
             "type": "object",
             "required": [
                 "content"
@@ -13976,7 +13750,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CreateCommentTreeRequest": {
+        "ecom_internal_model.CreateCommentTreeRequest": {
             "type": "object",
             "properties": {
                 "commenter_id": {
@@ -13993,7 +13767,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CreatePermissionRequest": {
+        "ecom_internal_model.CreatePermissionRequest": {
             "type": "object",
             "required": [
                 "name",
@@ -14014,7 +13788,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CreatePlaylistArgs": {
+        "ecom_internal_model.CreatePlaylistArgs": {
             "type": "object",
             "required": [
                 "name"
@@ -14040,14 +13814,14 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CreatePostRequest": {
+        "ecom_internal_model.CreatePostRequest": {
             "type": "object",
             "required": [
                 "content"
             ],
             "properties": {
                 "conditions": {
-                    "$ref": "#/definitions/model.ConditionDto"
+                    "$ref": "#/definitions/ecom_internal_model.ConditionDto"
                 },
                 "content": {
                     "type": "string"
@@ -14081,7 +13855,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "status": {
-                    "$ref": "#/definitions/model.PostStatus"
+                    "$ref": "#/definitions/ecom_internal_model.PostStatus"
                 },
                 "tags": {
                     "type": "array",
@@ -14093,14 +13867,14 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "type": {
-                    "$ref": "#/definitions/model.PostTypes"
+                    "$ref": "#/definitions/ecom_internal_model.PostTypes"
                 },
                 "value": {
                     "type": "string"
                 }
             }
         },
-        "model.CreateReelComment": {
+        "ecom_internal_model.CreateReelComment": {
             "type": "object",
             "required": [
                 "content"
@@ -14114,7 +13888,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CreateReelForDashboardArgs": {
+        "ecom_internal_model.CreateReelForDashboardArgs": {
             "type": "object",
             "required": [
                 "media",
@@ -14171,11 +13945,11 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "type": {
-                    "$ref": "#/definitions/model.PostTypes"
+                    "$ref": "#/definitions/ecom_internal_model.PostTypes"
                 }
             }
         },
-        "model.CreateReelImportItem": {
+        "ecom_internal_model.CreateReelImportItem": {
             "type": "object",
             "required": [
                 "media",
@@ -14202,7 +13976,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "status": {
-                    "$ref": "#/definitions/model.ReelStatus"
+                    "$ref": "#/definitions/ecom_internal_model.ReelStatus"
                 },
                 "tags": {
                     "type": "array",
@@ -14218,7 +13992,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CreateReelImportsBatchArgs": {
+        "ecom_internal_model.CreateReelImportsBatchArgs": {
             "type": "object",
             "required": [
                 "imports"
@@ -14229,18 +14003,18 @@ const docTemplate = `{
                     "maxItems": 50,
                     "minItems": 1,
                     "items": {
-                        "$ref": "#/definitions/model.CreateReelImportItem"
+                        "$ref": "#/definitions/ecom_internal_model.CreateReelImportItem"
                     }
                 }
             }
         },
-        "model.CreateReelImportsBatchResponse": {
+        "ecom_internal_model.CreateReelImportsBatchResponse": {
             "type": "object",
             "properties": {
                 "failed": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.BatchImportError"
+                        "$ref": "#/definitions/ecom_internal_model.BatchImportError"
                     }
                 },
                 "failure_count": {
@@ -14252,7 +14026,7 @@ const docTemplate = `{
                 "successful": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.ReelSchedule"
+                        "$ref": "#/definitions/ecom_internal_model.ReelSchedule"
                     }
                 },
                 "total": {
@@ -14260,7 +14034,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CreateReelScheduleArgs": {
+        "ecom_internal_model.CreateReelScheduleArgs": {
             "type": "object",
             "required": [
                 "reel_id",
@@ -14275,7 +14049,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CreateReelScheduleItem": {
+        "ecom_internal_model.CreateReelScheduleItem": {
             "type": "object",
             "required": [
                 "reel_id",
@@ -14290,7 +14064,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CreateReelSchedulesBatchArgs": {
+        "ecom_internal_model.CreateReelSchedulesBatchArgs": {
             "type": "object",
             "required": [
                 "schedules"
@@ -14301,18 +14075,18 @@ const docTemplate = `{
                     "maxItems": 50,
                     "minItems": 1,
                     "items": {
-                        "$ref": "#/definitions/model.CreateReelScheduleItem"
+                        "$ref": "#/definitions/ecom_internal_model.CreateReelScheduleItem"
                     }
                 }
             }
         },
-        "model.CreateReelSchedulesBatchResponse": {
+        "ecom_internal_model.CreateReelSchedulesBatchResponse": {
             "type": "object",
             "properties": {
                 "failed": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.BatchScheduleError"
+                        "$ref": "#/definitions/ecom_internal_model.BatchScheduleError"
                     }
                 },
                 "failure_count": {
@@ -14324,7 +14098,7 @@ const docTemplate = `{
                 "successful": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.ReelSchedule"
+                        "$ref": "#/definitions/ecom_internal_model.ReelSchedule"
                     }
                 },
                 "total": {
@@ -14332,7 +14106,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CreateReportReasonArgs": {
+        "ecom_internal_model.CreateReportReasonArgs": {
             "type": "object",
             "required": [
                 "title"
@@ -14346,7 +14120,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CreateRoleRequest": {
+        "ecom_internal_model.CreateRoleRequest": {
             "type": "object",
             "required": [
                 "name",
@@ -14370,7 +14144,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CreateSubscriberArgs": {
+        "ecom_internal_model.CreateSubscriberArgs": {
             "type": "object",
             "required": [
                 "age",
@@ -14411,7 +14185,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CreateVideoReportArgs": {
+        "ecom_internal_model.CreateVideoReportArgs": {
             "type": "object",
             "required": [
                 "reason_id",
@@ -14429,7 +14203,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CreateVideoReportWithReasonsArgs": {
+        "ecom_internal_model.CreateVideoReportWithReasonsArgs": {
             "type": "object",
             "required": [
                 "reason_ids",
@@ -14451,7 +14225,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CreateVideoReportWithReasonsItem": {
+        "ecom_internal_model.CreateVideoReportWithReasonsItem": {
             "type": "object",
             "properties": {
                 "error": {
@@ -14468,7 +14242,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.CreateVideoReportWithReasonsResponse": {
+        "ecom_internal_model.CreateVideoReportWithReasonsResponse": {
             "type": "object",
             "properties": {
                 "failed": {
@@ -14477,7 +14251,7 @@ const docTemplate = `{
                 "reports": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.CreateVideoReportWithReasonsItem"
+                        "$ref": "#/definitions/ecom_internal_model.CreateVideoReportWithReasonsItem"
                     }
                 },
                 "success": {
@@ -14488,7 +14262,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.DashboardPlaylistStats": {
+        "ecom_internal_model.DashboardPlaylistStats": {
             "type": "object",
             "properties": {
                 "active_playlists": {
@@ -14517,7 +14291,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.GrowthDataPoint": {
+        "ecom_internal_model.GrowthDataPoint": {
             "type": "object",
             "properties": {
                 "growth_rate": {
@@ -14537,7 +14311,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.GrowthMetrics": {
+        "ecom_internal_model.GrowthMetrics": {
             "type": "object",
             "properties": {
                 "comments_growth_rate": {
@@ -14549,7 +14323,7 @@ const docTemplate = `{
                 "monthly_growth": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.GrowthDataPoint"
+                        "$ref": "#/definitions/ecom_internal_model.GrowthDataPoint"
                     }
                 },
                 "new_reels_this_month": {
@@ -14570,12 +14344,12 @@ const docTemplate = `{
                 "weekly_growth": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.GrowthDataPoint"
+                        "$ref": "#/definitions/ecom_internal_model.GrowthDataPoint"
                     }
                 }
             }
         },
-        "model.KeywordRecommendation": {
+        "ecom_internal_model.KeywordRecommendation": {
             "type": "object",
             "properties": {
                 "cbf_score": {
@@ -14604,11 +14378,11 @@ const docTemplate = `{
                 }
             }
         },
-        "model.Log": {
+        "ecom_internal_model.Log": {
             "type": "object",
             "properties": {
                 "action": {
-                    "$ref": "#/definitions/model.LogActions"
+                    "$ref": "#/definitions/ecom_internal_model.LogActions"
                 },
                 "after": {},
                 "before": {},
@@ -14628,7 +14402,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "status": {
-                    "$ref": "#/definitions/model.LogStatus"
+                    "$ref": "#/definitions/ecom_internal_model.LogStatus"
                 },
                 "updated_at": {
                     "type": "string"
@@ -14638,7 +14412,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.LogActionResponse": {
+        "ecom_internal_model.LogActionResponse": {
             "type": "object",
             "properties": {
                 "name": {
@@ -14649,7 +14423,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.LogActions": {
+        "ecom_internal_model.LogActions": {
             "type": "string",
             "enum": [
                 "create_reel",
@@ -14706,7 +14480,7 @@ const docTemplate = `{
                 "LogActionUpdatePlaylist"
             ]
         },
-        "model.LogStatus": {
+        "ecom_internal_model.LogStatus": {
             "type": "string",
             "enum": [
                 "success",
@@ -14717,7 +14491,7 @@ const docTemplate = `{
                 "LogStatusFailed"
             ]
         },
-        "model.MarkAllReelNotificationsReadRequest": {
+        "ecom_internal_model.MarkAllReelNotificationsReadRequest": {
             "type": "object",
             "required": [
                 "reel_id"
@@ -14728,7 +14502,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.MarkNotificationReadRequest": {
+        "ecom_internal_model.MarkNotificationReadRequest": {
             "type": "object",
             "required": [
                 "notification_id"
@@ -14739,7 +14513,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.MarkNotificationsReadRequest": {
+        "ecom_internal_model.MarkNotificationsReadRequest": {
             "type": "object",
             "required": [
                 "notification_ids"
@@ -14754,7 +14528,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.MarkReelCommentNotificationsReadRequest": {
+        "ecom_internal_model.MarkReelCommentNotificationsReadRequest": {
             "type": "object",
             "required": [
                 "notification_ids"
@@ -14769,7 +14543,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.MarkReportsReviewedArgs": {
+        "ecom_internal_model.MarkReportsReviewedArgs": {
             "type": "object",
             "required": [
                 "report_ids"
@@ -14784,7 +14558,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.MarkReportsReviewedResponse": {
+        "ecom_internal_model.MarkReportsReviewedResponse": {
             "type": "object",
             "properties": {
                 "failed": {
@@ -14793,7 +14567,7 @@ const docTemplate = `{
                 "results": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.MarkReportsStatusResponse"
+                        "$ref": "#/definitions/ecom_internal_model.MarkReportsStatusResponse"
                     }
                 },
                 "success": {
@@ -14801,7 +14575,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.MarkReportsStatusResponse": {
+        "ecom_internal_model.MarkReportsStatusResponse": {
             "type": "object",
             "properties": {
                 "error": {
@@ -14818,7 +14592,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.MarkVideoApprovedRequest": {
+        "ecom_internal_model.MarkVideoApprovedRequest": {
             "type": "object",
             "required": [
                 "approved"
@@ -14829,7 +14603,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.MarkVideoApprovedResponse": {
+        "ecom_internal_model.MarkVideoApprovedResponse": {
             "type": "object",
             "properties": {
                 "approved": {
@@ -14843,7 +14617,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.MarkVideoPreviewRequest": {
+        "ecom_internal_model.MarkVideoPreviewRequest": {
             "type": "object",
             "required": [
                 "is_previewed",
@@ -14862,7 +14636,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.MarkVideoPreviewResponse": {
+        "ecom_internal_model.MarkVideoPreviewResponse": {
             "type": "object",
             "properties": {
                 "is_previewed": {
@@ -14876,7 +14650,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.Media": {
+        "ecom_internal_model.Media": {
             "type": "object",
             "properties": {
                 "download_url": {
@@ -14897,7 +14671,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.MediaItem": {
+        "ecom_internal_model.MediaItem": {
             "type": "object",
             "properties": {
                 "download_url": {
@@ -14917,7 +14691,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.Message": {
+        "ecom_internal_model.Message": {
             "type": "object",
             "properties": {
                 "content": {
@@ -14952,13 +14726,13 @@ const docTemplate = `{
                 }
             }
         },
-        "model.NotificationListResponse": {
+        "ecom_internal_model.NotificationListResponse": {
             "type": "object",
             "properties": {
                 "notifications": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.NotificationResponse"
+                        "$ref": "#/definitions/ecom_internal_model.NotificationResponse"
                     }
                 },
                 "page": {
@@ -14972,7 +14746,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.NotificationResponse": {
+        "ecom_internal_model.NotificationResponse": {
             "type": "object",
             "properties": {
                 "content": {
@@ -15007,7 +14781,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.NotificationSentStatus": {
+        "ecom_internal_model.NotificationSentStatus": {
             "type": "string",
             "enum": [
                 "unsent",
@@ -15020,7 +14794,7 @@ const docTemplate = `{
                 "NotificationSendStatusDeleted"
             ]
         },
-        "model.NotifyVideoViewRequest": {
+        "ecom_internal_model.NotifyVideoViewRequest": {
             "type": "object",
             "properties": {
                 "current_time": {
@@ -15031,7 +14805,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.Pagination": {
+        "ecom_internal_model.Pagination": {
             "type": "object",
             "properties": {
                 "page": {
@@ -15048,7 +14822,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.PaginationRequest": {
+        "ecom_internal_model.PaginationRequest": {
             "type": "object",
             "properties": {
                 "limit": {
@@ -15059,7 +14833,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.PeerTubeImportRequest": {
+        "ecom_internal_model.PeerTubeImportRequest": {
             "type": "object",
             "required": [
                 "channelId",
@@ -15095,7 +14869,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.Permission": {
+        "ecom_internal_model.Permission": {
             "type": "object",
             "required": [
                 "name",
@@ -15127,7 +14901,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.PermissionCursorResponse": {
+        "ecom_internal_model.PermissionCursorResponse": {
             "type": "object",
             "properties": {
                 "has_next": {
@@ -15142,7 +14916,7 @@ const docTemplate = `{
                 "permissions": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.Permission"
+                        "$ref": "#/definitions/ecom_internal_model.Permission"
                     }
                 },
                 "total": {
@@ -15150,7 +14924,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.Playlist": {
+        "ecom_internal_model.Playlist": {
             "type": "object",
             "required": [
                 "created_by",
@@ -15183,7 +14957,7 @@ const docTemplate = `{
                     ],
                     "allOf": [
                         {
-                            "$ref": "#/definitions/model.PlaylistStatus"
+                            "$ref": "#/definitions/ecom_internal_model.PlaylistStatus"
                         }
                     ]
                 },
@@ -15219,13 +14993,13 @@ const docTemplate = `{
                     ],
                     "allOf": [
                         {
-                            "$ref": "#/definitions/model.PlaylistVisibility"
+                            "$ref": "#/definitions/ecom_internal_model.PlaylistVisibility"
                         }
                     ]
                 }
             }
         },
-        "model.PlaylistCursorResponse": {
+        "ecom_internal_model.PlaylistCursorResponse": {
             "type": "object",
             "properties": {
                 "has_next": {
@@ -15240,7 +15014,7 @@ const docTemplate = `{
                 "playlists": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.PlaylistResponse"
+                        "$ref": "#/definitions/ecom_internal_model.PlaylistResponse"
                     }
                 },
                 "total": {
@@ -15248,7 +15022,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.PlaylistPaginationResponse": {
+        "ecom_internal_model.PlaylistPaginationResponse": {
             "type": "object",
             "properties": {
                 "page": {
@@ -15260,7 +15034,7 @@ const docTemplate = `{
                 "playlists": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.PlaylistResponse"
+                        "$ref": "#/definitions/ecom_internal_model.PlaylistResponse"
                     }
                 },
                 "total": {
@@ -15271,7 +15045,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.PlaylistResponse": {
+        "ecom_internal_model.PlaylistResponse": {
             "type": "object",
             "properties": {
                 "created_at": {
@@ -15281,7 +15055,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "creator": {
-                    "$ref": "#/definitions/model.AuthorBaseInfoDto"
+                    "$ref": "#/definitions/ecom_internal_model.AuthorBaseInfoDto"
                 },
                 "description": {
                     "type": "string"
@@ -15293,7 +15067,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "status": {
-                    "$ref": "#/definitions/model.PlaylistStatus"
+                    "$ref": "#/definitions/ecom_internal_model.PlaylistStatus"
                 },
                 "tags": {
                     "type": "array",
@@ -15322,15 +15096,15 @@ const docTemplate = `{
                 "videos": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.PlaylistVideo"
+                        "$ref": "#/definitions/ecom_internal_model.PlaylistVideo"
                     }
                 },
                 "visibility": {
-                    "$ref": "#/definitions/model.PlaylistVisibility"
+                    "$ref": "#/definitions/ecom_internal_model.PlaylistVisibility"
                 }
             }
         },
-        "model.PlaylistStats": {
+        "ecom_internal_model.PlaylistStats": {
             "type": "object",
             "properties": {
                 "created_at": {
@@ -15362,7 +15136,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.PlaylistStatus": {
+        "ecom_internal_model.PlaylistStatus": {
             "type": "string",
             "enum": [
                 "active",
@@ -15379,7 +15153,7 @@ const docTemplate = `{
                 "PlaylistStatusPublic"
             ]
         },
-        "model.PlaylistVideo": {
+        "ecom_internal_model.PlaylistVideo": {
             "type": "object",
             "required": [
                 "video_id"
@@ -15414,7 +15188,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.PlaylistVideoResponse": {
+        "ecom_internal_model.PlaylistVideoResponse": {
             "type": "object",
             "properties": {
                 "added_at": {
@@ -15433,7 +15207,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "video": {
-                    "$ref": "#/definitions/model.ReelResponse"
+                    "$ref": "#/definitions/ecom_internal_model.ReelResponse"
                 },
                 "video_duration": {
                     "type": "integer"
@@ -15493,12 +15267,12 @@ const docTemplate = `{
                 "videos": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.PlaylistVideoResponse"
+                        "$ref": "#/definitions/ecom_internal_model.PlaylistVideoResponse"
                     }
                 }
             }
         },
-        "model.PlaylistVisibility": {
+        "ecom_internal_model.PlaylistVisibility": {
             "type": "string",
             "enum": [
                 "public",
@@ -15511,27 +15285,27 @@ const docTemplate = `{
                 "PlaylistVisibilityUnlisted"
             ]
         },
-        "model.PlaylistWithVideos": {
+        "ecom_internal_model.PlaylistWithVideos": {
             "type": "object",
             "properties": {
                 "creator": {
-                    "$ref": "#/definitions/model.AuthorBaseInfoDto"
+                    "$ref": "#/definitions/ecom_internal_model.AuthorBaseInfoDto"
                 },
                 "playlist": {
-                    "$ref": "#/definitions/model.Playlist"
+                    "$ref": "#/definitions/ecom_internal_model.Playlist"
                 },
                 "stats": {
-                    "$ref": "#/definitions/model.PlaylistStats"
+                    "$ref": "#/definitions/ecom_internal_model.PlaylistStats"
                 },
                 "videos": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.PlaylistVideoResponse"
+                        "$ref": "#/definitions/ecom_internal_model.PlaylistVideoResponse"
                     }
                 }
             }
         },
-        "model.PostListResponse": {
+        "ecom_internal_model.PostListResponse": {
             "type": "object",
             "properties": {
                 "has_next": {
@@ -15543,7 +15317,7 @@ const docTemplate = `{
                 "posts": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.PostResponse"
+                        "$ref": "#/definitions/ecom_internal_model.PostResponse"
                     }
                 },
                 "total_count": {
@@ -15551,7 +15325,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.PostResponse": {
+        "ecom_internal_model.PostResponse": {
             "type": "object",
             "required": [
                 "description",
@@ -15586,14 +15360,14 @@ const docTemplate = `{
                 "media": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.Media"
+                        "$ref": "#/definitions/ecom_internal_model.Media"
                     }
                 },
                 "notification_status": {
                     "default": "sent",
                     "allOf": [
                         {
-                            "$ref": "#/definitions/model.NotificationSentStatus"
+                            "$ref": "#/definitions/ecom_internal_model.NotificationSentStatus"
                         }
                     ]
                 },
@@ -15619,7 +15393,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "status": {
-                    "$ref": "#/definitions/model.PostStatus"
+                    "$ref": "#/definitions/ecom_internal_model.PostStatus"
                 },
                 "tags": {
                     "type": "array",
@@ -15637,7 +15411,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "type": {
-                    "$ref": "#/definitions/model.PostTypes"
+                    "$ref": "#/definitions/ecom_internal_model.PostTypes"
                 },
                 "updated_at": {
                     "type": "string"
@@ -15647,7 +15421,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.PostStatus": {
+        "ecom_internal_model.PostStatus": {
             "type": "string",
             "enum": [
                 "draft",
@@ -15664,7 +15438,7 @@ const docTemplate = `{
                 "PostStatusArchived"
             ]
         },
-        "model.PostTypes": {
+        "ecom_internal_model.PostTypes": {
             "type": "string",
             "enum": [
                 "alert",
@@ -15681,7 +15455,7 @@ const docTemplate = `{
                 "PostArticleType"
             ]
         },
-        "model.PostWithComments": {
+        "ecom_internal_model.PostWithComments": {
             "type": "object",
             "required": [
                 "description",
@@ -15691,7 +15465,7 @@ const docTemplate = `{
                 "comments": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.CommentReply"
+                        "$ref": "#/definitions/ecom_internal_model.CommentReply"
                     }
                 },
                 "content": {
@@ -15722,7 +15496,7 @@ const docTemplate = `{
                 "media": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.Media"
+                        "$ref": "#/definitions/ecom_internal_model.Media"
                     }
                 },
                 "notification_id": {
@@ -15732,7 +15506,7 @@ const docTemplate = `{
                     "default": "sent",
                     "allOf": [
                         {
-                            "$ref": "#/definitions/model.NotificationSentStatus"
+                            "$ref": "#/definitions/ecom_internal_model.NotificationSentStatus"
                         }
                     ]
                 },
@@ -15755,7 +15529,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "status": {
-                    "$ref": "#/definitions/model.PostStatus"
+                    "$ref": "#/definitions/ecom_internal_model.PostStatus"
                 },
                 "tags": {
                     "type": "array",
@@ -15770,7 +15544,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "type": {
-                    "$ref": "#/definitions/model.PostTypes"
+                    "$ref": "#/definitions/ecom_internal_model.PostTypes"
                 },
                 "updated_at": {
                     "type": "string"
@@ -15783,7 +15557,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.PublishData": {
+        "ecom_internal_model.PublishData": {
             "type": "object",
             "properties": {
                 "approving_status": {
@@ -15816,7 +15590,7 @@ const docTemplate = `{
                 "media": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.MediaItem"
+                        "$ref": "#/definitions/ecom_internal_model.MediaItem"
                     }
                 },
                 "notification_status": {
@@ -15843,7 +15617,7 @@ const docTemplate = `{
                     }
                 },
                 "thumbnail": {
-                    "$ref": "#/definitions/model.MediaItem"
+                    "$ref": "#/definitions/ecom_internal_model.MediaItem"
                 },
                 "title": {
                     "type": "string"
@@ -15868,14 +15642,14 @@ const docTemplate = `{
                 }
             }
         },
-        "model.PublishMetadata": {
+        "ecom_internal_model.PublishMetadata": {
             "type": "object",
             "properties": {
                 "code": {
                     "type": "integer"
                 },
                 "data": {
-                    "$ref": "#/definitions/model.PublishData"
+                    "$ref": "#/definitions/ecom_internal_model.PublishData"
                 },
                 "message": {
                     "type": "string"
@@ -15888,25 +15662,25 @@ const docTemplate = `{
                 }
             }
         },
-        "model.RecommendationResponse": {
+        "ecom_internal_model.RecommendationResponse": {
             "type": "object",
             "properties": {
                 "all_recommendations": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.KeywordRecommendation"
+                        "$ref": "#/definitions/ecom_internal_model.KeywordRecommendation"
                     }
                 },
                 "cbf_recommendations": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.KeywordRecommendation"
+                        "$ref": "#/definitions/ecom_internal_model.KeywordRecommendation"
                     }
                 },
                 "cf_recommendations": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.KeywordRecommendation"
+                        "$ref": "#/definitions/ecom_internal_model.KeywordRecommendation"
                     }
                 },
                 "has_next": {
@@ -15927,12 +15701,12 @@ const docTemplate = `{
                 "trending_keywords": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.KeywordRecommendation"
+                        "$ref": "#/definitions/ecom_internal_model.KeywordRecommendation"
                     }
                 }
             }
         },
-        "model.RecordSearchRequest": {
+        "ecom_internal_model.RecordSearchRequest": {
             "type": "object",
             "required": [
                 "query",
@@ -15947,11 +15721,11 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "type": {
-                    "$ref": "#/definitions/model.SearchHistoryType"
+                    "$ref": "#/definitions/ecom_internal_model.SearchHistoryType"
                 }
             }
         },
-        "model.ReelApprovingStatus": {
+        "ecom_internal_model.ReelApprovingStatus": {
             "type": "string",
             "enum": [
                 "pending",
@@ -15970,11 +15744,11 @@ const docTemplate = `{
                 "ReelApprovingStatusPublished"
             ]
         },
-        "model.ReelBaseInfo": {
+        "ecom_internal_model.ReelBaseInfo": {
             "type": "object",
             "properties": {
                 "approving_status": {
-                    "$ref": "#/definitions/model.ReelApprovingStatus"
+                    "$ref": "#/definitions/ecom_internal_model.ReelApprovingStatus"
                 },
                 "categories": {
                     "type": "array",
@@ -16013,14 +15787,14 @@ const docTemplate = `{
                 "media": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.Media"
+                        "$ref": "#/definitions/ecom_internal_model.Media"
                     }
                 },
                 "metadata": {
-                    "$ref": "#/definitions/model.PeerTubeImportRequest"
+                    "$ref": "#/definitions/ecom_internal_model.PeerTubeImportRequest"
                 },
                 "notification_status": {
-                    "$ref": "#/definitions/model.NotificationSentStatus"
+                    "$ref": "#/definitions/ecom_internal_model.NotificationSentStatus"
                 },
                 "owner_id": {
                     "type": "string"
@@ -16053,10 +15827,10 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "sound": {
-                    "$ref": "#/definitions/model.Media"
+                    "$ref": "#/definitions/ecom_internal_model.Media"
                 },
                 "status": {
-                    "$ref": "#/definitions/model.ReelStatus"
+                    "$ref": "#/definitions/ecom_internal_model.ReelStatus"
                 },
                 "tags": {
                     "type": "array",
@@ -16065,13 +15839,13 @@ const docTemplate = `{
                     }
                 },
                 "thumbnail": {
-                    "$ref": "#/definitions/model.Media"
+                    "$ref": "#/definitions/ecom_internal_model.Media"
                 },
                 "title": {
                     "type": "string"
                 },
                 "type": {
-                    "$ref": "#/definitions/model.PostTypes"
+                    "$ref": "#/definitions/ecom_internal_model.PostTypes"
                 },
                 "updated_at": {
                     "type": "string"
@@ -16081,7 +15855,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ReelCursorResponse": {
+        "ecom_internal_model.ReelCursorResponse": {
             "type": "object",
             "properties": {
                 "has_next": {
@@ -16096,7 +15870,7 @@ const docTemplate = `{
                 "reels": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.ReelResponse"
+                        "$ref": "#/definitions/ecom_internal_model.ReelResponse"
                     }
                 },
                 "total": {
@@ -16104,7 +15878,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ReelImportSchedule": {
+        "ecom_internal_model.ReelImportSchedule": {
             "type": "object",
             "properties": {
                 "content": {
@@ -16126,7 +15900,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "status": {
-                    "$ref": "#/definitions/model.ReelStatus"
+                    "$ref": "#/definitions/ecom_internal_model.ReelStatus"
                 },
                 "tags": {
                     "type": "array",
@@ -16145,7 +15919,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ReelMappedInfo": {
+        "ecom_internal_model.ReelMappedInfo": {
             "type": "object",
             "properties": {
                 "category": {
@@ -16183,7 +15957,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ReelPaginationResponse": {
+        "ecom_internal_model.ReelPaginationResponse": {
             "type": "object",
             "properties": {
                 "page": {
@@ -16195,7 +15969,7 @@ const docTemplate = `{
                 "reels": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.ReelResponse"
+                        "$ref": "#/definitions/ecom_internal_model.ReelResponse"
                     }
                 },
                 "total": {
@@ -16206,11 +15980,11 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ReelResponse": {
+        "ecom_internal_model.ReelResponse": {
             "type": "object",
             "properties": {
                 "approving_status": {
-                    "$ref": "#/definitions/model.ReelApprovingStatus"
+                    "$ref": "#/definitions/ecom_internal_model.ReelApprovingStatus"
                 },
                 "categories": {
                     "type": "array",
@@ -16261,20 +16035,20 @@ const docTemplate = `{
                 "media": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.Media"
+                        "$ref": "#/definitions/ecom_internal_model.Media"
                     }
                 },
                 "metadata": {
-                    "$ref": "#/definitions/model.PeerTubeImportRequest"
+                    "$ref": "#/definitions/ecom_internal_model.PeerTubeImportRequest"
                 },
                 "notification_status": {
-                    "$ref": "#/definitions/model.NotificationSentStatus"
+                    "$ref": "#/definitions/ecom_internal_model.NotificationSentStatus"
                 },
                 "oldest_unread_comment": {
                     "type": "integer"
                 },
                 "owner": {
-                    "$ref": "#/definitions/model.AuthorBaseInfoDto"
+                    "$ref": "#/definitions/ecom_internal_model.AuthorBaseInfoDto"
                 },
                 "owner_id": {
                     "type": "string"
@@ -16307,10 +16081,10 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "sound": {
-                    "$ref": "#/definitions/model.Media"
+                    "$ref": "#/definitions/ecom_internal_model.Media"
                 },
                 "status": {
-                    "$ref": "#/definitions/model.ReelStatus"
+                    "$ref": "#/definitions/ecom_internal_model.ReelStatus"
                 },
                 "tags": {
                     "type": "array",
@@ -16319,7 +16093,7 @@ const docTemplate = `{
                     }
                 },
                 "thumbnail": {
-                    "$ref": "#/definitions/model.Media"
+                    "$ref": "#/definitions/ecom_internal_model.Media"
                 },
                 "title": {
                     "type": "string"
@@ -16331,7 +16105,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "type": {
-                    "$ref": "#/definitions/model.PostTypes"
+                    "$ref": "#/definitions/ecom_internal_model.PostTypes"
                 },
                 "updated_at": {
                     "type": "string"
@@ -16344,7 +16118,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ReelSchedule": {
+        "ecom_internal_model.ReelSchedule": {
             "type": "object",
             "properties": {
                 "created_at": {
@@ -16357,7 +16131,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "metadata": {
-                    "$ref": "#/definitions/model.ReelImportSchedule"
+                    "$ref": "#/definitions/ecom_internal_model.ReelImportSchedule"
                 },
                 "reel_id": {
                     "type": "string"
@@ -16366,17 +16140,17 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "status": {
-                    "$ref": "#/definitions/model.ReelScheduleStatus"
+                    "$ref": "#/definitions/ecom_internal_model.ReelScheduleStatus"
                 },
                 "type": {
-                    "$ref": "#/definitions/model.PostTypes"
+                    "$ref": "#/definitions/ecom_internal_model.PostTypes"
                 },
                 "updated_at": {
                     "type": "string"
                 }
             }
         },
-        "model.ReelSchedulePaginationResponse": {
+        "ecom_internal_model.ReelSchedulePaginationResponse": {
             "type": "object",
             "properties": {
                 "page": {
@@ -16388,7 +16162,7 @@ const docTemplate = `{
                 "schedules": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.ReelSchedule"
+                        "$ref": "#/definitions/ecom_internal_model.ReelSchedule"
                     }
                 },
                 "total": {
@@ -16399,7 +16173,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ReelScheduleStatus": {
+        "ecom_internal_model.ReelScheduleStatus": {
             "type": "string",
             "enum": [
                 "pending",
@@ -16416,7 +16190,7 @@ const docTemplate = `{
                 "ReelScheduleStatusImported"
             ]
         },
-        "model.ReelSort": {
+        "ecom_internal_model.ReelSort": {
             "type": "string",
             "enum": [
                 "asc",
@@ -16427,7 +16201,7 @@ const docTemplate = `{
                 "ReelSortedDESC"
             ]
         },
-        "model.ReelStatus": {
+        "ecom_internal_model.ReelStatus": {
             "type": "string",
             "enum": [
                 "published",
@@ -16456,7 +16230,7 @@ const docTemplate = `{
                 "Pending"
             ]
         },
-        "model.RejectReelArgs": {
+        "ecom_internal_model.RejectReelArgs": {
             "type": "object",
             "required": [
                 "reel_id"
@@ -16470,7 +16244,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.RejectReelsArgs": {
+        "ecom_internal_model.RejectReelsArgs": {
             "type": "object",
             "required": [
                 "reel_ids"
@@ -16488,7 +16262,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ReorderPlaylistVideosArgs": {
+        "ecom_internal_model.ReorderPlaylistVideosArgs": {
             "type": "object",
             "required": [
                 "video_positions"
@@ -16499,12 +16273,12 @@ const docTemplate = `{
                     "maxItems": 50,
                     "minItems": 1,
                     "items": {
-                        "$ref": "#/definitions/model.UpdateVideoPositionArgs"
+                        "$ref": "#/definitions/ecom_internal_model.UpdateVideoPositionArgs"
                     }
                 }
             }
         },
-        "model.RepliedComment": {
+        "ecom_internal_model.RepliedComment": {
             "type": "object",
             "properties": {
                 "comment_left": {
@@ -16516,7 +16290,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "commenter": {
-                    "$ref": "#/definitions/model.AuthorBaseInfoDto"
+                    "$ref": "#/definitions/ecom_internal_model.AuthorBaseInfoDto"
                 },
                 "commenter_id": {
                     "type": "string"
@@ -16547,7 +16321,7 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "reply_to_comment": {
-                    "$ref": "#/definitions/model.ReplyToComment"
+                    "$ref": "#/definitions/ecom_internal_model.ReplyToComment"
                 },
                 "reply_to_comment_id": {
                     "type": "string"
@@ -16560,11 +16334,11 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ReplyToComment": {
+        "ecom_internal_model.ReplyToComment": {
             "type": "object",
             "properties": {
                 "commenter": {
-                    "$ref": "#/definitions/model.AuthorBaseInfoDto"
+                    "$ref": "#/definitions/ecom_internal_model.AuthorBaseInfoDto"
                 },
                 "commenter_id": {
                     "type": "string"
@@ -16598,7 +16372,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ReportMessage": {
+        "ecom_internal_model.ReportMessage": {
             "type": "object",
             "properties": {
                 "created_at": {
@@ -16627,7 +16401,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ReportReason": {
+        "ecom_internal_model.ReportReason": {
             "type": "object",
             "required": [
                 "title"
@@ -16653,7 +16427,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ReportReasonCursorResponse": {
+        "ecom_internal_model.ReportReasonCursorResponse": {
             "type": "object",
             "properties": {
                 "has_next": {
@@ -16668,7 +16442,7 @@ const docTemplate = `{
                 "reasons": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.ReportReason"
+                        "$ref": "#/definitions/ecom_internal_model.ReportReason"
                     }
                 },
                 "total": {
@@ -16676,7 +16450,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.ReportStatus": {
+        "ecom_internal_model.ReportStatus": {
             "type": "string",
             "enum": [
                 "pending",
@@ -16691,7 +16465,7 @@ const docTemplate = `{
                 "ReportStatusRejected"
             ]
         },
-        "model.ReportedVideoGroupResponse": {
+        "ecom_internal_model.ReportedVideoGroupResponse": {
             "type": "object",
             "properties": {
                 "latest_report": {
@@ -16703,18 +16477,18 @@ const docTemplate = `{
                 "reports": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.VideoReport"
+                        "$ref": "#/definitions/ecom_internal_model.VideoReport"
                     }
                 },
                 "video_id": {
                     "type": "string"
                 },
                 "video_info": {
-                    "$ref": "#/definitions/model.ReelBaseInfo"
+                    "$ref": "#/definitions/ecom_internal_model.ReelBaseInfo"
                 }
             }
         },
-        "model.ReportedVideosGroupCursorResponse": {
+        "ecom_internal_model.ReportedVideosGroupCursorResponse": {
             "type": "object",
             "properties": {
                 "has_next": {
@@ -16732,12 +16506,12 @@ const docTemplate = `{
                 "videos": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.ReportedVideoGroupResponse"
+                        "$ref": "#/definitions/ecom_internal_model.ReportedVideoGroupResponse"
                     }
                 }
             }
         },
-        "model.ReporterInfo": {
+        "ecom_internal_model.ReporterInfo": {
             "type": "object",
             "properties": {
                 "email": {
@@ -16754,7 +16528,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.Role": {
+        "ecom_internal_model.Role": {
             "type": "object",
             "required": [
                 "name",
@@ -16793,7 +16567,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.RoleCursorResponse": {
+        "ecom_internal_model.RoleCursorResponse": {
             "type": "object",
             "properties": {
                 "has_next": {
@@ -16808,7 +16582,7 @@ const docTemplate = `{
                 "roles": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.Role"
+                        "$ref": "#/definitions/ecom_internal_model.Role"
                     }
                 },
                 "total": {
@@ -16816,7 +16590,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.SearchHistoryCursorResponse": {
+        "ecom_internal_model.SearchHistoryCursorResponse": {
             "type": "object",
             "properties": {
                 "cursor": {
@@ -16828,7 +16602,7 @@ const docTemplate = `{
                 "history": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.SearchHistoryResponse"
+                        "$ref": "#/definitions/ecom_internal_model.SearchHistoryResponse"
                     }
                 },
                 "total": {
@@ -16836,13 +16610,13 @@ const docTemplate = `{
                 }
             }
         },
-        "model.SearchHistoryListResponse": {
+        "ecom_internal_model.SearchHistoryListResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.SearchHistoryResponse"
+                        "$ref": "#/definitions/ecom_internal_model.SearchHistoryResponse"
                     }
                 },
                 "page": {
@@ -16856,7 +16630,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.SearchHistoryResponse": {
+        "ecom_internal_model.SearchHistoryResponse": {
             "type": "object",
             "properties": {
                 "created_at": {
@@ -16873,11 +16647,11 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "type": {
-                    "$ref": "#/definitions/model.SearchHistoryType"
+                    "$ref": "#/definitions/ecom_internal_model.SearchHistoryType"
                 }
             }
         },
-        "model.SearchHistoryType": {
+        "ecom_internal_model.SearchHistoryType": {
             "type": "string",
             "enum": [
                 "reel"
@@ -16886,7 +16660,7 @@ const docTemplate = `{
                 "ReelSearchHistoryType"
             ]
         },
-        "model.Subscriber": {
+        "ecom_internal_model.Subscriber": {
             "type": "object",
             "properties": {
                 "age": {
@@ -16927,13 +16701,13 @@ const docTemplate = `{
                 }
             }
         },
-        "model.SubscriberPaginationResponse": {
+        "ecom_internal_model.SubscriberPaginationResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.Subscriber"
+                        "$ref": "#/definitions/ecom_internal_model.Subscriber"
                     }
                 },
                 "limit": {
@@ -16950,7 +16724,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.SubscriberStatistic": {
+        "ecom_internal_model.SubscriberStatistic": {
             "type": "object",
             "properties": {
                 "avg_age": {
@@ -16962,22 +16736,19 @@ const docTemplate = `{
                 "device_type_distribution": {
                     "type": "object",
                     "additionalProperties": {
-                        "type": "integer",
-                        "format": "int64"
+                        "type": "integer"
                     }
                 },
                 "gender_distribution": {
                     "type": "object",
                     "additionalProperties": {
-                        "type": "integer",
-                        "format": "int64"
+                        "type": "integer"
                     }
                 },
                 "language_distribution": {
                     "type": "object",
                     "additionalProperties": {
-                        "type": "integer",
-                        "format": "int64"
+                        "type": "integer"
                     }
                 },
                 "last_updated": {
@@ -16986,8 +16757,7 @@ const docTemplate = `{
                 "region_distribution": {
                     "type": "object",
                     "additionalProperties": {
-                        "type": "integer",
-                        "format": "int64"
+                        "type": "integer"
                     }
                 },
                 "top_preferred_creators": {
@@ -17001,7 +16771,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.TagStats": {
+        "ecom_internal_model.TagStats": {
             "type": "object",
             "properties": {
                 "count": {
@@ -17015,7 +16785,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.TimeSeriesDataPoint": {
+        "ecom_internal_model.TimeSeriesDataPoint": {
             "type": "object",
             "properties": {
                 "comments": {
@@ -17038,7 +16808,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.UpdateCommentRequest": {
+        "ecom_internal_model.UpdateCommentRequest": {
             "type": "object",
             "required": [
                 "content"
@@ -17049,7 +16819,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.UpdatePermissionRequest": {
+        "ecom_internal_model.UpdatePermissionRequest": {
             "type": "object",
             "properties": {
                 "description": {
@@ -17066,7 +16836,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.UpdatePlaylistArgs": {
+        "ecom_internal_model.UpdatePlaylistArgs": {
             "type": "object",
             "properties": {
                 "description": {
@@ -17092,7 +16862,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.UpdatePostRequest": {
+        "ecom_internal_model.UpdatePostRequest": {
             "type": "object",
             "properties": {
                 "content": {
@@ -17101,18 +16871,18 @@ const docTemplate = `{
                 "media": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.Media"
+                        "$ref": "#/definitions/ecom_internal_model.Media"
                     }
                 },
                 "scheduledAt": {
                     "type": "string"
                 },
                 "status": {
-                    "$ref": "#/definitions/model.PostStatus"
+                    "$ref": "#/definitions/ecom_internal_model.PostStatus"
                 }
             }
         },
-        "model.UpdateReelDTO": {
+        "ecom_internal_model.UpdateReelDTO": {
             "type": "object",
             "properties": {
                 "categories": {
@@ -17160,18 +16930,18 @@ const docTemplate = `{
                 }
             }
         },
-        "model.UpdateReelScheduleArgs": {
+        "ecom_internal_model.UpdateReelScheduleArgs": {
             "type": "object",
             "properties": {
                 "scheduled_at": {
                     "type": "string"
                 },
                 "status": {
-                    "$ref": "#/definitions/model.ReelScheduleStatus"
+                    "$ref": "#/definitions/ecom_internal_model.ReelScheduleStatus"
                 }
             }
         },
-        "model.UpdateReelsStatusArgs": {
+        "ecom_internal_model.UpdateReelsStatusArgs": {
             "type": "object",
             "required": [
                 "reel_ids"
@@ -17186,7 +16956,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.UpdateReportReasonArgs": {
+        "ecom_internal_model.UpdateReportReasonArgs": {
             "type": "object",
             "properties": {
                 "description": {
@@ -17200,7 +16970,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.UpdateRoleRequest": {
+        "ecom_internal_model.UpdateRoleRequest": {
             "type": "object",
             "properties": {
                 "description": {
@@ -17220,7 +16990,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.UpdateSubscriberArgs": {
+        "ecom_internal_model.UpdateSubscriberArgs": {
             "type": "object",
             "properties": {
                 "age": {
@@ -17249,7 +17019,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.UpdateVideoHiddenStatusArgs": {
+        "ecom_internal_model.UpdateVideoHiddenStatusArgs": {
             "type": "object",
             "required": [
                 "video_ids"
@@ -17267,7 +17037,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.UpdateVideoHiddenStatusResponse": {
+        "ecom_internal_model.UpdateVideoHiddenStatusResponse": {
             "type": "object",
             "properties": {
                 "error": {
@@ -17284,7 +17054,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.UpdateVideoPositionArgs": {
+        "ecom_internal_model.UpdateVideoPositionArgs": {
             "type": "object",
             "required": [
                 "position",
@@ -17300,7 +17070,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.UserActivityStats": {
+        "ecom_internal_model.UserActivityStats": {
             "type": "object",
             "properties": {
                 "daily_active_users": {
@@ -17321,7 +17091,7 @@ const docTemplate = `{
                 "top_contributors": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.UserStats"
+                        "$ref": "#/definitions/ecom_internal_model.UserStats"
                     }
                 },
                 "weekly_active_users": {
@@ -17329,7 +17099,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.UserReactToPost": {
+        "ecom_internal_model.UserReactToPost": {
             "type": "object",
             "properties": {
                 "avatar": {
@@ -17352,7 +17122,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.UserReactToPostCursorResponse": {
+        "ecom_internal_model.UserReactToPostCursorResponse": {
             "type": "object",
             "properties": {
                 "has_next": {
@@ -17367,12 +17137,12 @@ const docTemplate = `{
                 "users": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.UserReactToPost"
+                        "$ref": "#/definitions/ecom_internal_model.UserReactToPost"
                     }
                 }
             }
         },
-        "model.UserStats": {
+        "ecom_internal_model.UserStats": {
             "type": "object",
             "properties": {
                 "engagement_score": {
@@ -17395,7 +17165,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.VideoMetadata": {
+        "ecom_internal_model.VideoMetadata": {
             "type": "object",
             "properties": {
                 "artists": {
@@ -17427,7 +17197,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.VideoReport": {
+        "ecom_internal_model.VideoReport": {
             "type": "object",
             "required": [
                 "reason_id",
@@ -17448,10 +17218,10 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "reporter_info": {
-                    "$ref": "#/definitions/model.ReporterInfo"
+                    "$ref": "#/definitions/ecom_internal_model.ReporterInfo"
                 },
                 "status": {
-                    "$ref": "#/definitions/model.ReportStatus"
+                    "$ref": "#/definitions/ecom_internal_model.ReportStatus"
                 },
                 "updated_at": {
                     "type": "string"
@@ -17464,7 +17234,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.VideoReportDetail": {
+        "ecom_internal_model.VideoReportDetail": {
             "type": "object",
             "required": [
                 "reason_id",
@@ -17482,19 +17252,19 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "reason": {
-                    "$ref": "#/definitions/model.ReportReason"
+                    "$ref": "#/definitions/ecom_internal_model.ReportReason"
                 },
                 "reason_id": {
                     "type": "string"
                 },
                 "reporter": {
-                    "$ref": "#/definitions/model.AuthorBaseInfoDto"
+                    "$ref": "#/definitions/ecom_internal_model.AuthorBaseInfoDto"
                 },
                 "reporter_info": {
-                    "$ref": "#/definitions/model.ReporterInfo"
+                    "$ref": "#/definitions/ecom_internal_model.ReporterInfo"
                 },
                 "status": {
-                    "$ref": "#/definitions/model.ReportStatus"
+                    "$ref": "#/definitions/ecom_internal_model.ReportStatus"
                 },
                 "updated_at": {
                     "type": "string"
@@ -17507,39 +17277,21 @@ const docTemplate = `{
                 }
             }
         },
-        "model.VideoReportDetailWithVideoInfo": {
+        "ecom_internal_model.VideoReportDetailWithVideoInfo": {
             "type": "object",
             "properties": {
                 "reports": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.VideoReportDetail"
+                        "$ref": "#/definitions/ecom_internal_model.VideoReportDetail"
                     }
                 },
                 "video_info": {
-                    "$ref": "#/definitions/model.ReelResponse"
+                    "$ref": "#/definitions/ecom_internal_model.ReelResponse"
                 }
             }
         },
-        "response.ResponseData": {
-            "type": "object",
-            "properties": {
-                "code": {
-                    "type": "integer"
-                },
-                "data": {},
-                "message": {
-                    "type": "string"
-                },
-                "success": {
-                    "type": "boolean"
-                },
-                "timestamp": {
-                    "type": "integer"
-                }
-            }
-        },
-        "types.ApplicationDto": {
+        "ecom_internal_service_application_types.ApplicationDto": {
             "type": "object",
             "properties": {
                 "api_key": {
@@ -17583,21 +17335,21 @@ const docTemplate = `{
                 }
             }
         },
-        "types.PaginatedApplicationsResponse": {
+        "ecom_internal_service_application_types.PaginatedApplicationsResponse": {
             "type": "object",
             "properties": {
                 "applications": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/types.ApplicationDto"
+                        "$ref": "#/definitions/ecom_internal_service_application_types.ApplicationDto"
                     }
                 },
                 "pagination": {
-                    "$ref": "#/definitions/types.PaginationMeta"
+                    "$ref": "#/definitions/ecom_internal_service_application_types.PaginationMeta"
                 }
             }
         },
-        "types.PaginationMeta": {
+        "ecom_internal_service_application_types.PaginationMeta": {
             "type": "object",
             "properties": {
                 "current_page": {
@@ -17620,7 +17372,233 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.AssignOwnerReq": {
+        "ecom_internal_service_categories_dtos.Category": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "slug": {
+                    "type": "string"
+                }
+            }
+        },
+        "ecom_internal_service_categories_dtos.CategoryPaginationResponse": {
+            "type": "object",
+            "properties": {
+                "categories": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ecom_internal_service_categories_dtos.Category"
+                    }
+                },
+                "pagination": {
+                    "$ref": "#/definitions/ecom_internal_service_application_types.PaginationMeta"
+                }
+            }
+        },
+        "ecom_internal_service_user_dtos.LoginRequestDTO": {
+            "type": "object",
+            "required": [
+                "password",
+                "username"
+            ],
+            "properties": {
+                "password": {
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
+        "ecom_internal_service_user_dtos.RefreshTokenRequestDTO": {
+            "type": "object",
+            "required": [
+                "refreshToken"
+            ],
+            "properties": {
+                "refreshToken": {
+                    "type": "string"
+                }
+            }
+        },
+        "ecom_internal_service_user_dtos.RegisterDTO": {
+            "type": "object",
+            "required": [
+                "email",
+                "firstName",
+                "lastName",
+                "password",
+                "username"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "firstName": {
+                    "type": "string"
+                },
+                "gender": {
+                    "type": "string",
+                    "enum": [
+                        "male",
+                        "female",
+                        "other"
+                    ]
+                },
+                "lastName": {
+                    "type": "string"
+                },
+                "password": {
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
+        "ecom_internal_service_user_dtos.TokenResponseDTO": {
+            "type": "object",
+            "properties": {
+                "accessToken": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "expiresIn": {
+                    "type": "integer"
+                },
+                "familyName": {
+                    "type": "string"
+                },
+                "givenName": {
+                    "type": "string"
+                },
+                "refreshToken": {
+                    "type": "string"
+                },
+                "tokenType": {
+                    "type": "string"
+                },
+                "user": {
+                    "$ref": "#/definitions/ecom_internal_service_user_dtos.UserBaseInfo"
+                }
+            }
+        },
+        "ecom_internal_service_user_dtos.TokenValidationDTO": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "familyName": {
+                    "type": "string"
+                },
+                "givenName": {
+                    "type": "string"
+                },
+                "issuedAt": {
+                    "type": "string"
+                },
+                "tokenType": {
+                    "type": "string"
+                },
+                "userId": {
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string"
+                },
+                "valid": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "ecom_internal_service_user_dtos.UpdateProfileDTO": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "firstName": {
+                    "type": "string"
+                },
+                "gender": {
+                    "type": "string",
+                    "enum": [
+                        "male",
+                        "female",
+                        "other"
+                    ]
+                },
+                "lastName": {
+                    "type": "string"
+                }
+            }
+        },
+        "ecom_internal_service_user_dtos.UserBaseInfo": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "firstName": {
+                    "type": "string"
+                },
+                "gender": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "isDeleted": {
+                    "description": "Provider  *string    ` + "`" + `bson:\"provider\" json:\"provider,omitempty\"` + "`" + `",
+                    "type": "boolean"
+                },
+                "lastName": {
+                    "type": "string"
+                },
+                "permissions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "role": {
+                    "$ref": "#/definitions/ecom_internal_model.Role"
+                },
+                "roleId": {
+                    "type": "string"
+                },
+                "ssoId": {
+                    "type": "string"
+                },
+                "updatedAt": {
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
+        "ecom_internal_vo.AssignOwnerReq": {
             "type": "object",
             "required": [
                 "new_owner_id"
@@ -17631,21 +17609,21 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.ChannelsRes": {
+        "ecom_internal_vo.ChannelsRes": {
             "type": "object",
             "properties": {
                 "channels": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.Channel"
+                        "$ref": "#/definitions/ecom_internal_model.Channel"
                     }
                 },
                 "pagination": {
-                    "$ref": "#/definitions/vo.Pagination"
+                    "$ref": "#/definitions/ecom_internal_vo.Pagination"
                 }
             }
         },
-        "vo.CheckLastSeenRoomReq": {
+        "ecom_internal_vo.CheckLastSeenRoomReq": {
             "type": "object",
             "required": [
                 "api_key",
@@ -17663,7 +17641,7 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.CreateGroupRoomReq": {
+        "ecom_internal_vo.CreateGroupRoomReq": {
             "type": "object",
             "required": [
                 "name"
@@ -17685,7 +17663,7 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.CreateGroupRoomRes": {
+        "ecom_internal_vo.CreateGroupRoomRes": {
             "type": "object",
             "properties": {
                 "invite_code": {
@@ -17695,11 +17673,11 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "room": {
-                    "$ref": "#/definitions/model.ChatRoom"
+                    "$ref": "#/definitions/ecom_internal_model.ChatRoom"
                 }
             }
         },
-        "vo.GenerateInviteLinkReq": {
+        "ecom_internal_vo.GenerateInviteLinkReq": {
             "type": "object",
             "properties": {
                 "expires_in_days": {
@@ -17712,11 +17690,11 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.GenerateInviteLinkRes": {
+        "ecom_internal_vo.GenerateInviteLinkRes": {
             "type": "object",
             "properties": {
                 "invite": {
-                    "$ref": "#/definitions/model.ChatRoomInvite"
+                    "$ref": "#/definitions/ecom_internal_model.ChatRoomInvite"
                 },
                 "invite_code": {
                     "type": "string"
@@ -17726,7 +17704,7 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.GetDetailParticipantChatByRoomChatReq": {
+        "ecom_internal_vo.GetDetailParticipantChatByRoomChatReq": {
             "type": "object",
             "required": [
                 "participants"
@@ -17735,12 +17713,12 @@ const docTemplate = `{
                 "participants": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/vo.Participant"
+                        "$ref": "#/definitions/ecom_internal_vo.Participant"
                     }
                 }
             }
         },
-        "vo.GetGroupRoomRes": {
+        "ecom_internal_vo.GetGroupRoomRes": {
             "type": "object",
             "properties": {
                 "is_owner": {
@@ -17749,21 +17727,21 @@ const docTemplate = `{
                 "members": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/vo.GroupRoomMemberRes"
+                        "$ref": "#/definitions/ecom_internal_vo.GroupRoomMemberRes"
                     }
                 },
                 "pending_count": {
                     "type": "integer"
                 },
                 "room": {
-                    "$ref": "#/definitions/model.ChatRoom"
+                    "$ref": "#/definitions/ecom_internal_model.ChatRoom"
                 },
                 "user_role": {
                     "type": "integer"
                 }
             }
         },
-        "vo.GetLogsPaginatedRes": {
+        "ecom_internal_vo.GetLogsPaginatedRes": {
             "type": "object",
             "properties": {
                 "logs": {
@@ -17771,11 +17749,11 @@ const docTemplate = `{
                     "items": {}
                 },
                 "meta": {
-                    "$ref": "#/definitions/vo.PaginationMeta"
+                    "$ref": "#/definitions/ecom_internal_vo.PaginationMeta"
                 }
             }
         },
-        "vo.GetMessageByIdReq": {
+        "ecom_internal_vo.GetMessageByIdReq": {
             "type": "object",
             "properties": {
                 "content": {
@@ -17800,7 +17778,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "sender_info": {
-                    "$ref": "#/definitions/vo.Participant"
+                    "$ref": "#/definitions/ecom_internal_vo.Participant"
                 },
                 "timestamp": {
                     "type": "string"
@@ -17813,7 +17791,7 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.GetMessagesByRoomChatRes": {
+        "ecom_internal_vo.GetMessagesByRoomChatRes": {
             "type": "object",
             "required": [
                 "messages",
@@ -17823,7 +17801,7 @@ const docTemplate = `{
                 "messages": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.Message"
+                        "$ref": "#/definitions/ecom_internal_model.Message"
                     }
                 },
                 "total": {
@@ -17831,7 +17809,7 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.GetOrCreateChatRoomReq": {
+        "ecom_internal_vo.GetOrCreateChatRoomReq": {
             "type": "object",
             "required": [
                 "participants"
@@ -17854,7 +17832,7 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.GroupRoomMemberRes": {
+        "ecom_internal_vo.GroupRoomMemberRes": {
             "type": "object",
             "properties": {
                 "avatar": {
@@ -17877,14 +17855,14 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.JoinByInviteCodeRes": {
+        "ecom_internal_vo.JoinByInviteCodeRes": {
             "type": "object",
             "properties": {
                 "message": {
                     "type": "string"
                 },
                 "room": {
-                    "$ref": "#/definitions/model.ChatRoom"
+                    "$ref": "#/definitions/ecom_internal_model.ChatRoom"
                 },
                 "status": {
                     "description": "\"joined\" or \"pending\"",
@@ -17892,7 +17870,7 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.Order": {
+        "ecom_internal_vo.Order": {
             "type": "string",
             "enum": [
                 "pre",
@@ -17903,7 +17881,7 @@ const docTemplate = `{
                 "OrderNext"
             ]
         },
-        "vo.Pagination": {
+        "ecom_internal_vo.Pagination": {
             "type": "object",
             "properties": {
                 "page": {
@@ -17917,7 +17895,7 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.PaginationMeta": {
+        "ecom_internal_vo.PaginationMeta": {
             "type": "object",
             "properties": {
                 "current_page": {
@@ -17934,7 +17912,7 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.Participant": {
+        "ecom_internal_vo.Participant": {
             "type": "object",
             "properties": {
                 "avatar": {
@@ -17951,7 +17929,7 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.SaveChannel": {
+        "ecom_internal_vo.SaveChannel": {
             "type": "object",
             "properties": {
                 "active": {
@@ -17962,18 +17940,18 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.SaveChannelsReq": {
+        "ecom_internal_vo.SaveChannelsReq": {
             "type": "object",
             "properties": {
                 "channels": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/vo.SaveChannel"
+                        "$ref": "#/definitions/ecom_internal_vo.SaveChannel"
                     }
                 }
             }
         },
-        "vo.SendMessageByAdminAutoReq": {
+        "ecom_internal_vo.SendMessageByAdminAutoReq": {
             "type": "object",
             "required": [
                 "message",
@@ -18002,7 +17980,7 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.SendMessageByAdminReq": {
+        "ecom_internal_vo.SendMessageByAdminReq": {
             "type": "object",
             "required": [
                 "message",
@@ -18024,7 +18002,7 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.SendMessageReq": {
+        "ecom_internal_vo.SendMessageReq": {
             "type": "object",
             "required": [
                 "message",
@@ -18049,7 +18027,7 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.TriggerCacheRefreshRequest": {
+        "ecom_internal_vo.TriggerCacheRefreshRequest": {
             "type": "object",
             "properties": {
                 "collection": {
@@ -18057,13 +18035,31 @@ const docTemplate = `{
                 }
             }
         },
-        "vo.UpdateRoomSettingsReq": {
+        "ecom_internal_vo.UpdateRoomSettingsReq": {
             "type": "object",
             "properties": {
                 "join_mode": {
                     "type": "integer"
                 },
                 "message_permission": {
+                    "type": "integer"
+                }
+            }
+        },
+        "ecom_pkg_response.ResponseData": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {},
+                "message": {
+                    "type": "string"
+                },
+                "success": {
+                    "type": "boolean"
+                },
+                "timestamp": {
                     "type": "integer"
                 }
             }
