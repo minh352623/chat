@@ -540,6 +540,7 @@ type CreateReelForDashboardArgs struct {
 	Content        string     `json:"content" binding:"omitempty"`
 	Media          []string   `json:"media" binding:"required"`
 	Thumbnail      *string    `json:"thumbnail" binding:"omitempty,url"`
+	Playlist       *[]string  `json:"playlist" binding:"omitempty"`
 	Types          *PostTypes `json:"type" binding:"omitempty"`
 	Sound          string     `json:"sound" binding:"omitempty"`
 	Title          string     `json:"title" binding:"required"`
@@ -589,6 +590,8 @@ type ReelPaginationParams struct {
 	Page            *int                `form:"page" json:"page" binding:"omitempty" default:"1"`
 	PageSize        *int                `form:"page_size" json:"page_size" binding:"omitempty" default:"10"`
 	Tags            []string            `form:"tags" json:"tags" binding:"omitempty"`
+	Playlist        []string            `form:"playlist" json:"playlist" binding:"omitempty"`
+	IgnoreID        []string            `form:"ignore_id" json:"ignore_id" binding:"omitempty"`
 	Categories      []string            `form:"categories" json:"categories" binding:"omitempty"`
 	Platforms       []string            `form:"platforms" json:"platforms" binding:"omitempty"`
 	Keywords        []string            `form:"keywords" json:"keywords" binding:"omitempty"`
@@ -617,6 +620,7 @@ type ReelCursorParams struct {
 	Sort            *string             `form:"sort" json:"sort,omitempty"`
 	Search          *string             `form:"search" json:"search,omitempty"`
 	Tags            []string            `form:"tags" json:"tags,omitempty"`
+	Playlist        []string            `form:"playlist" json:"playlist,omitempty"`
 	Platforms       []string            `form:"platforms" json:"platforms,omitempty"`
 	Sorted          *ReelSort           `form:"sorted" json:"sorted,omitempty"`
 }
@@ -643,6 +647,7 @@ type ReelBaseInfo struct {
 	Thumbnail          Media                  `bson:"thumbnail,omitempty" json:"thumbnail,omitempty"`
 	Sound              Media                  `bson:"sound,omitempty" json:"sound,omitempty"`
 	Tags               []string               `json:"tags" bson:"tags"`
+	Playlist           *[]string              `json:"playlist" bson:"playlist" binding:"omitempty"`
 	Status             ReelStatus             `bson:"status" json:"status"`
 	ApprovingStatus    ReelApprovingStatus    `bson:"approving_status" json:"approving_status"`
 	Reason             *string                `bson:"reason" json:"reason" binding:"omitempty"`
