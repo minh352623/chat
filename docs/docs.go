@@ -15572,6 +15572,9 @@ const docTemplate = `{
                 "next_cursor": {
                     "type": "string"
                 },
+                "playlist": {
+                    "$ref": "#/definitions/model.Playlist"
+                },
                 "total": {
                     "type": "integer"
                 },

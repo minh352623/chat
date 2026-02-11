@@ -1119,10 +1119,11 @@ func (s *playlistImplService) GetPlaylistVideosWithCursor(ctx context.Context, p
 	total, _ := s.playlistRepo.CountPlaylistVideos(ctx, playlistID)
 
 	res := &model.PlaylistVideosCursorResponse{
-		Videos:  videoResponses,
-		Total:   total,
-		HasNext: hasNext,
-		Limit:   limit,
+		Playlist: playlist,
+		Videos:   videoResponses,
+		Total:    total,
+		HasNext:  hasNext,
+		Limit:    limit,
 	}
 	if nextCursor != "" {
 		res.NextCursor = &nextCursor
