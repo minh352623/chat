@@ -24,11 +24,12 @@ type IChatRoomUserRepository interface {
 	GetChatRoomUserByUserID(userID string, onlyUnread bool, apiKey string) (*[]model.ChatRoomUser, error)
 	GetMembersByRoomID(roomID string, key string, statusFilter *int) ([]*model.ChatRoomUser, error)
 	GetPendingMembers(roomID string, apiKey string) ([]*model.ChatRoomUser, error)
-	UpdateMemberStatus(roomID, userID string, status int) error
-	UpdateMemberRole(roomID, userID string, role int) error
-	GetMemberRole(roomID, userID string) (int, error)
-	GetMemberStatus(roomID, userID string) (int, error)
-	DeleteMember(roomID, userID string) error
+	UpdateMemberStatus(roomID, userID string, status int, apiKey string) error
+	RemoveMember(roomID, userID string, apiKey string) error
+	UpdateMemberRole(roomID, userID string, role int, apiKey string) error
+	GetMemberRole(roomID, userID string, apiKey string) (int, error)
+	GetMemberStatus(roomID, userID string, apiKey string) (int, error)
+	DeleteMember(roomID, userID string, apiKey string) error
 }
 
 type chatRoomUserRepository struct {
@@ -37,6 +38,15 @@ type chatRoomUserRepository struct {
 
 func NewChatRoomUserRepository(db *mongo.Database) IChatRoomUserRepository {
 	return &chatRoomUserRepository{db: db}
+}
+
+func (r *chatRoomUserRepository) RemoveMember(roomID, userID string, apiKey string) error {
+	filter := bson.M{"chat_room_id": roomID, "user_id": userID}
+	if apiKey != "" {
+		filter["api_key"] = apiKey
+	}
+	_, err := r.db.Collection(ChatRoomUserCollection).DeleteOne(context.TODO(), filter)
+	return err
 }
 
 func (r *chatRoomUserRepository) CreateChatRoomUser(chatRoomUser *model.ChatRoomUser) error {
@@ -167,8 +177,12 @@ func (r *chatRoomUserRepository) GetPendingMembers(roomID string, apiKey string)
 	return r.GetMembersByRoomID(roomID, apiKey, &status)
 }
 
-func (r *chatRoomUserRepository) UpdateMemberStatus(roomID, userID string, status int) error {
+func (r *chatRoomUserRepository) UpdateMemberStatus(roomID, userID string, status int, apiKey string) error {
 	filter := bson.M{"chat_room_id": roomID, "user_id": userID}
+	if apiKey != "" {
+		filter["api_key"] = apiKey
+	}
+
 	update := bson.M{
 		"$set": bson.M{
 			"status":     status,
@@ -178,12 +192,17 @@ func (r *chatRoomUserRepository) UpdateMemberStatus(roomID, userID string, statu
 	if status == model.StatusActive {
 		update["$set"].(bson.M)["joined_at"] = time.Now()
 	}
+
 	_, err := r.db.Collection(ChatRoomUserCollection).UpdateOne(context.TODO(), filter, update)
 	return err
 }
 
-func (r *chatRoomUserRepository) UpdateMemberRole(roomID, userID string, role int) error {
+func (r *chatRoomUserRepository) UpdateMemberRole(roomID, userID string, role int, apiKey string) error {
 	filter := bson.M{"chat_room_id": roomID, "user_id": userID}
+	if apiKey != "" {
+		filter["api_key"] = apiKey
+	}
+
 	update := bson.M{
 		"$set": bson.M{
 			"role":       role,
@@ -194,24 +213,27 @@ func (r *chatRoomUserRepository) UpdateMemberRole(roomID, userID string, role in
 	return err
 }
 
-func (r *chatRoomUserRepository) GetMemberRole(roomID, userID string) (int, error) {
-	member, err := r.GetChatRoomUserByRoomIDAndUserID(roomID, userID, "", nil)
+func (r *chatRoomUserRepository) GetMemberRole(roomID, userID string, apiKey string) (int, error) {
+	member, err := r.GetChatRoomUserByRoomIDAndUserID(roomID, userID, apiKey, nil)
 	if err != nil {
 		return -1, err
 	}
 	return member.Role, nil
 }
 
-func (r *chatRoomUserRepository) GetMemberStatus(roomID, userID string) (int, error) {
-	member, err := r.GetChatRoomUserByRoomIDAndUserID(roomID, userID, "", nil)
+func (r *chatRoomUserRepository) GetMemberStatus(roomID, userID string, apiKey string) (int, error) {
+	member, err := r.GetChatRoomUserByRoomIDAndUserID(roomID, userID, apiKey, nil)
 	if err != nil {
 		return -1, err
 	}
 	return member.Status, nil
 }
 
-func (r *chatRoomUserRepository) DeleteMember(roomID, userID string) error {
+func (r *chatRoomUserRepository) DeleteMember(roomID, userID string, apiKey string) error {
 	filter := bson.M{"chat_room_id": roomID, "user_id": userID}
+	if apiKey != "" {
+		filter["api_key"] = apiKey
+	}
 	_, err := r.db.Collection(ChatRoomUserCollection).DeleteOne(context.TODO(), filter)
 	return err
 }
