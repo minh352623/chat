@@ -802,6 +802,33 @@ func (rhs *reelHandlerServiceImpl) ApprovingReelStatusForDashboard(ctx context.C
 	return &reelResponse, &newApproveRecord, nil
 }
 
+func (rhs *reelHandlerServiceImpl) ImportVideoWithTokenRetry(ctx context.Context, metadata model.PeerTubeImportRequest, tokenResp *model.PeerTubeTokenResponse, pc *httpclient.PeerTubeClient) (*model.PeerTubeImportResponse, error) {
+	importResp, err := peertube.PeerTubeService().ImportVideoByURL(ctx, metadata, tokenResp.AccessToken)
+	if err != nil {
+		errStr := err.Error()
+		if strings.Contains(errStr, "PeerTube API error (401)") || strings.Contains(errStr, "invalid_token") || strings.Contains(errStr, "Token is invalid") {
+			_ = pc.ClearAdminTokenCache(ctx)
+			freshTokenResp, tokenErr := pc.GetAdminToken(ctx)
+			if tokenErr != nil {
+				return nil, fmt.Errorf("failed to refresh admin token: %w", tokenErr)
+			}
+			importResp, err = peertube.PeerTubeService().ImportVideoByURL(ctx, metadata, freshTokenResp.AccessToken)
+			if err != nil {
+				return nil, fmt.Errorf("failed to import video after token refresh: %w", err)
+			}
+			*tokenResp = *freshTokenResp
+		} else {
+			return nil, fmt.Errorf("failed to import video: %w", err)
+		}
+	}
+
+	if importResp == nil {
+		return nil, fmt.Errorf("import response is nil")
+	}
+
+	return importResp, nil
+}
+
 func (rhs *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Context, reelID string) (*model.ReelBaseInfo, error) {
 	var (
 		tokenResp    *model.PeerTubeTokenResponse
@@ -860,7 +887,7 @@ func (rhs *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Context
 				Privacy:   int(model.PTPublic),
 				NSFW:      false,
 			}
-			importResp, err = peertube.PeerTubeService().ImportVideoByURL(ctx, importReq, userToken.AccessToken)
+			importResp, err = rhs.ImportVideoWithTokenRetry(ctx, importReq, userToken, pc)
 			if err != nil {
 				return &reelBaseInfo, fmt.Errorf("failed to get admin token: %w", err)
 			}
@@ -960,7 +987,10 @@ func (rhs *reelHandlerServiceImpl) PublishedReelForDashboard(ctx context.Context
 		break
 	default:
 		{
-			importResp, err = peertube.PeerTubeService().ImportVideoByURL(ctx, *reelBaseInfo.Metadata, tokenResp.AccessToken)
+			importResp, err = rhs.ImportVideoWithTokenRetry(ctx, *reelBaseInfo.Metadata, tokenResp, pc)
+			if err != nil {
+				return &reelBaseInfo, fmt.Errorf("failed to import video in PublishedReelForDashboard: %w", err)
+			}
 			videoDetails, err := peertube.PeerTubeService().WaitForVideoReady(ctx, importResp.Video.UUID, tokenResp.AccessToken)
 
 			if err != nil {
@@ -1132,7 +1162,7 @@ func (rhs *reelHandlerServiceImpl) ApprovingArticleStatusForDashboard(ctx contex
 				NSFW:      false,
 			}
 
-			importResp, err := peertube.PeerTubeService().ImportVideoByURL(ctx, importReq, userToken.AccessToken)
+			importResp, err := reels.ReelHandlerService().ImportVideoWithTokenRetry(ctx, importReq, userToken, httpclient.NewPeerTubeClient())
 			if err != nil {
 				global.Logger.Error("Failed to import video", zap.Error(err),
 					zap.String("schedule_id", reelBaseInfo.ID),
