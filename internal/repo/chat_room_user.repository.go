@@ -22,8 +22,8 @@ type IChatRoomUserRepository interface {
 	GetNumberOfMessageNew(roomID string, userID string, apiKey string) (int, error)
 	GetChatRoomUserByRoomIDAndUserID(roomID string, userID string, apiKey string, status *int) (*model.ChatRoomUser, error)
 	GetChatRoomUserByUserID(userID string, onlyUnread bool, apiKey string) (*[]model.ChatRoomUser, error)
-	GetMembersByRoomID(roomID string, statusFilter *int) ([]*model.ChatRoomUser, error)
-	GetPendingMembers(roomID string) ([]*model.ChatRoomUser, error)
+	GetMembersByRoomID(roomID string, key string, statusFilter *int) ([]*model.ChatRoomUser, error)
+	GetPendingMembers(roomID string, apiKey string) ([]*model.ChatRoomUser, error)
 	UpdateMemberStatus(roomID, userID string, status int) error
 	UpdateMemberRole(roomID, userID string, role int) error
 	GetMemberRole(roomID, userID string) (int, error)
@@ -139,9 +139,12 @@ func (r *chatRoomUserRepository) GetChatRoomUserByUserID(userID string, onlyUnre
 	return chatRoomUsers, nil
 }
 
-func (r *chatRoomUserRepository) GetMembersByRoomID(roomID string, statusFilter *int) ([]*model.ChatRoomUser, error) {
+func (r *chatRoomUserRepository) GetMembersByRoomID(roomID string, apiKey string, statusFilter *int) ([]*model.ChatRoomUser, error) {
 	members := []*model.ChatRoomUser{}
 	filter := bson.M{"chat_room_id": roomID}
+	if apiKey != "" {
+		filter["api_key"] = apiKey
+	}
 	if statusFilter != nil {
 		filter["status"] = *statusFilter
 	}
@@ -159,9 +162,9 @@ func (r *chatRoomUserRepository) GetMembersByRoomID(roomID string, statusFilter 
 	return members, nil
 }
 
-func (r *chatRoomUserRepository) GetPendingMembers(roomID string) ([]*model.ChatRoomUser, error) {
+func (r *chatRoomUserRepository) GetPendingMembers(roomID string, apiKey string) ([]*model.ChatRoomUser, error) {
 	status := model.StatusPending
-	return r.GetMembersByRoomID(roomID, &status)
+	return r.GetMembersByRoomID(roomID, apiKey, &status)
 }
 
 func (r *chatRoomUserRepository) UpdateMemberStatus(roomID, userID string, status int) error {

@@ -134,7 +134,7 @@ func (s *groupChatServiceImpl) GetGroupRoom(ctx context.Context, roomID string, 
 	// Get pending count for owner
 	var pendingCount int
 	if room.OwnerID == userID {
-		pending, _ := s.roomUserRepo.GetPendingMembers(roomID)
+		pending, _ := s.roomUserRepo.GetPendingMembers(roomID, apiKey)
 		pendingCount = len(pending)
 	}
 
@@ -531,7 +531,7 @@ func (s *groupChatServiceImpl) GetPendingMembers(ctx context.Context, roomID str
 		return nil, errors.New("only room owner can view pending members")
 	}
 
-	members, err := s.roomUserRepo.GetPendingMembers(roomID)
+	members, err := s.roomUserRepo.GetPendingMembers(roomID, apiKey)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get pending members from repository: %w", err)
 	}
@@ -636,7 +636,7 @@ func (s *groupChatServiceImpl) LeaveRoom(ctx context.Context, roomID string, use
 
 	// 1. Get all active members to check counts and roles
 	activeStatus := model.StatusActive
-	members, err := s.roomUserRepo.GetMembersByRoomID(roomID, &activeStatus)
+	members, err := s.roomUserRepo.GetMembersByRoomID(roomID, apiKey, &activeStatus)
 	if err != nil {
 		return fmt.Errorf("failed to fetch active members: %w", err)
 	}
