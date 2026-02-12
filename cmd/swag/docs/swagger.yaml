@@ -3437,8 +3437,12 @@ definitions:
     properties:
       join_mode:
         type: integer
+      logo:
+        type: string
       message_permission:
         type: integer
+      name:
+        type: string
     type: object
 info:
   contact: {}

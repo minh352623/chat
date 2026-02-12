@@ -418,6 +418,7 @@ func (ps *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID st
 	}
 
 	listReels := make([]model.ReelResponse, len(args.VideoIDs))
+	update := bson.M{}
 	logEntry := utils.CreateLogEntryFromReel(*userInfo, model.LogActionUpdatePlaylist, &model.ReelBaseInfo{Title: playlist.Name}, model.LogStatusSuccess, nil)
 	if len(args.VideoIDs) > 0 {
 		g, gCtx := errgroup.WithContext(ctx)
@@ -498,6 +499,7 @@ func (ps *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID st
 			}
 			return nil, fmt.Errorf("failed to update playlist data: %w", err)
 		}
+		update[FieldVideoCount] = len(listReels)
 	} else {
 		logEntry.Before.(map[string]interface{})["Title"] = playlist.Name
 		logEntry.Before.(map[string]interface{})["Description"] = playlist.Description
@@ -507,7 +509,6 @@ func (ps *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID st
 	}
 
 	// Build update document
-	update := bson.M{}
 	if args.Name != nil {
 		update[FieldName] = *args.Name
 	}
@@ -525,7 +526,6 @@ func (ps *playlistImplService) UpdatePlaylist(ctx context.Context, playlistID st
 		update[FieldThumbnail] = (*uploadResponses)[0].Url
 	}
 
-	update[FieldVideoCount] = len(listReels)
 	update[FieldUpdatedBy] = userID
 
 	err = ps.playlistRepo.UpdatePlaylist(ctx, playlistID, update)
