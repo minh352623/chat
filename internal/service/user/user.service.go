@@ -25,6 +25,7 @@ type (
 		GetUserProfile(ctx context.Context, userID string) (*dtos.UserBaseInfo, error)
 		UpdateUserProfile(ctx context.Context, userID string, req *dtos.UpdateProfileDTO) (*dtos.UserBaseInfo, error)
 		ListUsers(ctx context.Context, page, limit int64) (*vo.UsersPaginationResponse, error)
+		GetAverageWatchTime(ctx context.Context, userID string) (*dtos.AverageWatchTimeResponse, error)
 	}
 
 	ITokenHandler interface {

@@ -39,6 +39,12 @@ func (ur *UserRouter) InitUserRouter(Router *gin.RouterGroup) {
 			userAuth.GET("/me/profile", users.User.GetUserProfile)
 		}
 
+		userJwtAuth := userRouter.Group("")
+		userJwtAuth.Use(middlewares.JwtAuthMiddleware())
+		{
+			userJwtAuth.GET("/average-watch-time", users.User.GetAverageWatchTime)
+		}
+
 		userDashboard := userRouter.Group("/dashboard")
 		userDashboard.Use(middlewares.JWTAuth())
 		{

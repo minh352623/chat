@@ -193,3 +193,31 @@ func (uc *UserController) UpdateUserProfile(c *gin.Context) {
 
 	response.SuccessResponse(c, http.StatusOK, profile)
 }
+
+// GetAverageWatchTime godoc
+// @Summary Get average watch time for user
+// @Description Get the average watch time for a specific user from video tracking service
+// @Tags User - Analytics
+// @Accept json
+// @Produce json
+// @Security bearerToken
+// @Success 200 {object} response.ResponseData{data=dtos.AverageWatchTimeResponse}
+// @Failure 401 {object} response.ResponseData
+// @Failure 404 {object} response.ResponseData
+// @Failure 500 {object} response.ResponseData
+// @Router /users/average-watch-time [get]
+func (uc *UserController) GetAverageWatchTime(c *gin.Context) {
+	userInfo, err := auth.BindUserInfo(c)
+	if err != nil {
+		response.ErrorResponse(c, http.StatusBadRequest, "User ID is required")
+		return
+	}
+
+	result, err := user.UserHandler().GetAverageWatchTime(c.Request.Context(), userInfo.Sub.String())
+	if err != nil {
+		response.ErrorResponse(c, http.StatusInternalServerError, "Failed to get average watch time")
+		return
+	}
+
+	response.SuccessResponse(c, http.StatusOK, result)
+}
