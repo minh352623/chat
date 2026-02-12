@@ -157,7 +157,7 @@ func (s *groupChatServiceImpl) GetGroupRoom(ctx context.Context, roomID string, 
 	}, nil
 }
 
-func (s *groupChatServiceImpl) UpdateRoomSettings(ctx context.Context, roomID string, userID string, joinMode int, messagePermission int, apiKey string) error {
+func (s *groupChatServiceImpl) UpdateRoomSettings(ctx context.Context, roomID string, userID string, req vo.UpdateRoomSettingsReq, apiKey string) error {
 	room, err := s.roomRepo.GetChatRoomByID(ctx, roomID)
 	if err != nil {
 		return fmt.Errorf("failed to fetch room: %w", err)
@@ -171,7 +171,30 @@ func (s *groupChatServiceImpl) UpdateRoomSettings(ctx context.Context, roomID st
 		return errors.New("only room owner can update settings")
 	}
 
-	if err := s.roomRepo.UpdateRoomSettings(roomID, joinMode, messagePermission); err != nil {
+	logoURL := req.Logo
+	// Check if logo is base64 and upload to R2
+	if req.Logo != "" && strings.HasPrefix(req.Logo, "data:") {
+		logoKey := fmt.Sprintf("group-logo-%s", uuid.New().String())
+		imageDtos := []model.ImageDto{
+			{
+				Key:    logoKey,
+				Base64: req.Logo,
+			},
+		}
+
+		tag := fmt.Sprintf("chat-rooms/%s", uuid.New().String())
+		_, uploadResponses, err := r2.R2Service().UploadFileBase64(ctx, tag, imageDtos)
+		if err != nil {
+			global.Logger.Error("Failed to upload group logo to R2 during update", zap.Error(err))
+			return fmt.Errorf("failed to upload logo: %w", err)
+		}
+
+		if len(uploadResponses) > 0 {
+			logoURL = uploadResponses[0].Url
+		}
+	}
+
+	if err := s.roomRepo.UpdateRoomSettings(roomID, req.Name, logoURL, req.JoinMode, req.MessagePermission); err != nil {
 		return fmt.Errorf("failed to update room settings in repository: %w", err)
 	}
 
@@ -380,6 +403,21 @@ func (s *groupChatServiceImpl) JoinByInviteCode(ctx context.Context, inviteCode 
 	invite, err := s.inviteRepo.GetByCode(inviteCode)
 	if err != nil {
 		return nil, "", fmt.Errorf("invalid or expired invite code: %w", err)
+	}
+
+	// 1. Check if invite is disabled
+	if invite.Status == model.InviteStatusDisabled {
+		return nil, "", errors.New("this invite link has been disabled")
+	}
+
+	// 2. Check maximum usage
+	if invite.MaxUses > 0 && invite.UsedCount >= invite.MaxUses {
+		return nil, "", errors.New("this invite link has reached its maximum usage limit")
+	}
+
+	// 3. Check expiration
+	if invite.ExpiresAt != nil && time.Now().After(*invite.ExpiresAt) {
+		return nil, "", errors.New("this invite link has expired")
 	}
 
 	room, err := s.roomRepo.GetChatRoomByID(ctx, invite.RoomID)

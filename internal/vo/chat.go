@@ -151,8 +151,10 @@ type CreateGroupRoomRes struct {
 }
 
 type UpdateRoomSettingsReq struct {
-	JoinMode          int `json:"join_mode" binding:"omitempty"`
-	MessagePermission int `json:"message_permission" binding:"omitempty"`
+	Name              string `json:"name" binding:"omitempty"`
+	Logo              string `json:"logo" binding:"omitempty"`
+	JoinMode          int    `json:"join_mode" binding:"omitempty"`
+	MessagePermission int    `json:"message_permission" binding:"omitempty"`
 }
 
 type GenerateInviteLinkReq struct {

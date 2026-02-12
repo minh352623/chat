@@ -182,7 +182,7 @@ func (c *GroupChatController) UpdateRoomSettings(ctx *gin.Context) {
 		return
 	}
 
-	if err := chat.GroupChatService().UpdateRoomSettings(ctx, roomID, userInfo.Sub.String(), req.JoinMode, req.MessagePermission, apiKey); err != nil {
+	if err := chat.GroupChatService().UpdateRoomSettings(ctx, roomID, userInfo.Sub.String(), req, apiKey); err != nil {
 		response.ErrorResponse(ctx, http.StatusForbidden, "Failed to update settings: "+err.Error())
 		return
 	}
