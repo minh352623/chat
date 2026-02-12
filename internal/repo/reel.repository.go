@@ -1233,7 +1233,7 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 		}
 		if externalUsers != nil && len(*externalUsers) > 0 {
 			for _, userInfo := range *externalUsers {
-				mappedExternalUsers[userInfo.ID.String()] = userInfo
+				mappedExternalUsers[*userInfo.ExternalID] = userInfo
 			}
 		}
 
