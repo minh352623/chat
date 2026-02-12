@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"ecom/global"
 	"ecom/internal/model"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.uber.org/zap"
 )
 
 var ChatRoomUserCollection = "chat_room_users"
@@ -18,7 +20,7 @@ type IChatRoomUserRepository interface {
 	CreateChatRoomUserWithRole(roomID, userID, apiKey string, role, status int) error
 	UpdateMessageNewCount(roomID string, userID string, messageNewCount int, apiKey string) error
 	GetNumberOfMessageNew(roomID string, userID string, apiKey string) (int, error)
-	GetChatRoomUserByRoomIDAndUserID(roomID string, userID string, apiKey string) (*model.ChatRoomUser, error)
+	GetChatRoomUserByRoomIDAndUserID(roomID string, userID string, apiKey string, status *int) (*model.ChatRoomUser, error)
 	GetChatRoomUserByUserID(userID string, onlyUnread bool, apiKey string) (*[]model.ChatRoomUser, error)
 	GetMembersByRoomID(roomID string, statusFilter *int) ([]*model.ChatRoomUser, error)
 	GetPendingMembers(roomID string) ([]*model.ChatRoomUser, error)
@@ -61,7 +63,7 @@ func (r *chatRoomUserRepository) CreateChatRoomUserWithRole(roomID, userID, apiK
 
 func (r *chatRoomUserRepository) UpdateMessageNewCount(roomID string, userID string, messageNewCount int, apiKey string) error {
 	// check exits then update if not then create
-	exists, err := r.GetChatRoomUserByRoomIDAndUserID(roomID, userID, apiKey)
+	exists, err := r.GetChatRoomUserByRoomIDAndUserID(roomID, userID, apiKey, nil)
 	if err != nil && err != mongo.ErrNoDocuments {
 		return err
 	}
@@ -101,11 +103,14 @@ func (r *chatRoomUserRepository) GetNumberOfMessageNew(roomID string, userID str
 	return chatRoomUser.MessageNewCount, nil
 }
 
-func (r *chatRoomUserRepository) GetChatRoomUserByRoomIDAndUserID(roomID string, userID string, apiKey string) (*model.ChatRoomUser, error) {
+func (r *chatRoomUserRepository) GetChatRoomUserByRoomIDAndUserID(roomID string, userID string, apiKey string, status *int) (*model.ChatRoomUser, error) {
 	chatRoomUser := &model.ChatRoomUser{}
 	filter := bson.M{"chat_room_id": roomID, "user_id": userID}
 	if apiKey != "" {
 		filter["api_key"] = apiKey
+	}
+	if status != nil {
+		filter["status"] = *status
 	}
 	err := r.db.Collection(ChatRoomUserCollection).FindOne(context.TODO(), filter).Decode(chatRoomUser)
 	if err != nil {
@@ -140,6 +145,7 @@ func (r *chatRoomUserRepository) GetMembersByRoomID(roomID string, statusFilter 
 	if statusFilter != nil {
 		filter["status"] = *statusFilter
 	}
+	global.Logger.Info("filter", zap.Any("filter", filter))
 	opts := options.Find().SetSort(bson.D{{Key: "role", Value: -1}, {Key: "joined_at", Value: 1}}) // Owner first, then by join time
 	cursor, err := r.db.Collection(ChatRoomUserCollection).Find(context.TODO(), filter, opts)
 	if err != nil {
@@ -149,6 +155,7 @@ func (r *chatRoomUserRepository) GetMembersByRoomID(roomID string, statusFilter 
 	if err = cursor.All(context.TODO(), &members); err != nil {
 		return nil, err
 	}
+	global.Logger.Info("members", zap.Any("members", members))
 	return members, nil
 }
 
@@ -185,7 +192,7 @@ func (r *chatRoomUserRepository) UpdateMemberRole(roomID, userID string, role in
 }
 
 func (r *chatRoomUserRepository) GetMemberRole(roomID, userID string) (int, error) {
-	member, err := r.GetChatRoomUserByRoomIDAndUserID(roomID, userID, "")
+	member, err := r.GetChatRoomUserByRoomIDAndUserID(roomID, userID, "", nil)
 	if err != nil {
 		return -1, err
 	}
@@ -193,7 +200,7 @@ func (r *chatRoomUserRepository) GetMemberRole(roomID, userID string) (int, erro
 }
 
 func (r *chatRoomUserRepository) GetMemberStatus(roomID, userID string) (int, error) {
-	member, err := r.GetChatRoomUserByRoomIDAndUserID(roomID, userID, "")
+	member, err := r.GetChatRoomUserByRoomIDAndUserID(roomID, userID, "", nil)
 	if err != nil {
 		return -1, err
 	}

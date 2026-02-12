@@ -4,6 +4,7 @@ import (
 	"context"
 	"ecom/global"
 	"ecom/internal/model"
+	modelChatUser "ecom/internal/model"
 	"ecom/internal/repo"
 	"ecom/internal/service/chat"
 	"ecom/internal/service/redis"
@@ -105,7 +106,8 @@ func (s *chatRoomUserImplService) UpdateMessageNewCount(ctx context.Context, roo
 
 func (s *chatRoomUserImplService) CreateChatRoomUser(ctx context.Context, roomID string, userID string, apiKey string) error {
 	// check exits then update if not then create
-	exists, err := s.chatRoomUserRepo.GetChatRoomUserByRoomIDAndUserID(roomID, userID, apiKey)
+	status := modelChatUser.StatusActive
+	exists, err := s.chatRoomUserRepo.GetChatRoomUserByRoomIDAndUserID(roomID, userID, apiKey, &status)
 	if err != nil && err != mongo.ErrNoDocuments {
 		return err
 	}

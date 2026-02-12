@@ -39,7 +39,7 @@ func (c *ActivitiesController) GetActivityById(ctx *gin.Context) {
 	}
 
 	id := ctx.Param("id")
-	res, err := activities.ActivityService().GetActivityById(ctx, id, userInfo.Sub.String(), apiKey)
+	res, err := activities.ActivityService().GetActivityById(ctx, id, userInfo.Sub.String(), apiKey, userInfo.Email)
 	if err != nil {
 		response.ErrorResponse(ctx, response.InvalidRequest, err.Error())
 		return

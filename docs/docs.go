@@ -5280,7 +5280,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.PlaylistVideosCursorResponse"
+                            "$ref": "#/definitions/ecom_internal_model.PlaylistVideosCursorResponse"
                         }
                     },
                     "401": {
@@ -15223,7 +15223,7 @@ const docTemplate = `{
                 }
             }
         },
-        "model.PlaylistVideosCursorResponse": {
+        "ecom_internal_model.PlaylistVideosCursorResponse": {
             "type": "object",
             "properties": {
                 "has_next": {
@@ -15236,7 +15236,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "playlist": {
-                    "$ref": "#/definitions/model.Playlist"
+                    "$ref": "#/definitions/ecom_internal_model.Playlist"
                 },
                 "total": {
                     "type": "integer"
@@ -15244,12 +15244,12 @@ const docTemplate = `{
                 "videos": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.PlaylistVideoResponse"
+                        "$ref": "#/definitions/ecom_internal_model.PlaylistVideoResponse"
                     }
                 }
             }
         },
-        "model.PlaylistVideosPaginationResponse": {
+        "ecom_internal_model.PlaylistVideosPaginationResponse": {
             "type": "object",
             "properties": {
                 "page": {
