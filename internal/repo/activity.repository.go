@@ -372,7 +372,7 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 				roleDto := &vo.RoleDto{
 					ID:   u.ID,
 					Name: u.FirstName + " " + u.LastName,
-					Slug: u.ID.String(),
+					Slug: *u.ExternalID,
 					Logo: u.Avatar,
 				}
 				mappedChatMembers[u.ID.String()] = roleDto
