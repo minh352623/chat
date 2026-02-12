@@ -404,7 +404,7 @@ func (s *reelScheduleServiceImpl) importFromSchedule(ctx context.Context, import
 		NSFW:      false,
 	}
 
-	importResp, err := s.peertube.ImportVideoByURL(ctx, importReq, userToken.AccessToken)
+	importResp, err := reels.ReelHandlerService().ImportVideoWithTokenRetry(ctx, importReq, userToken, httpclient.NewPeerTubeClient())
 	if err != nil {
 		global.Logger.Error("Failed to import video", zap.Error(err),
 			zap.String("schedule_id", importSchedule.ID.Hex()),
@@ -457,8 +457,7 @@ func (s *reelScheduleServiceImpl) publishArticle(ctx context.Context, schedule m
 			Privacy:   int(model.PTPublic),
 			NSFW:      false,
 		}
-
-		importResp, err := s.peertube.ImportVideoByURL(ctx, importReq, userToken.AccessToken)
+		importResp, err := reels.ReelHandlerService().ImportVideoWithTokenRetry(ctx, importReq, userToken, httpclient.NewPeerTubeClient())
 		if err != nil {
 			global.Logger.Error("Failed to import video", zap.Error(err))
 			return nil

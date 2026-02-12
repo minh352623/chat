@@ -357,6 +357,11 @@ func (pc *PeerTubeClient) ClearUserTokenCache(ctx context.Context, userID string
 	return pc.redisClient.Del(ctx, cacheKey)
 }
 
+func (pc *PeerTubeClient) ClearAdminTokenCache(ctx context.Context) error {
+	cacheKey := pc.generateTokenCacheKey(pc.username)
+	return pc.redisClient.Del(ctx, cacheKey)
+}
+
 func (pc *PeerTubeClient) RequestUserToken(ctx context.Context, username, password string) (*model.PeerTubeTokenResponse, error) {
 	localClientInfo, err := pc.GetOAuthClient(ctx)
 	if err != nil {
