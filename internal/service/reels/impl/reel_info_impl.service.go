@@ -214,9 +214,8 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 	opts.SetSort(bson.M{sortField: sortOrder})
 
 	var (
-		err    error
-		reels  []model.ReelBaseInfo
-		apiKey string
+		err   error
+		reels []model.ReelBaseInfo
 	)
 
 	g, _ := errgroup.WithContext(ctx)
@@ -264,7 +263,7 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 				listReels[idx].ApprovingStatus = model.ReelApprovingStatusScheduled
 				break
 			default:
-				reelResponse, err := reel.reelRepo.GetReelStatsFromDB(ctx, reelInfo, &userID, apiKey, nil)
+				reelResponse, err := reel.reelRepo.GetPublishedReelStatsFromDB(ctx, reelInfo, &userID)
 				if err != nil {
 					return err
 				}
@@ -283,6 +282,15 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 					}
 				}
 				validReels[idx] = listReels[idx]
+
+				if listReels[idx].ApprovingStatus == model.ReelApprovingStatusPublished {
+					reelIDs = append(reelIDs, listReels[idx].ID)
+				}
+				if reelInfo.IsInternalOwner != nil && *listReels[idx].IsInternalOwner {
+					internalUserIDs = append(internalUserIDs, listReels[idx].OwnerID)
+				} else {
+					externalUserIDs = append(externalUserIDs, listReels[idx].OwnerID)
+				}
 			}
 
 			return nil
@@ -292,59 +300,51 @@ func (reel *reelInfoServiceImpl) GetReelsWithCursorForDashboard(ctx context.Cont
 		return nil, err
 	}
 
-	for _, reelInfo := range validReels {
-		if reelInfo.ApprovingStatus == model.ReelApprovingStatusPublished {
-			reelIDs = append(reelIDs, reelInfo.ID)
-		}
-		if reelInfo.IsInternalOwner != nil && *reelInfo.IsInternalOwner {
-			internalUserIDs = append(internalUserIDs, reelInfo.OwnerID)
-		} else {
-			externalUserIDs = append(externalUserIDs, reelInfo.OwnerID)
-		}
-	}
-
 	g3, _ := errgroup.WithContext(ctx)
 	g3.Go(func() error {
 		reelsStats, err = reel.reelRepo.StatsReelsByIDs(ctx, reelIDs, &bson.M{})
 		return err
 	})
 	g3.Go(func() error {
-		internalUsers, _, err = reel.userRepo.ListUserByIDs(ctx, internalUserIDs)
-		return err
+		if len(internalUserIDs) > 0 {
+			internalUsers, _, err = reel.userRepo.ListUserByIDs(ctx, internalUserIDs)
+			return err
+		}
+		return nil
 	})
 	if err = g3.Wait(); err != nil {
 		return nil, err
 	}
 
-	if len(reelsStats) > 0 {
+	if len(validReels) > 0 {
 		mappedReelsStats := make(map[string]model.ReelBaseStats)
-		for _, reelStats := range reelsStats {
-			mappedReelsStats[reelStats.ReelID] = reelStats
+		mappedInternalUsers := make(map[string]*model.AuthorBaseInfoDto)
+
+		if len(reelsStats) > 0 {
+			for _, reelStats := range reelsStats {
+				mappedReelsStats[reelStats.ReelID] = reelStats
+			}
 		}
+		if len(internalUsers) > 0 {
+			for _, internalOwner := range internalUsers {
+				mappedInternalUsers[internalOwner.ID] = &model.AuthorBaseInfoDto{
+					ID:        uuid.MustParse(internalOwner.ID),
+					Email:     internalOwner.Email,
+					FirstName: internalOwner.FirstName,
+					LastName:  internalOwner.LastName,
+					Avatar:    internalOwner.Avatar,
+				}
+			}
+		}
+
 		for idx, reelInfo := range validReels {
 			if _, ok := mappedReelsStats[reelInfo.ID]; ok {
 				reelStats := mappedReelsStats[reelInfo.ID]
-
 				validReels[idx].Likes = reelStats.Likes
 				validReels[idx].TotalComments = reelStats.TotalComments
 				validReels[idx].Dislikes = reelStats.Dislikes
 				validReels[idx].Views = reelStats.Views
 			}
-		}
-	}
-
-	if len(internalUsers) > 0 {
-		mappedInternalUsers := make(map[string]*model.AuthorBaseInfoDto)
-		for _, internalOwner := range internalUsers {
-			mappedInternalUsers[internalOwner.ID] = &model.AuthorBaseInfoDto{
-				ID:        uuid.MustParse(internalOwner.ID),
-				Email:     internalOwner.Email,
-				FirstName: internalOwner.FirstName,
-				LastName:  internalOwner.LastName,
-				Avatar:    internalOwner.Avatar,
-			}
-		}
-		for idx, reelInfo := range validReels {
 			if _, ok := mappedInternalUsers[reelInfo.OwnerID]; ok {
 				validReels[idx].Owner = mappedInternalUsers[reelInfo.OwnerID]
 			}
@@ -1320,21 +1320,25 @@ func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, re
 			{
 				reelBaseInfo, err := reel.reelRepo.FindOnePendingByID(ctx, reelID, &bson.M{})
 				if err == nil {
-					reelResponse, err = reel.reelRepo.GetReelStatsFromDB(ctx, reelBaseInfo, userID, apiKey, nil)
+					reelResponse, err = reel.reelRepo.GetPublishedReelStatsFromDB(ctx, reelBaseInfo, userID)
 					if err != nil {
 						return nil, err
 					}
+					break
 				}
+				return nil, err
 			}
 		case string(model.ReelApprovingStatusApproved):
 			{
 				reelBaseInfo, err := reel.reelRepo.FindOnePendingByID(ctx, reelID, &bson.M{"status": model.Private, "approving_status": model.ReelApprovingStatusApproved})
 				if err == nil {
-					reelResponse, err = reel.reelRepo.GetReelStatsFromDB(ctx, reelBaseInfo, userID, apiKey, nil)
+					reelResponse, err = reel.reelRepo.GetPublishedReelStatsFromDB(ctx, reelBaseInfo, userID)
 					if err != nil {
 						return nil, err
 					}
+					break
 				}
+				return nil, err
 			}
 		case string(model.ReelApprovingStatusScheduled):
 			{
@@ -1345,15 +1349,9 @@ func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, re
 						return nil, err
 					}
 					reelBaseInfo.ApprovingStatus = model.ReelApprovingStatusScheduled
-					return &model.ReelResponse{
-						ReelBaseInfo:  reelBaseInfo,
-						Likes:         0,
-						TotalComments: 0,
-						Dislikes:      0,
-						Views:         0,
-						Liked:         false,
-					}, nil
+					break
 				}
+				return nil, err
 			}
 		default:
 			break
@@ -1362,10 +1360,20 @@ func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, re
 
 	if reelResponse != nil {
 		if reelResponse.ApprovingStatus == model.ReelApprovingStatusPublished {
-			reelStats, err = reel.reelRepo.StatsReelByID(ctx, reelResponse.ID, &bson.M{})
-			if err != nil {
-				return nil, err
+			g, _ := errgroup.WithContext(ctx)
+			g.Go(func() error {
+				reelStats, err = reel.reelRepo.StatsReelByID(ctx, reelResponse.ID, &bson.M{})
+				return err
+			})
+			g.Go(func() error {
+				isLiked, err := reel.reelRepo.UserIsLikeVideo(ctx, reelResponse.ID, *userID)
+				reelResponse.Liked = isLiked
+				return err
+			})
+			if err = g.Wait(); err != nil {
+				return nil, fmt.Errorf("failed to fetch stats infomation from DB", err)
 			}
+
 			reelResponse.Likes = reelStats.Likes
 			reelResponse.TotalComments = reelStats.TotalComments
 			reelResponse.Dislikes = reelStats.Dislikes
@@ -1397,7 +1405,6 @@ func (reel *reelInfoServiceImpl) GetReelByIDForDashboard(ctx context.Context, re
 
 func (reel *reelInfoServiceImpl) GetReelByID(ctx context.Context, reelID string, userID string, apiKey string, userInfo model.JwtPayloadKc) (*model.ReelResponse, error) {
 	var (
-		wg            sync.WaitGroup
 		err           error
 		reelsResponse *model.ReelResponse
 	)
@@ -1407,41 +1414,30 @@ func (reel *reelInfoServiceImpl) GetReelByID(ctx context.Context, reelID string,
 	oldestUnreadCommentID := int64(0)
 	totalComments := int64(0)
 
-	wg.Add(4)
-	go func() {
-		defer wg.Done()
+	g, _ := errgroup.WithContext(ctx)
+	g.Go(func() error {
 		reelsResponse, err = reel.GetReelByIDForUser(ctx, reelID, &userID, apiKey, userInfo)
-		if err != nil {
-			return
-		}
-	}()
-	go func() {
-		defer wg.Done()
+		return err
+	})
+	g.Go(func() error {
 		userIsLike := map[string]interface{}{}
 		err = reels.ReelCacheService().GetCachedIsLiked(ctx, reelID, userID, &userIsLike)
 		if err != nil {
-			return
+			return err
 		}
 		reelIsLiked = userIsLike["is_liked"].(bool)
-	}()
-	go func() {
-		defer wg.Done()
+		return nil
+	})
+	g.Go(func() error {
 		totalComments, err = reel.reelRepo.GetTotalComments(ctx, reelID)
-		if err != nil {
-			return
-		}
-	}()
-	go func() {
-		defer wg.Done()
-		totalUnreadComments, oldestUnreadCommentID, err = reel.reelRepo.CountUnreadComments(ctx, reelID, &userID, 0)
-		if err != nil {
-			return
-		}
-	}()
-	wg.Wait()
-
-	if err != nil {
-		return nil, err
+		return err
+	})
+	g.Go(func() error {
+		totalUnreadComments, oldestUnreadCommentID, err = reel.reelRepo.CountUnreadComments(ctx, reelID, &userID)
+		return err
+	})
+	if err = g.Wait(); err != nil {
+		return nil, fmt.Errorf("get reel info err: %v", err)
 	}
 
 	reelsResponse.Liked = reelIsLiked
