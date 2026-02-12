@@ -23,7 +23,7 @@ type IChatRoomRepository interface {
 	GetChatRoomsByIds(ids []string) (*[]model.ChatRoom, error)
 	GetRoomsByOwner(ownerID string, apiKey string) ([]*model.ChatRoom, error)
 	UpdateTimeUpdatedAtChatRoom(id string) error
-	UpdateRoomSettings(id string, joinMode int, messagePermission int) error
+	UpdateRoomSettings(id string, name string, logo string, joinMode int, messagePermission int) error
 	AddParticipant(roomID string, userID string) error
 	RemoveParticipant(roomID string, userID string) error
 	SearchGroupRooms(query string, apiKey string) ([]*model.ChatRoom, error)
@@ -142,13 +142,21 @@ func (r *chatRoomRepository) UpdateTimeUpdatedAtChatRoom(id string) error {
 	return err
 }
 
-func (r *chatRoomRepository) UpdateRoomSettings(id string, joinMode int, messagePermission int) error {
+func (r *chatRoomRepository) UpdateRoomSettings(id string, name string, logo string, joinMode int, messagePermission int) error {
+	updateFields := bson.M{
+		"join_mode":          joinMode,
+		"message_permission": messagePermission,
+		"updated_at":         time.Now(),
+	}
+	if name != "" {
+		updateFields["name"] = name
+	}
+	if logo != "" {
+		updateFields["logo"] = logo
+	}
+
 	update := bson.M{
-		"$set": bson.M{
-			"join_mode":          joinMode,
-			"message_permission": messagePermission,
-			"updated_at":         time.Now(),
-		},
+		"$set": updateFields,
 	}
 	_, err := r.db.Collection(ChatRoomCollection).UpdateOne(context.TODO(), bson.M{"_id": id}, update)
 	return err

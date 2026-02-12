@@ -10,7 +10,7 @@ type IGroupChatService interface {
 	// Room management
 	CreateGroupRoom(ctx context.Context, req vo.CreateGroupRoomReq) (*model.ChatRoom, error)
 	GetGroupRoom(ctx context.Context, roomID string, userID string, apiKey string) (*vo.GetGroupRoomRes, error)
-	UpdateRoomSettings(ctx context.Context, roomID string, userID string, joinMode int, messagePermission int, apiKey string) error
+	UpdateRoomSettings(ctx context.Context, roomID string, userID string, req vo.UpdateRoomSettingsReq, apiKey string) error
 	GetMyGroupRooms(ctx context.Context, userID string, apiKey string) ([]*model.ChatRoom, error)
 	SearchGroupRooms(ctx context.Context, query string, userID string, apiKey string) ([]*model.ChatRoom, error)
 
