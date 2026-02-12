@@ -1196,8 +1196,11 @@ func (reel *reelRepository) GetReelsFromDBWithCursor(ctx context.Context, params
 		return nil
 	})
 	g3.Go(func() error {
-		mappedUserIsLikeReels, err = reel.UserIsLikeVideos(ctx, reelIDs, *userID)
-		return err
+		if userID != nil {
+			mappedUserIsLikeReels, err = reel.UserIsLikeVideos(ctx, reelIDs, *userID)
+			return err
+		}
+		return nil
 	})
 	g3.Go(func() error {
 		if len(externalUserIDs) > 0 && apiKey != "" {
