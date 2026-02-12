@@ -114,7 +114,7 @@ func (s *chatInfoImplService) GetMessagesByRoomChat(ctx context.Context, data vo
 	}
 
 	if room.RoomType == model.RoomTypeGroup && room.JoinMode == model.JoinModeApproval {
-		status, err := s.chatRoomUserRepo.GetMemberStatus(data.RoomChatID, data.UserID)
+		status, err := s.chatRoomUserRepo.GetMemberStatus(data.RoomChatID, data.UserID, room.ApiKey)
 		if err != nil || status != model.StatusActive {
 			return vo.GetMessagesByRoomChatRes{}, errors.New("chỉ thành viên trong nhóm mới có quyền xem tin nhắn")
 		}
