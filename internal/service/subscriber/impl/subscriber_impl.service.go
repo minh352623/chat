@@ -176,6 +176,31 @@ func (urs *subscriberServiceImpl) GetSubscriberByFilters(ctx context.Context, fi
 
 	if len(data) > 0 {
 		response.Data = data
+		var itemIds []string
+
+		for _, item := range data {
+			itemIds = append(itemIds, item.UserID)
+		}
+
+		subscriberAvgWatchTime, err := user.UserService().GetAverageWatchTimeForUsers(ctx, itemIds)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get average watch time %s", err)
+		}
+
+		mappedAvgWatchTime := make(map[string]int64)
+		if subscriberAvgWatchTime != nil && len((*subscriberAvgWatchTime).Data) > 0 {
+			listAvgWatchTime := (*subscriberAvgWatchTime).Data
+			for _, item := range listAvgWatchTime {
+				mappedAvgWatchTime[item.UserID] = item.AverageWatchTimeMs
+			}
+		}
+
+		fmt.Println(itemIds, mappedAvgWatchTime)
+		for idx, item := range response.Data {
+			if _, ok := mappedAvgWatchTime[item.UserID]; ok {
+				response.Data[idx].AvgDailyWatchTimeMs = mappedAvgWatchTime[item.UserID]
+			}
+		}
 	}
 
 	return &response, nil

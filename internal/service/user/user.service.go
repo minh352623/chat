@@ -20,6 +20,7 @@ type (
 		GetUserFromComboFilter(ctx context.Context, req *model.ConditionDto, params *model.PaginationRequest, key string) (*vo.UsersPaginationResponse, error)
 		ListUsers(ctx context.Context, page, limit int64) (*vo.UsersPaginationResponse, error)
 		GetAverageWatchTime(ctx context.Context, userID string) (*dtos.AverageWatchTimeResponse, error)
+		GetAverageWatchTimeForUsers(ctx context.Context, userIds []string) (*dtos.AverageWatchTimeUsersResponse, error)
 	}
 
 	IUserHandler interface {

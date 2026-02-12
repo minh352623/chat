@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -100,6 +101,56 @@ func (h *userImplService) GetAverageWatchTime(ctx context.Context, userID string
 	}
 
 	global.Logger.Info("Successfully retrieved average watch time", zap.String("userID", userID))
+	return &result, nil
+}
+
+func (h *userImplService) GetAverageWatchTimeForUsers(ctx context.Context, userIds []string) (*dtos.AverageWatchTimeUsersResponse, error) {
+	gatewayURL := global.Config.Service.VideoTrackingEventGw
+	if gatewayURL == "" {
+		global.Logger.Error("Video tracking event gateway URL not configured")
+		return nil, errors.New("video tracking event gateway URL not configured")
+	}
+
+	userIdsJSON, err := json.Marshal(userIds)
+	if err != nil {
+		global.Logger.Error("Failed to marshal user IDs", zap.Error(err))
+		return nil, err
+	}
+
+	encodedUserIds := url.QueryEscape(string(userIdsJSON))
+
+	url := gatewayURL + "/average-watch-time/users?userIds=" + encodedUserIds
+
+	auth := global.Config.Service.VideoTrackingEventApiKey
+
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		global.Logger.Error("Failed to create HTTP request", zap.Error(err))
+		return nil, err
+	}
+
+	req.Header.Set("Authorization", "Basic "+auth)
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := global.Http.Do(req)
+	if err != nil {
+		global.Logger.Error("Failed to execute HTTP request", zap.Error(err))
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusAccepted {
+		global.Logger.Error("HTTP request failed", zap.Int("status_code", resp.StatusCode))
+		return nil, errors.New("failed to get average watch time for users")
+	}
+
+	var result dtos.AverageWatchTimeUsersResponse
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		global.Logger.Error("Failed to decode response", zap.Error(err))
+		return nil, err
+	}
+
+	global.Logger.Info("Successfully retrieved average watch time for users", zap.Strings("userIds", userIds))
 	return &result, nil
 }
 
