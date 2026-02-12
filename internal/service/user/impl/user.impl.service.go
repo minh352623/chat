@@ -125,7 +125,7 @@ func (h *userImplService) GetAverageWatchTimeForUsers(ctx context.Context, userI
 
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
-		global.Logger.Error("Failed to create HTTP request", zap.Error(err))
+		global.Logger.Error("Failed to create HTTP request ", zap.Error(err))
 		return nil, err
 	}
 
