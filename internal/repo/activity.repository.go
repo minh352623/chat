@@ -265,7 +265,7 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 		eg.Go(func() error {
 			activeStatus := model.StatusActive
 			for _, rid := range groupRoomIDs {
-				rms, _ := r.chatRoomUserRepo.GetMembersByRoomID(rid, &activeStatus)
+				rms, _ := r.chatRoomUserRepo.GetMembersByRoomID(rid, apiKey, &activeStatus)
 				if len(rms) > 0 {
 					mu.Lock()
 					roomMembersMap[rid] = rms
@@ -517,7 +517,7 @@ func (r *activityRepository) getChatActivityById(ctx context.Context, id string,
 
 	if chat.RoomType == model.RoomTypeGroup {
 		activeStatus := model.StatusActive
-		roomMembers, _ := r.chatRoomUserRepo.GetMembersByRoomID(chat.ID, &activeStatus)
+		roomMembers, _ := r.chatRoomUserRepo.GetMembersByRoomID(chat.ID, apiKey, &activeStatus)
 		for _, m := range roomMembers {
 			participantIDs = append(participantIDs, m.UserID)
 			if _, err := uuid.Parse(m.UserID); err == nil {
