@@ -5269,7 +5269,7 @@
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/model.PlaylistVideosCursorResponse"
+                            "$ref": "#/definitions/ecom_internal_model.PlaylistVideosCursorResponse"
                         }
                     },
                     "401": {
@@ -15212,7 +15212,7 @@
                 }
             }
         },
-        "model.PlaylistVideosCursorResponse": {
+        "ecom_internal_model.PlaylistVideosCursorResponse": {
             "type": "object",
             "properties": {
                 "has_next": {
@@ -15225,7 +15225,7 @@
                     "type": "string"
                 },
                 "playlist": {
-                    "$ref": "#/definitions/model.Playlist"
+                    "$ref": "#/definitions/ecom_internal_model.Playlist"
                 },
                 "total": {
                     "type": "integer"
@@ -15233,12 +15233,12 @@
                 "videos": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/model.PlaylistVideoResponse"
+                        "$ref": "#/definitions/ecom_internal_model.PlaylistVideoResponse"
                     }
                 }
             }
         },
-        "model.PlaylistVideosPaginationResponse": {
+        "ecom_internal_model.PlaylistVideosPaginationResponse": {
             "type": "object",
             "properties": {
                 "page": {

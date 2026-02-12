@@ -396,7 +396,8 @@ func (s *groupChatServiceImpl) JoinByInviteCode(ctx context.Context, inviteCode 
 	}
 
 	// Check if user is already a member
-	existingMember, _ := s.roomUserRepo.GetChatRoomUserByRoomIDAndUserID(invite.RoomID, userID, apiKey)
+	statusActive := model.StatusActive
+	existingMember, _ := s.roomUserRepo.GetChatRoomUserByRoomIDAndUserID(invite.RoomID, userID, apiKey, &statusActive)
 	if existingMember != nil {
 		if existingMember.Status == model.StatusActive {
 			return room, "already_joined", nil
@@ -467,7 +468,8 @@ func (s *groupChatServiceImpl) JoinGroup(ctx context.Context, roomID string, use
 	// If JoinMode is Auto, anyone can join. If Approval, anyone can request.
 
 	// Check if user is already a member
-	existingMember, _ := s.roomUserRepo.GetChatRoomUserByRoomIDAndUserID(roomID, userID, apiKey)
+	statusActive := model.StatusActive
+	existingMember, _ := s.roomUserRepo.GetChatRoomUserByRoomIDAndUserID(roomID, userID, apiKey, &statusActive)
 	if existingMember != nil {
 		if existingMember.Status == model.StatusActive {
 			return room, "already_joined", nil

@@ -23,7 +23,7 @@ import (
 
 type IActivityRepository interface {
 	ListActivities(ctx context.Context, cursor string, limit int, userID string, apiKey string, email string) (*vo.ActivitiesResponse, error)
-	GetActivityById(ctx context.Context, id string, userID string, apiKey string) (*vo.ActivityItem, error)
+	GetActivityById(ctx context.Context, id string, userID string, apiKey string, email string) (*vo.ActivityItem, error)
 }
 
 type activityRepository struct {
@@ -347,7 +347,8 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 	}
 
 	_ = eg.Wait()
-
+	global.Logger.Info("all participants", zap.Any("all_participants", allParticipantIDs))
+	global.Logger.Info("direct participants", zap.Any("direct_participants", directParticipantIDs))
 	// Merge direct participants
 	allParticipantIDs = append(allParticipantIDs, directParticipantIDs...)
 
@@ -447,85 +448,131 @@ func (r *activityRepository) ListActivities(ctx context.Context, cursor string, 
 	return &vo.ActivitiesResponse{Items: items, HasNext: hasNext, NextCursor: nextCursor}, nil
 }
 
-func (r *activityRepository) GetActivityById(ctx context.Context, id string, userID string, apiKey string) (*vo.ActivityItem, error) {
+func (r *activityRepository) GetActivityById(ctx context.Context, id string, userID string, apiKey string, email string) (*vo.ActivityItem, error) {
 	postID, err := bson.ObjectIDFromHex(id)
 	if err != nil {
 		// Not a valid ObjectID, try as a chat room string ID
-		return r.getChatActivityById(ctx, id, userID, apiKey)
+		return r.getChatActivityById(ctx, id, userID, apiKey, email)
 	}
 	return r.getPostActivityById(ctx, postID, userID, apiKey)
 }
 
 // getChatActivityById fetches a single chat room activity with batch-optimized member loading.
-func (r *activityRepository) getChatActivityById(ctx context.Context, id string, userID string, apiKey string) (*vo.ActivityItem, error) {
-	var chat model.ChatRoom
-	if err := r.db.Collection(activityChatRoomCollection).FindOne(ctx, bson.M{"_id": id}).Decode(&chat); err != nil {
-		return nil, fmt.Errorf("activity not found")
+func (r *activityRepository) getChatActivityById(ctx context.Context, id string, userID string, apiKey string, email string) (*vo.ActivityItem, error) {
+	var (
+		chat              model.ChatRoom
+		allMembers        *[]vo.RoleDto
+		mappedChatMembers = make(map[string]*vo.RoleDto)
+		roomChatData      []vo.GetRoomsChatByUserRes
+	)
+
+	// Step 1: Parallel fetch of room, peripheral data, and contacts
+	g, gCtx := errgroup.WithContext(ctx)
+
+	g.Go(func() error {
+		if err := r.db.Collection(activityChatRoomCollection).FindOne(gCtx, bson.M{"_id": id}).Decode(&chat); err != nil {
+			return fmt.Errorf("activity not found")
+		}
+		return nil
+	})
+
+	g.Go(func() error {
+		rd, _ := chat2.ChatInfo().GetRoomsChatByUser(gCtx, vo.GetRoomsChatByUserReq{
+			UserID:     userID,
+			OnlyUnread: false,
+			ApiKey:     apiKey,
+		})
+		roomChatData = rd
+		return nil
+	})
+
+	g.Go(func() error {
+		if apiKey != "" && email != "" {
+			am, e := user.UserService().GetAllRolesIsContact(gCtx, apiKey, email)
+			if e == nil && am != nil {
+				allMembers = am
+			}
+		}
+		return nil
+	})
+
+	if err := g.Wait(); err != nil {
+		return nil, err
 	}
 
-	// Fetch unread data in parallel
-	roomChatData, _ := chat2.ChatInfo().GetRoomsChatByUser(ctx, vo.GetRoomsChatByUserReq{UserID: userID, OnlyUnread: false, ApiKey: apiKey})
-	mappedRC := make(map[string]vo.GetRoomsChatByUserRes)
-	for _, rc := range roomChatData {
-		mappedRC[rc.ID] = rc
+	// Step 2: Prepare member mapping from contacts
+	if allMembers != nil {
+		for _, member := range *allMembers {
+			if member.ID != uuid.Nil {
+				m := member
+				mappedChatMembers[member.Slug] = &m
+			}
+		}
 	}
 
-	members := make([]*vo.RoleDto, 0)
+	// Step 3: Identify required user IDs for batch fetch
 	var participantIDs []string
 	var userRole int
+	realUserIDs := make([]string, 0)
 
 	if chat.RoomType == model.RoomTypeGroup {
 		activeStatus := model.StatusActive
-		roomMembers, memberErr := r.chatRoomUserRepo.GetMembersByRoomID(chat.ID, &activeStatus)
-		if memberErr == nil && len(roomMembers) > 0 {
-			// Collect all member IDs for batch fetch
-			memberIDs := make([]string, 0, len(roomMembers))
-			for _, m := range roomMembers {
-				participantIDs = append(participantIDs, m.UserID)
-				memberIDs = append(memberIDs, m.UserID)
-				if m.UserID == userID {
-					userRole = m.Role
-				}
+		roomMembers, _ := r.chatRoomUserRepo.GetMembersByRoomID(chat.ID, &activeStatus)
+		for _, m := range roomMembers {
+			participantIDs = append(participantIDs, m.UserID)
+			if _, err := uuid.Parse(m.UserID); err == nil {
+				realUserIDs = append(realUserIDs, m.UserID)
 			}
-			// Batch fetch user info
-			users, _ := user.UserService().ListUserByIds(ctx, memberIDs, apiKey)
-			if users != nil {
-				userMap := make(map[string]*vo.UserDto)
-				for i := range *users {
-					userMap[(*users)[i].ID.String()] = &(*users)[i]
-				}
-				for _, m := range roomMembers {
-					if u, ok := userMap[m.UserID]; ok {
-						members = append(members, &vo.RoleDto{
-							ID: u.ID, Name: u.FirstName + " " + u.LastName, Slug: m.UserID, Logo: u.Avatar,
-						})
-					}
-				}
-			}
-		} else {
-			participantIDs = chat.Participants
-			if chat.OwnerID == userID {
-				userRole = model.RoleOwner
-			}
-			users, _ := user.UserService().ListUserByIds(ctx, chat.Participants, apiKey)
-			if users != nil {
-				for i := range *users {
-					u := (*users)[i]
-					members = append(members, &vo.RoleDto{
-						ID: u.ID, Name: u.FirstName + " " + u.LastName, Slug: u.ID.String(), Logo: u.Avatar,
-					})
-				}
+			if m.UserID == userID {
+				userRole = m.Role
 			}
 		}
 	} else {
+		// One-to-one chat
 		participantIDs = chat.Participants
-		for _, slug := range chat.Participants {
-			if r, err := user.UserService().GetRoleBySlug(ctx, slug, apiKey); err == nil {
-				members = append(members, r)
+		for _, pID := range chat.Participants {
+			if _, err := uuid.Parse(pID); err == nil {
+				realUserIDs = append(realUserIDs, pID)
+			}
+			if pID == chat.OwnerID {
+				userRole = model.RoleOwner
 			}
 		}
 	}
 
+	// Step 4: Batch fetch user info and enrich mapping
+	if len(realUserIDs) > 0 {
+		users, _ := user.UserService().ListUserByIds(ctx, realUserIDs, apiKey)
+		if users != nil {
+			for i := range *users {
+				u := (*users)[i]
+				roleDto := &vo.RoleDto{
+					ID:   u.ID,
+					Name: u.FirstName + " " + u.LastName,
+					Slug: *u.ExternalID,
+					Logo: u.Avatar,
+				}
+				mappedChatMembers[u.ID.String()] = roleDto
+				if u.ExternalID != nil && *u.ExternalID != "" {
+					mappedChatMembers[*u.ExternalID] = roleDto
+				}
+			}
+		}
+	}
+
+	// Step 5: Construct final member list with fallbacks
+	members := make([]*vo.RoleDto, 0, len(participantIDs))
+	for _, pID := range participantIDs {
+		if userInfo, ok := mappedChatMembers[pID]; ok {
+			members = append(members, userInfo)
+		} else if r, err := user.UserService().GetRoleBySlug(ctx, pID, apiKey); err == nil && r != nil {
+			members = append(members, r)
+		} else {
+			members = append(members, &vo.RoleDto{Slug: pID})
+		}
+	}
+
+	// Step 6: Build response and merge unread/last message data
 	resp := &vo.ActivityItem{
 		Category: vo.ActivityTypeChat, ID: chat.ID, UpdatedAt: chat.UpdatedAt, CreatedAt: chat.CreatedAt,
 		Name: chat.Name, Participants: participantIDs,
@@ -533,16 +580,21 @@ func (r *activityRepository) getChatActivityById(ctx context.Context, id string,
 		RoomType: chat.RoomType, JoinMode: chat.JoinMode, MessagePermission: chat.MessagePermission,
 		RoomOwnerID: chat.OwnerID, UserRole: userRole, InviteLink: chat.InviteLink,
 	}
-	if rc, ok := mappedRC[chat.ID]; ok {
-		resp.MessageNewCount = rc.MessageNewCount
-		resp.LastMessage = rc.LastMessage
-		if rc.LastMessage != nil {
-			resp.Description = rc.LastMessage.Content
-		}
-		if rc.Logo != "" {
-			resp.Media = []model.Media{{Type: "image", URL: rc.Logo}}
+
+	for _, rc := range roomChatData {
+		if rc.ID == chat.ID {
+			resp.MessageNewCount = rc.MessageNewCount
+			resp.LastMessage = rc.LastMessage
+			if rc.LastMessage != nil {
+				resp.Description = rc.LastMessage.Content
+			}
+			if rc.Logo != "" {
+				resp.Media = []model.Media{{Type: "image", URL: rc.Logo}}
+			}
+			break
 		}
 	}
+
 	return resp, nil
 }
 
