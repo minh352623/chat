@@ -1516,18 +1516,6 @@ func (reel *reelInfoServiceImpl) GetMyReelsWithCursor(ctx context.Context, userI
 		params.Privacy = &filter
 	}
 
-	//switch cursorParams.Status {
-	//case model.Draft:
-	//	filter = int(model.PTInternal)
-	//case model.Rejected:
-	//	filter = int(model.PTPrivate)
-	//case model.Pending:
-	//	filter = int(model.PTUnlisted)
-	//default:
-	//	break
-	//}
-	//params.Privacy = &filter
-
 	isOwner := true
 	cursorParams.IsOwner = &isOwner
 	reelsResponse, err = reel.ReelsWithCursor(ctx, cursorParams, apiKey, &userID, userMapping)
