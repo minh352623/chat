@@ -15,8 +15,8 @@ func (a activityService) ListActivities(ctx context.Context, cursor string, limi
 	return a.activityRepo.ListActivities(ctx, cursor, limit, userID, apiKey, email)
 }
 
-func (a activityService) GetActivityById(ctx context.Context, id string, userID string, apiKey string) (*vo.ActivityItem, error) {
-	return a.activityRepo.GetActivityById(ctx, id, userID, apiKey)
+func (a activityService) GetActivityById(ctx context.Context, id string, userID string, apiKey string, email string) (*vo.ActivityItem, error) {
+	return a.activityRepo.GetActivityById(ctx, id, userID, apiKey, email)
 }
 
 func NewActivityService(
