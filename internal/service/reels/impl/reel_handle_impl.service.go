@@ -1372,9 +1372,9 @@ func (rhs *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string, 
 	})
 
 	if err = g.Wait(); err != nil {
-		errStr := err.Error()
-		logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionLikeReel, &reelBaseInfo.ReelBaseInfo, model.LogStatusFailed, &errStr)
-		logs.LogService().CreateLog(ctx, logEntry)
+		//errStr := err.Error()
+		//logEntry = utils.CreateLogEntryFromReel(userInfo, model.LogActionLikeReel, &reelBaseInfo.ReelBaseInfo, model.LogStatusFailed, &errStr)
+		//logs.LogService().CreateLog(ctx, logEntry)
 		return err
 	}
 
@@ -1422,7 +1422,6 @@ func (rhs *reelHandlerServiceImpl) LikeReel(ctx context.Context, reelID string, 
 func (rhs *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.JwtPayloadKc, args model.CreateReelArgs, apiKey string) (*model.ReelResponse, error) {
 	var (
 		reelBaseInfo    model.ReelBaseInfo
-		wg              sync.WaitGroup
 		applicationInfo *types.ApplicationDto
 		err             error
 		ownerMapping    *model.PeerTubeUserMapping
@@ -1430,50 +1429,20 @@ func (rhs *reelHandlerServiceImpl) CreateReel(ctx context.Context, owner model.J
 
 	totalReels := int64(0)
 
-	wg.Add(3)
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				slog.Error("recovered from panic in get application info goroutine", "error", r)
-				err = fmt.Errorf("panic in get application info: %v", r)
-			}
-		}()
-		defer wg.Done()
+	g, _ := errgroup.WithContext(ctx)
+	g.Go(func() error {
 		_, applicationInfo, err = application.ApplicationInfo().GetApplicationByKey(ctx, apiKey)
-		if err != nil {
-			return
-		}
-	}()
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				slog.Error("recovered from panic in get total reels goroutine", "error", r)
-				err = fmt.Errorf("panic in get total reels: %v", r)
-			}
-		}()
-		defer wg.Done()
-		err := reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
-		if err != nil {
-			return
-		}
-	}()
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				slog.Error("recovered from panic in get or create peerTube user goroutine", "error", r)
-				err = fmt.Errorf("panic in get or create peerTube user: %v", r)
-			}
-		}()
-		defer wg.Done()
+		return err
+	})
+	g.Go(func() error {
+		return reels.ReelCacheService().GetTotalReels(ctx, &totalReels)
+	})
+	g.Go(func() error {
 		ownerMapping, err = rhs.peerTubeService.GetOrCreatePeerTubeUser(ctx, owner)
-		if err != nil {
-			return
-		}
-	}()
-	wg.Wait()
-
-	if err != nil {
-		return nil, err
+		return err
+	})
+	if err = g.Wait(); err != nil {
+		return nil, fmt.Errorf("failed to get Reels: %w", err)
 	}
 
 	userID := owner.Sub.String()
