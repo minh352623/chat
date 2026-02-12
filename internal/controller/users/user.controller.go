@@ -135,7 +135,7 @@ func (uc *UserController) ListUsers(c *gin.Context) {
 		limit = *pagination.Limit
 	}
 
-	res, err := user.UserHandler().ListUsers(c.Request.Context(), page, limit)
+	res, err := user.UserService().ListUsers(c.Request.Context(), page, limit)
 	if err != nil {
 		response.ErrorResponse(c, http.StatusInternalServerError, "Failed to get user list")
 		return
@@ -213,7 +213,7 @@ func (uc *UserController) GetAverageWatchTime(c *gin.Context) {
 		return
 	}
 
-	result, err := user.UserHandler().GetAverageWatchTime(c.Request.Context(), userInfo.Sub.String())
+	result, err := user.UserService().GetAverageWatchTime(c.Request.Context(), userInfo.Sub.String())
 	if err != nil {
 		response.ErrorResponse(c, http.StatusInternalServerError, "Failed to get average watch time")
 		return

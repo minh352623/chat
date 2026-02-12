@@ -81,7 +81,7 @@ func (urs *subscriberServiceImpl) GetSubscriberByUserID(ctx context.Context, use
 	)
 	g, _ := errgroup.WithContext(ctx)
 	g.Go(func() error {
-		avgWatchTime, err = user.UserHandler().GetAverageWatchTime(ctx, userID)
+		avgWatchTime, err = user.UserService().GetAverageWatchTime(ctx, userID)
 		return err
 	})
 	g.Go(func() error {

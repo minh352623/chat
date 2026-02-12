@@ -2,18 +2,25 @@ package impl
 
 import (
 	"context"
+	"ecom/global"
 	"ecom/internal/model"
+	"ecom/internal/repo"
 	"ecom/internal/service/application"
 	"ecom/internal/service/user"
+	"ecom/internal/service/user/dtos"
 	"ecom/internal/utils"
 	"ecom/internal/utils/request"
 	"ecom/internal/vo"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"go.uber.org/zap"
 )
 
 const (
@@ -40,13 +47,119 @@ const (
 type userImplService struct {
 	appService application.IApplicationInfo
 	logger     *slog.Logger
+	userRepo   repo.IUserRepository
+	roleRepo   repo.RoleRepository
 }
 
 func NewUserImplService(appService application.IApplicationInfo, logger *slog.Logger) user.IUserService {
+	db := global.MongoDB.Database(global.Config.MongoDB.DBName)
 	return &userImplService{
 		appService: appService,
 		logger:     logger,
+		userRepo:   repo.NewUserRepository(db),
+		roleRepo:   repo.NewRoleRepository(db),
 	}
+}
+
+func (h *userImplService) GetAverageWatchTime(ctx context.Context, userID string) (*dtos.AverageWatchTimeResponse, error) {
+	gatewayURL := global.Config.Service.VideoTrackingEventGw
+	if gatewayURL == "" {
+		global.Logger.Error("Video tracking event gateway URL not configured")
+		return nil, errors.New("video tracking event gateway URL not configured")
+	}
+
+	url := gatewayURL + "/average-watch-time/" + userID
+
+	auth := global.Config.Service.VideoTrackingEventApiKey
+
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		global.Logger.Error("Failed to create HTTP request", zap.Error(err))
+		return nil, err
+	}
+
+	req.Header.Set("Authorization", "Basic "+auth)
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := global.Http.Do(req)
+	if err != nil {
+		global.Logger.Error("Failed to execute HTTP request", zap.Error(err))
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		global.Logger.Error("HTTP request failed", zap.Int("status_code", resp.StatusCode))
+		return nil, errors.New("failed to get average watch time")
+	}
+
+	var result dtos.AverageWatchTimeResponse
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		global.Logger.Error("Failed to decode response", zap.Error(err))
+		return nil, err
+	}
+
+	global.Logger.Info("Successfully retrieved average watch time", zap.String("userID", userID))
+	return &result, nil
+}
+
+func (h *userImplService) ListUsers(ctx context.Context, page, limit int64) (*vo.UsersPaginationResponse, error) {
+	users, total, err := h.userRepo.FindAllWithPagination(ctx, page, limit)
+	if err != nil {
+		global.Logger.Error("Failed to list users", zap.Error(err))
+		return nil, ErrDatabaseError
+	}
+
+	userDtos := make([]dtos.UserBaseInfo, 0, len(users))
+	for _, u := range users {
+		var role *model.Role
+
+		userRoles, err := h.roleRepo.FindUserRoles(ctx, u.ID)
+		if err == nil && len(userRoles) > 0 {
+			userRole := userRoles[0]
+
+			roleInfo, err := h.roleRepo.FindByID(ctx, userRole.RoleID)
+			if err == nil {
+				role = roleInfo
+			} else {
+				global.Logger.Error("Failed to fetch role info", zap.String("roleID", userRole.RoleID), zap.Error(err))
+			}
+		} else if err != nil {
+			global.Logger.Error("Failed to fetch user roles", zap.String("userID", u.ID), zap.Error(err))
+		}
+
+		userDtos = append(userDtos, dtos.UserBaseInfo{
+			ID:          u.ID,
+			Username:    u.Username,
+			Password:    u.Password,
+			Email:       u.Email,
+			SSOId:       u.SSOId,
+			IsDeleted:   u.IsDeleted,
+			RoleID:      u.RoleID,
+			Avatar:      u.Avatar,
+			FirstName:   u.FirstName,
+			LastName:    u.LastName,
+			Gender:      u.Gender,
+			CreatedAt:   u.CreatedAt,
+			UpdatedAt:   u.UpdatedAt,
+			Permissions: u.Permissions,
+			Role:        role,
+		})
+	}
+
+	totalPages := (total + limit - 1) / limit
+
+	return &vo.UsersPaginationResponse{
+		Pagination: model.PaginationResponse{
+			PaginationRequest: model.PaginationRequest{
+				Page:  &page,
+				Limit: &limit,
+			},
+			TotalPages:   totalPages,
+			TotalRecords: total,
+		},
+		Users: userDtos,
+	}, nil
 }
 
 func (us *userImplService) GetUserByID(ctx context.Context, id string, key string) (*vo.UserDto, error) {
