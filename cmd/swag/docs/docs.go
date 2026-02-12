@@ -18158,8 +18158,14 @@ const docTemplate = `{
                 "join_mode": {
                     "type": "integer"
                 },
+                "logo": {
+                    "type": "string"
+                },
                 "message_permission": {
                     "type": "integer"
+                },
+                "name": {
+                    "type": "string"
                 }
             }
         }
