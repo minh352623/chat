@@ -1,5 +1,180 @@
 definitions:
-  ecom_internal_model.AddVideoToPlaylistArgs:
+  dtos.AverageWatchTimeResponse:
+    properties:
+      data:
+        $ref: '#/definitions/dtos.Data'
+      message:
+        type: string
+      status:
+        type: string
+      statusCode:
+        type: integer
+      success:
+        type: boolean
+    type: object
+  dtos.Category:
+    properties:
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      slug:
+        type: string
+    type: object
+  dtos.CategoryPaginationResponse:
+    properties:
+      categories:
+        items:
+          $ref: '#/definitions/dtos.Category'
+        type: array
+      pagination:
+        $ref: '#/definitions/types.PaginationMeta'
+    type: object
+  dtos.Data:
+    properties:
+      averageWatchTimeMs:
+        type: integer
+      totalAnalysisDays:
+        type: integer
+      totalDays:
+        type: integer
+      userId:
+        type: string
+    type: object
+  dtos.LoginRequestDTO:
+    properties:
+      password:
+        type: string
+      username:
+        type: string
+    required:
+    - password
+    - username
+    type: object
+  dtos.RefreshTokenRequestDTO:
+    properties:
+      refreshToken:
+        type: string
+    required:
+    - refreshToken
+    type: object
+  dtos.RegisterDTO:
+    properties:
+      email:
+        type: string
+      firstName:
+        type: string
+      gender:
+        enum:
+        - male
+        - female
+        - other
+        type: string
+      lastName:
+        type: string
+      password:
+        type: string
+      username:
+        type: string
+    required:
+    - email
+    - firstName
+    - lastName
+    - password
+    - username
+    type: object
+  dtos.TokenResponseDTO:
+    properties:
+      accessToken:
+        type: string
+      email:
+        type: string
+      expiresIn:
+        type: integer
+      familyName:
+        type: string
+      givenName:
+        type: string
+      refreshToken:
+        type: string
+      tokenType:
+        type: string
+      user:
+        $ref: '#/definitions/dtos.UserBaseInfo'
+    type: object
+  dtos.TokenValidationDTO:
+    properties:
+      email:
+        type: string
+      expiresAt:
+        type: string
+      familyName:
+        type: string
+      givenName:
+        type: string
+      issuedAt:
+        type: string
+      tokenType:
+        type: string
+      userId:
+        type: string
+      username:
+        type: string
+      valid:
+        type: boolean
+    type: object
+  dtos.UpdateProfileDTO:
+    properties:
+      avatar:
+        type: string
+      firstName:
+        type: string
+      gender:
+        enum:
+        - male
+        - female
+        - other
+        type: string
+      lastName:
+        type: string
+    type: object
+  dtos.UserBaseInfo:
+    properties:
+      avatar:
+        type: string
+      createdAt:
+        type: string
+      email:
+        type: string
+      firstName:
+        type: string
+      gender:
+        type: string
+      id:
+        type: string
+      isDeleted:
+        description: Provider  *string    `bson:"provider" json:"provider,omitempty"`
+        type: boolean
+      lastName:
+        type: string
+      permissions:
+        items:
+          type: string
+        type: array
+      role:
+        $ref: '#/definitions/model.Role'
+      roleId:
+        type: string
+      ssoId:
+        type: string
+      updatedAt:
+        type: string
+      username:
+        type: string
+    type: object
+  model.AddVideoToPlaylistArgs:
     properties:
       position:
         type: integer
@@ -11433,6 +11608,41 @@ paths:
       summary: Revoke role from user
       tags:
       - Dashboard - Roles
+  /users/average-watch-time:
+    get:
+      consumes:
+      - application/json
+      description: Get the average watch time for a specific user from video tracking
+        service
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/dtos.AverageWatchTimeResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get average watch time for user
+      tags:
+      - User - Analytics
   /users/dashboard:
     get:
       consumes:

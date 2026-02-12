@@ -9,6 +9,8 @@ service:
   avatar_url: ${AVATAR_URL}
   basic_auth_notification: ${BASIC_AUTH_NOTIFICATION}
   basic_auth_user: ${BASIC_AUTH_USER}
+  video_tracking_event_gw: ${VIDEO_TRACKING_EVENT_GW}
+  video_tracking_event_api_key: ${VIDEO_TRACKING_EVENT_API_KEY}
   r2:
     bucket: ${R2_BUCKET}
     token: ${R2_TOKEN}

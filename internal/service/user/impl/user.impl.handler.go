@@ -9,7 +9,6 @@ import (
 	"ecom/internal/service/r2"
 	"ecom/internal/service/user"
 	"ecom/internal/service/user/dtos"
-	"ecom/internal/vo"
 	"errors"
 	"regexp"
 	"strings"
@@ -274,65 +273,6 @@ func (h *userImplHandler) UpdateUserProfile(ctx context.Context, userID string, 
 
 	global.Logger.Info("User profile updated successfully", zap.String("userID", userID))
 	return userInfo, nil
-}
-
-func (h *userImplHandler) ListUsers(ctx context.Context, page, limit int64) (*vo.UsersPaginationResponse, error) {
-	users, total, err := h.userRepo.FindAllWithPagination(ctx, page, limit)
-	if err != nil {
-		global.Logger.Error("Failed to list users", zap.Error(err))
-		return nil, ErrDatabaseError
-	}
-
-	userDtos := make([]dtos.UserBaseInfo, 0, len(users))
-	for _, u := range users {
-		var role *model.Role
-
-		userRoles, err := h.roleRepo.FindUserRoles(ctx, u.ID)
-		if err == nil && len(userRoles) > 0 {
-			userRole := userRoles[0]
-
-			roleInfo, err := h.roleRepo.FindByID(ctx, userRole.RoleID)
-			if err == nil {
-				role = roleInfo
-			} else {
-				global.Logger.Error("Failed to fetch role info", zap.String("roleID", userRole.RoleID), zap.Error(err))
-			}
-		} else if err != nil {
-			global.Logger.Error("Failed to fetch user roles", zap.String("userID", u.ID), zap.Error(err))
-		}
-
-		userDtos = append(userDtos, dtos.UserBaseInfo{
-			ID:          u.ID,
-			Username:    u.Username,
-			Password:    u.Password,
-			Email:       u.Email,
-			SSOId:       u.SSOId,
-			IsDeleted:   u.IsDeleted,
-			RoleID:      u.RoleID,
-			Avatar:      u.Avatar,
-			FirstName:   u.FirstName,
-			LastName:    u.LastName,
-			Gender:      u.Gender,
-			CreatedAt:   u.CreatedAt,
-			UpdatedAt:   u.UpdatedAt,
-			Permissions: u.Permissions,
-			Role:        role,
-		})
-	}
-
-	totalPages := (total + limit - 1) / limit
-
-	return &vo.UsersPaginationResponse{
-		Pagination: model.PaginationResponse{
-			PaginationRequest: model.PaginationRequest{
-				Page:  &page,
-				Limit: &limit,
-			},
-			TotalPages:   totalPages,
-			TotalRecords: total,
-		},
-		Users: userDtos,
-	}, nil
 }
 
 func (h *userImplHandler) uploadAvatar(ctx context.Context, avatarBase64 string) (string, error) {
