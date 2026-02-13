@@ -8,8 +8,10 @@ import (
 	"ecom/internal/repo"
 	"ecom/internal/service/application"
 	"ecom/internal/service/chat"
+	"ecom/internal/service/notification"
 	"ecom/internal/service/r2"
 	"ecom/internal/vo"
+	consts "ecom/pkg/const"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -484,6 +486,10 @@ func (s *groupChatServiceImpl) JoinByInviteCode(ctx context.Context, inviteCode 
 		return nil, "", fmt.Errorf("failed to update/create membership: %w", err)
 	}
 
+	if status == model.StatusActive {
+		go s.notifyChatEvent(context.WithoutCancel(ctx), room.ID, userID, "member_joined", fmt.Sprintf("User %s has joined the group", userID), room.Participants)
+	}
+
 	return room, statusStr, nil
 }
 
@@ -551,6 +557,10 @@ func (s *groupChatServiceImpl) JoinGroup(ctx context.Context, roomID string, use
 		return nil, "", fmt.Errorf("failed to update/create membership: %w", err)
 	}
 
+	if status == model.StatusActive {
+		go s.notifyChatEvent(context.WithoutCancel(ctx), room.ID, userID, "member_joined", fmt.Sprintf("User %s has joined the group", userID), room.Participants)
+	}
+
 	return room, statusStr, nil
 }
 
@@ -610,6 +620,8 @@ func (s *groupChatServiceImpl) ApproveMember(ctx context.Context, roomID string,
 		return fmt.Errorf("failed to add participant to group: %w", err)
 	}
 
+	go s.notifyChatEvent(context.WithoutCancel(ctx), roomID, memberID, "member_approved", fmt.Sprintf("User %s join request has been approved", memberID), append(room.Participants, memberID))
+
 	return nil
 }
 
@@ -630,6 +642,8 @@ func (s *groupChatServiceImpl) RejectMember(ctx context.Context, roomID string, 
 	if err := s.roomUserRepo.DeleteMember(roomID, memberID, apiKey); err != nil {
 		return fmt.Errorf("failed to delete member record: %w", err)
 	}
+
+	go s.notifyChatEvent(context.WithoutCancel(ctx), roomID, memberID, "member_rejected", "Your requested join to the group was rejected", []string{memberID})
 
 	return nil
 }
@@ -660,6 +674,8 @@ func (s *groupChatServiceImpl) KickMember(ctx context.Context, roomID string, ow
 	if err := s.roomRepo.RemoveParticipant(roomID, memberID); err != nil {
 		return fmt.Errorf("failed to remove participant from group: %w", err)
 	}
+
+	go s.notifyChatEvent(context.WithoutCancel(ctx), roomID, memberID, "member_kicked", fmt.Sprintf("User %s was kicked from the group", memberID), room.Participants)
 
 	return nil
 }
@@ -725,6 +741,8 @@ func (s *groupChatServiceImpl) LeaveRoom(ctx context.Context, roomID string, use
 	if err := s.roomRepo.RemoveParticipant(roomID, userID); err != nil {
 		return fmt.Errorf("failed to remove participant from group: %w", err)
 	}
+
+	go s.notifyChatEvent(context.WithoutCancel(ctx), roomID, userID, "member_left", fmt.Sprintf("User %s left the group", userID), room.Participants)
 
 	return nil
 }
@@ -800,5 +818,32 @@ func (s *groupChatServiceImpl) AssignOwner(ctx context.Context, roomID string, c
 		return fmt.Errorf("failed to promote new owner role: %w", err)
 	}
 
+	go s.notifyChatEvent(context.WithoutCancel(ctx), roomID, newOwnerID, "ownership_transferred", fmt.Sprintf("User %s is now the new owner", newOwnerID), room.Participants)
+
 	return nil
+}
+func (s *groupChatServiceImpl) notifyChatEvent(ctx context.Context, roomID string, userID string, action string, message string, participants []string) {
+	defer func() {
+		if r := recover(); r != nil {
+			global.Logger.Error("notifyChatEvent panic", zap.String("roomID", roomID), zap.Any("error", r))
+		}
+	}()
+
+	for _, p := range participants {
+		_ = notification.NotificationHandler().SendDataToSocket(map[string]interface{}{
+			"channel": "user:" + p,
+			"data": map[string]interface{}{
+				"transaction_type": consts.TransactionTypeChat,
+				"action":           action,
+				"room_id":          roomID,
+				"detail": map[string]interface{}{
+					"user_id": userID,
+					"room_id": roomID,
+				},
+				"message": message,
+				"success": true,
+			},
+			"timestamp": time.Now().Unix(),
+		})
+	}
 }
