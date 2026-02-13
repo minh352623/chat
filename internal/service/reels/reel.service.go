@@ -2,6 +2,7 @@ package reels
 
 import (
 	"context"
+	"ecom/internal/httpclient"
 	"ecom/internal/model"
 	types2 "ecom/internal/service/application/types"
 	"ecom/internal/service/notification/types"
@@ -65,6 +66,7 @@ type (
 		MigratePeerTubeVideosToMongo(ctx context.Context, apiKey string) (int, int, error)
 		PublishedReelForDashboard(ctx context.Context, reelID string) (*model.ReelBaseInfo, error)
 		GetApiKeyFromReelTags(apps []types2.ApplicationDto, tags []string) []string
+		ImportVideoWithTokenRetry(ctx context.Context, metadata model.PeerTubeImportRequest, tokenResp *model.PeerTubeTokenResponse, pc *httpclient.PeerTubeClient) (*model.PeerTubeImportResponse, error)
 	}
 
 	IReelCacheService interface {

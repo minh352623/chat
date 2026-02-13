@@ -66,12 +66,14 @@ type SsoSetting struct {
 	ApiKey   string `mapstructure:"api_key"`
 }
 type ServiceSetting struct {
-	GatewayUrl            string    `mapstructure:"gateway_url"`
-	AppURL                string    `mapstructure:"app_url"`
-	AvatarURL             string    `mapstructure:"avatar_url"`
-	BasicAuthNotification string    `mapstructure:"basic_auth_notification"`
-	BasicAuthUser         string    `mapstructure:"basic_auth_user"`
-	R2                    R2Setting `mapstructure:"r2"`
+	GatewayUrl               string    `mapstructure:"gateway_url"`
+	AppURL                   string    `mapstructure:"app_url"`
+	AvatarURL                string    `mapstructure:"avatar_url"`
+	BasicAuthNotification    string    `mapstructure:"basic_auth_notification"`
+	BasicAuthUser            string    `mapstructure:"basic_auth_user"`
+	VideoTrackingEventGw     string    `mapstructure:"video_tracking_event_gw"`
+	VideoTrackingEventApiKey string    `mapstructure:"video_tracking_event_api_key"`
+	R2                       R2Setting `mapstructure:"r2"`
 }
 type MongoDBSetting struct {
 	URI    string `mapstructure:"uri"`

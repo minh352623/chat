@@ -1,4 +1,17 @@
 definitions:
+  dtos.AverageWatchTimeResponse:
+    properties:
+      data:
+        $ref: '#/definitions/dtos.Data'
+      message:
+        type: string
+      status:
+        type: string
+      statusCode:
+        type: integer
+      success:
+        type: boolean
+    type: object
   dtos.Category:
     properties:
       description:
@@ -18,6 +31,17 @@ definitions:
         type: array
       pagination:
         $ref: '#/definitions/types.PaginationMeta'
+    type: object
+  dtos.Data:
+    properties:
+      averageWatchTimeMs:
+        type: integer
+      totalAnalysisDays:
+        type: integer
+      totalDays:
+        type: integer
+      userId:
+        type: string
     type: object
   dtos.LoginRequestDTO:
     properties:
@@ -3413,8 +3437,12 @@ definitions:
     properties:
       join_mode:
         type: integer
+      logo:
+        type: string
       message_permission:
         type: integer
+      name:
+        type: string
     type: object
 info:
   contact: {}
@@ -11433,6 +11461,41 @@ paths:
       summary: Revoke role from user
       tags:
       - Dashboard - Roles
+  /users/average-watch-time:
+    get:
+      consumes:
+      - application/json
+      description: Get the average watch time for a specific user from video tracking
+        service
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/response.ResponseData'
+            - properties:
+                data:
+                  $ref: '#/definitions/dtos.AverageWatchTimeResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ResponseData'
+      security:
+      - bearerToken: []
+      summary: Get average watch time for user
+      tags:
+      - User - Analytics
   /users/dashboard:
     get:
       consumes:

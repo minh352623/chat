@@ -18,13 +18,15 @@ type (
 		GetComboFilter(ctx context.Context, key string) ([]vo.GetUserComboFilterResponse, error)
 		GetUserIdsForNotification(ctx context.Context, req *model.ConditionDto, key string, requiredStr string) ([]uuid.UUID, error)
 		GetUserFromComboFilter(ctx context.Context, req *model.ConditionDto, params *model.PaginationRequest, key string) (*vo.UsersPaginationResponse, error)
+		ListUsers(ctx context.Context, page, limit int64) (*vo.UsersPaginationResponse, error)
+		GetAverageWatchTime(ctx context.Context, userID string) (*dtos.AverageWatchTimeResponse, error)
+		GetAverageWatchTimeForUsers(ctx context.Context, userIds []string) (*dtos.AverageWatchTimeUsersResponse, error)
 	}
 
 	IUserHandler interface {
 		Register(ctx context.Context, req *dtos.RegisterDTO) (*dtos.RegisterResDTO, error)
 		GetUserProfile(ctx context.Context, userID string) (*dtos.UserBaseInfo, error)
 		UpdateUserProfile(ctx context.Context, userID string, req *dtos.UpdateProfileDTO) (*dtos.UserBaseInfo, error)
-		ListUsers(ctx context.Context, page, limit int64) (*vo.UsersPaginationResponse, error)
 	}
 
 	ITokenHandler interface {
